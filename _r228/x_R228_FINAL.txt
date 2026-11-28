@@ -1,0 +1,81 @@
+R228-EXEC-VEC 最终取证结论（家族=hy4, model=work/cn:hy4flash-free）
+sha256(ra2bench/gamemd.exe) = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  [与卡片一致]
+
+说明：中间脚本 _r228/x_final.py 的 T3 汇总因三个 Counter 共用同一对象而失真、T4 形态正则多写了 "mov " 前缀（disasm_lite 的 op_str 不含 mnemonic）导致全报 OTHER；本文件为复算后的权威结论。权威复算脚本输出见 _r228/x_verify.txt 与 _r228/x_verify2.txt，完整反汇编见 _r228/x_report.txt。
+
+=== T1 槽表 ===
+BASE 0x7ed480 前置 dword @0x7ed47c = 0x8055e0 (.rdata) —— 与主张一致
+  s0 @0x7ed480 -> 0x589060 (.text)
+  s1 @0x7ed484 -> 0x589ca0 (.text)
+  s2 @0x7ed488 -> 0x589ce0 (.text)
+  s3 @0x7ed48c -> 0x589d90 (.text)
+  s4 @0x7ed490 -> 0x589dc0 (.text)
+  s5 @0x7ed494 -> 0x589e00 (.text)
+  s6 @0x7ed498 -> 0x588ef0 (.text)
+DER 0x7ed9bc 前置 dword @0x7ed9b8 = 0x805b10 (.rdata) —— 与主张一致
+  s0 @0x7ed9bc -> 0x5ad570 (.text)
+  s1 @0x7ed9c0 -> 0x589ca0 (.text)
+  s2 @0x7ed9c4 -> 0x5ad010 (.text)
+  s3 @0x7ed9c8 -> 0x5ac5a0 (.text)
+  s4 @0x7ed9cc -> 0x5ad0c0 (.text)
+  s5 @0x7ed9d0 -> 0x5ac5d0 (.text)
+  s6 @0x7ed9d4 -> 0x588ef0 (.text)
+同址槽 2 个: [1, 6]；异址槽 5 个: [0, 2, 3, 4, 5]；去重函数入口 12 个。
+
+=== T2 判类（12 个去重入口，完整反汇编见 x_report.txt）===
+0x589060 (BASE s0) = SCALAR_DELETING_DTOR + 内存释放型清理
+  test al,1@0x58908f; je@0x589098; push esi@0x58909a; call 0x7c8b3d@0x58909b; 另一出口 ret 4@0x5890a6; 另 call 0x7c8b3d@0x589078 释放旧数组。
+0x5ad570 (DER s0) = SCALAR_DELETING_DTOR + 内存释放型清理
+  test al,1@0x5ad59f; je@0x5ad5a8; push esi@0x5ad5aa; call 0x7c8b3d@0x5ad5ab; 另一出口 ret 4@0x5ad5b6; 另 call 0x7c8b3d@0x5ad588。
+0x589ca0 (s1 两表共用) = 线性查找/数组相等比较
+  mov eax,[ecx+4]@0x589cb5 作数组基址; cmp esi,[edi+8]@0x589caa + jne@0x589cad 长度比较; inc edx@0x589cc6; cmp edx,esi@0x589cca; jl@0x589ccc。
+0x589ce0 (BASE s2) = 容量设置/重分配
+  lea eax,[ebp*4]@0x589cfe; push eax@0x589d05; call 0x7c8e17@0x589d06(分配); mov byte [esi+0xc],1@0x589d16。
+0x5ad010 (DER s2) = 容量设置/重分配 + 内存释放 + 拷贝循环
+  lea eax,[ebp*4]@0x5ad02a; push eax@0x5ad031; call 0x7c8e17@0x5ad032; call 0x7c8b3d@0x5ad079 释放旧数组; inc eax@0x5ad061; cmp@0x5ad062; jl@0x5ad06c 拷贝 [edx+eax*4-4]->[edi+eax*4-4]。注意 60 条上限截断，未到 ret。
+0x589d90 (BASE s3) = 内存释放型清理
+  call 0x7c8b3d@0x589da3; 清 [esi+4]/[esi+0xd]/[esi+8]; ret@0x589db6。
+0x5ac5a0 (DER s3) = 内存释放型清理
+  call 0x7c8b3d@0x5ac5b6; 清 [esi+0x10]/[esi+4]/[esi+0xd]/[esi+8]; ret@0x5ac5c9。
+0x5ad0c0 (DER s4) = 线性查找（求下标）
+  mov ecx,[ecx+4]@0x5ad0ce 作数组基址; cmp dword[ecx],esi@0x5ad0d3; inc eax@0x5ad0d7; cmp eax,edx@0x5ad0db; jl@0x5ad0dd; ret 4@0x5ad0e3。无 shr 2，不满足 FIND_INDEX 严格定义。
+0x588ef0 (s6 两表共用) = 下标取元素
+  mov eax,[ecx+4]@0x588ef0; mov ecx,[esp+4]@0x588ef3; mov eax,[eax+ecx*4]@0x588ef7; ret 4@0x588efa。
+0x589dc0 (BASE s4) = UNKNOWN（标志位查询）
+  mov al,[ecx+0xc]@0x589dc0; test al,al@0x589dc4; jne@0x589dc6; ret 4@0x589dcb。
+0x589e00 (BASE s5) = UNKNOWN（同形态）
+  mov al,[ecx+0xc]@0x589e00; test@0x589e03; jne@0x589e05; ret 4@0x589e09。
+0x5ac5d0 (DER s5) = UNKNOWN（同形态）
+  mov al,[ecx+0xc]@0x5ac5d0; test@0x5ac5d3; jne@0x5ac5d5; ret 4@0x5ac5d9。
+严格符合 FIND_INDEX（sub 两指针 + shr 2 + ret 4）的函数：无。
+严格符合 ARRAY_CMP（cmp 两个 [reg+8] 后 jne）的函数：无（0x589ca0 为 cmp reg,[reg+8]，另一操作数来自 [ecx+8]）。
+
+=== T3 对象内存布局偏移集合（14 个体合计，读=全部-写-RMW）===
+esi: 全部 36 —— 4:13, 8:7, 0xc:4, 0xd:10, 0x10:2
+esi: 写(mov 目的) 21 —— 4:6, 8:5, 0xc:4, 0xd:5, 0x10:1
+esi: RMW 0；纯读 15
+ecx: 全部 11 —— 4:5, 8:2, 0xc:3, 0x10:1；写 0；RMW 0；纯读 11
+edi: 全部 4 —— 4:2, 8:2；写 0；RMW 0；纯读 4
+edx: 全部 1 —— 0xc:1；写 0；RMW 0；纯读 1
+（无 esp/ebp/ebx 形态的 [reg+N] 命中；capstone 小位移输出十进制已兼容解析并统一为十六进制展示。）
+
+=== T4 构造点 ===
+0x7ed480 在 .text 的 dword 命中 14 处，全部为 mov dword ptr [reg+N], 0x7ed480 形态，无 OTHER：
+  0x56511d esi+0x138 | 0x56520b esi+0x138 | 0x5653a1 esi+0x138 | 0x565ac3 ecx+0 | 0x589066 esi+0 | 0x59b916 esp+0x2c | 0x5ad576 esi+0 | 0x5ad838 esi+0 | 0x5fded3 esp+0xc | 0x75e9fe esi+0x1f0 | 0x75ec74 esi+0x1f0 | 0x75edb4 esi+0 | 0x763284 esi+0 | 0x7632eb esi+0
+0x7ed9bc 在 .text 的 dword 命中 5 处，全部同为 mov dword ptr [reg+N], 0x7ed9bc：
+  0x59b759 esp+0x2c | 0x5fde28 esp+0xc | 0x75ea25 esi+0x1f0 | 0x75ec90 esi+0x1f0 | 0x763313 esi+0
+构造函数体内同一对象（esi）初始化偏移序列/次数：
+  0x7632d0（先后写两表）序: 4,8,0,4,4,0,0x14,0x10；次数 0:2, 4:3, 8:1, 0x10:1, 0x14:1
+  0x75e950 构造体 (0x75e9fe..0x75ea3f) 序: 0x1f0,0x1f4,0x1f0,0x204,0x200,0；次数 0:1,0x1f0:2,0x1f4:1,0x200:1,0x204:1
+  0x75ebe0 构造体 (0x75ec74..0x75ecb5) 序: 0x1f0,0x1f4,0x1f0,0x204,0x200,0,4；次数 0:1,4:1,0x1f0:2,0x1f4:1,0x200:1,0x204:1
+  0x5651xx (esi+0x138 组) 序: 0x138,0x160,0x164（0x160 为 lea eax,[esi+0x164] 前一条）
+  0x5fddf0 栈对象 (esp) 序: 0x10,0x14,0xc,0x1c,0x20
+对象内嵌 vftable 指针常见槽位: esi+0 (裸对象), esi+0x138, esi+0x1f0（大对象内嵌成员）；构造时 esi+0xd 置 0/1（own 标志），esi+4=数组指针, esi+8=长度, esi+0xc=标志, esi+0x10=容量。
+
+=== T5 独立复算 ===
+BASE 0x7ed480: 7 个连续 .text 指针 (s0..s6)，表尾 @0x7ed49c = 0x805598 (.rdata) —— 恰好 7 个，符合。
+DER 0x7ed9bc: 7 个连续 .text 指针 (s0..s6)，表尾 @0x7ed9d8 = 0x192000 (不属于任何段, sec=None) —— 恰好 7 个，符合。
+全文件逐段 raw dword 0x6f06e0 出现次数 = 0（地址列表: 0）。
+全 .text 对齐 call/jmp 立即数 = 0x6f06e0 站点数 = 0（地址列表: 0）。
+
+SUMMARY: CLEAN

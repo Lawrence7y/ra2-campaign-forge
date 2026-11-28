@@ -1,0 +1,174 @@
+=== G1: branch scan over EVERY section (not just .text), rel32 + rel8 ===
+  branch-byte counts per section: {'.text:e8e9': 90848, '.text:rel8': 213591, '.text:0f8x': 22846, '.rdata:rel8': 10550, '.rdata:e8e9': 621, '.rdata:0f8x': 28, '.data:rel8': 48731, '.data:e8e9': 816, '.data:0f8x': 19, '.rsrc:rel8': 3499, '.rsrc:e8e9': 41, '.detour:rel8': 1640, '.detour:e8e9': 11}
+  -- A-slot targets (0x77c lineage):
+    0x007bea40 -> 0 []
+    0x007bf140 -> 0 []
+  -- B-slot targets (0x780 lineage):
+    0x007bf0b0 -> 0 []
+    0x007bf190 -> 0 []
+    0x007bf230 -> 0 []
+  -- CONTRAST, sibling 0x784/0x788 targets:
+    0x007c3d60 -> 0 []
+    0x007c3eb0 -> 1 [(8142474, '.text', 'rel8', '0x7c')]
+    0x007c6fc8 -> 0 []
+    0x007c39c0 -> 0 []
+    0x007c6dd6 -> 0 []
+    0x007c4b80 -> 0 []
+    0x007c4f90 -> 0 []
+    0x007c4730 -> 0 []
+    0x007c6e94 -> 0 []
+    0x007c4260 -> 0 []
+    0x007c43a0 -> 0 []
+    0x007c6d40 -> 0 []
+    0x007c57d0 -> 0 []
+    0x007c53a0 -> 0 []
+    0x007bf220 -> 0 []
+
+=== G2: every memory-operand site touching +0x77c / +0x780 (reads included) ===
+  0x004b3da6 fmul    qwordptr[ecx+0x780]
+  0x006660e1 mov     dwordptr[esi+0x77c],eax
+  0x006660e7 mov     dwordptr[esi+0x780],ebx
+  0x0066f261 mov     eax,dwordptr[esi+0x77c]
+  0x0066f28e mov     ecx,dwordptr[esi+0x780]
+  0x0066f2a9 fstp    qwordptr[esi+0x780]
+  0x006a33f5 fmul    qwordptr[ecx+0x780]
+  0x006fad51 mov     edx,dwordptr[ebx+0x77c]
+  0x007028dc mov     edi,dwordptr[eax+0x77c]
+  0x00716c06 mov     edx,dwordptr[edi+0x77c]
+  0x007be6dd mov     dwordptr[esi+0x780],0x7bf230
+  0x007be6e9 mov     dwordptr[esi+0x77c],0x7bea40
+  0x007be6f3 mov     dwordptr[esi+0x780],0x7bf0b0
+  0x007be6ff mov     dwordptr[esi+0x77c],0x7bf140
+  0x007be709 mov     dwordptr[esi+0x780],0x7bf190
+  0x007c2f17 call    dwordptr[esi+0x77c]
+  0x007c301c call    dwordptr[esi+0x77c]
+  0x007c37c7 call    dwordptr[esi+0x780]
+  total = 18
+
+=== G3: E1 follow-up window at 0x7c372e (16 insns) ===
+  0x007c372e mov     dl,byteptr[ecx+0x108]
+  0x007c3734 mov     dwordptr[eax],edx
+  0x007c3736 or      eax,0xffffffff
+  0x007c3739 ret     8
+  0x007c373c nop     
+  0x007c373d nop     
+  0x007c373e nop     
+  0x007c373f nop     
+  0x007c3740 mov     eax,0x84e7c4
+  0x007c3745 ret     
+  0x007c3746 nop     
+  0x007c3747 nop     
+  0x007c3748 nop     
+  0x007c3749 nop     
+  0x007c374a nop     
+  0x007c374b nop     
+
+=== G4: the sibling pair is actually invoked: context 0x7be9e0-0x7bea40 ===
+  0x007be9e0 push    3
+  0x007be9e2 push    esi
+  0x007be9e3 call    dwordptr[esi+0x48]
+  0x007be9e6 mov     edx,dwordptr[esp+0x24]
+  0x007be9ea mov     ecx,dwordptr[esp+0x28]
+  0x007be9ee add     esp,0x10
+  0x007be9f1 mov     eax,dwordptr[esp+0x1c]
+  0x007be9f5 test    byteptr[eax+0x14],0x20
+  0x007be9f9 mov     eax,dwordptr[esi+0x1ac]
+  0x007be9ff push    eax
+  0x007bea00 push    edx
+  0x007bea01 push    ecx
+  0x007bea02 push    edi
+  0x007bea03 push    ebp
+  0x007bea04 push    ebx
+  0x007bea05 jne     0x7bea0f
+  0x007bea07 call    dwordptr[esi+0x784]
+  0x007bea0d jmp     0x7bea15
+  0x007bea0f call    dwordptr[esi+0x788]
+  0x007bea15 mov     eax,dwordptr[esi+0x48]
+  0x007bea18 add     esp,0x18
+  0x007bea1b test    eax,eax
+  0x007bea1d pop     edi
+  0x007bea1e je      0x7bea2c
+  0x007bea20 push    0
+  0x007bea22 push    0
+  0x007bea24 push    7
+  0x007bea26 push    esi
+  0x007bea27 call    eax
+  0x007bea29 add     esp,0x10
+  0x007bea2c pop     esi
+  0x007bea2d pop     ebp
+  0x007bea2e pop     ebx
+  0x007bea2f add     esp,0x10
+  0x007bea32 ret     
+  0x007bea33 nop     
+  0x007bea34 nop     
+  0x007bea35 nop     
+  0x007bea36 nop     
+  0x007bea37 nop     
+  0x007bea38 nop     
+  0x007bea39 nop     
+  0x007bea3a nop     
+  0x007bea3b nop     
+  0x007bea3c nop     
+  0x007bea3d nop     
+  0x007bea3e nop     
+  0x007bea3f nop     
+  --- writer side 0x7c3210-0x7c3270 ---
+  0x007c3210 cld     
+  0x007c3211 push    es
+  0x007c3212 add     byteptr[eax],al
+  0x007c3214 mov     eax,edi
+  0x007c3216 pop     edi
+  0x007c3217 pop     ebx
+  0x007c3218 pop     esi
+  0x007c3219 pop     ebp
+  0x007c321a add     esp,8
+  0x007c321d ret     4
+  0x007c3220 pop     esi
+  0x007c3221 mov     eax,0xfffffffa
+  0x007c3226 pop     ebp
+  0x007c3227 add     esp,8
+  0x007c322a ret     4
+  0x007c322d nop     
+  0x007c322e nop     
+  0x007c322f nop     
+  0x007c3230 test    edx,edx
+  0x007c3232 je      0x7c323c
+  0x007c3234 mov     dwordptr[ecx+0x784],edx
+  0x007c323a jmp     0x7c3246
+  0x007c323c mov     dwordptr[ecx+0x784],0x7bf220
+  0x007c3246 mov     eax,dwordptr[esp+4]
+  0x007c324a test    eax,eax
+  0x007c324c je      0x7c325a
+  0x007c324e mov     dwordptr[ecx+0x788],eax
+  0x007c3254 or      eax,0xffffffff
+  0x007c3257 ret     4
+  0x007c325a mov     dwordptr[ecx+0x788],0x7bf220
+  0x007c3264 or      eax,0xffffffff
+  0x007c3267 ret     4
+  0x007c326a nop     
+  0x007c326b nop     
+  0x007c326c nop     
+  0x007c326d nop     
+  0x007c326e nop     
+  0x007c326f nop     
+
+=== G5: 0x6660xx block start (is it a ctor of which class?) ===
+  0x00666050 add     byteptr[ecx+0x71cae],cl
+  0x00666056 add     byteptr[ecx+0x720ae],cl
+  0x0066605c add     byteptr[ecx+0x724ae],cl
+  0x00666062 add     byteptr[ecx+0x728ae],cl
+  0x00666068 add     byteptr[ebx-0x77],dl
+  0x0066606b scasb   al,byteptres:[edi]
+  0x0066606c sub     al,7
+  0x0066606e add     byteptr[eax],al
+  0x00666070 lea     ecx,[esi+0x734]
+  0x00666076 push    ebx
+  0x00666077 mov     dwordptr[esi+0x730],ebp
+  0x0066607d call    0x477be0
+  0x00666082 mov     dwordptr[esi+0x748],edi
+  0x00666088 mov     dwordptr[esi+0x744],ebx
+  0x0066608e mov     dwordptr[esi+0x734],0x7e4dd8
+  0x00666098 mov     dwordptr[esi+0x750],ebp
+  0x0066609e mov     dwordptr[esi+0x758],ebx
+  0x006660a4 mov     dwordptr[esi+0x75c],0x3fe00000
+  --- and what reads [x+0x734] (the 0x7e4dd8 stored there) ---

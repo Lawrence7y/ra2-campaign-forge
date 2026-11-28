@@ -1,0 +1,2715 @@
+=== 0. self-check ===
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  (MATCH)
+ImageBase=0x00400000
+sections (name, VA, fileoff, rawsize):
+  .text    VA=0x00401000 off=0x001000 raw=0x3e0000
+  .rdata   VA=0x007e1000 off=0x3e1000 raw=0x031000
+  .data    VA=0x00812000 off=0x412000 raw=0x06c000
+  .rsrc    VA=0x00b7a000 off=0x47e000 raw=0x019000
+  .detour  VA=0x00b93000 off=0x497000 raw=0x003000
+.text slice = 4063232 bytes (expect 4063232)
+
+=== 1. streaming census (resync sweep) ===
+instructions decoded in .text = 1394161 ; 64KB chunks = 62 ; resync skips = 139
+
+=== A1/A2: writes into obj+0x77c and obj+0x780 ===
+--- +0x77c write sites: 3 ---
+  0x006660e1 mov    dwordptr[esi+0x77c],eax   src=eax
+  0x007be6e9 mov    dwordptr[esi+0x77c],0x7bea40   src=0x7bea40
+  0x007be6ff mov    dwordptr[esi+0x77c],0x7bf140   src=0x7bf140
+--- +0x780 write sites: 7 ---
+  0x004b3da6 fmul   qwordptr[ecx+0x780]   src=
+  0x006660e7 mov    dwordptr[esi+0x780],ebx   src=ebx
+  0x0066f2a9 fstp   qwordptr[esi+0x780]   src=
+  0x006a33f5 fmul   qwordptr[ecx+0x780]   src=
+  0x007be6dd mov    dwordptr[esi+0x780],0x7bf230   src=0x7bf230
+  0x007be6f3 mov    dwordptr[esi+0x780],0x7bf0b0   src=0x7bf0b0
+  0x007be709 mov    dwordptr[esi+0x780],0x7bf190   src=0x7bf190
+
+=== A3: indirect call/jmp through the slots: 3 ===
+  0x007c2f17 call   dwordptr[esi+0x77c]
+        prev 0x007c2f05 je     0x7c2f15
+        prev 0x007c2f07 mov    eax,dwordptr[esi+0x1a4]
+        prev 0x007c2f0d or     eax,ebx
+        prev 0x007c2f0f mov    dwordptr[esi+0x1a4],eax
+        prev 0x007c2f15 mov    ecx,esi
+  0x007c301c call   dwordptr[esi+0x77c]
+        prev 0x007c3009 je     0x7c307e
+        prev 0x007c300b mov    ecx,dwordptr[esi+0x1a4]
+        prev 0x007c3011 or     ecx,0x14
+        prev 0x007c3014 mov    dwordptr[esi+0x1a4],ecx
+        prev 0x007c301a mov    ecx,esi
+  0x007c37c7 call   dwordptr[esi+0x780]
+        prev 0x007c37b7 call   0x7be830
+        prev 0x007c37bc mov    eax,dwordptr[edi+0x14]
+        prev 0x007c37bf and    ah,0xfb
+        prev 0x007c37c2 mov    dwordptr[edi+0x14],eax
+        prev 0x007c37c5 mov    ecx,esi
+
+=== 2. selector function 0x7be600-0x7be900, full linear dump ===
+  0x007be601 add     esp,4
+  0x007be604 mov     eax,esi   <gap -8119806 B>
+  0x007be606 pop     esi   <gap -8119810 B>
+  0x007be607 ret        <gap -8119813 B>
+  0x007be608 mov     esi,dwordptr[esp+0x10]   <gap -8119814 B>
+  0x007be60c mov     eax,esi   <gap -8119812 B>
+  0x007be60e pop     esi   <gap -8119818 B>
+  0x007be60f ret        <gap -8119821 B>
+  0x007be610 mov     eax,dwordptr[esp+0x10]   <gap -8119822 B>
+  0x007be614 mov     dwordptr[eax],0xffffffff   <gap -8119820 B>
+  0x007be61a mov     eax,esi   <gap -8119822 B>
+  0x007be61c pop     esi   <gap -8119832 B>
+  0x007be61d ret        <gap -8119835 B>
+  0x007be61e mov     edi,edi   <gap -8119836 B>
+  0x007be620 out     0xe5,al   <gap -8119836 B>
+  0x007be622 jnp     0x7be624   <gap -8119838 B>
+  0x007be624 mul     ebp   <gap -8119840 B>
+  0x007be626 jnp     0x7be628   <gap -8119842 B>
+  0x007be628 or      dh,ah   <gap -8119844 B>
+  0x007be62a jnp     0x7be62c   <gap -8119846 B>
+  0x007be62c or      dh,ah   <gap -8119848 B>
+  0x007be62e jnp     0x7be630   <gap -8119850 B>
+  0x007be630 adc     dh,ah   <gap -8119852 B>
+  0x007be632 jnp     0x7be634   <gap -8119854 B>
+  0x007be634 nop        <gap -8119856 B>
+  0x007be635 nop        <gap -8119859 B>
+  0x007be636 nop        <gap -8119860 B>
+  0x007be637 nop        <gap -8119861 B>
+  0x007be638 nop        <gap -8119862 B>
+  0x007be639 nop        <gap -8119863 B>
+  0x007be63a nop        <gap -8119864 B>
+  0x007be63b nop        <gap -8119865 B>
+  0x007be63c nop        <gap -8119866 B>
+  0x007be63d nop        <gap -8119867 B>
+  0x007be63e nop        <gap -8119868 B>
+  0x007be63f nop        <gap -8119869 B>
+  0x007be640 push    esi   <gap -8119870 B>
+  0x007be641 push    edi   <gap -8119871 B>
+  0x007be642 mov     edi,ecx   <gap -8119872 B>
+  0x007be644 mov     esi,0x84e738   <gap -8119872 B>
+  0x007be649 mov     ecx,0x22   <gap -8119871 B>
+  0x007be64e rep movsd dwordptres:[edi],dwordptr[esi]   <gap -8119876 B>
+  0x007be650 pop     edi   <gap -8119884 B>
+  0x007be651 pop     esi   <gap -8119887 B>
+  0x007be652 ret        <gap -8119888 B>
+  0x007be653 nop        <gap -8119889 B>
+  0x007be654 nop        <gap -8119890 B>
+  0x007be655 nop        <gap -8119891 B>
+  0x007be656 nop        <gap -8119892 B>
+  0x007be657 nop        <gap -8119893 B>
+  0x007be658 nop        <gap -8119894 B>
+  0x007be659 nop        <gap -8119895 B>
+  0x007be65a nop        <gap -8119896 B>
+  0x007be65b nop        <gap -8119897 B>
+  0x007be65c nop        <gap -8119898 B>
+  0x007be65d nop        <gap -8119899 B>
+  0x007be65e nop        <gap -8119900 B>
+  0x007be65f nop        <gap -8119901 B>
+  0x007be660 or      eax,0xffffffff   <gap -8119902 B>
+  0x007be663 mov     dwordptr[ecx+0x6d0],eax   <gap -8119901 B>
+  0x007be669 ret        <gap -8119901 B>
+  0x007be66a nop        <gap -8119912 B>
+  0x007be66b nop        <gap -8119913 B>
+  0x007be66c nop        <gap -8119914 B>
+  0x007be66d nop        <gap -8119915 B>
+  0x007be66e nop        <gap -8119916 B>
+  0x007be66f nop        <gap -8119917 B>
+  0x007be670 push    esi   <gap -8119918 B>
+  0x007be671 mov     esi,ecx   <gap -8119919 B>
+  0x007be673 xor     eax,eax   <gap -8119919 B>
+  0x007be675 xor     ecx,ecx   <gap -8119921 B>
+  0x007be677 mov     ax,wordptr[esi+0xee]   <gap -8119923 B>
+  0x007be67e mov     cl,byteptr[esi+0xf2]   <gap -8119920 B>
+  0x007be684 cdq        <gap -8119928 B>
+  0x007be685 idiv    ecx   <gap -8119939 B>
+  0x007be687 xor     ecx,ecx   <gap -8119939 B>
+  0x007be689 mov     dwordptr[esi+0x6c4],eax   <gap -8119941 B>
+  0x007be68f mov     cl,byteptr[esi+0xf3]   <gap -8119939 B>
+  0x007be695 xor     eax,eax   <gap -8119945 B>
+  0x007be697 mov     ax,wordptr[esi+0xf0]   <gap -8119955 B>
+  0x007be69e cdq        <gap -8119952 B>
+  0x007be69f idiv    ecx   <gap -8119965 B>
+  0x007be6a1 mov     edx,dwordptr[esi+0x6c4]   <gap -8119965 B>
+  0x007be6a7 xor     ecx,ecx   <gap -8119963 B>
+  0x007be6a9 imul    edx,eax   <gap -8119973 B>
+  0x007be6ac mov     dwordptr[esi+0x6c8],eax   <gap -8119974 B>
+  0x007be6b2 mov     dwordptr[esi+0x6cc],edx   <gap -8119974 B>
+  0x007be6b8 mov     ch,byteptr[esi+0xf2]   <gap -8119980 B>
+  0x007be6be mov     eax,0x7bf220   <gap -8119986 B>
+  0x007be6c3 mov     cl,byteptr[esi+0xf3]   <gap -8119993 B>
+  0x007be6c9 mov     dwordptr[esi+0x784],eax   <gap -8119997 B>
+  0x007be6cf mov     dwordptr[esi+0x788],eax   <gap -8120003 B>
+  0x007be6d5 mov     eax,dwordptr[esi+0x80]   <gap -8120009 B>
+  0x007be6db test    al,1   <gap -8120015 B>
+  0x007be6dd mov     dwordptr[esi+0x780],0x7bf230   <gap -8120025 B>
+  0x007be6e7 jne     0x7be6ff   <gap -8120019 B>
+  0x007be6e9 mov     dwordptr[esi+0x77c],0x7bea40   <gap -8120037 B>
+  0x007be6f3 mov     dwordptr[esi+0x780],0x7bf0b0   <gap -8120031 B>
+  0x007be6fd jmp     0x7be713   <gap -8120041 B>
+  0x007be6ff mov     dwordptr[esi+0x77c],0x7bf140   <gap -8120059 B>
+  0x007be709 mov     dwordptr[esi+0x780],0x7bf190   <gap -8120053 B>
+  0x007be713 sub     ecx,0x402   <gap -8120063 B>
+  0x007be719 je      0x7be7d0   <gap -8120077 B>
+  0x007be71f sub     ecx,2   <gap -8120083 B>
+  0x007be722 jne     0x7be82a   <gap -8120092 B>
+  0x007be728 xor     ecx,ecx   <gap -8120092 B>
+  0x007be72a mov     cl,byteptr[esi+0x108]   <gap -8120102 B>
+  0x007be730 sub     ecx,0   <gap -8120100 B>
+  0x007be733 je      0x7be773   <gap -8120109 B>
+  0x007be735 dec     ecx   <gap -8120113 B>
+  0x007be736 je      0x7be75a   <gap -8120116 B>
+  0x007be738 sub     ecx,3   <gap -8120116 B>
+  0x007be73b jne     0x7be82a   <gap -8120117 B>
+  0x007be741 mov     dwordptr[esi+0x784],0x7c3d60   <gap -8120117 B>
+  0x007be74b mov     dwordptr[esi+0x788],0x7c3eb0   <gap -8120119 B>
+  0x007be755 or      eax,0xffffffff   <gap -8120129 B>
+  0x007be758 pop     esi   <gap -8120146 B>
+  0x007be759 ret        <gap -8120151 B>
+  0x007be75a mov     dwordptr[esi+0x784],0x7c6fc8   <gap -8120152 B>
+  0x007be764 mov     dwordptr[esi+0x788],0x7c39c0   <gap -8120144 B>
+  0x007be76e or      eax,0xffffffff   <gap -8120154 B>
+  0x007be771 pop     esi   <gap -8120171 B>
+  0x007be772 ret        <gap -8120176 B>
+  0x007be773 mov     dwordptr[esi+0x784],0x7c6dd6   <gap -8120177 B>
+  0x007be77d mov     cl,byteptr[esi+0xea]   <gap -8120169 B>
+  0x007be783 test    cl,4   <gap -8120183 B>
+  0x007be786 je      0x7be7bd   <gap -8120192 B>
+  0x007be788 test    al,0x80   <gap -8120196 B>
+  0x007be78a je      0x7be79b   <gap -8120198 B>
+  0x007be78c mov     dwordptr[esi+0x788],0x7c4b80   <gap -8120200 B>
+  0x007be796 or      eax,0xffffffff   <gap -8120194 B>
+  0x007be799 pop     esi   <gap -8120211 B>
+  0x007be79a ret        <gap -8120216 B>
+  0x007be79b test    al,0x40   <gap -8120217 B>
+  0x007be79d je      0x7be7ae   <gap -8120217 B>
+  0x007be79f mov     dwordptr[esi+0x788],0x7c4f90   <gap -8120219 B>
+  0x007be7a9 or      eax,0xffffffff   <gap -8120213 B>
+  0x007be7ac pop     esi   <gap -8120230 B>
+  0x007be7ad ret        <gap -8120235 B>
+  0x007be7ae mov     dwordptr[esi+0x788],0x7c4730   <gap -8120236 B>
+  0x007be7b8 or      eax,0xffffffff   <gap -8120228 B>
+  0x007be7bb pop     esi   <gap -8120245 B>
+  0x007be7bc ret        <gap -8120250 B>
+  0x007be7bd test    al,0x40   <gap -8120251 B>
+  0x007be7bf je      0x7be82a   <gap -8120251 B>
+  0x007be7c1 mov     dwordptr[esi+0x784],0x7c6e94   <gap -8120253 B>
+  0x007be7cb or      eax,0xffffffff   <gap -8120247 B>
+  0x007be7ce pop     esi   <gap -8120264 B>
+  0x007be7cf ret        <gap -8120269 B>
+  0x007be7d0 mov     cl,byteptr[esi+0x108]   <gap -8120270 B>
+  0x007be7d6 test    cl,cl   <gap -8120266 B>
+  0x007be7d8 je      0x7be7f8   <gap -8120276 B>
+  0x007be7da cmp     cl,4   <gap -8120278 B>
+  0x007be7dd jne     0x7be82a   <gap -8120279 B>
+  0x007be7df mov     dwordptr[esi+0x784],0x7c4260   <gap -8120283 B>
+  0x007be7e9 mov     dwordptr[esi+0x788],0x7c43a0   <gap -8120277 B>
+  0x007be7f3 or      eax,0xffffffff   <gap -8120287 B>
+  0x007be7f6 pop     esi   <gap -8120304 B>
+  0x007be7f7 ret        <gap -8120309 B>
+  0x007be7f8 mov     dwordptr[esi+0x784],0x7c6d40   <gap -8120310 B>
+  0x007be802 mov     cl,byteptr[esi+0xea]   <gap -8120302 B>
+  0x007be808 test    cl,4   <gap -8120316 B>
+  0x007be80b je      0x7be82a   <gap -8120325 B>
+  0x007be80d test    al,0x80   <gap -8120329 B>
+  0x007be80f je      0x7be820   <gap -8120331 B>
+  0x007be811 mov     dwordptr[esi+0x788],0x7c57d0   <gap -8120333 B>
+  0x007be81b or      eax,0xffffffff   <gap -8120327 B>
+  0x007be81e pop     esi   <gap -8120344 B>
+  0x007be81f ret        <gap -8120349 B>
+  0x007be820 mov     dwordptr[esi+0x788],0x7c53a0   <gap -8120350 B>
+  0x007be82a or      eax,0xffffffff   <gap -8120342 B>
+  0x007be82d pop     esi   <gap -8120359 B>
+  0x007be82e ret        <gap -8120364 B>
+  0x007be82f nop        <gap -8120365 B>
+  0x007be830 sub     esp,0x10   <gap -8120366 B>
+  0x007be833 push    ebx   <gap -8120365 B>
+  0x007be834 push    ebp   <gap -8120370 B>
+  0x007be835 push    esi   <gap -8120371 B>
+  0x007be836 mov     esi,ecx   <gap -8120372 B>
+  0x007be838 xor     ebp,ebp   <gap -8120372 B>
+  0x007be83a push    edi   <gap -8120374 B>
+  0x007be83b mov     eax,dwordptr[esi+0x724]   <gap -8120377 B>
+  0x007be841 mov     dwordptr[esp+0x1c],edx   <gap -8120373 B>
+  0x007be845 cmp     eax,ebp   <gap -8120381 B>
+  0x007be847 jbe     0x7be8b9   <gap -8120387 B>
+  0x007be849 mov     dwordptr[esp+0x10],ebp   <gap -8120389 B>
+  0x007be84d mov     dwordptr[esp+0x18],eax   <gap -8120389 B>
+  0x007be851 mov     eax,dwordptr[esi+0x734]   <gap -8120393 B>
+  0x007be857 mov     ecx,dwordptr[esi+0x738]   <gap -8120395 B>
+  0x007be85d mov     edx,dwordptr[esp+0x10]   <gap -8120401 B>
+  0x007be861 mov     ebx,dwordptr[eax+ebp]   <gap -8120409 B>
+  0x007be864 lea     eax,[edx+ecx]   <gap -8120414 B>
+  0x007be867 mov     ecx,dwordptr[edx+ecx+8]   <gap -8120417 B>
+  0x007be86b mov     eax,dwordptr[eax]   <gap -8120419 B>
+  0x007be86d test    eax,eax   <gap -8120425 B>
+  0x007be86f jbe     0x7be8a0   <gap -8120427 B>
+  0x007be871 lea     edi,[ecx+4]   <gap -8120429 B>
+  0x007be874 mov     dwordptr[esp+0x14],eax   <gap -8120430 B>
+  0x007be878 mov     eax,dwordptr[esp+0x1c]   <gap -8120432 B>
+  0x007be87c mov     ecx,dwordptr[edi+4]   <gap -8120436 B>
+  0x007be87f cmp     ecx,eax   <gap -8120441 B>
+  0x007be881 jne     0x7be892   <gap -8120445 B>
+  0x007be883 mov     ecx,dwordptr[edi]   <gap -8120447 B>
+  0x007be885 mov     edx,dwordptr[edi-4]   <gap -8120449 B>
+  0x007be888 push    ecx   <gap -8120450 B>
+  0x007be889 push    edx   <gap -8120455 B>
+  0x007be88a push    ebx   <gap -8120456 B>
+  0x007be88b push    esi   <gap -8120457 B>
+  0x007be88c call    dwordptr[esi+0x48]   <gap -8120458 B>
+  0x007be88f add     esp,0x10   <gap -8120457 B>
+  0x007be892 mov     eax,dwordptr[esp+0x14]   <gap -8120460 B>
+  0x007be896 add     edi,0xc   <gap -8120462 B>
+  0x007be899 dec     eax   <gap -8120467 B>
+  0x007be89a mov     dwordptr[esp+0x14],eax   <gap -8120472 B>
+  0x007be89e jne     0x7be878   <gap -8120470 B>
+  0x007be8a0 mov     ecx,dwordptr[esp+0x10]   <gap -8120476 B>
+  0x007be8a4 mov     eax,dwordptr[esp+0x18]   <gap -8120476 B>
+  0x007be8a8 add     ebp,0x10   <gap -8120480 B>
+  0x007be8ab add     ecx,0xc   <gap -8120485 B>
+  0x007be8ae dec     eax   <gap -8120488 B>
+  0x007be8af mov     dwordptr[esp+0x10],ecx   <gap -8120493 B>
+  0x007be8b3 mov     dwordptr[esp+0x18],eax   <gap -8120491 B>
+  0x007be8b7 jne     0x7be851   <gap -8120495 B>
+  0x007be8b9 mov     eax,dwordptr[esi+0x73c]   <gap -8120501 B>
+  0x007be8bf xor     ebp,ebp   <gap -8120499 B>
+  0x007be8c1 cmp     eax,ebp   <gap -8120509 B>
+  0x007be8c3 jbe     0x7be935   <gap -8120511 B>
+  0x007be8c5 mov     dwordptr[esp+0x10],ebp   <gap -8120513 B>
+  0x007be8c9 mov     dwordptr[esp+0x14],eax   <gap -8120513 B>
+  0x007be8cd mov     eax,dwordptr[esi+0x744]   <gap -8120517 B>
+  0x007be8d3 mov     ecx,dwordptr[esi+0x748]   <gap -8120519 B>
+  0x007be8d9 mov     edx,dwordptr[esp+0x10]   <gap -8120525 B>
+  0x007be8dd mov     ebx,dwordptr[eax+ebp]   <gap -8120533 B>
+  0x007be8e0 lea     eax,[ecx+edx]   <gap -8120538 B>
+  0x007be8e3 mov     ecx,dwordptr[ecx+edx+8]   <gap -8120541 B>
+  0x007be8e7 mov     eax,dwordptr[eax]   <gap -8120543 B>
+  0x007be8e9 test    eax,eax   <gap -8120549 B>
+  0x007be8eb jbe     0x7be91c   <gap -8120551 B>
+  0x007be8ed lea     edi,[ecx+4]   <gap -8120553 B>
+  0x007be8f0 mov     dwordptr[esp+0x18],eax   <gap -8120554 B>
+  0x007be8f4 mov     eax,dwordptr[esp+0x1c]   <gap -8120556 B>
+  0x007be8f8 mov     ecx,dwordptr[edi+4]   <gap -8120560 B>
+  0x007be8fb cmp     ecx,eax   <gap -8120565 B>
+  0x007be8fd jne     0x7be90e   <gap -8120569 B>
+  0x007be8ff mov     ecx,dwordptr[edi]   <gap -8120571 B>
+
+=== 3. indirect-call sites context ===
+ -- window 0x007c2ee0-0x007c2f40
+  0x007c2ee0 mov     dwordptr[esi+0x150],eax
+  0x007c2ee6 jmp     0x7c2ef1   <gap -8138458 B>
+  0x007c2ee8 test    ah,8   <gap -8138468 B>
+  0x007c2eeb je      0x7c2fd3   <gap -8138469 B>
+  0x007c2ef1 mov     al,byteptr[esp+0x18]   <gap -8138469 B>
+  0x007c2ef5 test    al,1   <gap -8138477 B>
+  0x007c2ef7 je      0x7c2f03   <gap -8138483 B>
+  0x007c2ef9 mov     eax,dwordptr[esi+0x1a4]   <gap -8138485 B>
+  0x007c2eff or      al,2   <gap -8138483 B>
+  0x007c2f01 jmp     0x7c2f0f   <gap -8138493 B>
+  0x007c2f03 test    al,2   <gap -8138495 B>
+  0x007c2f05 je      0x7c2f15   <gap -8138497 B>
+  0x007c2f07 mov     eax,dwordptr[esi+0x1a4]   <gap -8138499 B>
+  0x007c2f0d or      eax,ebx   <gap -8138497 B>
+  0x007c2f0f mov     dwordptr[esi+0x1a4],eax   <gap -8138507 B>
+  0x007c2f15 mov     ecx,esi   <gap -8138505 B>
+  0x007c2f17 call    dwordptr[esi+0x77c]   <gap -8138515 B>
+  0x007c2f1d mov     edi,eax   <gap -8138513 B>
+  0x007c2f1f cmp     edi,-1   <gap -8138523 B>
+  0x007c2f22 jne     0x7c2f5e   <gap -8138524 B>
+  0x007c2f24 test    byteptr[esi+0x1a4],8   <gap -8138528 B>
+  0x007c2f2b jne     0x7c2f30   <gap -8138525 B>
+  0x007c2f2d inc     dwordptr[esi+0x18]   <gap -8138537 B>
+  0x007c2f30 mov     ecx,esi   <gap -8138538 B>
+  0x007c2f32 call    0x7c3750   <gap -8138542 B>
+  0x007c2f37 mov     edi,eax   <gap -8138541 B>
+  0x007c2f39 cmp     edi,-1   <gap -8138549 B>
+  0x007c2f3c je      0x7c2f48   <gap -8138550 B>
+  0x007c2f3e mov     eax,dwordptr[esi+0x150]   <gap -8138554 B>
+ -- window 0x007c2ff0-0x007c3040
+  0x007c2ff0 mov     dwordptr[esi+0x24],eax
+  0x007c2ff3 mov     al,byteptr[esi+0x7bc]   <gap -8138733 B>
+  0x007c2ff9 test    al,0x40   <gap -8138733 B>
+  0x007c2ffb je      0x7c3004   <gap -8138743 B>
+  0x007c2ffd mov     ecx,esi   <gap -8138745 B>
+  0x007c2fff call    0x7bd290   <gap -8138747 B>
+  0x007c3004 test    byteptr[esp+0x18],2   <gap -8138746 B>
+  0x007c3009 je      0x7c307e   <gap -8138751 B>
+  0x007c300b mov     ecx,dwordptr[esi+0x1a4]   <gap -8138759 B>
+  0x007c3011 or      ecx,0x14   <gap -8138757 B>
+  0x007c3014 mov     dwordptr[esi+0x1a4],ecx   <gap -8138766 B>
+  0x007c301a mov     ecx,esi   <gap -8138766 B>
+  0x007c301c call    dwordptr[esi+0x77c]   <gap -8138776 B>
+  0x007c3022 mov     edi,eax   <gap -8138774 B>
+  0x007c3024 cmp     edi,-1   <gap -8138784 B>
+  0x007c3027 jne     0x7c3057   <gap -8138785 B>
+  0x007c3029 mov     ecx,esi   <gap -8138789 B>
+  0x007c302b call    0x7c3750   <gap -8138791 B>
+  0x007c3030 mov     edi,eax   <gap -8138790 B>
+  0x007c3032 cmp     edi,-1   <gap -8138798 B>
+  0x007c3035 je      0x7c3041   <gap -8138799 B>
+  0x007c3037 mov     eax,dwordptr[esi+0x150]   <gap -8138803 B>
+  0x007c303d or      al,6   <gap -8138801 B>
+  0x007c303f jmp     0x7c3068   <gap -8138811 B>
+ -- window 0x007c37a0-0x007c37f0
+  0x007c37a1 add     esp,0x10
+  0x007c37a4 and     ah,0xfd   <gap -8140702 B>
+  0x007c37a7 mov     dwordptr[edi+0x14],eax   <gap -8140705 B>
+  0x007c37aa mov     eax,dwordptr[edi+0x14]   <gap -8140708 B>
+  0x007c37ad test    ah,4   <gap -8140711 B>
+  0x007c37b0 je      0x7c37c5   <gap -8140714 B>
+  0x007c37b2 mov     edx,dwordptr[edi+0x1c]   <gap -8140718 B>
+  0x007c37b5 mov     ecx,esi   <gap -8140719 B>
+  0x007c37b7 call    0x7be830   <gap -8140723 B>
+  0x007c37bc mov     eax,dwordptr[edi+0x14]   <gap -8140722 B>
+  0x007c37bf and     ah,0xfb   <gap -8140729 B>
+  0x007c37c2 mov     dwordptr[edi+0x14],eax   <gap -8140732 B>
+  0x007c37c5 mov     ecx,esi   <gap -8140735 B>
+  0x007c37c7 call    dwordptr[esi+0x780]   <gap -8140739 B>
+  0x007c37cd mov     edx,dwordptr[edi+0x1c]   <gap -8140737 B>
+  0x007c37d0 mov     dwordptr[esi+0x6e0],edx   <gap -8140746 B>
+  0x007c37d6 mov     ecx,dwordptr[esi+0x1a4]   <gap -8140746 B>
+  0x007c37dc test    cl,8   <gap -8140752 B>
+  0x007c37df jne     0x7c37f1   <gap -8140761 B>
+  0x007c37e1 mov     ecx,dwordptr[edi+0x14]   <gap -8140765 B>
+  0x007c37e4 mov     dwordptr[edi+0x14],0   <gap -8140766 B>
+  0x007c37eb mov     dwordptr[edi+0x18],ecx   <gap -8140765 B>
+  0x007c37ee pop     edi   <gap -8140776 B>
+  0x007c37ef pop     esi   <gap -8140781 B>
+
+=== 4. C1: pure-byte rel32 scan of whole .text (e8 / e9 / 0f8x) ===
+branch bytes scanned: e8=81715 e9=9133 0f8x=22846 (total rel32 sites=113694)
+  0x007bea40 -> rel32 hits = 0  
+  0x007bf140 -> rel32 hits = 0  
+  0x007bf0b0 -> rel32 hits = 0  
+  0x007bf190 -> rel32 hits = 0  
+  0x007bf230 -> rel32 hits = 0  
+  all-target hit sources: NONE
+
+=== 5. C2: 4-byte LE dword occurrences in every section ===
+  0x007bea40 len4 @ .text   fileoff=0x3be6ef VA=0x007be6ef
+  0x007bea40 TOTAL occurrences across 5 sections = 1
+  0x007bf140 len4 @ .text   fileoff=0x3be705 VA=0x007be705
+  0x007bf140 TOTAL occurrences across 5 sections = 1
+  0x007bf0b0 len4 @ .text   fileoff=0x3be6f9 VA=0x007be6f9
+  0x007bf0b0 TOTAL occurrences across 5 sections = 1
+  0x007bf190 len4 @ .text   fileoff=0x3be70f VA=0x007be70f
+  0x007bf190 TOTAL occurrences across 5 sections = 1
+  0x007bf230 len4 @ .text   fileoff=0x3be6e3 VA=0x007be6e3
+  0x007bf230 TOTAL occurrences across 5 sections = 1
+
+=== 6. D1/D3: body shape, first ret ===
+ -- 0x007bea40 insns=17 first_ret=0x007bea78 len_to_ret_end=57
+      0x007bea40 push    esi
+      0x007bea41 mov     esi,ecx
+      0x007bea43 call    0x7bea80
+      0x007bea48 cmp     eax,-1
+      0x007bea4b jne     0x7bea77
+      0x007bea4d mov     ecx,esi
+      0x007bea4f call    0x7befe0
+      0x007bea54 mov     eax,dwordptr[esi+0x1a0]
+      0x007bea5a mov     dwordptr[esi+0x6dc],eax
+      0x007bea60 mov     cl,byteptr[esi+0x1a4]
+      ... (+7 more)
+ -- 0x007bf140 insns=22 first_ret=0x007bf182 len_to_ret_end=67
+      0x007bf140 push    esi
+      0x007bf141 mov     esi,ecx
+      0x007bf143 call    0x7bea80
+      0x007bf148 cmp     eax,-1
+      0x007bf14b jne     0x7bf181
+      0x007bf14d push    edi
+      0x007bf14e mov     ecx,esi
+      0x007bf150 call    0x7befe0
+      0x007bf155 mov     edi,dwordptr[esi+0x1a0]
+      0x007bf15b mov     ecx,esi
+      ... (+12 more)
+ -- 0x007bf0b0 insns=51 first_ret=0x007bf133 len_to_ret_end=132
+      0x007bf0b0 push    esi
+      0x007bf0b1 mov     esi,ecx
+      0x007bf0b3 push    edi
+      0x007bf0b4 mov     edi,dwordptr[esi+0x6dc]
+      0x007bf0ba mov     eax,dwordptr[edi+0x14]
+      0x007bf0bd and     eax,4
+      0x007bf0c0 jne     0x7bf0cb
+      0x007bf0c2 test    byteptr[esi+0x1a4],1
+      0x007bf0c9 je      0x7bf10e
+      0x007bf0cb test    eax,eax
+      ... (+41 more)
+ -- 0x007bf190 insns=48 first_ret=0x007bf20a len_to_ret_end=123
+      0x007bf190 push    esi
+      0x007bf191 mov     esi,ecx
+      0x007bf193 push    edi
+      0x007bf194 mov     edi,dwordptr[esi+0x6dc]
+      0x007bf19a mov     eax,dwordptr[edi+0x14]
+      0x007bf19d and     eax,4
+      0x007bf1a0 jne     0x7bf1ab
+      0x007bf1a2 test    byteptr[esi+0x1a4],1
+      0x007bf1a9 je      0x7bf1ee
+      0x007bf1ab test    eax,eax
+      ... (+38 more)
+ -- 0x007bf230 insns=2 first_ret=0x007bf233 len_to_ret_end=4
+      0x007bf230 or      eax,0xffffffff
+      0x007bf233 ret     
+
+=== 7. D2: bytewise diff 0x7bf0b0 vs 0x7bf190 ===
+  first differing offset = 0x5f (95)
+  0x7bf0b0+0x5f=0xd7   0x7bf190+0x5f=0x46
+  A 0x7bf0b0 bytes: 56 8b f1 57 8b be dc 06 00 00 8b 47 14 83 e0 04 75 09 f6 86 a4 01 00 00 01 74 43 85 c0 74 10 8b
+  B 0x7bf190 bytes: 56 8b f1 57 8b be dc 06 00 00 8b 47 14 83 e0 04 75 09 f6 86 a4 01 00 00 01 74 43 85 c0 74 10 8b
+  A tail from diff:
+      0x007bf105 push    edx
+      0x007bf106 push    2
+      0x007bf108 push    esi
+      0x007bf109 call    eax
+      0x007bf10b add     esp,0x10
+      0x007bf10e mov     edx,edi
+      0x007bf110 mov     ecx,esi
+      0x007bf112 call    0x7be940
+      0x007bf117 mov     eax,dwordptr[esi+0x4c]
+      0x007bf11a test    eax,eax
+      0x007bf11c je      0x7bf134
+      0x007bf11e mov     ecx,dwordptr[edi+0x1c]
+      0x007bf121 push    ecx
+      0x007bf122 push    esi
+      0x007bf123 call    eax
+      0x007bf125 add     esp,8
+      0x007bf128 test    eax,eax
+      0x007bf12a je      0x7bf134
+      0x007bf12c pop     edi
+      0x007bf12d mov     eax,0xfffffffe
+      0x007bf132 pop     esi
+      0x007bf133 ret     
+  B tail from diff:
+      0x007bf1e5 push    edx
+      0x007bf1e6 push    2
+      0x007bf1e8 push    esi
+      0x007bf1e9 call    eax
+      0x007bf1eb add     esp,0x10
+      0x007bf1ee mov     eax,dwordptr[esi+0x4c]
+      0x007bf1f1 test    eax,eax
+      0x007bf1f3 je      0x7bf20b
+      0x007bf1f5 mov     ecx,dwordptr[edi+0x1c]
+      0x007bf1f8 push    ecx
+      0x007bf1f9 push    esi
+      0x007bf1fa call    eax
+      0x007bf1fc add     esp,8
+      0x007bf1ff test    eax,eax
+      0x007bf201 je      0x7bf20b
+      0x007bf203 pop     edi
+      0x007bf204 mov     eax,0xfffffffe
+      0x007bf209 pop     esi
+      0x007bf20a ret     
+
+=== 8. E1: [+0x108] references, count=222 ===
+  *0x004062f6 lea    ecx,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004062fc push   edi
+        next 0x004062fd push   ebx
+        next 0x004062fe call   0x4071a0
+        next 0x00406303 pop    edi
+        next 0x00406304 pop    esi
+        next 0x00406305 pop    ebx
+        next 0x00406306 ret    8
+        next 0x00406309 nop    
+        next 0x0040630a nop    
+  *0x0041e3fb mov    dwordptr[esi+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0041e401 mov    dwordptr[esi],0x7e2a50
+        next 0x0041e407 mov    dwordptr[esi+4],0x7e2a34
+        next 0x0041e40e mov    dwordptr[esi+8],0x7e2a2c
+        next 0x0041e415 mov    dwordptr[esi+0xc],0x7e2a24
+        next 0x0041e41c rep stosd dwordptres:[edi],eax
+        next 0x0041e41e mov    eax,dwordptr[0xa8b208]
+        next 0x0041e423 mov    ecx,dwordptr[0xa8b210]
+        next 0x0041e429 cmp    ecx,eax
+        next 0x0041e42b jl     0x41e459
+  *0x0041fd61 mov    edx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0041fd67 fld    qwordptr[0x7e2800]
+        next 0x0041fd6d test   edx,edx
+        next 0x0041fd6f mov    dwordptr[esp],edx
+        next 0x0041fd73 jle    0x41fda0
+        next 0x0041fd75 fstp   st(0)
+        next 0x0041fd77 fild   dwordptr[esp]
+        next 0x0041fd7b fild   dwordptr[ecx+0x104]
+        next 0x0041fd81 fdiv   st(1)
+        next 0x0041fd83 fsub   qwordptr[0x7e1738]
+  *0x0041fe17 mov    dwordptr[ecx+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0041fe1d pop    ecx
+        next 0x0041fe1e ret    
+        next 0x0041fe1f nop    
+        next 0x0041fe20 push   ecx
+  *0x0041fe21 mov    edx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0041fe27 push   esi
+        next 0x0041fe28 fld    qwordptr[0x7e2800]
+        next 0x0041fe2e mov    esi,dwordptr[0x8871e0]
+        next 0x0041fe34 mov    dwordptr[esp+4],edx
+        next 0x0041fe38 test   edx,edx
+        next 0x0041fe3a jle    0x41fe6d
+        next 0x0041fe3c fstp   st(0)
+        next 0x0041fe3e fild   dwordptr[esp+4]
+        next 0x0041fe42 fild   dwordptr[ecx+0x104]
+  *0x0041fed3 mov    dwordptr[ecx+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0041fed9 pop    ecx
+        next 0x0041feda ret    
+        next 0x0041fedb nop    
+        next 0x0041fedc nop    
+        next 0x0041fedd nop    
+        next 0x0041fede nop    
+        next 0x0041fedf nop    
+        next 0x0041fee0 push   esi
+        next 0x0041fee1 push   edi
+  *0x00421f21 lea    edx,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00421f27 lea    edi,[esi+0x128]
+        next 0x00421f2d push   0x3f800000
+        next 0x00421f32 mov    dwordptr[edx],eax
+        next 0x00421f34 mov    ecx,dwordptr[0x89a17c]
+        next 0x00421f3a push   ebx
+        next 0x00421f3b push   ebx
+        next 0x00421f3c mov    dwordptr[edx+4],ecx
+        next 0x00421f3f mov    eax,dwordptr[0x89a180]
+        next 0x00421f44 mov    byteptr[esi+0x118],bl
+  *0x004256a2 mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004256a8 mov    eax,dwordptr[0x89a178]
+  *0x004256ad lea    edi,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004256b3 cmp    ecx,eax
+        next 0x004256b5 jne    0x4256d4
+        next 0x004256b7 mov    edx,dwordptr[edi+4]
+        next 0x004256ba mov    eax,dwordptr[0x89a17c]
+        next 0x004256bf cmp    edx,eax
+        next 0x004256c1 jne    0x4256d4
+        next 0x004256c3 mov    eax,dwordptr[edi+8]
+        next 0x004256c6 mov    ecx,dwordptr[0x89a180]
+        next 0x004256cc cmp    eax,ecx
+  *0x00441f90 call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00441f96 lea    ecx,[esp+0x30]
+        next 0x00441f9a mov    ebp,eax
+        next 0x00441f9c mov    eax,dwordptr[ebx]
+        next 0x00441f9e push   ecx
+        next 0x00441f9f mov    ecx,ebx
+        next 0x00441fa1 call   dwordptr[eax+0xac]
+        next 0x00441fa7 mov    ecx,eax
+        next 0x00441fa9 mov    eax,dwordptr[ecx]
+        next 0x00441fab cdq    
+  *0x004422c6 call   dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004422cc push   ebx
+        next 0x004422cd push   ebx
+        next 0x004422ce lea    ecx,[esp+0x1c]
+        next 0x004422d2 mov    dwordptr[esp+0x18],eax
+        next 0x004422d6 call   0x40bd00
+        next 0x004422db mov    eax,dwordptr[esi+0xe8]
+        next 0x004422e1 mov    dwordptr[esp+0x14],0x7e17ac
+        next 0x004422e9 cmp    eax,ebx
+        next 0x004422eb mov    dwordptr[esp+0x28],0xa
+  *0x00442db5 call   dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00442dbb mov    ebp,eax
+        next 0x00442dbd mov    eax,dwordptr[edi+0x540]
+        next 0x00442dc3 cmp    eax,ebx
+        next 0x00442dc5 mov    dwordptr[esp+0x18],2
+        next 0x00442dcd je     0x442dd7
+        next 0x00442dcf mov    dwordptr[esp+0x18],1
+        next 0x00442dd7 cmp    byteptr[edi+0x6e3],bl
+        next 0x00442ddd je     0x442de4
+        next 0x00442ddf add    dwordptr[esp+0x18],6
+  *0x00444a09 mov    edx,dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00444a0f test   edx,edx
+        next 0x00444a11 jle    0x444a53
+        next 0x00444a13 jmp    0x444a19
+        next 0x00444a15 mov    ecx,dwordptr[esp+0x44]
+        next 0x00444a19 mov    eax,dwordptr[eax+0xfc]
+        next 0x00444a1f mov    edx,dwordptr[ecx]
+        next 0x00444a21 mov    ebp,dwordptr[eax+ebx*4]
+        next 0x00444a24 mov    eax,dwordptr[ebp+0x21c]
+        next 0x00444a2a push   eax
+  *0x00444a4b cmp    ebx,dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00444a51 jl     0x444a15
+        next 0x00444a53 movsx  eax,wordptr[esp+0x12]
+        next 0x00444a58 movsx  edx,wordptr[esp+0x10]
+        next 0x00444a5d shl    eax,8
+        next 0x00444a60 shl    edx,8
+        next 0x00444a63 add    eax,0x80
+        next 0x00444a68 add    edx,0x80
+        next 0x00444a6e mov    dwordptr[esp+0x24],eax
+        next 0x00444a72 mov    dwordptr[esp+0x20],edx
+  *0x0044904a mov    eax,dwordptr[ebp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00449050 lea    edi,[ebp+0xf8]
+        next 0x00449056 cmp    eax,ecx
+        next 0x00449058 jl     0x44907c
+        next 0x0044905a mov    al,byteptr[edi+0xd]
+        next 0x0044905d test   al,al
+        next 0x0044905f jne    0x449065
+        next 0x00449061 test   ecx,ecx
+        next 0x00449063 jne    0x44908b
+        next 0x00449065 mov    eax,dwordptr[edi+0x14]
+  *0x0044a342 call   dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0044a348 xor    edx,edx
+        next 0x0044a34a mov    edi,eax
+        next 0x0044a34c mov    dwordptr[esp+0x30],edx
+        next 0x0044a350 mov    ecx,0x7fff
+        next 0x0044a355 cmp    wordptr[eax],cx
+        next 0x0044a358 jne    0x44a360
+        next 0x0044a35a cmp    wordptr[eax+2],cx
+        next 0x0044a35e je     0x44a366
+        next 0x0044a360 inc    edx
+  *0x0044a5ab call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0044a5b1 mov    dwordptr[esp+0x24],eax
+        next 0x0044a5b5 mov    eax,dwordptr[ebp]
+        next 0x0044a5b8 mov    ecx,ebp
+        next 0x0044a5ba call   dwordptr[eax+0x408]
+        next 0x0044a5c0 test   eax,eax
+        next 0x0044a5c2 jle    0x44a5cf
+        next 0x0044a5c4 push   1
+        next 0x0044a5c6 push   0
+        next 0x0044a5c8 mov    ecx,ebp
+  *0x0044e3c4 call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0044e3ca mov    bx,wordptr[esp+0x16]
+        next 0x0044e3cf mov    esi,eax
+        next 0x0044e3d1 mov    byteptr[esp+0x13],0
+        next 0x0044e3d6 mov    ax,wordptr[esi]
+        next 0x0044e3d9 cmp    ax,0x7fff
+        next 0x0044e3dd jne    0x44e3e5
+        next 0x0044e3df cmp    wordptr[esi+2],ax
+        next 0x0044e3e3 je     0x44e430
+        next 0x0044e3e5 add    eax,ebp
+  *0x00458a92 call   dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00458a98 mov    ecx,dwordptr[esp+0x48]
+        next 0x00458a9c mov    ebp,eax
+        next 0x00458a9e push   ebx
+        next 0x00458a9f push   ebx
+        next 0x00458aa0 mov    eax,dwordptr[ecx]
+        next 0x00458aa2 cdq    
+        next 0x00458aa3 and    edx,0xff
+        next 0x00458aa9 add    eax,edx
+        next 0x00458aab sar    eax,8
+  *0x00458ef4 call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00458efa lea    ecx,[esp+0x30]
+        next 0x00458efe mov    ebx,eax
+        next 0x00458f00 mov    eax,dwordptr[esi]
+        next 0x00458f02 push   ecx
+        next 0x00458f03 mov    ecx,esi
+        next 0x00458f05 mov    dwordptr[esp+0x20],ebx
+        next 0x00458f09 call   dwordptr[eax+0x1b8]
+        next 0x00458f0f mov    edx,dwordptr[eax]
+        next 0x00458f11 mov    dwordptr[esp+0x14],edx
+  *0x00458fb3 call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00458fb9 lea    ecx,[esp+0x34]
+        next 0x00458fbd mov    edi,eax
+        next 0x00458fbf mov    eax,dwordptr[esi]
+        next 0x00458fc1 push   ecx
+        next 0x00458fc2 mov    ecx,esi
+        next 0x00458fc4 call   dwordptr[eax+0x1b8]
+        next 0x00458fca mov    ebx,dwordptr[eax]
+        next 0x00458fcc mov    dwordptr[esp+0x18],ebx
+        next 0x00458fd0 mov    ax,wordptr[edi]
+  *0x004663cb mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004663d1 mov    dwordptr[esi+0x10c],ebx
+        next 0x004663d7 mov    dwordptr[esi+0x110],ebx
+        next 0x004663dd mov    dwordptr[esi+0x114],eax
+        next 0x004663e3 mov    dwordptr[esi+0x118],ebx
+        next 0x004663e9 mov    dwordptr[esi+0x124],ebx
+        next 0x004663ef mov    dwordptr[esi+0x128],ebx
+        next 0x004663f5 mov    byteptr[esi+0x12c],bl
+        next 0x004663fb mov    byteptr[esi+0x12d],bl
+        next 0x00466401 mov    dwordptr[esi+0x130],ebx
+  *0x0046695b mov    edx,dwordptr[ebp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00466961 cmp    edx,eax
+        next 0x00466963 jge    0x46697f
+        next 0x00466965 lea    eax,[edx+1]
+  *0x00466968 mov    dwordptr[ebp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0046696e mov    edx,dwordptr[ecx+0x2e0]
+        next 0x00466974 cmp    eax,edx
+        next 0x00466976 jl     0x46697f
+        next 0x00466978 mov    byteptr[ebp+0x105],0
+        next 0x0046697f mov    al,byteptr[ebp+0x105]
+        next 0x00466985 mov    edx,dwordptr[ecx+0x2d0]
+        next 0x0046698b test   al,al
+        next 0x0046698d mov    dwordptr[esp+0x64],edx
+        next 0x00466991 je     0x4669b9
+  *0x0046b108 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0046b10f xor    edx,edx
+        next 0x0046b111 div    dwordptr[ebx+8]
+        next 0x0046b114 mov    ecx,dwordptr[ebx+0xc]
+        next 0x0046b117 lea    edi,[esp+0x34]
+        next 0x0046b11b imul   edx,dwordptr[ebx+4]
+        next 0x0046b11f add    edx,ebp
+        next 0x0046b121 lea    esi,[edx+edx*2]
+        next 0x0046b124 mov    edx,dwordptr[esp+0xfc]
+        next 0x0046b12b shl    esi,4
+  *0x0047bc69 mov    wordptr[esi+0x108],bx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0047bc70 mov    dwordptr[ebp+0xc],ecx
+        next 0x0047bc73 mov    dwordptr[esi+0x78],ebx
+        next 0x0047bc76 mov    dwordptr[esi+0xdc],ebx
+        next 0x0047bc7c mov    dwordptr[esi+0xe0],ebx
+        next 0x0047bc82 mov    dwordptr[esi+0xe4],ebx
+        next 0x0047bc88 mov    dwordptr[esi+0xe8],ebx
+        next 0x0047bc8e mov    ecx,0x3e8
+        next 0x0047bc93 mov    dwordptr[esi+0xec],ebx
+        next 0x0047bc99 mov    dwordptr[esi+0xf0],ebx
+  *0x00483f93 mov    wordptr[esi+0x108],cx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00483f9a mov    cx,wordptr[esp+0x30]
+        next 0x00483f9f mov    wordptr[esi+0x10a],dx
+        next 0x00483fa6 mov    dx,wordptr[esp+0x1c]
+        next 0x00483fab mov    wordptr[esi+0x10c],ax
+        next 0x00483fb2 mov    ax,wordptr[esp+4]
+        next 0x00483fb7 mov    wordptr[esi+0x10e],cx
+        next 0x00483fbe mov    cx,wordptr[esp+8]
+        next 0x00483fc3 mov    wordptr[esi+0x110],dx
+        next 0x00483fca mov    wordptr[esi+0x112],ax
+  *0x00484030 mov    wordptr[esi+0x108],0  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00484039 pop    edi
+        next 0x0048403a pop    esi
+        next 0x0048403b add    esp,0x14
+        next 0x0048403e ret    0x18
+        next 0x00484041 nop    
+        next 0x00484042 nop    
+        next 0x00484043 nop    
+        next 0x00484044 nop    
+        next 0x00484045 nop    
+  *0x004846ab add    dx,wordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004846b2 mov    wordptr[esi+0x10a],dx
+        next 0x004846b9 mov    wordptr[esi+0x10e],dx
+        next 0x004846c0 call   0x53a100
+        next 0x004846c5 test   al,al
+        next 0x004846c7 je     0x48470f
+        next 0x004846c9 mov    ecx,dwordptr[0xa8b230]
+        next 0x004846cf movsx  ax,byteptr[esi+0x11b]
+        next 0x004846d7 mov    dx,wordptr[ecx+0x355c]
+        next 0x004846de imul   dx,ax
+  *0x004885e6 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004885ed mov    edx,dwordptr[esp+0x10c]
+        next 0x004885f4 mov    dwordptr[esp+0x10],ecx
+        next 0x004885f8 mov    ecx,dwordptr[esi+0x4c]
+        next 0x004885fb mov    dwordptr[esp+0x1c],ecx
+        next 0x004885ff mov    ecx,dwordptr[0x887314]
+        next 0x00488605 push   eax
+        next 0x00488606 mov    dwordptr[esp+0x18],edx
+        next 0x0048860a mov    dwordptr[esp+0x1c],ebp
+        next 0x0048860e mov    edx,dwordptr[ecx]
+  *0x00488628 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0048862f mov    eax,dwordptr[esi+0x30]
+        next 0x00488632 mov    edx,dwordptr[esp+0x10c]
+        next 0x00488639 mov    dwordptr[esp+0x20],ecx
+        next 0x0048863d mov    ecx,dwordptr[0xb054d4]
+        next 0x00488643 push   eax
+        next 0x00488644 mov    dwordptr[esp+0x28],edx
+        next 0x00488648 push   ebp
+        next 0x00488649 mov    edx,dwordptr[ecx+ebx*4]
+        next 0x0048864c mov    ecx,dwordptr[0x887314]
+  *0x00488b70 lea    edx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00488b77 mov    eax,dwordptr[ecx]
+        next 0x00488b79 push   edx
+        next 0x00488b7a call   dwordptr[eax+0x78]
+        next 0x00488b7d mov    edx,dwordptr[edi]
+        next 0x00488b7f push   eax
+        next 0x00488b80 mov    eax,dwordptr[0x887314]
+        next 0x00488b85 lea    ecx,[esp+0xa4]
+        next 0x00488b8c push   eax
+        next 0x00488b8d call   0x4a6500
+  *0x0048a5dc mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0048a5e2 pop    edi
+        next 0x0048a5e3 pop    esi
+        next 0x0048a5e4 mov    eax,dwordptr[ecx+eax*4]
+        next 0x0048a5e7 pop    ebx
+        next 0x0048a5e8 ret    8
+        next 0x0048a5eb lea    eax,[eax+eax*4]
+        next 0x0048a5ee lea    eax,[eax+eax*4-1]
+        next 0x0048a5f2 cmp    edi,eax
+        next 0x0048a5f4 jl     0x48a5f8
+  *0x0048a5fd mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0048a603 imul   edi
+        next 0x0048a605 sar    edx,3
+        next 0x0048a608 mov    eax,edx
+        next 0x0048a60a pop    edi
+        next 0x0048a60b shr    eax,0x1f
+        next 0x0048a60e add    edx,eax
+        next 0x0048a610 pop    esi
+        next 0x0048a611 pop    ebx
+        next 0x0048a612 mov    eax,dwordptr[ecx+edx*4]
+  *0x0048e87c mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0048e882 mov    dwordptr[esi+0x10c],ebx
+        next 0x0048e888 mov    dwordptr[esi+0x110],ebx
+        next 0x0048e88e mov    dwordptr[esi+0x114],ebx
+        next 0x0048e894 mov    dwordptr[esi+0x118],ebx
+        next 0x0048e89a mov    dwordptr[esi+0x11c],ebx
+        next 0x0048e8a0 mov    dwordptr[esi+0x120],ebx
+        next 0x0048e8a6 mov    eax,dwordptr[esp+0x30]
+        next 0x0048e8aa mov    edi,1
+        next 0x0048e8af cmp    eax,edi
+  *0x0048fdac mov    dwordptr[esi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0048fdb2 call   0x7c8e17
+        next 0x0048fdb7 add    esp,4
+        next 0x0048fdba cmp    eax,ebx
+        next 0x0048fdbc je     0x48fdcf
+        next 0x0048fdbe mov    ecx,dwordptr[esi+0x174]
+        next 0x0048fdc4 mov    dwordptr[eax+4],ecx
+        next 0x0048fdc7 mov    dwordptr[eax],0x7e54d0
+        next 0x0048fdcd jmp    0x48fdd1
+        next 0x0048fdcf xor    eax,eax
+  *0x0049095c mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00490962 mov    dwordptr[esi+0x104],edi
+        next 0x00490968 cmp    ecx,edi
+        next 0x0049096a je     0x490972
+        next 0x0049096c mov    eax,dwordptr[ecx]
+        next 0x0049096e push   1
+        next 0x00490970 call   dwordptr[eax]
+        next 0x00490972 mov    ecx,dwordptr[esi+0x10c]
+  *0x00490978 mov    dwordptr[esi+0x108],edi  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0049097e cmp    ecx,edi
+        next 0x00490980 je     0x490988
+        next 0x00490982 mov    edx,dwordptr[ecx]
+        next 0x00490984 push   1
+        next 0x00490986 call   dwordptr[edx]
+        next 0x00490988 mov    ecx,dwordptr[esi+0x110]
+        next 0x0049098e mov    dwordptr[esi+0x10c],edi
+        next 0x00490994 cmp    ecx,edi
+        next 0x00490996 je     0x49099e
+  *0x004910b8 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004910be pop    esi
+        next 0x004910bf ret    4
+        next 0x004910c2 test   ah,8
+        next 0x004910c5 je     0x4910d1
+        next 0x004910c7 mov    eax,dwordptr[esi+0x148]
+        next 0x004910cd pop    esi
+        next 0x004910ce ret    4
+        next 0x004910d1 mov    eax,dwordptr[esi+0xfc]
+        next 0x004910d7 pop    esi
+  *0x004aa557 mov    edx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa55d mov    ebx,ecx
+        next 0x004aa55f lea    eax,[edx+ebp]
+        next 0x004aa562 shl    eax,1
+        next 0x004aa564 sub    eax,edi
+        next 0x004aa566 cmp    ebx,eax
+        next 0x004aa568 jl     0x4aa56c
+        next 0x004aa56a mov    ebx,eax
+        next 0x004aa56c cmp    dwordptr[esp+0x78],ebx
+        next 0x004aa570 jge    0x4aa5c9
+  *0x004aa636 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa63c mov    ecx,dwordptr[0xa8b230]
+        next 0x004aa642 shl    eax,1
+        next 0x004aa644 push   eax
+        next 0x004aa645 mov    byteptr[esp+0x16],1
+        next 0x004aa64a push   ebp
+        next 0x004aa64b add    ecx,0x218
+        next 0x004aa651 jmp    0x4aa6a2
+  *0x004aa653 mov    edx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa659 mov    ecx,dwordptr[0xa8b230]
+        next 0x004aa65f mov    byteptr[esp+0x13],1
+        next 0x004aa664 add    ecx,0x218
+        next 0x004aa66a lea    eax,[edx+edx+2]
+        next 0x004aa66e mov    dwordptr[esp+0x6c],eax
+        next 0x004aa672 mov    eax,dwordptr[esi+0x104]
+        next 0x004aa678 push   eax
+        next 0x004aa679 push   1
+        next 0x004aa67b jmp    0x4aa6a2
+  *0x004aa683 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa689 mov    byteptr[esp+0x12],1
+        next 0x004aa68e mov    dwordptr[esp+0x78],edx
+        next 0x004aa692 shl    eax,1
+        next 0x004aa694 push   eax
+        next 0x004aa695 mov    eax,dwordptr[0xa8b230]
+        next 0x004aa69a push   1
+        next 0x004aa69c lea    ecx,[eax+0x218]
+        next 0x004aa6a2 call   0x65c7e0
+        next 0x004aa6a7 mov    edi,eax
+  *0x004aa6f7 mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa6fd dec    ebx
+        next 0x004aa6fe neg    ebx
+        next 0x004aa700 sbb    ebx,ebx
+        next 0x004aa702 mov    dwordptr[esp+0x68],ebp
+        next 0x004aa706 and    ebx,2
+        next 0x004aa709 shl    ecx,1
+        next 0x004aa70b dec    ebx
+        next 0x004aa70c cmp    ecx,ebp
+        next 0x004aa70e jle    0x4aa7d3
+  *0x004aa7be mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa7c4 inc    eax
+        next 0x004aa7c5 shl    ecx,1
+        next 0x004aa7c7 cmp    eax,ecx
+        next 0x004aa7c9 mov    dwordptr[esp+0x68],eax
+        next 0x004aa7cd jl     0x4aa71e
+        next 0x004aa7d3 mov    eax,dwordptr[esp+0x64]
+        next 0x004aa7d7 mov    ecx,dwordptr[esp+0x70]
+        next 0x004aa7db pop    edi
+        next 0x004aa7dc pop    esi
+  *0x004aa84a mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004aa850 lea    edx,[esp+0x30]
+        next 0x004aa854 push   edx
+        next 0x004aa855 mov    dwordptr[esp+0x34],ebx
+        next 0x004aa859 lea    ecx,[edi+eax*2]
+        next 0x004aa85c lea    eax,[esp+0x44]
+        next 0x004aa860 mov    dwordptr[esp+0x38],ecx
+        next 0x004aa864 push   eax
+        next 0x004aa865 mov    ecx,esi
+        next 0x004aa867 call   0x5654a0
+  *0x004b5e0d mov    edx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004b5e13 mov    ecx,dwordptr[edx+4]
+        next 0x004b5e16 jmp    0x4b5e44
+        next 0x004b5e18 call   0x7c8e17
+        next 0x004b5e1d add    esp,4
+        next 0x004b5e20 test   eax,eax
+        next 0x004b5e22 je     0x4b5e4c
+        next 0x004b5e24 mov    ecx,dwordptr[0x8871e0]
+        next 0x004b5e2a push   0
+        next 0x004b5e2c push   0
+  *0x004b5e3c mov    edx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004b5e42 mov    ecx,dwordptr[edx]
+        next 0x004b5e44 push   ecx
+        next 0x004b5e45 mov    ecx,eax
+        next 0x004b5e47 call   0x421ea0
+        next 0x004b5e4c mov    edx,dwordptr[esi]
+        next 0x004b5e4e push   1
+        next 0x004b5e50 mov    ecx,esi
+        next 0x004b5e52 call   dwordptr[edx+0x124]
+        next 0x004b5e58 mov    eax,dwordptr[esi]
+  *0x004b6d26 mov    dwordptr[esp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004b6d2d call   0x5b40b0
+        next 0x004b6d32 mov    dwordptr[esp+0x130],eax
+        next 0x004b6d39 mov    eax,dwordptr[esp+0x60]
+        next 0x004b6d3d mov    ecx,dwordptr[eax*4+0x820324]
+        next 0x004b6d44 push   ecx
+        next 0x004b6d45 lea    ecx,[esp+0x318]
+        next 0x004b6d4c call   0x4739f0
+        next 0x004b6d51 lea    ecx,[esp+0x314]
+        next 0x004b6d58 call   0x473c00
+  *0x004b8cde mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004b8ce5 movsx  eax,wordptr[ecx+6]
+        next 0x004b8ce9 cmp    edx,eax
+        next 0x004b8ceb jge    0x4b8d75
+        next 0x004b8cf1 lea    ebx,[ebp+0x11c]
+        next 0x004b8cf7 xor    esi,esi
+        next 0x004b8cf9 mov    dwordptr[esp+0x210],ebx
+        next 0x004b8d00 lea    ebx,[edi+0x97]
+        next 0x004b8d06 mov    dwordptr[esp+0x214],ebx
+        next 0x004b8d0d xor    eax,eax
+  *0x004c2121 lea    edi,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004c2128 fstp   qwordptr[esp+0x38]
+        next 0x004c212c mov    eax,dwordptr[esp+0x40]
+        next 0x004c2130 lea    ecx,[esi+7]
+        next 0x004c2133 mov    dwordptr[esp+0x14],ecx
+        next 0x004c2137 sub    esp,8
+        next 0x004c213a fild   dwordptr[eax+0x1c]
+        next 0x004c213d fmul   qwordptr[0x7e44d0]
+        next 0x004c2143 fild   dwordptr[esp+0x1c]
+        next 0x004c2147 fdivp  st(1)
+  *0x004c218d mov    edi,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004c2194 add    esi,edi
+        next 0x004c2196 mov    edi,dwordptr[eax-4]
+        next 0x004c2199 add    edi,esi
+        next 0x004c219b mov    esi,dwordptr[esp+0x11c]
+        next 0x004c21a2 mov    dwordptr[eax-4],edi
+        next 0x004c21a5 mov    edi,dwordptr[esp+0x10c]
+        next 0x004c21ac add    esi,edi
+        next 0x004c21ae mov    edi,dwordptr[eax]
+        next 0x004c21b0 add    edi,esi
+  *0x004d1a67 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004d1a6e mov    edx,dwordptr[esp+0x10c]
+        next 0x004d1a75 mov    dwordptr[esp+0xc8],eax
+        next 0x004d1a7c mov    dwordptr[esp+0xcc],ecx
+        next 0x004d1a83 lea    eax,[esp+0x6c]
+        next 0x004d1a87 lea    ecx,[esp+0xc8]
+        next 0x004d1a8e push   eax
+        next 0x004d1a8f push   ecx
+        next 0x004d1a90 mov    ecx,dwordptr[0x887324]
+        next 0x004d1a96 mov    dwordptr[esp+0xd8],edx
+  *0x004f2fd3 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004f2fda push   ebp
+        next 0x004f2fdb push   ecx
+        next 0x004f2fdc mov    ecx,dwordptr[esi+0x24]
+        next 0x004f2fdf push   edx
+        next 0x004f2fe0 push   ecx
+  *0x004f2fe1 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004f2fe8 mov    edx,dwordptr[ecx+4]
+        next 0x004f2feb mov    ecx,dwordptr[ecx]
+        next 0x004f2fed push   edx
+        next 0x004f2fee push   ecx
+        next 0x004f2fef push   edi
+        next 0x004f2ff0 mov    ecx,eax
+        next 0x004f2ff2 call   0x5cb6d0
+        next 0x004f2ff7 cmp    eax,ebp
+        next 0x004f2ff9 je     0x4f3008
+  *0x004fb8d3 call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x004fb8d9 push   eax
+        next 0x004fb8da mov    ecx,0x87f7e8
+        next 0x004fb8df call   0x4a8bf0
+        next 0x004fb8e4 mov    eax,dwordptr[edi]
+        next 0x004fb8e6 lea    ecx,[esp+0x10]
+        next 0x004fb8ea push   ecx
+        next 0x004fb8eb mov    ecx,edi
+        next 0x004fb8ed call   dwordptr[eax+0x1b8]
+        next 0x004fb8f3 lea    edx,[esp+0x14]
+  *0x00503add mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00503ae3 lea    ebp,[esi+0xf8]
+        next 0x00503ae9 cmp    eax,ecx
+        next 0x00503aeb jl     0x503b0f
+        next 0x00503aed mov    al,byteptr[ebp+0xd]
+        next 0x00503af0 test   al,al
+        next 0x00503af2 jne    0x503af8
+        next 0x00503af4 cmp    ecx,ebx
+        next 0x00503af6 jne    0x503b22
+        next 0x00503af8 mov    eax,dwordptr[ebp+0x14]
+  *0x00503f63 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00503f69 xor    ebp,ebp
+        next 0x00503f6b cmp    eax,ebx
+        next 0x00503f6d jle    0x503f8e
+        next 0x00503f6f mov    edx,dwordptr[esi+0xfc]
+        next 0x00503f75 lea    eax,[edx+ebp*4]
+        next 0x00503f78 push   eax
+        next 0x00503f79 push   0xb0c110
+        next 0x00503f7e call   0x6cf240
+  *0x00503f83 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00503f89 inc    ebp
+        next 0x00503f8a cmp    ebp,eax
+        next 0x00503f8c jl     0x503f6f
+        next 0x00503f8e mov    eax,dwordptr[esi+0x120]
+        next 0x00503f94 xor    ebp,ebp
+        next 0x00503f96 cmp    eax,ebx
+        next 0x00503f98 jle    0x503fb9
+        next 0x00503f9a mov    ecx,dwordptr[esi+0x114]
+        next 0x00503fa0 lea    edx,[ecx+ebp*4]
+  *0x005044a1 mov    edx,dwordptr[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005044a7 mov    eax,dwordptr[esi]
+        next 0x005044a9 push   0
+        next 0x005044ab lea    ecx,[esp+0x20]
+        next 0x005044af push   4
+        next 0x005044b1 push   ecx
+        next 0x005044b2 push   esi
+        next 0x005044b3 mov    dwordptr[esp+0x2c],edx
+        next 0x005044b7 call   dwordptr[eax+0x10]
+        next 0x005044ba test   eax,eax
+  *0x00507890 lea    edi,[esp+eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00507897 mov    eax,dwordptr[edi]
+        next 0x00507899 push   -1
+        next 0x0050789b push   esi
+        next 0x0050789c lea    edx,[esp+0x28]
+        next 0x005078a0 mov    ecx,dwordptr[eax+esi*4]
+        next 0x005078a3 mov    dwordptr[esp+0x28],ecx
+        next 0x005078a7 mov    ecx,ebp
+        next 0x005078a9 call   0x505fd0
+        next 0x005078ae mov    edx,dwordptr[esp+0x30]
+  *0x00508a03 mov    byteptr[esp+0x108],0  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00508a0b jl     0x508a3d
+        next 0x00508a0d mov    al,byteptr[esp+0x59]
+        next 0x00508a11 test   al,al
+        next 0x00508a13 jne    0x508a1b
+        next 0x00508a15 mov    eax,ecx
+        next 0x00508a17 test   eax,eax
+        next 0x00508a19 jne    0x508a63
+        next 0x00508a1b mov    eax,dwordptr[esp+0x60]
+        next 0x00508a1f test   eax,eax
+  *0x00508a51 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00508a58 mov    dwordptr[eax],esi
+        next 0x00508a5a mov    dwordptr[eax+4],edi
+        next 0x00508a5d mov    dwordptr[eax+8],ecx
+        next 0x00508a60 mov    dwordptr[eax+0xc],ebp
+        next 0x00508a63 mov    edx,dwordptr[esp+0x48]
+        next 0x00508a67 inc    ebx
+        next 0x00508a68 and    edx,7
+        next 0x00508a6b lea    ecx,[esp+0xd4]
+        next 0x00508a72 lea    eax,[edx*4+0x89f688]
+  *0x0050bd77 fld    dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0050bd7d ret    4
+        next 0x0050bd80 cmp    dwordptr[edi+0xe08],5
+        next 0x0050bd87 jne    0x50bd97
+        next 0x0050bd89 mov    edx,dwordptr[esi+0x34]
+        next 0x0050bd8c pop    edi
+        next 0x0050bd8d pop    esi
+        next 0x0050bd8e fld    dwordptr[edx+0x110]
+        next 0x0050bd94 ret    4
+        next 0x0050bd97 mov    eax,dwordptr[esi+0x34]
+  *0x00511496 mov    dwordptr[esi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0051149c mov    dwordptr[esi+0x10c],eax
+        next 0x005114a2 mov    dwordptr[esi+0x110],eax
+        next 0x005114a8 mov    dwordptr[esi+0x114],eax
+        next 0x005114ae mov    dwordptr[esi+0x118],eax
+        next 0x005114b4 mov    dwordptr[esi+0x11c],eax
+        next 0x005114ba mov    dwordptr[esi+0x120],eax
+        next 0x005114c0 mov    dwordptr[esi+0x124],eax
+        next 0x005114c6 mov    dwordptr[esi+0x128],eax
+        next 0x005114cc mov    dwordptr[esi+0x12c],eax
+  *0x00511b07 fld    dwordptr[ebx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00511b0d sub    esp,8
+        next 0x00511b10 mov    ecx,esi
+        next 0x00511b12 fstp   qwordptr[esp]
+        next 0x00511b15 push   0x8253f8
+        next 0x00511b1a push   edi
+        next 0x00511b1b call   0x5283d0
+  *0x00511b20 fstp   dwordptr[ebx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00511b26 fld    dwordptr[ebx+0x10c]
+        next 0x00511b2c sub    esp,8
+        next 0x00511b2f mov    ecx,esi
+        next 0x00511b31 fstp   qwordptr[esp]
+        next 0x00511b34 push   0x8253e4
+        next 0x00511b39 push   edi
+        next 0x00511b3a call   0x5283d0
+        next 0x00511b3f fstp   dwordptr[ebx+0x10c]
+        next 0x00511b45 fld    dwordptr[ebx+0x110]
+  *0x0052d225 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0052d22c mov    byteptr[0xa8b320],al
+        next 0x0052d231 call   0x4739f0
+        next 0x0052d236 lea    ecx,[esp+0x104]
+        next 0x0052d23d push   ebx
+        next 0x0052d23e call   0x473c50
+        next 0x0052d243 cmp    al,1
+        next 0x0052d245 jne    0x52d325
+        next 0x0052d24b lea    ecx,[esp+0x2c]
+        next 0x0052d24f call   0x535aa0
+  *0x00545e2c cmp    edi,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00545e33 jne    0x545e3b
+        next 0x00545e35 mov    dwordptr[0xaa1098],ebx
+        next 0x00545e3b cmp    edi,dwordptr[esp+0x158]
+        next 0x00545e42 jne    0x545e4a
+        next 0x00545e44 mov    dwordptr[0xaa1024],ebx
+        next 0x00545e4a cmp    edi,dwordptr[esp+0x110]
+        next 0x00545e51 jne    0x545e59
+        next 0x00545e53 mov    dwordptr[0xaa10b4],ebx
+        next 0x00545e59 cmp    edi,dwordptr[esp+0xb8]
+  *0x00565ec7 mov    dx,wordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+  *0x00565ece mov    wordptr[edi+0x108],dx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00565ed5 mov    ax,wordptr[esi+0x10a]
+        next 0x00565edc mov    wordptr[edi+0x10a],ax
+        next 0x00565ee3 mov    cx,wordptr[esi+0x10c]
+        next 0x00565eea mov    wordptr[edi+0x10c],cx
+        next 0x00565ef1 mov    dx,wordptr[esi+0x10e]
+        next 0x00565ef8 mov    wordptr[edi+0x10e],dx
+        next 0x00565eff mov    ax,wordptr[esi+0x110]
+        next 0x00565f06 mov    wordptr[edi+0x110],ax
+        next 0x00565f0d mov    cx,wordptr[esi+0x112]
+  *0x005666d9 mov    dx,wordptr[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+  *0x005666e0 mov    wordptr[esi+0x108],dx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005666e7 mov    ax,wordptr[edi+0x10a]
+        next 0x005666ee mov    wordptr[esi+0x10a],ax
+        next 0x005666f5 mov    cx,wordptr[edi+0x10c]
+        next 0x005666fc mov    wordptr[esi+0x10c],cx
+        next 0x00566703 mov    dx,wordptr[edi+0x10e]
+        next 0x0056670a mov    wordptr[esi+0x10e],dx
+        next 0x00566711 mov    ax,wordptr[edi+0x110]
+        next 0x00566718 mov    wordptr[esi+0x110],ax
+        next 0x0056671f mov    cx,wordptr[edi+0x112]
+  *0x00566ec4 call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00566eca mov    cx,wordptr[eax]
+        next 0x00566ecd cmp    cx,0x7fff
+        next 0x00566ed2 jne    0x566eda
+        next 0x00566ed4 cmp    wordptr[eax+2],cx
+        next 0x00566ed8 je     0x566f48
+        next 0x00566eda mov    edx,dwordptr[esp+0x64]
+        next 0x00566ede add    edx,ecx
+        next 0x00566ee0 mov    cx,wordptr[eax+2]
+        next 0x00566ee4 add    cx,wordptr[esp+0x66]
+  *0x005672a9 mov    ecx,dwordptr[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005672af mov    dwordptr[edi+0x104],eax
+        next 0x005672b5 mov    eax,dwordptr[edi+0xf8]
+        next 0x005672bb sub    eax,edx
+        next 0x005672bd add    eax,-6
+        next 0x005672c0 cmp    ecx,eax
+        next 0x005672c2 jge    0x5672c6
+        next 0x005672c4 mov    eax,ecx
+        next 0x005672c6 push   2
+        next 0x005672c8 mov    ecx,0x87f7e8
+  *0x005672cd mov    dwordptr[edi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005672d3 call   0x4f42f0
+        next 0x005672d8 mov    eax,dwordptr[0xa8ec88]
+        next 0x005672dd xor    ebp,ebp
+        next 0x005672df test   eax,eax
+        next 0x005672e1 jle    0x567362
+        next 0x005672e3 push   ebx
+        next 0x005672e4 mov    ecx,dwordptr[0xa8ec7c]
+        next 0x005672ea lea    eax,[esp+0x24]
+        next 0x005672ee push   1
+  *0x0056841c call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00568422 mov    ecx,eax
+        next 0x00568424 mov    edx,0x20
+        next 0x00568429 call   0x48dee0
+        next 0x0056842e lea    ebp,[esp+0x30]
+        next 0x00568432 mov    ax,wordptr[ebp]
+        next 0x00568436 cmp    ax,0x7fff
+        next 0x0056843a jne    0x568446
+        next 0x0056843c cmp    wordptr[ebp+2],ax
+        next 0x00568440 je     0x568510
+  *0x0056884c call   dwordptr[edx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00568852 mov    ecx,eax
+        next 0x00568854 mov    edx,0x20
+        next 0x00568859 call   0x48dee0
+        next 0x0056885e lea    ebp,[esp+0x30]
+        next 0x00568862 mov    ax,wordptr[ebp]
+        next 0x00568866 cmp    ax,0x7fff
+        next 0x0056886a jne    0x568876
+        next 0x0056886c cmp    wordptr[ebp+2],ax
+        next 0x00568870 je     0x568940
+  *0x005784e5 mov    ebx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005784eb mov    ebp,dwordptr[ecx+0x100]
+        next 0x005784f1 add    ebx,ebp
+        next 0x005784f3 lea    ebx,[eax+ebx*2+2]
+        next 0x005784f7 add    ebx,esi
+        next 0x005784f9 lea    esi,[edx+edi]
+        next 0x005784fc cmp    esi,ebx
+        next 0x005784fe jg     0x57852e
+        next 0x00578500 mov    esi,dwordptr[ecx+0xfc]
+        next 0x00578506 mov    ecx,dwordptr[ecx+0x104]
+  *0x0057859d mov    ebx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005785a3 mov    ebp,dwordptr[ecx+0x100]
+        next 0x005785a9 add    ebx,ebp
+        next 0x005785ab lea    ebx,[eax+ebx*2+2]
+        next 0x005785af add    ebx,esi
+        next 0x005785b1 lea    esi,[edx+edi]
+        next 0x005785b4 cmp    esi,ebx
+        next 0x005785b6 jg     0x5785e6
+        next 0x005785b8 mov    esi,dwordptr[ecx+0xfc]
+        next 0x005785be mov    ecx,dwordptr[ecx+0x104]
+  *0x0057871d mov    ebx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00578723 mov    edi,dwordptr[esi+0xf4]
+        next 0x00578729 mov    edx,dwordptr[esi+0x120]
+        next 0x0057872f mov    eax,dwordptr[esi+0x11c]
+        next 0x00578735 add    ecx,ebx
+        next 0x00578737 lea    ecx,[edi+ecx*2+0xc]
+        next 0x0057873b lea    ebx,[eax+edx]
+        next 0x0057873e cmp    ebx,ecx
+        next 0x00578740 jg     0x57880b
+        next 0x00578746 mov    ecx,dwordptr[esi+0x104]
+  *0x005787e2 mov    ebx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005787e8 mov    edi,dwordptr[esi+0xf4]
+        next 0x005787ee mov    edx,dwordptr[esi+0x120]
+        next 0x005787f4 mov    eax,dwordptr[esi+0x11c]
+        next 0x005787fa add    ecx,ebx
+        next 0x005787fc lea    ecx,[edi+ecx*2+0xc]
+        next 0x00578800 lea    ebx,[eax+edx]
+        next 0x00578803 cmp    ebx,ecx
+        next 0x00578805 jle    0x578746
+        next 0x0057880b xor    eax,eax
+  *0x00578965 mov    ecx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0057896b mov    eax,0x55555556
+        next 0x00578970 lea    esi,[ebx+ebp]
+        next 0x00578973 lea    edx,[ecx+ecx]
+        next 0x00578976 imul   edx
+        next 0x00578978 mov    eax,edx
+        next 0x0057897a shr    eax,0x1f
+        next 0x0057897d add    edx,eax
+        next 0x0057897f mov    eax,dwordptr[esp+0x20]
+        next 0x00578983 add    edx,eax
+  *0x00578b95 mov    ecx,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00578b9b movsx  eax,ax
+        next 0x00578b9e lea    edi,[edx+edx-1]
+        next 0x00578ba2 mov    edx,dwordptr[esp+0x18]
+        next 0x00578ba6 mov    dwordptr[esp+0x18],eax
+        next 0x00578baa mov    eax,edi
+        next 0x00578bac movsx  ebx,wordptr[edx]
+        next 0x00578baf movsx  esi,wordptr[edx+2]
+        next 0x00578bb3 movsx  edx,bp
+        next 0x00578bb6 mov    dwordptr[esp+0x10],edx
+  *0x00578c8f mov    eax,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00578c95 lea    ebp,[eax+eax-1]
+        next 0x00578c99 mov    eax,0x55555556
+        next 0x00578c9e neg    edx
+        next 0x00578ca0 sbb    edx,edx
+        next 0x00578ca2 neg    edx
+        next 0x00578ca4 add    esi,edx
+        next 0x00578ca6 imul   ebp
+        next 0x00578ca8 mov    eax,edx
+        next 0x00578caa shr    eax,0x1f
+  *0x0057ff41 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0057ff48 call   0x45a130
+        next 0x0057ff4d mov    edx,eax
+        next 0x0057ff4f push   0
+        next 0x0057ff51 sub    esp,0x10
+        next 0x0057ff54 mov    ecx,dwordptr[edx]
+        next 0x0057ff56 mov    dwordptr[esp+0x60],ecx
+        next 0x0057ff5a mov    ecx,dwordptr[edx+4]
+        next 0x0057ff5d mov    dwordptr[esp+0x64],ecx
+        next 0x0057ff61 mov    ecx,dwordptr[edx+8]
+  *0x0058098a lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00580991 call   0x45a130
+        next 0x00580996 mov    edx,eax
+        next 0x00580998 push   0
+        next 0x0058099a sub    esp,0x10
+        next 0x0058099d mov    ecx,dwordptr[edx]
+        next 0x0058099f mov    dwordptr[esp+0x60],ecx
+        next 0x005809a3 mov    ecx,dwordptr[edx+4]
+        next 0x005809a6 mov    dwordptr[esp+0x64],ecx
+        next 0x005809aa mov    ecx,dwordptr[edx+8]
+  *0x00586b07 mov    eax,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00586b0d sub    edi,ebp
+        next 0x00586b0f cdq    
+        next 0x00586b10 sub    eax,edx
+        next 0x00586b12 mov    dwordptr[esp+0x14],esi
+        next 0x00586b16 mov    ebp,eax
+        next 0x00586b18 mov    eax,dwordptr[ecx+0x104]
+        next 0x00586b1e cdq    
+        next 0x00586b1f sub    eax,edx
+        next 0x00586b21 mov    dwordptr[esp+0x18],edi
+  *0x00586b98 mov    eax,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00586b9e je     0x586ba1
+        next 0x00586ba0 dec    eax
+        next 0x00586ba1 mov    esi,dwordptr[esp+0x14]
+        next 0x00586ba5 mov    edx,dwordptr[ecx+0xfc]
+        next 0x00586bab mov    ecx,dwordptr[ecx+0x100]
+        next 0x00586bb1 add    eax,ecx
+        next 0x00586bb3 add    edx,esi
+        next 0x00586bb5 pop    edi
+        next 0x00586bb6 pop    esi
+  *0x00586f68 mov    ebp,dwordptr[ebx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00586f6e add    ebp,ecx
+        next 0x00586f70 mov    ecx,dwordptr[ebx+0xf4]
+        next 0x00586f76 lea    ecx,[ecx+ebp*2+2]
+        next 0x00586f7a add    ecx,eax
+        next 0x00586f7c cmp    edx,ecx
+        next 0x00586f7e jle    0x586f9e
+        next 0x00586f80 dec    esi
+        next 0x00586f81 lea    edx,[esp+0x18]
+        next 0x00586f85 dec    edi
+  *0x0058fbee mov    dwordptr[esp+0x108],esi  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0058fbf5 fild   qwordptr[esp+0x104]
+        next 0x0058fbfc fmul   qwordptr[0x7ed8b0]
+        next 0x0058fc02 call   0x7c5f00
+        next 0x0058fc07 cmp    eax,1
+        next 0x0058fc0a ja     0x58fbdd
+        next 0x0058fc0c cmp    eax,esi
+        next 0x0058fc0e je     0x58fc55
+        next 0x0058fc10 mov    ecx,dwordptr[esp+0x14]
+        next 0x0058fc14 mov    edx,dwordptr[esp+0x1c]
+  *0x0059de4b mov    dwordptr[esp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0059de52 mov    dwordptr[esp+0x10c],esi
+  *0x0059de59 fild   qwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0059de60 fmul   qwordptr[0x7ed898]
+        next 0x0059de66 fcomp  qwordptr[0x7e3808]
+        next 0x0059de6c fnstsw ax
+        next 0x0059de6e test   ah,1
+        next 0x0059de71 je     0x59dfa6
+        next 0x0059de77 mov    al,byteptr[esp+0xf]
+        next 0x0059de7b test   al,al
+        next 0x0059de7d je     0x59dfa6
+        next 0x0059de83 mov    al,byteptr[ebp+0x14]
+  *0x0059fa7a lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0059fa81 push   eax
+        next 0x0059fa82 push   ecx
+        next 0x0059fa83 mov    ecx,0x87f7e8
+        next 0x0059fa88 mov    dwordptr[esp+0xc0],edx
+        next 0x0059fa8f call   0x4a91b0
+        next 0x0059fa94 mov    edx,dwordptr[0xa8ed2c]
+        next 0x0059fa9a mov    eax,dwordptr[0xaa1050]
+        next 0x0059fa9f inc    esi
+        next 0x0059faa0 dec    ebx
+  *0x005a5f1f mov    dwordptr[esp+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005a5f26 mov    dwordptr[esp+0x110],edi
+        next 0x005a5f2d jl     0x5a64c4
+        next 0x005a5f33 test   bl,bl
+        next 0x005a5f35 je     0x5a5ff8
+        next 0x005a5f3b mov    dwordptr[esp+0xe4],ecx
+        next 0x005a5f42 mov    dwordptr[esp+0xe8],edx
+        next 0x005a5f49 push   ebp
+        next 0x005a5f4a xor    dl,dl
+        next 0x005a5f4c lea    ecx,[esp+0xe8]
+  *0x005b3ec1 lea    eax,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005b3ec8 lea    ecx,[esp+8]
+        next 0x005b3ecc push   eax
+        next 0x005b3ecd push   ecx
+        next 0x005b3ece push   0
+        next 0x005b3ed0 push   0
+        next 0x005b3ed2 push   edx
+        next 0x005b3ed3 call   0x7cb673
+        next 0x005b3ed8 lea    eax,[esp+0x11c]
+        next 0x005b3edf lea    ecx,[esp+0x1c]
+  *0x005b4375 lea    eax,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005b437c lea    ecx,[esp+8]
+        next 0x005b4380 push   eax
+        next 0x005b4381 push   ecx
+        next 0x005b4382 push   0
+        next 0x005b4384 push   0
+        next 0x005b4386 push   edx
+        next 0x005b4387 call   0x7cb673
+        next 0x005b438c lea    eax,[esp+0x11c]
+        next 0x005b4393 lea    ecx,[esp+0x1c]
+  *0x005bd1ff mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005bd206 lea    eax,[esp+0x10c]
+        next 0x005bd20d push   eax
+        next 0x005bd20e lea    edx,[esp+4]
+        next 0x005bd212 push   ecx
+        next 0x005bd213 push   edx
+        next 0x005bd214 call   0x7cb7ba
+        next 0x005bd219 mov    ecx,dwordptr[esp+0x110]
+        next 0x005bd220 add    esp,0xc
+        next 0x005bd223 lea    eax,[esp]
+  *0x005d7c8b lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005d7c92 mov    dwordptr[esp+0xb0],0x7e16b0
+        next 0x005d7c9d mov    dwordptr[esp+0x114],ebx
+        next 0x005d7ca4 call   0x43ae50
+        next 0x005d7ca9 lea    ecx,[esp+0xb0]
+        next 0x005d7cb0 mov    dwordptr[esp+0xb0],0x7e1668
+        next 0x005d7cbb call   0x431b80
+        next 0x005d7cc0 pop    esi
+        next 0x005d7cc1 pop    ebx
+        next 0x005d7cc2 add    esp,0x114
+  *0x005de404 lea    edx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x005de40b rep stosd dwordptres:[edi],eax
+        next 0x005de40d stosw  wordptres:[edi],ax
+        next 0x005de40f stosb  byteptres:[edi],al
+        next 0x005de410 mov    edi,0xa8b380
+        next 0x005de415 or     ecx,0xffffffff
+        next 0x005de418 xor    eax,eax
+        next 0x005de41a mov    dwordptr[esp+0x104],0xc
+        next 0x005de425 repne scasb al,byteptres:[edi]
+        next 0x005de427 not    ecx
+  *0x006073c3 mov    dwordptr[esp+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006073ca mov    ecx,dwordptr[eax]
+        next 0x006073cc mov    dwordptr[esp+0xc0],ecx
+        next 0x006073d3 mov    edx,dwordptr[eax+4]
+        next 0x006073d6 mov    dwordptr[esp+0xc4],edx
+        next 0x006073dd mov    ecx,dwordptr[eax+8]
+        next 0x006073e0 mov    dwordptr[esp+0xc8],ecx
+        next 0x006073e7 mov    edx,dwordptr[eax+0xc]
+        next 0x006073ea mov    eax,dwordptr[0xb0fc10]
+        next 0x006073ef mov    dwordptr[esp+0xcc],edx
+  *0x0060dd60 mov    dwordptr[esp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0060dd67 mov    eax,dwordptr[esp+0x10]
+        next 0x0060dd6b mov    dwordptr[esp+0x10c],ecx
+        next 0x0060dd72 cmp    eax,ebp
+        next 0x0060dd74 mov    dwordptr[esp+0x110],esi
+        next 0x0060dd7b mov    dwordptr[esp+0x114],edx
+        next 0x0060dd82 je     0x60dda6
+        next 0x0060dd84 mov    cl,byteptr[eax+0xcd]
+        next 0x0060dd8a test   cl,cl
+        next 0x0060dd8c je     0x60dda6
+  *0x00612b89 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612b90 call   dwordptr[0xac1b60]
+        next 0x00612b96 mov    ecx,dwordptr[0xac1b54]
+        next 0x00612b9c mov    edx,1
+        next 0x00612ba1 shl    edx,cl
+        next 0x00612ba3 dec    edx
+        next 0x00612ba4 and    edx,eax
+        next 0x00612ba6 mov    eax,dwordptr[0xac1b48]
+        next 0x00612bab mov    eax,dwordptr[eax+edx*4]
+        next 0x00612bae test   eax,eax
+  *0x00612bb2 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612bb9 cmp    dwordptr[eax],ecx
+        next 0x00612bbb je     0x612bc6
+        next 0x00612bbd mov    eax,dwordptr[eax+8]
+        next 0x00612bc0 test   eax,eax
+        next 0x00612bc2 jne    0x612bb9
+        next 0x00612bc4 jmp    0x612be0
+        next 0x00612bc6 test   eax,eax
+        next 0x00612bc8 je     0x612be0
+        next 0x00612bca add    eax,4
+  *0x00612bd9 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612be0 xor    edx,edx
+        next 0x00612be2 mov    dwordptr[esp+0x80],edx
+        next 0x00612be9 mov    dwordptr[esp+0x84],edx
+        next 0x00612bf0 mov    dwordptr[esp+0x88],edx
+        next 0x00612bf7 mov    dwordptr[esp+0x8c],edx
+        next 0x00612bfe lea    edx,[esp+0x80]
+        next 0x00612c05 call   0x775690
+        next 0x00612c0a mov    eax,dwordptr[esp+0x80]
+        next 0x00612c11 mov    edi,dwordptr[esp+0x88]
+  *0x00612c26 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612c2d mov    dwordptr[esp+0x30],eax
+        next 0x00612c31 sub    edi,eax
+        next 0x00612c33 xor    eax,eax
+        next 0x00612c35 mov    dwordptr[esp+0xb4],eax
+        next 0x00612c3c mov    dwordptr[esp+0x34],ecx
+        next 0x00612c40 sub    esi,ecx
+        next 0x00612c42 mov    dwordptr[esp+0xb8],eax
+        next 0x00612c49 lea    ecx,[esp+0xb4]
+        next 0x00612c50 mov    dwordptr[esp+0xbc],eax
+  *0x00612c70 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612c77 mov    dwordptr[esp+0x6c],ebp
+        next 0x00612c7b mov    dwordptr[esp+0xa0],eax
+        next 0x00612c82 mov    eax,dwordptr[0xac1b04]
+        next 0x00612c87 test   eax,eax
+        next 0x00612c89 je     0x612cd6
+        next 0x00612c8b lea    ecx,[esp+0xa0]
+        next 0x00612c92 call   dwordptr[0xac1b18]
+        next 0x00612c98 mov    ecx,dwordptr[0xac1b0c]
+        next 0x00612c9e mov    edx,1
+  *0x00612d0e mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612d15 mov    edx,dwordptr[ebp+0xe8]
+        next 0x00612d1b push   -0x10
+        next 0x00612d1d push   eax
+        next 0x00612d1e mov    dwordptr[esp+0x34],edx
+        next 0x00612d22 call   dwordptr[0x7e1474]
+        next 0x00612d28 mov    ebx,dwordptr[esp+0x10c]
+        next 0x00612d2f mov    dwordptr[esp+0x58],eax
+        next 0x00612d33 cmp    ebx,0x113
+        next 0x00612d39 ja     0x613667
+  *0x00612d6a mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00612d71 push   0
+        next 0x00612d73 push   edx
+        next 0x00612d74 call   dwordptr[0x7e1478]
+        next 0x00612d7a pop    edi
+        next 0x00612d7b pop    esi
+        next 0x00612d7c pop    ebp
+        next 0x00612d7d xor    eax,eax
+        next 0x00612d7f pop    ebx
+        next 0x00612d80 add    esp,0xf4
+  *0x0061357a mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00613581 lea    ecx,[esp+0x48]
+        next 0x00613585 push   ecx
+        next 0x00613586 push   edx
+        next 0x00613587 call   dwordptr[0x7e14c4]
+        next 0x0061358d mov    ecx,dwordptr[esp+0x34]
+        next 0x00613591 mov    eax,dwordptr[esp+0x30]
+        next 0x00613595 mov    dwordptr[esp+0x18],eax
+        next 0x00613599 lea    edx,[ecx+1]
+        next 0x0061359c mov    dwordptr[esp+0x1c],edx
+  *0x00613620 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00613627 push   0
+        next 0x00613629 push   edx
+        next 0x0061362a call   dwordptr[0x7e1478]
+        next 0x00613630 pop    edi
+        next 0x00613631 pop    esi
+        next 0x00613632 pop    ebp
+        next 0x00613633 xor    eax,eax
+        next 0x00613635 pop    ebx
+        next 0x00613636 add    esp,0xf4
+  *0x00613691 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00613698 call   dwordptr[0xac1b18]
+        next 0x0061369e mov    ecx,dwordptr[0xac1b0c]
+        next 0x006136a4 mov    edx,1
+        next 0x006136a9 shl    edx,cl
+        next 0x006136ab dec    edx
+        next 0x006136ac and    edx,eax
+        next 0x006136ae mov    eax,dwordptr[0xac1b00]
+        next 0x006136b3 mov    eax,dwordptr[eax+edx*4]
+        next 0x006136b6 test   eax,eax
+  *0x006136ba mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006136c1 cmp    dwordptr[eax],ecx
+        next 0x006136c3 je     0x6136d1
+        next 0x006136c5 mov    eax,dwordptr[eax+0x204]
+        next 0x006136cb test   eax,eax
+        next 0x006136cd jne    0x6136c1
+        next 0x006136cf jmp    0x6136d8
+        next 0x006136d1 test   eax,eax
+        next 0x006136d3 je     0x6136d8
+        next 0x006136d5 lea    ebp,[eax+4]
+  *0x006136fc mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00613703 push   0
+        next 0x00613705 push   0x3e8
+        next 0x0061370a push   0
+        next 0x0061370c push   ecx
+        next 0x0061370d call   dwordptr[0x7e1494]
+        next 0x00613713 jmp    0x613776
+        next 0x00613715 test   al,al
+        next 0x00613717 je     0x613776
+        next 0x00613719 mov    byteptr[ebp+0xc4],0
+  *0x00613727 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061372e push   0
+        next 0x00613730 push   edx
+        next 0x00613731 call   dwordptr[0x7e148c]
+        next 0x00613737 push   1
+        next 0x00613739 push   0
+        next 0x0061373b mov    eax,dwordptr[esp+0x110]
+        next 0x00613742 push   eax
+        next 0x00613743 call   dwordptr[0x7e149c]
+        next 0x00613749 jmp    0x613776
+  *0x00613784 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061378b push   edx
+        next 0x0061378c mov    edx,dwordptr[esp+0x18]
+        next 0x00613790 push   eax
+        next 0x00613791 push   ebx
+        next 0x00613792 push   ecx
+        next 0x00613793 push   edx
+        next 0x00613794 call   dwordptr[0x7e1488]
+        next 0x0061379a pop    edi
+        next 0x0061379b pop    esi
+  *0x00618ee3 mov    dwordptr[esp+0x108],esi  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00618eea je     0x618fb6
+        next 0x00618ef0 cmp    ebx,0x1a1
+        next 0x00618ef6 je     0x618fb6
+        next 0x00618efc cmp    ebx,0x115
+        next 0x00618f02 je     0x618fb6
+        next 0x00618f08 mov    eax,dwordptr[esp+0x2d40]
+        next 0x00618f0f push   0
+        next 0x00618f11 push   0
+        next 0x00618f13 push   0x18b
+  *0x0061c6b1 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061c6b8 call   0x775690
+        next 0x0061c6bd mov    eax,dwordptr[0xac1df0]
+        next 0x0061c6c2 mov    edx,dwordptr[esp+0x3c]
+        next 0x0061c6c6 mov    ebx,dwordptr[esp+0x38]
+        next 0x0061c6ca mov    esi,dwordptr[esp+0x84]
+        next 0x0061c6d1 mov    edi,dwordptr[esp+0x7c]
+        next 0x0061c6d5 lea    ecx,[eax+eax]
+        next 0x0061c6d8 sub    edx,ecx
+        next 0x0061c6da sub    ebx,ecx
+  *0x0061c709 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061c710 xor    esi,esi
+        next 0x0061c712 test   eax,eax
+        next 0x0061c714 mov    dwordptr[esp+0x38],ebx
+        next 0x0061c718 mov    dwordptr[esp+0x7c],edi
+        next 0x0061c71c mov    dwordptr[esp+0x88],ecx
+        next 0x0061c723 mov    dwordptr[esp+0xa0],edx
+        next 0x0061c72a mov    dwordptr[esp+0x90],esi
+        next 0x0061c731 je     0x61c785
+        next 0x0061c733 lea    ecx,[esp+0xa0]
+  *0x0061c8c2 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061c8c9 push   edx
+        next 0x0061c8ca push   eax
+        next 0x0061c8cb call   dwordptr[0x7e1458]
+        next 0x0061c8d1 mov    edi,dwordptr[esp+0x78]
+        next 0x0061c8d5 mov    ecx,dwordptr[esp+0x1c]
+        next 0x0061c8d9 mov    eax,ecx
+        next 0x0061c8db cdq    
+        next 0x0061c8dc sub    eax,edx
+        next 0x0061c8de sar    eax,1
+  *0x0061c9bd lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061c9c4 call   dwordptr[0xac1b60]
+        next 0x0061c9ca mov    ecx,dwordptr[0xac1b54]
+        next 0x0061c9d0 mov    edx,1
+        next 0x0061c9d5 shl    edx,cl
+        next 0x0061c9d7 dec    edx
+        next 0x0061c9d8 and    edx,eax
+        next 0x0061c9da mov    eax,dwordptr[0xac1b48]
+        next 0x0061c9df mov    eax,dwordptr[eax+edx*4]
+        next 0x0061c9e2 test   eax,eax
+  *0x0061c9e6 mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061c9ed cmp    dwordptr[eax],ecx
+        next 0x0061c9ef je     0x61c9fa
+        next 0x0061c9f1 mov    eax,dwordptr[eax+8]
+        next 0x0061c9f4 test   eax,eax
+        next 0x0061c9f6 jne    0x61c9ed
+        next 0x0061c9f8 jmp    0x61ca07
+        next 0x0061c9fa test   eax,eax
+        next 0x0061c9fc je     0x61ca07
+        next 0x0061c9fe add    eax,4
+  *0x0061ca45 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061ca4c push   0
+        next 0x0061ca4e push   edx
+        next 0x0061ca4f call   dwordptr[0x7e1478]
+        next 0x0061ca55 jmp    0x61d522
+        next 0x0061ca5a mov    eax,dwordptr[esi+0x20]
+        next 0x0061ca5d test   eax,eax
+        next 0x0061ca5f jne    0x61d5c2
+        next 0x0061ca65 mov    eax,dwordptr[esp+0x3c]
+        next 0x0061ca69 mov    ecx,dwordptr[esp+0x7c]
+  *0x0061ca7c mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061ca83 xor    ebp,ebp
+        next 0x0061ca85 push   eax
+        next 0x0061ca86 mov    dwordptr[esp+0x44],ebp
+        next 0x0061ca8a mov    dwordptr[esp+0x48],ebp
+        next 0x0061ca8e mov    dwordptr[esp+0x4c],ebx
+        next 0x0061ca92 mov    dwordptr[esp+0x64],ecx
+        next 0x0061ca96 mov    dwordptr[esp+0x68],edx
+        next 0x0061ca9a mov    dwordptr[esp+0x6c],ebx
+        next 0x0061ca9e call   dwordptr[0x7e14ec]
+  *0x0061d1dc mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d1e3 lea    edx,[esp+0xa4]
+        next 0x0061d1ea push   0
+        next 0x0061d1ec push   edx
+        next 0x0061d1ed push   eax
+        next 0x0061d1ee mov    dwordptr[esp+0xbc],ecx
+        next 0x0061d1f5 mov    dwordptr[esp+0xb0],ebx
+        next 0x0061d1fc call   dwordptr[0x7e149c]
+        next 0x0061d202 test   byteptr[esp+0x110],1
+        next 0x0061d20a je     0x61d2d3
+  *0x0061d224 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d22b push   edx
+        next 0x0061d22c push   eax
+        next 0x0061d22d call   dwordptr[0x7e1458]
+        next 0x0061d233 xor    ecx,ecx
+        next 0x0061d235 mov    eax,dwordptr[esp+0x58]
+        next 0x0061d239 mov    dwordptr[esp+0x24],ecx
+        next 0x0061d23d cmp    eax,ecx
+        next 0x0061d23f mov    dwordptr[esp+0x2c],ecx
+        next 0x0061d243 je     0x61d2bc
+  *0x0061d272 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d279 push   ecx
+        next 0x0061d27a push   0x19
+        next 0x0061d27c push   ecx
+        next 0x0061d27d push   eax
+        next 0x0061d27e mov    dwordptr[esp+0x30],ecx
+        next 0x0061d282 dec    ebp
+        next 0x0061d283 call   dwordptr[0x7e1494]
+        next 0x0061d289 jmp    0x61d522
+        next 0x0061d28e mov    edx,dwordptr[esp+0x3c]
+  *0x0061d2bc mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d2c3 push   ecx
+        next 0x0061d2c4 push   0x19
+        next 0x0061d2c6 push   ecx
+        next 0x0061d2c7 push   eax
+        next 0x0061d2c8 call   dwordptr[0x7e1494]
+        next 0x0061d2ce jmp    0x61d522
+        next 0x0061d2d3 mov    ecx,dwordptr[esp+0x24]
+        next 0x0061d2d7 xor    eax,eax
+        next 0x0061d2d9 cmp    ecx,eax
+  *0x0061d2eb mov    ecx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d2f2 push   0
+        next 0x0061d2f4 push   0
+        next 0x0061d2f6 push   ecx
+        next 0x0061d2f7 call   dwordptr[0x7e149c]
+  *0x0061d2fd mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d304 xor    eax,eax
+        next 0x0061d306 push   eax
+        next 0x0061d307 push   edx
+        next 0x0061d308 mov    dwordptr[esp+0x2c],eax
+        next 0x0061d30c mov    dwordptr[esp+0x34],eax
+        next 0x0061d310 call   dwordptr[0x7e148c]
+        next 0x0061d316 call   dwordptr[0x7e13f8]
+        next 0x0061d31c mov    al,byteptr[esp+0x13]
+        next 0x0061d320 test   al,al
+  *0x0061d38b mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d392 mov    dwordptr[esp+0x58],1
+        next 0x0061d39a push   eax
+        next 0x0061d39b call   dwordptr[0x7e13fc]
+        next 0x0061d3a1 push   0
+        next 0x0061d3a3 push   0x1f4
+        next 0x0061d3a8 mov    ecx,dwordptr[esp+0x110]
+        next 0x0061d3af push   0
+        next 0x0061d3b1 push   ecx
+        next 0x0061d3b2 call   dwordptr[0x7e1494]
+  *0x0061d3bc mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d3c3 xor    ebx,ebx
+        next 0x0061d3c5 push   ebx
+        next 0x0061d3c6 push   edx
+        next 0x0061d3c7 mov    dwordptr[esp+0x60],ebx
+        next 0x0061d3cb mov    dwordptr[esp+0x30],ebx
+        next 0x0061d3cf call   dwordptr[0x7e148c]
+        next 0x0061d3d5 call   dwordptr[0x7e13f8]
+        next 0x0061d3db mov    al,byteptr[esp+0x13]
+        next 0x0061d3df test   al,al
+  *0x0061d584 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061d58b mov    ecx,dwordptr[esi+8]
+        next 0x0061d58e push   eax
+        next 0x0061d58f mov    eax,dwordptr[esp+0x24]
+        next 0x0061d593 and    ebp,0xffff
+        next 0x0061d599 and    eax,0xffff
+        next 0x0061d59e shl    ebp,0x10
+        next 0x0061d5a1 or     ebp,eax
+        next 0x0061d5a3 push   ebp
+        next 0x0061d5a4 push   0x115
+  *0x0061e5e9 mov    dwordptr[edi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061e5ef jmp    0x61e609
+        next 0x0061e5f1 mov    ecx,dwordptr[esp+0x160]
+        next 0x0061e5f8 mov    dwordptr[esp+0x24],ecx
+        next 0x0061e5fc jmp    0x61e609
+        next 0x0061e5fe mov    edx,dwordptr[esp+0x160]
+        next 0x0061e605 mov    dwordptr[esp+0x1c],edx
+        next 0x0061e609 mov    ecx,dwordptr[edi+0xf4]
+        next 0x0061e60f xor    eax,eax
+        next 0x0061e611 cmp    ebx,ecx
+  *0x0061e6bc mov    eax,dwordptr[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0061e6c2 test   eax,eax
+        next 0x0061e6c4 jne    0x61e6e2
+        next 0x0061e6c6 mov    eax,dwordptr[0x8871e0]
+        next 0x0061e6cb push   0
+        next 0x0061e6cd mov    edx,0x2000
+        next 0x0061e6d2 push   0x3f800000
+        next 0x0061e6d7 mov    ecx,dwordptr[eax+0x70c]
+        next 0x0061e6dd call   0x750920
+        next 0x0061e6e2 pop    edi
+  *0x00627a16 mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00627a1d push   ebx
+        next 0x00627a1e push   ebp
+        next 0x00627a1f push   esi
+        next 0x00627a20 mov    esi,ecx
+        next 0x00627a22 push   edi
+        next 0x00627a23 push   eax
+        next 0x00627a24 lea    ecx,[esp+0x18]
+        next 0x00627a28 mov    dwordptr[esp+0x14],esi
+        next 0x00627a2c call   0x4f4c30
+  *0x0062d565 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0062d56b add    ecx,ebx
+        next 0x0062d56d mov    dwordptr[esp+0xc],ecx
+        next 0x0062d571 mov    ecx,dwordptr[esi+0x104]
+        next 0x0062d577 add    edx,ecx
+        next 0x0062d579 add    edi,eax
+        next 0x0062d57b mov    dwordptr[esp+0x10],edx
+        next 0x0062d57f mov    dwordptr[esp+0x14],edi
+        next 0x0062d583 fld    dwordptr[esi+0xe4]
+        next 0x0062d589 fcomp  qwordptr[0x7e2800]
+  *0x0062d654 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0062d65a add    ecx,ebx
+        next 0x0062d65c mov    dwordptr[esp+0xc],ecx
+        next 0x0062d660 mov    ecx,dwordptr[esi+0x104]
+        next 0x0062d666 add    edx,ecx
+        next 0x0062d668 add    edi,eax
+        next 0x0062d66a mov    dwordptr[esp+0x10],edx
+        next 0x0062d66e mov    dwordptr[esp+0x14],edi
+        next 0x0062d672 fld    dwordptr[esi+0xe4]
+        next 0x0062d678 fcomp  qwordptr[0x7e2800]
+  *0x00632b76 mov    edx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00632b7d push   esi
+        next 0x00632b7e mov    esi,ecx
+        next 0x00632b80 push   edi
+        next 0x00632b81 mov    ecx,0x40
+        next 0x00632b86 lea    edi,[esp+8]
+        next 0x00632b8a push   0x40
+        next 0x00632b8c rep movsd dwordptres:[edi],dwordptr[esi]
+        next 0x00632b8e lea    ecx,[esp+0xc]
+        next 0x00632b92 call   0x5c67a0
+  *0x00632dc7 mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00632dce push   esi
+        next 0x00632dcf mov    esi,ecx
+        next 0x00632dd1 test   ebx,ebx
+        next 0x00632dd3 je     0x632f0d
+        next 0x00632dd9 cmp    dwordptr[esp+0x110],1
+        next 0x00632de1 jl     0x632f0d
+        next 0x00632de7 mov    eax,dwordptr[esi+0x38]
+        next 0x00632dea test   eax,eax
+        next 0x00632dec je     0x632f0d
+  *0x0063c624 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0063c62b push   ebp
+        next 0x0063c62c push   ecx
+        next 0x0063c62d mov    ecx,dwordptr[esp+0x7c]
+        next 0x0063c631 call   0x634310
+        next 0x0063c636 mov    ecx,0x1b
+        next 0x0063c63b mov    esi,eax
+        next 0x0063c63d lea    edi,[esp+0x98]
+        next 0x0063c644 rep movsd dwordptres:[edi],dwordptr[esi]
+        next 0x0063c646 movsw  wordptres:[edi],wordptr[esi]
+  *0x00648b76 mov    dwordptr[esp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00648b7d mov    dwordptr[esp+0x110],ecx
+        next 0x00648b84 mov    dwordptr[esp+0x50],eax
+        next 0x00648b88 mov    dwordptr[esp+0x54],edx
+        next 0x00648b8c mov    dwordptr[esp+0x58],ecx
+        next 0x00648b90 mov    eax,dwordptr[ebx]
+        next 0x00648b92 mov    ecx,ebx
+        next 0x00648b94 call   dwordptr[eax+4]
+        next 0x00648b97 mov    eax,dwordptr[esp+0x3c]
+        next 0x00648b9b mov    esi,dwordptr[esp+0x44]
+  *0x0064cf1d mov    dwordptr[esp+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0064cf24 lea    edx,[esp+0x100]
+        next 0x0064cf2b call   0x5f6810
+        next 0x0064cf30 mov    edi,eax
+        next 0x0064cf32 mov    eax,dwordptr[esp+0x34]
+        next 0x0064cf36 cmp    eax,esi
+        next 0x0064cf38 mov    dwordptr[esp+0x20],edi
+        next 0x0064cf3c mov    dwordptr[esp+0x54],esi
+        next 0x0064cf40 mov    dwordptr[esp+0x58],esi
+        next 0x0064cf44 mov    dwordptr[esp+0x5c],esi
+  *0x00668659 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0066865f mov    dwordptr[esi+0x104],ebp
+        next 0x00668665 cmp    eax,ebx
+        next 0x00668667 je     0x668680
+        next 0x00668669 cmp    byteptr[esi+0x111],bl
+        next 0x0066866f je     0x668680
+        next 0x00668671 push   eax
+        next 0x00668672 call   0x7c8b3d
+        next 0x00668677 add    esp,4
+  *0x0066867a mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00668680 mov    byteptr[esi+0x111],bl
+        next 0x00668686 mov    dwordptr[esi+0x10c],ebx
+        next 0x0066868c mov    eax,dwordptr[esi+0x5c]
+        next 0x0066868f mov    dwordptr[esi+0x58],edi
+        next 0x00668692 cmp    eax,ebx
+        next 0x00668694 je     0x6686a7
+        next 0x00668696 cmp    byteptr[esi+0x65],bl
+        next 0x00668699 je     0x6686a7
+        next 0x0066869b push   eax
+  *0x00678684 mov    edx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0067868a lea    eax,[edx+edi*4]
+        next 0x0067868d push   eax
+        next 0x0067868e push   0xb0c110
+        next 0x00678693 call   0x6cf240
+        next 0x00678698 mov    eax,dwordptr[esi+0x114]
+        next 0x0067869e inc    edi
+        next 0x0067869f cmp    edi,eax
+        next 0x006786a1 jl     0x678684
+        next 0x006786a3 mov    eax,dwordptr[esi+0x14c]
+  *0x00681100 lea    eax,[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00681106 ret    
+        next 0x00681107 nop    
+        next 0x00681108 nop    
+        next 0x00681109 nop    
+        next 0x0068110a nop    
+        next 0x0068110b nop    
+        next 0x0068110c nop    
+        next 0x0068110d nop    
+        next 0x0068110e nop    
+  *0x00681350 lea    edx,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00681356 push   edx
+        next 0x00681357 push   3
+        next 0x00681359 push   eax
+        next 0x0068135a mov    ecx,esi
+        next 0x0068135c call   0x6829a0
+        next 0x00681361 mov    ebx,eax
+        next 0x00681363 test   ebx,ebx
+        next 0x00681365 jge    0x681382
+        next 0x00681367 mov    eax,dwordptr[esp+0x14]
+  *0x006815f2 lea    edx,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006815f8 mov    ecx,esi
+        next 0x006815fa push   edx
+        next 0x006815fb push   3
+        next 0x006815fd push   edi
+        next 0x006815fe call   0x682780
+        next 0x00681603 mov    ebx,eax
+        next 0x00681605 test   ebx,ebx
+        next 0x00681607 jge    0x681624
+        next 0x00681609 mov    eax,dwordptr[esp+0x14]
+  *0x006818ff lea    ecx,[ebx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00681905 push   eax
+        next 0x00681906 push   ecx
+        next 0x00681907 call   0x7ca489
+        next 0x0068190c mov    eax,dwordptr[esp+0x1c]
+        next 0x00681910 add    esp,8
+        next 0x00681913 lea    edx,[ebx+4]
+        next 0x00681916 mov    ecx,ebx
+        next 0x00681918 push   edx
+        next 0x00681919 push   9
+  *0x00681c39 lea    ecx,[ebx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00681c3f push   eax
+        next 0x00681c40 push   ecx
+        next 0x00681c41 call   0x7ca489
+        next 0x00681c46 lea    edi,[ebx+4]
+        next 0x00681c49 xor    esi,esi
+        next 0x00681c4b add    esp,8
+        next 0x00681c4e lea    ecx,[esp+0x10]
+        next 0x00681c52 mov    dwordptr[edi],esi
+        next 0x00681c54 mov    dwordptr[esp+0x10],esi
+  *0x0068340a mov    byteptr[ebp+0x108],bl  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00683410 lea    eax,[ebp+0x632]
+        next 0x00683416 mov    ecx,0x2be
+        next 0x0068341b mov    edx,dwordptr[0xb05458]
+        next 0x00683421 mov    dwordptr[eax],edx
+        next 0x00683423 add    eax,4
+        next 0x00683426 dec    ecx
+        next 0x00683427 jne    0x68341b
+        next 0x00683429 lea    eax,[ebp+0x1360]
+        next 0x0068342f push   0x887734
+  *0x00685a4c lea    edx,[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00685a52 call   0x5ade20
+        next 0x00685a57 jmp    0x685a84
+        next 0x00685a59 lea    edx,[ecx+4]
+        next 0x00685a5c call   0x5ade20
+        next 0x00685a61 jmp    0x685a84
+        next 0x00685a63 mov    ecx,dwordptr[0x887640]
+        next 0x00685a69 mov    eax,dwordptr[ecx]
+        next 0x00685a6b call   dwordptr[eax+0x10]
+        next 0x00685a6e mov    ecx,dwordptr[0xa8b230]
+  *0x0068749b mov    dwordptr[esp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006874a2 mov    dwordptr[esp+0x10c],eax
+        next 0x006874a9 call   0x527cc0
+        next 0x006874ae mov    ecx,dwordptr[eax]
+        next 0x006874b0 mov    dwordptr[esp+0x74],ecx
+        next 0x006874b4 push   esi
+        next 0x006874b5 mov    edx,dwordptr[eax+4]
+        next 0x006874b8 push   ebx
+        next 0x006874b9 mov    dwordptr[esp+0x80],edx
+        next 0x006874c0 push   esi
+  *0x00689fdb lea    eax,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00689fe1 push   0x104
+        next 0x00689fe6 push   eax
+        next 0x00689fe7 push   eax
+        next 0x00689fe8 push   0x83e18c
+        next 0x00689fed push   0x82bf9c
+        next 0x00689ff2 mov    ecx,edi
+        next 0x00689ff4 call   0x528a10
+        next 0x00689ff9 mov    eax,dwordptr[esi+0x1434]
+        next 0x00689fff mov    ecx,edi
+  *0x0068b0c5 lea    edx,[ebx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0068b0cb push   edx
+        next 0x0068b0cc push   0x83e18c
+        next 0x0068b0d1 push   eax
+        next 0x0068b0d2 mov    ecx,ebp
+        next 0x0068b0d4 call   0x528660
+        next 0x0068b0d9 mov    edx,dwordptr[0x7f0e4c]
+        next 0x0068b0df lea    ecx,[ebx+0x1360]
+        next 0x0068b0e5 push   ecx
+        next 0x0068b0e6 push   0x817854
+  *0x0068d72c lea    edx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0068d733 push   0x83e3a0
+        next 0x0068d738 push   edx
+        next 0x0068d739 mov    dwordptr[esp+0x44],eax
+        next 0x0068d73d call   0x7ca564
+        next 0x0068d742 push   0x2c
+        next 0x0068d744 call   0x7c8e17
+        next 0x0068d749 mov    edi,eax
+        next 0x0068d74b add    esp,0x10
+        next 0x0068d74e test   edi,edi
+  *0x006996d5 mov    dwordptr[esp+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006996dc mov    byteptr[esp+0x10c],bl
+        next 0x006996e3 mov    dwordptr[esp+0xcc],edi
+        next 0x006996ea mov    dwordptr[esp+0xb4],ebx
+        next 0x006996f1 mov    dwordptr[esp+0xb8],ebx
+        next 0x006996f8 mov    dwordptr[esp+0xb0],0x7e61f0
+        next 0x00699703 call   0x43ad00
+        next 0x00699708 lea    ecx,[esp+0xa8]
+        next 0x0069970f mov    dwordptr[esp+0xc0],ebx
+        next 0x00699716 push   ebx
+  *0x006a9bb9 mov    dwordptr[esp+0x108],ebp  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006a9bc0 call   0x4aed70
+        next 0x006a9bc5 mov    ecx,dwordptr[esp+0x18]
+        next 0x006a9bc9 test   ecx,ecx
+        next 0x006a9bcb je     0x6a9bf1
+        next 0x006a9bcd lea    edx,[ebp+0x24]
+        next 0x006a9bd0 lea    eax,[esp+0x54]
+        next 0x006a9bd4 mov    dwordptr[esp+0xe0],edx
+        next 0x006a9bdb push   0x3c
+        next 0x006a9bdd push   eax
+  *0x006a9d24 mov    dwordptr[esp+0x108],edx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006a9d2b mov    ecx,dwordptr[eax+8]
+        next 0x006a9d2e mov    dwordptr[esp+0x10c],ecx
+        next 0x006a9d35 lea    ecx,[esp+0x104]
+        next 0x006a9d3c mov    edx,dwordptr[eax+0xc]
+        next 0x006a9d3f mov    dwordptr[esp+0x110],edx
+        next 0x006a9d46 mov    edx,dwordptr[0x887300]
+        next 0x006a9d4c call   0x621b80
+        next 0x006a9d51 mov    edx,dwordptr[0x887300]
+        next 0x006a9d57 push   ebx
+  *0x006d3fac mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d3fb3 mov    eax,dwordptr[esp+0x110]
+        next 0x006d3fba jmp    0x6d4085
+        next 0x006d3fbf mov    eax,dwordptr[esp+0x110]
+        next 0x006d3fc6 test   eax,eax
+        next 0x006d3fc8 je     0x6d3fcf
+        next 0x006d3fca cmp    eax,3
+        next 0x006d3fcd jne    0x6d3ffb
+        next 0x006d3fcf mov    ecx,dwordptr[0x88731c]
+        next 0x006d3fd5 push   1
+  *0x006d406f mov    dwordptr[esp+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d4076 mov    dwordptr[0x887314],ebx
+        next 0x006d407c jmp    0x6d4085
+  *0x006d407e mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d4085 test   eax,eax
+        next 0x006d4087 je     0x6d4b3e
+        next 0x006d408d mov    al,byteptr[0xa8ed6b]
+        next 0x006d4092 test   al,al
+        next 0x006d4094 jne    0x6d40f3
+        next 0x006d4096 mov    ecx,dwordptr[0x886fa0]
+        next 0x006d409c mov    edx,dwordptr[0x886fa4]
+        next 0x006d40a2 sub    esp,0x10
+        next 0x006d40a5 lea    eax,[ecx-0x40]
+  *0x006d4565 mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d456c mov    dwordptr[0x887314],eax
+        next 0x006d4571 mov    dwordptr[ebp+0xe0],0
+        next 0x006d457b mov    edi,dwordptr[esp+0x110]
+        next 0x006d4582 mov    ecx,dwordptr[ebp+0xd64]
+        next 0x006d4588 mov    edx,dwordptr[ebp+0xd68]
+        next 0x006d458e mov    eax,dwordptr[ebp+0xb0]
+        next 0x006d4594 mov    dwordptr[ebp+0xd6c],ecx
+        next 0x006d459a mov    ecx,dwordptr[ebp+0xb4]
+        next 0x006d45a0 cmp    edi,1
+  *0x006d4758 mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d475f jmp    0x6d4582
+        next 0x006d4764 mov    ecx,esi
+        next 0x006d4766 call   0x43b150
+        next 0x006d476b test   al,al
+        next 0x006d476d je     0x6d4793
+        next 0x006d476f test   esi,esi
+        next 0x006d4771 je     0x6d4793
+        next 0x006d4773 mov    cl,byteptr[esi+0x14]
+        next 0x006d4776 shr    cl,2
+  *0x006d490b mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d4912 mov    al,byteptr[esp+0x13]
+        next 0x006d4916 test   al,al
+        next 0x006d4918 je     0x6d491f
+        next 0x006d491a call   0x63b2f0
+        next 0x006d491f push   0x886fa0
+        next 0x006d4924 push   0x886fa0
+        next 0x006d4929 mov    ecx,ebp
+        next 0x006d492b call   0x6d7840
+        next 0x006d4930 mov    ecx,dwordptr[esp+0x20]
+  *0x006d915d mov    eax,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006d9164 mov    ecx,esi
+        next 0x006d9166 push   eax
+        next 0x006d9167 push   0x886fa0
+        next 0x006d916c call   dwordptr[edx+0x104]
+        next 0x006d9172 jmp    0x6d940c
+        next 0x006d9177 mov    edx,dwordptr[esi]
+        next 0x006d9179 mov    ecx,esi
+        next 0x006d917b call   dwordptr[edx+0x2c]
+        next 0x006d917e cmp    eax,4
+  *0x006dbad1 mov    dwordptr[esp+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006dbad8 mov    edx,dwordptr[ecx]
+        next 0x006dbada lea    eax,[esp+0xfc]
+        next 0x006dbae1 push   eax
+        next 0x006dbae2 call   dwordptr[edx+0x14]
+        next 0x006dbae5 test   byteptr[edi+0x128],0xe0
+        next 0x006dbaec je     0x6dbb31
+        next 0x006dbaee mov    ecx,dwordptr[esp+0x14]
+        next 0x006dbaf2 mov    edx,dwordptr[esp+0x10]
+        next 0x006dbaf6 mov    dwordptr[esp+0xe8],edx
+  *0x006f2b6f mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006f2b75 mov    dwordptr[esi+0x100],eax
+        next 0x006f2b7b mov    dwordptr[esi+0x10c],ebx
+        next 0x006f2b81 mov    dwordptr[esi+0x110],edi
+        next 0x006f2b87 mov    dwordptr[esi+0x114],ebx
+        next 0x006f2b8d mov    dwordptr[esi+0x118],ebx
+        next 0x006f2b93 mov    dwordptr[esi+0x11c],ebx
+        next 0x006f2b99 or     ebp,0xffffffff
+        next 0x006f2b9c mov    dwordptr[esi+0x120],0xffffff9c
+        next 0x006f2ba6 mov    dwordptr[esi+0x124],ebp
+  *0x006fabca mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006fabd0 cmp    edx,-1
+        next 0x006fabd3 je     0x6fabe3
+        next 0x006fabd5 mov    ecx,dwordptr[0xa8ed84]
+        next 0x006fabdb sub    ecx,edx
+        next 0x006fabdd cmp    ecx,eax
+        next 0x006fabdf jge    0x6fabe7
+        next 0x006fabe1 sub    eax,ecx
+        next 0x006fabe3 cmp    eax,ebp
+        next 0x006fabe5 jne    0x6fac2a
+  *0x006fac22 mov    dwordptr[esi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x006fac28 jmp    0x6fac31
+        next 0x006fac2a mov    byteptr[esi+0xfc],0
+        next 0x006fac31 mov    ebx,dwordptr[esi+0xf0]
+        next 0x006fac37 lea    edi,[esi+0xf0]
+        next 0x006fac3d mov    eax,ebx
+        next 0x006fac3f and    eax,2
+        next 0x006fac42 cmp    al,2
+        next 0x006fac44 sete   cl
+        next 0x006fac47 mov    byteptr[esp+0x14],cl
+  *0x0070738e mov    al,byteptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00707395 mov    ecx,6
+        next 0x0070739a lea    edi,[esp+0x10]
+        next 0x0070739e test   al,al
+        next 0x007073a0 rep movsd dwordptres:[edi],dwordptr[esi]
+        next 0x007073a2 jne    0x707437
+        next 0x007073a8 call   0x753c70
+        next 0x007073ad mov    edx,dwordptr[eax]
+        next 0x007073af lea    ecx,[esp+0x28]
+        next 0x007073b3 push   ecx
+  *0x0071c4de call   dwordptr[eax+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0071c4e4 mov    ecx,dwordptr[esp+0x1c]
+        next 0x0071c4e8 mov    esi,eax
+        next 0x0071c4ea mov    edi,dwordptr[ecx+0x24]
+        next 0x0071c4ed mov    dwordptr[esp+0x1c],edi
+        next 0x0071c4f1 mov    bx,wordptr[esp+0x1e]
+        next 0x0071c4f6 cmp    wordptr[esi],0x7fff
+        next 0x0071c4fb jne    0x71c509
+        next 0x0071c4fd cmp    wordptr[esi+2],0x7fff
+        next 0x0071c503 je     0x71c59d
+  *0x00721776 mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0072177c mov    dwordptr[esi+0x10c],ebx
+        next 0x00721782 mov    dwordptr[esi+0x110],ebx
+        next 0x00721788 mov    dwordptr[esi+0x114],ebx
+        next 0x0072178e mov    dwordptr[esi+0x118],ebx
+        next 0x00721794 mov    edx,dwordptr[0xa8ed84]
+        next 0x0072179a mov    dwordptr[esi+0x124],ebx
+        next 0x007217a0 mov    dwordptr[esi+0x11c],edx
+        next 0x007217a6 mov    dwordptr[esi],0x7f5728
+        next 0x007217ac mov    dwordptr[esi+4],0x7f570c
+  *0x007221e3 mov    eax,dwordptr[ecx+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x007221e9 cmp    edi,-1
+        next 0x007221ec je     0x7221fc
+        next 0x007221ee mov    edx,dwordptr[0xa8ed84]
+        next 0x007221f4 sub    edx,edi
+        next 0x007221f6 cmp    edx,eax
+        next 0x007221f8 jge    0x722200
+        next 0x007221fa sub    eax,edx
+        next 0x007221fc test   eax,eax
+        next 0x007221fe jne    0x72222a
+  *0x0073b5c0 lea    edx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0073b5c7 mov    ecx,dwordptr[eax]
+        next 0x0073b5c9 push   edx
+        next 0x0073b5ca push   eax
+        next 0x0073b5cb call   dwordptr[ecx+0x24]
+        next 0x0073b5ce push   eax
+        next 0x0073b5cf lea    ecx,[esp+0xd8]
+        next 0x0073b5d6 call   0x5ae610
+        next 0x0073b5db mov    eax,dwordptr[esp+0x14]
+        next 0x0073b5df mov    ecx,0xc
+  *0x0073bb63 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0073bb6a mov    dwordptr[esp+0x48],eax
+        next 0x0073bb6e call   0x5ae8f0
+        next 0x0073bb73 lea    edx,[esp+0x20]
+        next 0x0073bb77 lea    ecx,[ebp+0x370]
+        next 0x0073bb7d push   edx
+        next 0x0073bb7e call   0x4c93d0
+        next 0x0073bb83 mov    eax,dwordptr[eax]
+        next 0x0073bb85 push   ecx
+        next 0x0073bb86 shr    eax,0xa
+  *0x0073bb8a lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0073bb91 shr    eax,1
+        next 0x0073bb93 and    eax,0x1f
+        next 0x0073bb96 sub    eax,8
+        next 0x0073bb99 mov    dwordptr[esp+0x1c],eax
+        next 0x0073bb9d fild   dwordptr[esp+0x1c]
+        next 0x0073bba1 fmul   qwordptr[0x7e4408]
+        next 0x0073bba7 fchs   
+        next 0x0073bba9 fstp   dwordptr[esp]
+        next 0x0073bbac call   0x5af080
+  *0x0073bbb6 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0073bbbd call   0x5ae8f0
+        next 0x0073bbc2 lea    edx,[esp+0x94]
+        next 0x0073bbc9 lea    ecx,[esp+0x194]
+        next 0x0073bbd0 push   edx
+        next 0x0073bbd1 call   0x754be0
+        next 0x0073bbd6 mov    edx,eax
+        next 0x0073bbd8 lea    ecx,[esp+0x168]
+        next 0x0073bbdf call   0x5af980
+        next 0x0073bbe4 mov    ecx,0xc
+  *0x0073cc6e lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0073cc75 call   0x754be0
+        next 0x0073cc7a mov    edx,eax
+        next 0x0073cc7c lea    ecx,[esp+0x90]
+        next 0x0073cc83 call   0x5af980
+        next 0x0073cc88 mov    edx,dwordptr[ebp+0x6c4]
+        next 0x0073cc8e push   eax
+        next 0x0073cc8f lea    eax,[esp+0x50]
+        next 0x0073cc93 lea    ecx,[esp+0x60]
+        next 0x0073cc97 push   eax
+  *0x0073cd40 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0073cd47 call   0x754be0
+        next 0x0073cd4c mov    edx,eax
+        next 0x0073cd4e lea    ecx,[esp+0x90]
+        next 0x0073cd55 call   0x5af980
+        next 0x0073cd5a mov    ecx,dwordptr[ebp+0x6c4]
+        next 0x0073cd60 push   eax
+        next 0x0073cd61 lea    edx,[esp+0x50]
+        next 0x0073cd65 lea    eax,[esp+0x60]
+        next 0x0073cd69 push   edx
+  *0x00749416 mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0074941c mov    dwordptr[esi+0x10c],ecx
+        next 0x00749422 mov    byteptr[esi+0x110],bl
+        next 0x00749428 mov    byteptr[esi+0x13c],bl
+        next 0x0074942e mov    dwordptr[esi+0x140],ebx
+        next 0x00749434 mov    dwordptr[esi],0x7f6318
+        next 0x0074943a mov    dwordptr[eax],0x7f62fc
+        next 0x00749440 mov    dwordptr[esi+8],0x7f62f4
+        next 0x00749447 mov    dwordptr[esi+0xc],0x7f62ec
+        next 0x0074944e call   0x410230
+  *0x007498aa mov    dwordptr[esi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x007498b0 mov    eax,esi
+        next 0x007498b2 pop    edi
+        next 0x007498b3 pop    esi
+        next 0x007498b4 pop    ebx
+        next 0x007498b5 mov    esp,ebp
+        next 0x007498b7 pop    ebp
+        next 0x007498b8 ret    0xc
+        next 0x007498bb xor    eax,eax
+  *0x007498bd mov    dwordptr[esi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x007498c3 mov    eax,esi
+        next 0x007498c5 pop    edi
+        next 0x007498c6 pop    esi
+        next 0x007498c7 pop    ebx
+        next 0x007498c8 mov    esp,ebp
+        next 0x007498ca pop    ebp
+        next 0x007498cb ret    0xc
+        next 0x007498ce nop    
+        next 0x007498cf nop    
+  *0x00749939 mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0074993f mov    dwordptr[esi+0x10c],ebx
+        next 0x00749945 mov    byteptr[esi+0x110],bl
+        next 0x0074994b mov    byteptr[esi+0x13c],bl
+        next 0x00749951 mov    dwordptr[esi+0x140],ebx
+        next 0x00749957 mov    dwordptr[esi],0x7f6318
+        next 0x0074995d mov    dwordptr[eax],0x7f62fc
+        next 0x00749963 mov    dwordptr[esi+8],0x7f62f4
+        next 0x0074996a mov    dwordptr[esi+0xc],0x7f62ec
+        next 0x00749971 call   0x410230
+  *0x00749a5f mov    ecx,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00749a65 test   ecx,ecx
+        next 0x00749a67 je     0x749a7b
+        next 0x00749a69 mov    eax,dwordptr[ecx]
+        next 0x00749a6b call   dwordptr[eax+0xf8]
+  *0x00749a71 mov    dwordptr[esi+0x108],0  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00749a7b mov    al,byteptr[0xa8e9a0]
+        next 0x00749a80 test   al,al
+        next 0x00749a82 je     0x749a8b
+        next 0x00749a84 mov    ecx,esi
+        next 0x00749a86 call   0x5f4d30
+        next 0x00749a8b push   ebp
+        next 0x00749a8c push   edi
+        next 0x00749a8d lea    edi,[esi+0x114]
+        next 0x00749a93 mov    ecx,edi
+  *0x0074a9d9 lea    eax,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0074a9df push   eax
+        next 0x0074a9e0 push   0xb0c110
+        next 0x0074a9e5 call   0x6cf240
+        next 0x0074a9ea add    esi,0x10c
+        next 0x0074a9f0 push   esi
+        next 0x0074a9f1 push   0xb0c110
+        next 0x0074a9f6 call   0x6cf240
+        next 0x0074a9fb mov    eax,edi
+        next 0x0074a9fd pop    edi
+  *0x0074aa63 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0074aa69 test   eax,eax
+        next 0x0074aa6b je     0x74aa7f
+        next 0x0074aa6d mov    edx,dwordptr[eax+4]
+        next 0x0074aa70 add    eax,4
+        next 0x0074aa73 push   eax
+        next 0x0074aa74 call   dwordptr[edx+0x10]
+        next 0x0074aa77 push   eax
+        next 0x0074aa78 mov    ecx,edi
+        next 0x0074aa7a call   0x4a1d50
+  *0x00755ee0 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00755ee7 call   0x758950
+        next 0x00755eec mov    edx,dwordptr[esi]
+        next 0x00755eee lea    eax,[esp+0x10]
+        next 0x00755ef2 push   1
+        next 0x00755ef4 push   eax
+        next 0x00755ef5 mov    ecx,esi
+        next 0x00755ef7 call   dwordptr[edx+0x24]
+        next 0x00755efa cmp    eax,1
+        next 0x00755efd je     0x755f35
+  *0x0075601b lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00756022 call   0x758b70
+        next 0x00756027 lea    ecx,[esp+0x100]
+        next 0x0075602e call   0x7589c0
+        next 0x00756033 jmp    0x756050
+        next 0x00756035 mov    eax,dwordptr[esp+0xf0]
+        next 0x0075603c mov    edx,dwordptr[esi]
+        next 0x0075603e push   1
+        next 0x00756040 lea    ecx,[eax+eax*2]
+        next 0x00756043 shl    ecx,7
+  *0x0075d1c6 mov    dwordptr[esi+0x108],eax  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075d1cc mov    dwordptr[esi+0x10c],eax
+        next 0x0075d1d2 mov    byteptr[esi+0x111],al
+        next 0x0075d1d8 mov    dwordptr[esi+0x118],0xa
+        next 0x0075d1e2 mov    dwordptr[esi+0x114],eax
+        next 0x0075d1e8 mov    dwordptr[esi+0x104],0x7eb6d4
+        next 0x0075d1f2 mov    dwordptr[esi+0x18c],0x7f0d3c
+        next 0x0075d1fc mov    dwordptr[esi+0x1a8],0x7e4dd8
+        next 0x0075d206 mov    dwordptr[esi],0x7f6b30
+        next 0x0075d20c mov    dwordptr[esi+4],0x7f6b14
+  *0x0075d359 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075d35f mov    dwordptr[esi+0x104],0x7eb6f4
+        next 0x0075d369 cmp    eax,ebx
+        next 0x0075d36b je     0x75d384
+        next 0x0075d36d cmp    byteptr[esi+0x111],bl
+        next 0x0075d373 je     0x75d384
+        next 0x0075d375 push   eax
+        next 0x0075d376 call   0x7c8b3d
+        next 0x0075d37b add    esp,4
+  *0x0075d37e mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075d384 mov    ecx,esi
+        next 0x0075d386 mov    byteptr[esi+0x111],bl
+        next 0x0075d38c mov    dwordptr[esi+0x10c],ebx
+        next 0x0075d392 call   0x4109c0
+        next 0x0075d397 pop    esi
+        next 0x0075d398 pop    ebx
+        next 0x0075d399 pop    ecx
+        next 0x0075d39a ret    
+        next 0x0075d39b nop    
+  *0x0075e251 mov    eax,dwordptr[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075e257 lea    ecx,[eax+esi*4]
+        next 0x0075e25a push   ecx
+        next 0x0075e25b push   0xb0c110
+        next 0x0075e260 call   0x6cf240
+        next 0x0075e265 mov    eax,dwordptr[edi+0x114]
+        next 0x0075e26b inc    esi
+        next 0x0075e26c cmp    esi,eax
+        next 0x0075e26e jl     0x75e251
+        next 0x0075e270 mov    eax,dwordptr[edi+0x19c]
+  *0x0075e302 mov    edx,dwordptr[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075e308 mov    ecx,dwordptr[esi]
+        next 0x0075e30a push   0
+        next 0x0075e30c push   4
+        next 0x0075e30e lea    eax,[edx+ebx*4]
+        next 0x0075e311 push   eax
+        next 0x0075e312 push   esi
+        next 0x0075e313 call   dwordptr[ecx+0x10]
+        next 0x0075e316 inc    ebx
+        next 0x0075e317 cmp    ebx,dwordptr[esp+0x18]
+  *0x0075e639 mov    eax,dwordptr[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075e63f mov    dwordptr[esi+0x104],0x7eb6f4
+        next 0x0075e649 cmp    eax,ebx
+        next 0x0075e64b je     0x75e664
+        next 0x0075e64d cmp    byteptr[esi+0x111],bl
+        next 0x0075e653 je     0x75e664
+        next 0x0075e655 push   eax
+        next 0x0075e656 call   0x7c8b3d
+        next 0x0075e65b add    esp,4
+  *0x0075e65e mov    dwordptr[esi+0x108],ebx  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0075e664 mov    ecx,esi
+        next 0x0075e666 mov    byteptr[esi+0x111],bl
+        next 0x0075e66c mov    dwordptr[esi+0x10c],ebx
+        next 0x0075e672 call   0x4109c0
+        next 0x0075e677 mov    al,byteptr[esp+0x10]
+        next 0x0075e67b pop    ebx
+        next 0x0075e67c test   al,1
+        next 0x0075e67e je     0x75e689
+        next 0x0075e680 push   esi
+  *0x007612da lea    edi,[esi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x007612e0 mov    dwordptr[esp+0x10],eax
+        next 0x007612e4 lea    ecx,[esp+0x24]
+        next 0x007612e8 mov    eax,dwordptr[edi+4]
+        next 0x007612eb cdq    
+        next 0x007612ec and    edx,0xff
+        next 0x007612f2 add    eax,edx
+        next 0x007612f4 sar    eax,8
+        next 0x007612f7 push   eax
+        next 0x007612f8 mov    eax,dwordptr[edi]
+  *0x00761ef9 lea    ecx,[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+  *0x00761eff mov    dwordptr[edi+0x108],esi  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00761f05 mov    edx,dwordptr[esp+0x10]
+        next 0x00761f09 fld    st(0)
+        next 0x00761f0b fadd   dwordptr[esp+0x4c]
+        next 0x00761f0f mov    dwordptr[ecx+4],edx
+        next 0x00761f12 mov    dwordptr[ecx+8],eax
+        next 0x00761f15 call   0x7c5f00
+        next 0x00761f1a fld    dwordptr[esp+0x24]
+        next 0x00761f1e fadd   dwordptr[esp+0x50]
+        next 0x00761f22 mov    esi,eax
+  *0x00761fa2 lea    eax,[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00761fa8 push   ebx
+        next 0x00761fa9 push   eax
+        next 0x00761faa call   0x6d2140
+        next 0x00761faf mov    ecx,dwordptr[0x887324]
+        next 0x00761fb5 lea    eax,[edi+0xec]
+        next 0x00761fbb push   eax
+        next 0x00761fbc lea    eax,[edi+0x114]
+        next 0x00761fc2 push   eax
+        next 0x00761fc3 call   0x6d2140
+  *0x0076297a lea    ecx,[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+  *0x00762980 mov    dwordptr[edi+0x108],esi  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00762986 mov    edx,dwordptr[esp+0x10]
+        next 0x0076298a fld    st(0)
+        next 0x0076298c fadd   dwordptr[esp+0x68]
+        next 0x00762990 mov    dwordptr[ecx+4],edx
+        next 0x00762993 mov    dwordptr[ecx+8],eax
+        next 0x00762996 call   0x7c5f00
+        next 0x0076299b fld    dwordptr[esp+0x24]
+        next 0x0076299f fadd   dwordptr[esp+0x6c]
+        next 0x007629a3 mov    esi,eax
+  *0x00762a23 lea    eax,[edi+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00762a29 push   ebx
+        next 0x00762a2a push   eax
+        next 0x00762a2b call   0x6d2140
+        next 0x00762a30 mov    ecx,dwordptr[0x887324]
+        next 0x00762a36 lea    eax,[edi+0xec]
+        next 0x00762a3c push   eax
+        next 0x00762a3d lea    eax,[edi+0x114]
+        next 0x00762a43 push   eax
+        next 0x00762a44 call   0x6d2140
+  *0x0077dcfb lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0077dd02 lea    edx,[esp+0x68]
+        next 0x0077dd06 push   ecx
+        next 0x0077dd07 push   0
+        next 0x0077dd09 push   edx
+        next 0x0077dd0a call   dwordptr[0x7e138c]
+        next 0x0077dd10 mov    esi,eax
+        next 0x0077dd12 lea    eax,[esp+0x68]
+        next 0x0077dd16 push   eax
+        next 0x0077dd17 call   0x7cd455
+  *0x00788250 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00788257 mov    dwordptr[esp+0x34],0x7e1afc
+        next 0x0078825f push   0x848e18
+        next 0x00788264 mov    dwordptr[esp+0x54],ebx
+        next 0x00788268 mov    dwordptr[esp+0x58],ebx
+        next 0x0078826c mov    dwordptr[esp+0x5c],ebx
+        next 0x00788270 mov    byteptr[esp+0x60],0
+        next 0x00788275 mov    dwordptr[esp+0x64],ebx
+        next 0x00788279 mov    dwordptr[esp+0x68],ebx
+        next 0x0078827d mov    dwordptr[esp+0x2c],0x7ea5f4
+  *0x0078828a lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00788291 push   ebx
+        next 0x00788292 push   ecx
+        next 0x00788293 lea    ecx,[esp+0x30]
+        next 0x00788297 call   0x525a10
+        next 0x0078829c mov    edx,dwordptr[0xa8b240]
+        next 0x007882a2 lea    eax,[esp+0x68]
+        next 0x007882a6 push   edx
+        next 0x007882a7 push   0x84b62c
+        next 0x007882ac push   eax
+  *0x0078837b mov    dwordptr[esp+0x108],0x7e16b0  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x00788386 mov    dwordptr[esp+0x16c],ebx
+        next 0x0078838d call   0x43ae50
+  *0x00788392 lea    ecx,[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+  *0x00788399 mov    dwordptr[esp+0x108],0x7e1668  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x007883a4 call   0x431b80
+        next 0x007883a9 lea    ecx,[esp+0x28]
+        next 0x007883ad call   0x5256f0
+        next 0x007883b2 mov    esi,dwordptr[esp+0x24]
+        next 0x007883b6 jmp    0x7883ba
+        next 0x007883b8 xor    ebx,ebx
+        next 0x007883ba mov    edx,dwordptr[0xb77dd4]
+        next 0x007883c0 push   1
+        next 0x007883c2 lea    ecx,[esp+0x18]
+  *0x0078d127 mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x0078d12e push   ebp
+        next 0x0078d12f mov    ebp,dwordptr[esp+0x104]
+        next 0x0078d136 push   esi
+        next 0x0078d137 mov    esi,dwordptr[esp+0x114]
+        next 0x0078d13e push   edi
+        next 0x0078d13f mov    edi,dwordptr[esp+0x110]
+        next 0x0078d146 push   esi
+        next 0x0078d147 push   ebx
+        next 0x0078d148 mov    edx,edi
+  *0x007a4f7b mov    ebx,dwordptr[esp+0x108]  <<OUTSIDE 0x7bd000-0x7c4000
+        next 0x007a4f82 or     ecx,0xffffffff
+        next 0x007a4f85 xor    eax,eax
+        next 0x007a4f87 lea    esi,[edx+0x57]
+        next 0x007a4f8a lea    edi,[ebx+0x191]
+        next 0x007a4f90 mov    dwordptr[esp+0x1c],esi
+        next 0x007a4f94 repne scasb al,byteptres:[edi]
+        next 0x007a4f96 not    ecx
+        next 0x007a4f98 sub    edi,ecx
+        next 0x007a4f9a add    edx,0x2e
+  *0x007bd6da mov    cl,byteptr[esi+0x108]  
+        next 0x007bd6e0 cmp    cl,1
+        next 0x007bd6e3 je     0x7bd6ea
+        next 0x007bd6e5 cmp    cl,4
+        next 0x007bd6e8 jne    0x7bd6f2
+        next 0x007bd6ea add    eax,eax
+        next 0x007bd6ec mov    dwordptr[esi+0x774],eax
+        next 0x007bd6f2 mov    eax,dwordptr[esi+0x10a]
+        next 0x007bd6f8 mov    ecx,dwordptr[esi+0x774]
+        next 0x007bd6fe cmp    eax,ecx
+  *0x007be512 mov    al,byteptr[esi+0x108]  
+        next 0x007be518 imul   edi,ebp
+        next 0x007be51b cmp    al,1
+        next 0x007be51d je     0x7be523
+        next 0x007be51f cmp    al,4
+        next 0x007be521 jne    0x7be525
+        next 0x007be523 add    edi,edi
+        next 0x007be525 push   edi
+        next 0x007be526 push   0
+        next 0x007be528 push   2
+  *0x007be72a mov    cl,byteptr[esi+0x108]  
+        next 0x007be730 sub    ecx,0
+        next 0x007be733 je     0x7be773
+        next 0x007be735 dec    ecx
+        next 0x007be736 je     0x7be75a
+        next 0x007be738 sub    ecx,3
+        next 0x007be73b jne    0x7be82a
+        next 0x007be741 mov    dwordptr[esi+0x784],0x7c3d60
+        next 0x007be74b mov    dwordptr[esi+0x788],0x7c3eb0
+        next 0x007be755 or     eax,0xffffffff
+  *0x007be7d0 mov    cl,byteptr[esi+0x108]  
+        next 0x007be7d6 test   cl,cl
+        next 0x007be7d8 je     0x7be7f8
+        next 0x007be7da cmp    cl,4
+        next 0x007be7dd jne    0x7be82a
+        next 0x007be7df mov    dwordptr[esi+0x784],0x7c4260
+        next 0x007be7e9 mov    dwordptr[esi+0x788],0x7c43a0
+        next 0x007be7f3 or     eax,0xffffffff
+        next 0x007be7f6 pop    esi
+        next 0x007be7f7 ret    
+  *0x007bf834 mov    al,byteptr[ebp+0x108]  
+        next 0x007bf83a test   al,al
+        next 0x007bf83c jne    0x7bf88f
+        next 0x007bf83e test   esi,esi
+        next 0x007bf840 je     0x7bf88f
+        next 0x007bf842 xor    eax,eax
+        next 0x007bf844 mov    ax,wordptr[ebp+0x714]
+        next 0x007bf84b test   eax,eax
+        next 0x007bf84d jle    0x7bf879
+        next 0x007bf84f test   byteptr[ebp+0x716],3
+  *0x007c2969 mov    al,byteptr[ebx+0x108]  
+        next 0x007c296f test   al,al
+        next 0x007c2971 jne    0x7c29a2
+        next 0x007c2973 cmp    wordptr[ebx+0x758],0
+        next 0x007c297b jne    0x7c29a2
+        next 0x007c297d mov    ecx,dwordptr[ebx+0x10]
+        next 0x007c2980 xor    edx,edx
+        next 0x007c2982 test   ecx,ecx
+        next 0x007c2984 jle    0x7c299b
+        next 0x007c2986 mov    eax,dwordptr[ebx+0x764]
+  *0x007c312a mov    al,byteptr[esi+0x108]  
+        next 0x007c3130 xor    bl,bl
+        next 0x007c3132 test   al,al
+        next 0x007c3134 jne    0x7c3165
+        next 0x007c3136 mov    edx,ebp
+        next 0x007c3138 mov    ecx,esi
+        next 0x007c313a call   0x7c04e0
+        next 0x007c313f test   al,al
+        next 0x007c3141 jne    0x7c3165
+        next 0x007c3143 push   1
+  *0x007c33c6 mov    bl,byteptr[ecx+0x108]  
+        next 0x007c33cc cmp    bl,1
+        next 0x007c33cf je     0x7c33d6
+        next 0x007c33d1 cmp    bl,4
+        next 0x007c33d4 jne    0x7c33da
+        next 0x007c33d6 add    edi,edi
+        next 0x007c33d8 add    eax,eax
+        next 0x007c33da imul   eax,esi
+        next 0x007c33dd add    eax,edi
+        next 0x007c33df mov    dwordptr[ecx+0x1ac],esi
+  *0x007c372e mov    dl,byteptr[ecx+0x108]  
+        next 0x007c3734 mov    dwordptr[eax],edx
+        next 0x007c3736 or     eax,0xffffffff
+        next 0x007c3739 ret    8
+        next 0x007c373c nop    
+        next 0x007c373d nop    
+        next 0x007c373e nop    
+        next 0x007c373f nop    
+        next 0x007c3740 mov    eax,0x84e7c4
+        next 0x007c3745 ret    
+
+=== 9. E2: [+0xea] references, count=11 ===
+  *0x007bdc0f mov    ax,wordptr[esi+0xea]   bitop-after=[('0x7bdc16', 'test', 'al,1'), ('0x7bdc24', 'test', 'cl,1'), ('0x7bdc2d', 'cmp', 'wordptr[esi+0xe8],2')]
+        next 0x007bdc16 test   al,1
+        next 0x007bdc18 je     0x7bdef2
+        next 0x007bdc1e mov    ecx,dwordptr[esi+0x84]
+        next 0x007bdc24 test   cl,1
+        next 0x007bdc27 je     0x7bdef2
+        next 0x007bdc2d cmp    wordptr[esi+0xe8],2
+        next 0x007bdc35 jae    0x7bdc50
+        next 0x007bdc37 mov    eax,0x5622
+        next 0x007bdc3c mov    byteptr[esi+0x3e],1
+  *0x007be77d mov    cl,byteptr[esi+0xea]   bitop-after=[('0x7be783', 'test', 'cl,4'), ('0x7be788', 'test', 'al,0x80'), ('0x7be79b', 'test', 'al,0x40')]
+        next 0x007be783 test   cl,4
+        next 0x007be786 je     0x7be7bd
+        next 0x007be788 test   al,0x80
+        next 0x007be78a je     0x7be79b
+        next 0x007be78c mov    dwordptr[esi+0x788],0x7c4b80
+        next 0x007be796 or     eax,0xffffffff
+        next 0x007be799 pop    esi
+        next 0x007be79a ret    
+        next 0x007be79b test   al,0x40
+  *0x007be802 mov    cl,byteptr[esi+0xea]   bitop-after=[('0x7be808', 'test', 'cl,4'), ('0x7be80d', 'test', 'al,0x80')]
+        next 0x007be808 test   cl,4
+        next 0x007be80b je     0x7be82a
+        next 0x007be80d test   al,0x80
+        next 0x007be80f je     0x7be820
+        next 0x007be811 mov    dwordptr[esi+0x788],0x7c57d0
+        next 0x007be81b or     eax,0xffffffff
+        next 0x007be81e pop    esi
+        next 0x007be81f ret    
+        next 0x007be820 mov    dwordptr[esi+0x788],0x7c53a0
+  *0x007bef02 mov    al,byteptr[edi+0xea]   bitop-after=[('0x7bef08', 'test', 'al,1'), ('0x7bef0c', 'test', 'byteptr[edx+0x44],1')]
+        next 0x007bef08 test   al,1
+        next 0x007bef0a je     0x7bef12
+        next 0x007bef0c test   byteptr[edx+0x44],1
+        next 0x007bef10 jne    0x7bef27
+        next 0x007bef12 lea    ecx,[ecx+ecx*2]
+        next 0x007bef15 lea    eax,[ecx+ecx*4]
+        next 0x007bef18 mov    ecx,edi
+        next 0x007bef1a shl    eax,2
+        next 0x007bef1d cdq    
+  *0x007bf821 test   byteptr[ebp+0xea],8   bitop-after=[]
+        next 0x007bf828 jne    0x7bf834
+        next 0x007bf82a mov    eax,0xfffffffa
+        next 0x007bf82f jmp    0x7bf8d8
+  *0x007bff25 mov    al,byteptr[ebp+0xea]   bitop-after=[('0x7bff30', 'test', 'al,0x10'), ('0x7bff38', 'test', 'byteptr[esp+0x14],4'), ('0x7bff48', 'test', 'byteptr[esp+0x14],4')]
+        next 0x007bff2b mov    byteptr[esp+0x13],1
+        next 0x007bff30 test   al,0x10
+        next 0x007bff32 je     0x7bfa37
+        next 0x007bff38 test   byteptr[esp+0x14],4
+        next 0x007bff3d jne    0x7c03b3
+        next 0x007bff43 jmp    0x7bfa37
+        next 0x007bff48 test   byteptr[esp+0x14],4
+        next 0x007bff4d jne    0x7c0350
+        next 0x007bff53 mov    edx,dwordptr[0xb78198]
+  *0x007c08f2 mov    al,byteptr[esi+0xea]   bitop-after=[('0x7c08f8', 'test', 'al,8'), ('0x7c08fc', 'test', 'ebp,ebp')]
+        next 0x007c08f8 test   al,8
+        next 0x007c08fa jne    0x7c0909
+        next 0x007c08fc test   ebp,ebp
+        next 0x007c08fe jne    0x7c0909
+        next 0x007c0900 mov    eax,ecx
+        next 0x007c0902 cdq    
+        next 0x007c0903 sub    eax,edx
+        next 0x007c0905 mov    ebp,eax
+        next 0x007c0907 sar    ebp,1
+  *0x007c0b83 test   byteptr[esi+0xea],0x10   bitop-after=[('0x7c0b98', 'cmp', 'edi,-1'), ('0x7c0b9d', 'test', 'bl,bl')]
+        next 0x007c0b8a jne    0x7c0b9d
+        next 0x007c0b8c or     edx,6
+        next 0x007c0b8f mov    ecx,esi
+        next 0x007c0b91 call   0x7bf470
+        next 0x007c0b96 mov    edi,eax
+        next 0x007c0b98 cmp    edi,-1
+        next 0x007c0b9b jne    0x7c0bc4
+        next 0x007c0b9d test   bl,bl
+        next 0x007c0b9f je     0x7c0bc4
+  *0x007c29a9 test   byteptr[ebx+0xea],1   bitop-after=[('0x7c29b5', 'and', 'al,0xfe'), ('0x7c29bd', 'test', 'al,1'), ('0x7c29c8', 'test', 'ecx,ecx')]
+        next 0x007c29b0 jne    0x7c29ba
+        next 0x007c29b2 mov    eax,dwordptr[ebp+0x44]
+        next 0x007c29b5 and    al,0xfe
+        next 0x007c29b7 mov    dwordptr[ebp+0x44],eax
+        next 0x007c29ba mov    eax,dwordptr[ebp+0x44]
+        next 0x007c29bd test   al,1
+        next 0x007c29bf je     0x7c2a7e
+        next 0x007c29c5 mov    ecx,dwordptr[ebp+0x18]
+        next 0x007c29c8 test   ecx,ecx
+  *0x007c2c6c test   byteptr[esi+0xea],3   bitop-after=[('0x7c2c7a', 'test', 'dwordptr[esi+0x7bc],0x40000000'), ('0x7c2c8b', 'and', 'dwordptr[esi+0x7bc],0xbfffffff'), ('0x7c2c95', 'test', 'byteptr[esi+0x150],0x20')]
+        next 0x007c2c73 je     0x7c2c95
+        next 0x007c2c75 call   0x7bd210
+        next 0x007c2c7a test   dwordptr[esi+0x7bc],0x40000000
+        next 0x007c2c84 je     0x7c2c95
+        next 0x007c2c86 call   0x412600
+        next 0x007c2c8b and    dwordptr[esi+0x7bc],0xbfffffff
+        next 0x007c2c95 test   byteptr[esi+0x150],0x20
+        next 0x007c2c9c je     0x7c2ccf
+        next 0x007c2c9e mov    eax,dwordptr[esi+0x158]
+  *0x007c316b mov    dl,byteptr[esi+0xea]   bitop-after=[('0x7c3176', 'and', 'dl,1')]
+        next 0x007c3171 not    dl
+        next 0x007c3173 shr    dl,3
+        next 0x007c3176 and    dl,1
+        next 0x007c3179 lea    eax,[esp+0x13]
+        next 0x007c317d mov    byteptr[esp+0x14],dl
+        next 0x007c3181 xor    edx,edx
+        next 0x007c3183 mov    ecx,dwordptr[esp+0x14]
+        next 0x007c3187 mov    dl,byteptr[esi+0xf5]
+        next 0x007c318d push   eax

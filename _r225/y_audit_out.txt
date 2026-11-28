@@ -1,0 +1,374 @@
+R225-AUDIT 只读交叉复核（家族=deepseek，角色=audit）
+目标: ra2bench/gamemd.exe
+自校验 sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 -> MATCH
+
+复算口径（与主张方独立实现，未抄用其数字）:
+- .text 全段 0x401000..0x7e1000，122 个 64KB 块，disasm_lite 流式扫，遇无法解码字节 +1 resync。
+  解码 1,394,161 条；resync 跳过 139 次（0.10 B/块，纯粹是内嵌数据/对齐填充，不影响命中集合）。
+  （注意: v1 用 md.disasm_lite 逐块顺序调用会在首个不可解码字节处停住，只解出 1,150,117 条，
+   0x7be6xx 段整个漏掉——主张方若也用顺序 disasm 而非 resync，A/B 段的负结论是不可信的。
+   本复核对 A-E 全部改用 resync 全扫。）
+- op_str 一律先删空格再做 +0xNNN 正则（带 (?![\da-f]) 右边界，避免 +0x77c0 之类误吞）。
+- 统一用 "第一个操作数是内存且带 +0xNNN" 判写，"第二个操作数带 +0xNNN" 判读。
+- 分段偏移由 pefile 现取（.text/.rdata/.data/.rsrc/.detour 五节全在，与调度卡段表一致）。
+
+====================================================================
+A 槽位与写入点
+====================================================================
+
+A1 — dword 写进 obj+0x77c 的站点恰 3 处，地址与来源值如所述
+结论: 成立（字面），但其中 1 处 "函数指针" 定性错误 —— 见下
+
+我自己的数: [reg+0x77c] 的全部内存操作数站点 = 9 个（写 3 + 读 4 + call 2），
+主张方只列了 3 个写、没列读与 call 站点:
+  写 3:
+  0x006660e1  mov dword ptr [esi+0x77c], eax        <- 值 0x3ff00000，非函数指针（见下）
+  0x007be6e9  mov dword ptr [esi+0x77c], 0x7bea40   <- imm32
+  0x007be6ff  mov dword ptr [esi+0x77c], 0x7bf140   <- imm32
+  读 4:
+  0x0066f261  mov eax, dword ptr [esi+0x77c]
+  0x006fad51  mov edx, dword ptr [ebx+0x77c]
+  0x007028dc  mov edi, dword ptr [eax+0x77c]
+  0x00716c06  mov edx, dword ptr [edi+0x77c]
+  call 2: 0x007c2f17 / 0x007c301c（见 A3）
+写站点数量 = 3，地址逐个吻合，0x6660e1 的来源确为 eax。这一层完全对。
+
+但我复核了 0x6660e1 所在函数（0x666070 起的构造函数），发现它不是函数指针安装:
+  0x006660be  mov eax,0x3ff00000
+  0x006660c3  mov dword ptr [esi+0x768],ebx      ; ebx 作零寄存器
+  0x006660c9  mov dword ptr [esi+0x76c],eax      -> 0x768 处 double = 1.0
+  0x006660cf  mov dword ptr [esi+0x770],ebx
+  0x006660d5  mov dword ptr [esi+0x774],eax      -> 0x770 处 double = 1.0
+  0x006660db  mov dword ptr [esi+0x778],ebx
+  0x006660e1  mov dword ptr [esi+0x77c],eax      -> 0x778 处 double = 1.0 的高 dword
+  0x006660e7  mov dword ptr [esi+0x780],ebx      -> 0x778 处 double 的低 dword
+  0x006660ed  mov dword ptr [esi+0x784],eax
+  0x006660f3  mov dword ptr [esi+0x788],0x7d0
+同一构造函数更早还铺 0x758=0/0x75c=0x3fe00000(=0.5)、0x760=0/0x764=0x40080000(=3.0)。
+即 0x6660xx 是另一类对象（0x734 处还挂 vtable 0x7e4dd8、0x788 存整数 0x7d0/0x3e8 的
+速率/参数表），0x77c/0x780 是该 double 数组的两个半字，不是可调用槽。
+=> "dword 函数指针写进 obj+0x77c 的站点恰 3 处" 的字面计数正确，但真实函数指针安装只有 2 处
+   (0x7be6e9 / 0x7be6ff)。主张方对 A2 的 fmul/fstp 已经做了"另一对象类型复用"豁免，
+   对 0x6660e1/0x6660e7 也必须做同样豁免，否则 3/4 这两个数是把 double 表算进槽计数。
+
+A2 — 写 obj+0x780 的站点 4 处（ebx / 0x7bf230 / 0x7bf0b0 / 0x7bf190），浮点属他类复用
+结论: 成立（连同豁免判断都对），但需补 0x6660e7 的同一条豁免
+
+我自己的数: [reg+0x780] 全部内存操作数站点 = 9 个:
+  写 4:  0x006660e7 (ebx) / 0x007be6dd (0x7bf230) / 0x007be6f3 (0x7bf0b0) / 0x007be709 (0x7bf190)
+  浮点 3: 0x004b3da6 fmul qword [ecx+0x780] ; 0x006a33f5 fmul qword [ecx+0x780] ;
+          0x0066f2a9 fstp qword [esi+0x780]     （主张方只提 fmul/fstp 类别，实为 2 fmul + 1 fstp）
+  读 1:  0x0066f28e mov ecx,dword ptr [esi+0x780]
+  call 1: 0x007c37c7（见 A3）
+（+0x77c 侧 9 处 + +0x780 侧 9 处 = 全 .text 共 18 处，两槽计数对称，便于互相校验。）
+4 处 mov 写、地址、来源逐条吻合。浮点 3 处确属"另一对象类型的 double 复用"，豁免正确。
+唯一要修的是 0x6660e7 本身也属这条豁免（见 A1），豁免不是"只有浮点指令"，而是
+"0x666070 这个 double 表构造函数的整段 0x75c..0x788 写入"。
+
+A3 — call/jmp [reg+0x77c] 恰 2 处、[reg+0x780] 恰 1 处，且前一条都是 mov ecx,esi
+结论: 成立（穷尽性我独立验过）
+
+0x007c2f17  call dword ptr [esi+0x77c]   前一条 0x007c2f15 mov ecx,esi
+0x007c301c  call dword ptr [esi+0x77c]   前一条 0x007c301a mov ecx,esi
+0x007c37c7  call dword ptr [esi+0x780]   前一条 0x007c37c5 mov ecx,esi
+穷尽性: 全 .text 中含 +0x77c/+0x780 的内存操作数共 18 处（见上两节），其中 call/jmp 形态
+恰好这 3 处，无 jmp 变体、无 [reg+idx*4+0x77c] 变体、无 mov 到寄存器后再 call 的中转。
+thiscall 判定成立: 三处都是 mov ecx,esi 紧邻（中间无其他指令）。
+附带: 三处都在 0x7c2f00/0x7c3000/0x7c37b0 附近，紧邻都有 cmp eax,-1 / cmp edi,-1 的
+"-1 失败"判定，与 D1 的"先 call 0x7bea80 拿 -1 判定"是同一条协议。
+
+====================================================================
+B 选择律
+====================================================================
+
+B1 — 0x7be6be 与 0x7be6c9/0x7be6cf 把同一 imm 0x7bf220 写进 0x784 与 0x788
+结论: 成立（仅"imm"措辞不严：是先把 imm 装 eax 再存两次，不是两条 imm 写）
+
+  0x007be6be  mov eax,0x7bf220        <- 唯一的 imm32 出现
+  0x007be6c9  mov dword ptr [esi+0x784],eax
+  0x007be6cf  mov dword ptr [esi+0x788],eax
+语义结论不变（0x784/0x788 同置同一个占位函数 0x7bf220）。
+
+B2 — 0x7be6d5 读 dword[obj+0x80]、0x7be6db test al,1 取 bit0、0x7be6dd 无条件先写 0x7bf230
+结论: 成立
+
+  0x007be6d5 mov eax,dword ptr [esi+0x80]
+  0x007be6db test al,1
+  0x007be6dd mov dword ptr [esi+0x780],0x7bf230   <- 在 0x7be6e7 jne 之前，无条件执行
+  0x007be6e7 jne 0x7be6ff
+"先无条件写 0x780=0x7bf230 再按 bit0 覆盖" 属实: bit0=0 分支又写 0x7bf0b0，bit0=1 分支写
+0x7bf190，所以 0x7bf230 只在两条分支都不落时才留存——实际两条分支必然覆盖它。这意味着
+0x7be6dd 那条写是死存储（def-use 上被同函数内后续支配写全覆盖）。
+
+B3 — bit0=0 -> (0x77c,0x780)=(0x7bea40,0x7bf0b0)；bit0=1 -> (0x7bf140,0x7bf190)
+结论: 成立
+
+  0x007be6e9  mov [esi+0x77c],0x7bea40   ; 0x007be6f3 mov [esi+0x780],0x7bf0b0 ; 0x007be6fd jmp 0x7be713
+  0x007be6ff  mov [esi+0x77c],0x7bf140   ; 0x007be709 mov [esi+0x780],0x7bf190  ; 落 0x7be713
+两条路径在 0x7be713 汇合，配对关系逐字吻合，无第三条路径。
+
+B4 — 入参 ecx 先减 0x402：0x402->0x7be7d0、0x404->0x7be728、其它->0x7be82a
+结论: 部分成立 —— 跳转表正确，但 "入参 ecx" 是错的
+
+  0x007be713  sub ecx,0x402
+  0x007be719  je  0x7be7d0        (ecx == 0x402)
+  0x007be71f  sub ecx,2
+  0x007be722  jne 0x7be82a        (ecx != 0x404)
+  -> 0x7be728                     (ecx == 0x404)
+三路走向与判据值 0x402/0x404 我复算完全一致。但 ecx 在 0x7be713 时已不是入参:
+  0x007be6a7  xor ecx,ecx
+  0x007be6b8  mov ch,byte ptr [esi+0xf2]
+  0x007be6c3  mov cl,byte ptr [esi+0xf3]
+  ...
+  0x007be713  sub ecx,0x402
+即被比较的 16 位值 = ([esi+0xf2] << 8) | [esi+0xf3]，是从对象自身字节重建的"类型/ID 字"，
+与调用方传进来的 ecx（=this，见 0x7be671 mov esi,ecx）无关。函数入口的 ecx 在 0x7be6a7
+就被丢弃了。所以 0x402/0x404 是对象自身的类型号，不是调用参数——这条必须在台账里改，
+否则会把 0x402/0x404 当成实参值去反推调用点。
+
+B5 — 0x7be728 分支按 byte[0x108] 索引: 0->0x7be773, 1->0x7be75a, 4->0x7be741, 其它->0x7be82a;
+     0x7be7d0 分支: 0->0x7be7f8, 4->0x7be7df, 其它->0x7be82a
+结论: 成立（两个分支、六个目标逐个复核）
+
+0x7be728 侧:
+  0x007be72a mov cl,byte [esi+0x108] ; 0x007be730 sub ecx,0 ; 0x007be733 je  0x7be773   (0)
+  0x007be735 dec ecx                ; 0x007be736 je  0x7be75a                        (1)
+  0x007be738 sub ecx,3              ; 0x007be73b jne 0x7be82a                        (其它)
+  -> 0x007be741                                                                       (4)
+0x7be7d0 侧:
+  0x007be7d0 mov cl,byte [esi+0x108] ; 0x007be7d6 test cl,cl ; 0x007be7d8 je 0x7be7f8   (0)
+  0x007be7da cmp cl,4 ; 0x007be7dd jne 0x7be82a                                        (其它)
+  -> 0x007be7df                                                                        (4)
+注意 0x7be728 侧用 sub/dec/sub 的递减链（等价于 cl 属于 {0,1,4} 时落位），0x7be7d0 侧用
+test/cmp 直接比较，两处判据写法不同但语义集合一致；这对 E1 的"只与 0/1/4 比较"是支持的。
+
+====================================================================
+C 零引用
+====================================================================
+
+C1 — 5 个地址在全 .text 的纯字节 rel32 扫描下命中 0 次
+结论: 成立，并在更严口径下加强
+
+我的扫描: .text 全 4,063,232 字节逐字节做纯字节匹配（不看指令边界）:
+  e8 = 81,715 站点 ; e9 = 9,133 站点 ; 0f8x = 22,846 站点 ; 合计 113,694 个 rel32 站点
+  DST = SRC + LEN + rel32，LEN = 5(e8/e9) 或 6(0f8x)
+  0x7bea40 -> 0 hits    0x7bf140 -> 0 hits
+  0x7bf0b0 -> 0 hits    0x7bf190 -> 0 hits    0x7bf230 -> 0 hits
+加强（主张方未要求但我做了）: 把同一扫描扩到全部 5 个节，并补上 rel8（eb / 70-7f / e0-e3）:
+  .text e8e9=90,848 rel8=213,591 0f8x=22,846
+  .rdata e8e9=621 rel8=10,550 0f8x=28 ；.data e8e9=816 rel8=48,731 0f8x=19
+  .rsrc e8e9=41 rel8=3,499 ；.detour e8e9=11 rel8=1,640
+  5 个目标在全部五节的 rel8 口径下同样 0 hits。
+即"存在短跳转直接到达"这条反证路径也被排除。
+
+C2 — 5 个地址作为 4 字节小端 dword，在 5 个节的原始字节里各只出现 1 次，且都落在 imm32
+结论: 成立（我给出精确落点）
+
+  0x007bea40  出现 1 次  .text fileoff=0x3be6ef  VA=0x007be6ef  (即 0x7be6e9 的 imm32)
+  0x007bf140  出现 1 次  .text fileoff=0x3be705  VA=0x007be705  (即 0x7be6ff 的 imm32)
+  0x007bf0b0  出现 1 次  .text fileoff=0x3be6f9  VA=0x007be6f9  (即 0x7be6f3 的 imm32)
+  0x007bf190  出现 1 次  .text fileoff=0x3be70f  VA=0x007be70f  (即 0x7be709 的 imm32)
+  0x007bf230  出现 1 次  .text fileoff=0x3be6e3  VA=0x007be6e3  (即 0x7be6dd 的 imm32)
+全部落在 0x7be6e3..0x7be70f 这一段内，无一处出现在跳转表/数据表/导出表里。
+（口径说明: 我只扫了 5 个节的 SizeOfRawData 覆盖的原始字节，未含 PE 头与节间空隙；
+ 该文件节与节首尾相接，无空隙，故等价于全文件扫描。主张方若只扫 .text，结论相同。）
+
+C3 — 因此这 4 个槽目标（+占位器 0x7bf230）除"写入槽后经 call [reg+slot] 间接调用"外，
+     静态二进制内没有任何直接到达路径
+结论: 成立（逻辑上由 C1+C2 直推），但"这条性质有鉴别力"是错觉，必须加注
+
+成立部分: 5 个地址既无任何分支直达（C1），也无任何数据引用（C2），唯一出现的形态是
+imm32 落进槽；而槽只被 0x7c2f17 / 0x7c301c / 0x7c37c7 三处 call 读。闭环成立。
+必须加注的三点:
+1) 这条性质不是这 4 个函数独有。我拿 0x784/0x788 那 14 个同族目标当对照组扫了一遍:
+   0x7c3d60 / 0x7c6fc8 / 0x7c39c0 / 0x7c6dd6 / 0x7c4b80 / 0x7c4f90 / 0x7c4730 / 0x7c6e94 /
+   0x7c4260 / 0x7c43a0 / 0x7c6d40 / 0x7c57d0 / 0x7c53a0 / 0x7bf220 全部 0 命中；
+   只有 0x7c3eb0 有 1 个 rel8 命中（0x7c3e8a 处 eb 系短跳），是跳转表内的巧合，不是调用点。
+   所以"零直接引用"是这一整族"槽内虚方法"的通用形态，用它来论证 0x77c/0x780 的特殊性没有意义。
+2) 同族的 0x784/0x788 恰恰是在 0x7be9e2..0x7bea15 这段里被间接调用的，而且调用点就在同一个
+   0x7be 簇内部:
+     0x007be9f5 test byte ptr [eax+0x14],0x20
+     0x007bea07 call dword ptr [esi+0x784]
+     0x007bea0f call dword ptr [esi+0x788]
+   而 0x77c/0x780 的调用点在 0x7c2f17 / 0x7c301c / 0x7c37c7，全在 0x7c3x 簇。这个"写在本簇、
+   调在外簇"的不对称才是 0x77c/0x780 真正的特征，比"零直接引用"有信息量得多。
+3) 0x77c/0x780 的写入点只有 0x7be670 这一个函数（外加 A1/A2 里那处 double 表构造），
+   而 0x784/0x788 另有 0x7c3230 这个外部 setter 分支（0x7c3234/0x7c323c 与 0x7c324e/0x7c325a
+   set 成调用方给的 edx/eax，为 0 时回落 0x7bf220）——0x77c/0x780 没有对应的 setter。
+   这又一次说明 0x77c/0x780 是"构造期定型、生命周期内不可变"，而 0x784/0x788 是"可热替换"。
+
+====================================================================
+D 体形
+====================================================================
+
+D1 — 0x7bea40 体长 57B、首个 ret 在 0x7bea78；0x7bf140 体长 67B、首个 ret 0x7bf182；
+     两者都先 call 0x7bea80（拿 -1 判定）
+结论: 成立
+
+  0x7bea40: 17 条指令，首个 ret = 0x7bea78（1 字节），0x7bea79 - 0x7bea40 = 0x39 = 57 ✓
+            push esi / mov esi,ecx / call 0x7bea80 / cmp eax,-1 / jne 0x7bea77 ...
+  0x7bf140: 22 条指令，首个 ret = 0x7bf182（1 字节），0x7bf183 - 0x7bf140 = 0x43 = 67 ✓
+            push esi / mov esi,ecx / call 0x7bea80 / cmp eax,-1 / jne 0x7bf181 ...
+"先 call 0x7bea80 拿 -1 判定" 两处都是第 3 条指令，且后续都有 jne 跳过主体。
+（"体长" 我按"入口到首个 ret 结束（含 ret 字节）"计，得到 57/67，与主张方数字一致，
+ 说明我们用了同一定义。）
+
+D2 — 0x7bf0b0 与 0x7bf190 前 95 字节相同，首个差异在偏移 0x5f：d7 vs 46
+结论: 成立（字节级完全吻合），但"是 mov edx,edi 起始"这句要挪一个字节
+
+  首个差异偏移 = 0x5f (95)
+  0x7bf0b0 + 0x5f = 0x7bf10f  = 0xd7
+  0x7bf190 + 0x5f = 0x7bf1ef  = 0x46
+但 0xd7 是 0x7bf10e 那条 mov edx,edi 的第二个字节（8b d7），指令起点在 +0x5e；
+0x46 是 0x7bf1ee 那条 mov eax,[esi+0x4c] 的第二个字节（8b 46 4c），指令起点也在 +0x5e。
+即"第一条不同指令"都在 +0x5e，主张方写的 +0x5f 是"第一个不同字节"，两者差 1，需统一口径。
+真正的结构差异（比主张方的描述更有用）:
+  0x7bf0b0 侧: ... call eax ; add esp,0x10 ; mov edx,edi ; mov ecx,esi ; call 0x7be940 ; mov eax,[esi+0x4c]
+  0x7bf190 侧: ... call eax ; add esp,0x10 ;                                mov eax,[esi+0x4c]
+即 0x7bf190 侧少了 12 字节的 [mov edx,edi / mov ecx,esi / call 0x7be940] 整块，
+不是"起始指令不同"，而是"少一次 thiscall 子调用 0x7be940"。这与 B3 的配对语义一致:
+0x77c 槽的 0x7bea40/0x7bf140 也走同一条 call 0x7bea80 前置协议，两个槽的成对函数是同源变体。
+
+D3 — 0x7bf230 体只有 4 字节: or eax,-1 / ret
+结论: 成立
+
+  0x007bf230  or eax,0xffffffff   (83 c8 ff)
+  0x007bf233  ret                 (c3)
+  0x7bf234 - 0x7bf230 = 4 字节 ✓，之后是下一条函数的对齐填充。
+
+====================================================================
+E 字段引用
+====================================================================
+
+E1 — byte[obj+0x108] 的引用点只在 0x7bd000..0x7c4000 簇内，且每处都是
+     mov reg,byte ptr [esi+0x108]，读出值只与字面量 0/1/4 比较
+结论: 部分成立（簇内+byte 读形态基本成立；"只在簇内"和"只与 0/1/4 比较"都不成立）
+
+全 .text 中 +0x108 的内存操作数站点 = 222 个（主张方显然只扫了 byte 读形态）。按形态分:
+  形态                 全 .text    其中簇内(0x7bd000..0x7c4000)
+  lea                     45              0
+  store-dword             59              0
+  store-word               6              0
+  store-byte               2              0
+  load-byte               10              9
+  load-word              100              0
+  （注: 上面 store-* 计数里混进了 call dword ptr [reg+0x108]，那是把 +0x108 当函数指针槽
+    的调用，共 9 处，属他类或崩溃诊断用途；不影响结论，但统计口径要清干净。）
+=> 簇外站点 = 213 个，占 96%。"只在簇内"不成立: +0x108 在这个二进制里是一个被大量
+   类复用的 dword/word 字段（0x41fd61 处 fild [ecx+0x104] / fdiv [ecx+0x108] 的浮点用，
+   0x41e3fb / 0x41fe17 / 0x41fed3 的 dword 写，0x47bc69 / 0x483f93 的 word 写等）。
+   只有在"本簇这个类"里它才是 byte 型枚举。
+
+load-byte（即主张方说的 mov reg,byte ptr[...+0x108]）共 10 处，9 处簇内:
+  0x0070738e  mov al,byte [esp+0x108]   簇外, 与 test al,al      <- 栈上同名偏移，纯巧合
+  0x007bd6da  mov cl,byte [esi+0x108]   簇内, cmp cl,1 / cmp cl,4
+  0x007be512  mov al,byte [esi+0x108]   簇内, cmp al,1 / cmp al,4
+  0x007be72a  mov cl,byte [esi+0x108]   簇内, sub/dec/sub 递减链 -> {0,1,4}   (B5 第一分支)
+  0x007be7d0  mov cl,byte [esi+0x108]   簇内, test cl,cl / cmp cl,4          (B5 第二分支)
+  0x007bf834  mov al,byte [ebp+0x108]   簇内, 只有 test al,al，无 0/1/4
+  0x007c2969  mov al,byte [ebx+0x108]   簇内, 只有 test al,al，无 0/1/4
+  0x007c312a  mov al,byte [esi+0x108]   簇内, test al,al 两次，无 0/1/4
+  0x007c33c6  mov bl,byte [ecx+0x108]   簇内, cmp bl,1 / cmp bl,4
+  0x007c372e  mov dl,byte [ecx+0x108]   簇内, 无任何比较，直接 mov [eax],edx 返回
+=> "只与字面量 0/1/4 比较" 只对 5 处 (0x7bd6da/0x7be512/0x7be72a/0x7be7d0/0x7c33c6) 成立；
+   0x7bf834 / 0x7c2969 / 0x7c312a 是 test al,al 的零/非零双态；0x7c372e 是原值返回、根本不判。
+   所以 0x108 在这一簇里取值集合的封闭性没有被证实——至少 0x7c372e 的 getter 会把任意字节
+   写出去，而 0x7c33c6/0x7bd6da 只认 {0,1,4}。要么该字段存在本簇外的写者，要么 0x7c372e
+   的调用方自己约束范围，静态上无法排除前者。
+
+E2 — byte[obj+0xea] 引用共 6 处，其中 0x7c0b83 test ...,0x10、0x7c2c6c test ...,3、
+     0x7c29a9 test ...,1 是位测试，其余是读取
+结论: 不成立（数量错、位测试清单也漏）
+
+全 .text 中 [reg+0xea] 的内存操作数站点 = 11 个，不是 6 个。逐条:
+  0x007bdc0f  mov ax,word [esi+0xea]      -> test al,1 / test cl,1 / cmp word[esi+0xe8],2
+  0x007be77d  mov cl,byte [esi+0xea]      -> test cl,4 / (test al,0x80) / (test al,0x40)
+  0x007be802  mov cl,byte [esi+0xea]      -> test cl,4 / (test al,0x80)
+  0x007bef02  mov al,byte [edi+0xea]      -> test al,1 / test byte[edx+0x44],1
+  0x007bf821  test byte [ebp+0xea],8      <- 第 4 处直接位测试（主张方漏了这条）
+  0x007bff25  mov al,byte [ebp+0xea]      -> test al,0x10
+  0x007c08f2  mov al,byte [esi+0xea]      -> test al,8
+  0x007c0b83  test byte [esi+0xea],0x10   <- 位测试, 与主张方一致
+  0x007c29a9  test byte [ebx+0xea],1      <- 位测试, 与主张方一致
+  0x007c2c6c  test byte [esi+0xea],3      <- 位测试, 与主张方一致
+  0x007c316b  mov dl,byte [esi+0xea]      -> not/shr 3/and 1（取 bit3 取反）
+错在两处:
+1) 数量 11 vs 6。主张方的 6 处恰好是 {0x7be77d, 0x7be802, 0x7bef02, 0x7c0b83, 0x7c29a9,
+   0x7c2c6c} 这 6 个——也就是说漏掉了 0x7bdc0f、0x7bf821、0x7bff25、0x7c08f2、0x7c316b。
+   其中 0x7bdc0f 是唯一的 word 读（读的是 0xea..0xeb 两字节，且只用 al 位），
+   0x7c316b 是唯一的 not/shr/and 形态。这个漏检会让 0xea 的位定义表不完整。
+2) "其余是读取" 也不对: 11 处里除了 4 处直接 test 内存操作数，剩下 7 处虽然都长成
+   mov reg,byte[...+0xea]，但紧接着全部是位测试（al/1、cl/4、al,0x10、al,8、bit3 取反），
+   没有一处是"只读不用位"。所以正确说法是"11 处、4 处直接位测内存、7 处 load 后位测"。
+已知位语义（我复核到的）: bit0(0x1)、bit3(0x8)、bit4(0x10)、低两位(0x3)、并有 test cl,4 的
+2 号位。主张方给出的 0x10/0x3/0x1 三条都真，但不全。
+
+====================================================================
+最终计数
+====================================================================
+成立     12: A2* A3 B1 B2 B3 B5 C1 C2 C3* D1 D2* D3      (* 附一条修正注)
+部分成立  3: A1 B4 E1
+不成立    1: E2
+合计 16 项（A1-A3, B1-B5, C1-C3, D1-D3, E1-E2）: PASS 12 / PARTIAL 3 / FAIL 1
+
+我认为你们最可能搞错的 3 个点
+(1) E2 的"6 处"是一次截断扫描的产物。真实的 11 处里有 0x7bf821 test byte[ebp+0xea],8 这个
+    纯位测，以及 0x7bdc0f 的 word 读、0x7c316b 的 not/shr/and 取反。凡是拿"6 个引用点"去
+    反推 0xea 的位语义表、或者据此断言"某位无读者"，都会直接错。
+(2) B4 的"入参 ecx"。ecx 在 0x7be6a7 被 xor 清零、再由 [esi+0xf2]/[esi+0xf3] 重新装成
+    16 位类型字，到 0x7be713 才 sub 0x402。这是对象自身的类型号，不是调用参数。把它当参数
+    会导致两个后果: 一是去调用点找 0x402/0x404 的实参永远找不到；二是会误判此函数签名。
+(3) A1/A2 的"3 处/4 处函数指针写入"。0x6660e1 / 0x6660e7 是 0x666070 那个 double 表构造函数
+    在 0x758..0x788 铺 [0,0x3ff00000] 序列时打到 0x778 和 0x780 两个 double 的高/低半字，
+    不是函数指针。你们已经给 fmul/fstp 做了同类型豁免，但对这两条 mov 没做，于是 0x77c 的
+    "3 处"里混了一个 double 高位（值 0x3ff00000），0x780 的"4 处"里也混了一个 double 低位。
+    真实安装点: 0x77c 只有 2 处、0x780 只有 3 处。
+
+====================================================================
+最小可复算命令（每步一条，均为只读）
+====================================================================
+# 0) 自校验
+sha256sum ra2bench/gamemd.exe
+#    -> 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+
+# 1) A/B/C1/C2/D/E 全部结论（resync 全扫 + 纯字节 rel32 扫 + 节内 dword 扫 + 体形 dump）
+python3 _r225/y_audit_r225.py
+#    产物: _r225/y_audit_raw.txt (2715 行)。关键行:
+#      第 1 节 "instructions decoded in .text = 1394161 ; resync skips = 139"
+#      A1/A2/A3 三张表; 第 4 节 5 个地址各 0 hits; 第 5 节 5 个地址各 1 次;
+#      第 6 节 0x7bea40 len_to_ret_end=57 / 0x7bf140=67 / 0x7bf230=4;
+#      第 7 节 first differing offset = 0x5f (0xd7 vs 0x46); 第 8/9 节 E1/E2 明细。
+
+# 2) E1 形态分类 + 0x784/0x788 兄弟槽 + 0x6660xx 构造函数上下文
+python3 _r225/y_audit_pass2.py
+#    产物: _r225/y_audit_p2.txt (406 行)。关键行:
+#      "total sites = 222" / "load-byte: 10, 簇内 9" / "+0x784 writes / +0x788 writes"
+#      / "0x006660be mov eax,0x3ff00000 ... 0x006660e1 mov [esi+0x77c],eax"
+
+# 3) 全五节分支扫（rel32 + rel8）+ 0x77c/0x780 全站点 18 处 + 兄弟槽调用点 0x7bea07/0x7bea0f
+python3 _r225/y_audit_pass3.py
+#    产物: _r225/y_audit_p3.txt (174 行)。关键行:
+#      "branch-byte counts per section: {...}" / 5 目标全 0 hits（rel8 亦然）
+#      / "total = 18" / "0x007bea07 call dword ptr [esi+0x784]"
+
+# 4) 单点人工核对（任选其一，一条命令给出字节+反汇编双重证据）
+python3 -c "
+import pefile,hashlib;from capstone import *
+raw=open('ra2bench/gamemd.exe','rb').read();md=Cs(CS_ARCH_X86,CS_MODE_32)
+for va in (0x7be6be,0x7be6e9,0x6660be,0x7be713,0x7bf821):
+    o=0x1000+(va-0x401000);print(hex(va),raw[o:o+16].hex(' '));
+    [print('   ',hex(i.address),i.mnemonic,i.op_str) for i in md.disasm(raw[o-8:o+24],va-8)]
+"
+
+====================================================================
+产物文件清单（全部在 _r225/，前缀 y_audit_）
+====================================================================
+y_audit_r225.py     主扫描脚本（A/B/C/D/E）
+y_audit_pass2.py    E1 形态分类 + 兄弟槽 + 0x6660xx 上下文
+y_audit_pass3.py    全五节分支扫 + 全站点穷举 + 兄弟槽调用点
+y_audit_raw.txt     主脚本输出 2715 行
+y_audit_p2.txt      pass2 输出 406 行
+y_audit_p3.txt      pass3 输出 174 行
+y_audit_out.txt     本复核报告
+未修改任何托管文件（R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE 均未触碰），
+未派子代理，未联网，未 pip install。
