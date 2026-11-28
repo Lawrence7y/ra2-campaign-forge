@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isdir(os.path.join(ROOT, 'lead')):
     ROOT = '/home/t628/projects/ra2-campaign-forge'
 TIER = os.path.join(ROOT, 'lead', 'next_re_20261117_r14')
-EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V609', 'FACT_INDEX.tsv')
+EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V610', 'FACT_INDEX.tsv')
 CUR = EXPECT_CUR
 IGNORE_PIN = False
 for a in sys.argv[1:]:
@@ -52,8 +52,8 @@ for a in sys.argv[1:]:
 if IGNORE_PIN:
     print('  !! WARNING --ignore-pin: sha256/master-pin assertions DISABLED (self-test only)')
 
-CUR_SHA256 = '91024a489710234651f1028b703c11f399c40044210eebdac22ba1d92f9bb577'
-TOTAL_BYTES = 341650
+CUR_SHA256 = '5b44a9f6a80dbb3f3191449b6a6b8bced1595703e65204e5581c9b10153d02e0'
+TOTAL_BYTES = 346891
 GRADES = {
     'F01': '[已证]',
     'F02': '[已证]',
@@ -308,7 +308,7 @@ LOST_ITEMS = 43
 LOST_UNIQ = 16
 ITEMS = 322
 UNIQ = 213
-MASTER_SHA256 = '7bac39112ad8165df4a81e2804dc610d7a5df998d300528245714779d1566b15'
+MASTER_SHA256 = '01bfd09b7c68fb45e3c1f8c6bcbfa13dd8115bf8166eff83169695c4c6281e0d'
 
 fails = []
 def F(m): fails.append(m)
