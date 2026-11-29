@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isdir(os.path.join(ROOT, 'lead')):
     ROOT = '/home/t628/projects/ra2-campaign-forge'
 TIER = os.path.join(ROOT, 'lead', 'next_re_20261117_r14')
-EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V616', 'FACT_INDEX.tsv')
+EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V617', 'FACT_INDEX.tsv')
 CUR = EXPECT_CUR
 IGNORE_PIN = False
 for a in sys.argv[1:]:
@@ -52,8 +52,8 @@ for a in sys.argv[1:]:
 if IGNORE_PIN:
     print('  !! WARNING --ignore-pin: sha256/master-pin assertions DISABLED (self-test only)')
 
-CUR_SHA256 = 'e0209583faf696df59103f86b59d06192a81d8cc6031f0b62216f7d46f44aac6'
-TOTAL_BYTES = 372503
+CUR_SHA256 = '5d98a176dff26618f769e19307084d0d9a898f7a51d13ee4a33c06de7826a3c4'
+TOTAL_BYTES = 373930
 GRADES = {
     'F01': '[已证]',
     'F02': '[已证]',
@@ -111,6 +111,7 @@ GRADES = {
     'F54': '[流程]',
     'F55': '[已证]',
     'F56': '[流程]',
+    'F57': '[已证]',
 }
 FLOORS = {
     'F01': (6847, 15247),
@@ -169,6 +170,7 @@ FLOORS = {
     'F54': (375, 211),
     'F55': (45252, 24935),
     'F56': (519, 1601),
+    'F57': (984, 266),
 }
 EVID = {
     'F01': ['lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/R17_R50_ADJ_PSELF/VERDICT.md', '_r204/m1_chd.py', '_r204/m1_chd.json', '_r204/m5_pool.py', '_r204/m5_pool.json', '_r204/m6_verify.py', '_r204/m6_verify.json', '_r204/m8_laws.py', '_r204/m8_laws.json', '_r204/m10_final2.py', '_r204/m10_final2.json', '_r204/m11_ctl.py', '_r204/m11_ctl.json', '_r204/m12_audit.py', '_r204/m12_audit.json', '_r204/hy4_layout.py', '_r204/hy4_layout.json', 'lead/next_re_20261117_r14/R14_COMMON.md', '_r205/m7_final.py', '_r205/m7_final.json', '_r205/m12_ctl2.py', '_r205/m12_ctl2.json', '_r205/m16_final_vti.py', '_r205/m16_final_vti.json', '_r205/m17_runs.py', '_r205/m17_runs.json', '_r205/m18_e8.py', '_r205/m18_e8.json'],
@@ -308,7 +310,7 @@ LOST_ITEMS = 43
 LOST_UNIQ = 16
 ITEMS = 322
 UNIQ = 213
-MASTER_SHA256 = 'e9e932974f0347c67722239209bf430034b8b92de94c6eceb0c2b2f8c07b9082'
+MASTER_SHA256 = '0a3d41df2ebcbc9eaa5b4b06feaa31693d8b4a9d751152a4d25bbf060f324251'
 
 fails = []
 def F(m): fails.append(m)
@@ -365,17 +367,17 @@ EXP = ['fact_id', 'statement', 'grade', 'evidence_paths', 'limitations']
 if hdr != EXP: F('D2 header differs: %r' % (hdr,))
 print('  D2 header: %s' % ('ok' if hdr == EXP else 'MISMATCH'))
 
-if len(data) != 56: F('D3 data rows = %d != 56' % len(data))
+if len(data) != 57: F('D3 data rows = %d != 57' % len(data))
 bad = [i for i, r in enumerate(data) if len(r) != 5]
 if bad: F('D3 rows with !=5 cols at %r' % bad[:8])
 print('  D3 rows=%d all-5-col=%s' % (len(data), 'yes' if not bad else 'NO'))
 
 ids = [r[0] for r in data]
-exp_ids = ['F%02d' % i for i in range(1, 57)]
+exp_ids = ['F%02d' % i for i in range(1, 58)]
 if ids != exp_ids:
     F('D4 fact_id sequence broke at %r'
       % next((('idx%d %s!=%s' % (i, a, b)) for i, (a, b) in enumerate(zip(ids, exp_ids)) if a != b), 'length'))
-print('  D4 fact_id F01..F56: %s' % ('ok' if ids == exp_ids else 'BROKEN'))
+print('  D4 fact_id F01..F57: %s' % ('ok' if ids == exp_ids else 'BROKEN'))
 
 # ---- D5 v2：逐 fid 钉 grade ----
 g_now = {r[0]: r[2] for r in data}
