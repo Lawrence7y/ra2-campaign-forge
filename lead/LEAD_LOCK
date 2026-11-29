@@ -10331,3 +10331,136 @@ E20 `ret 0xc` 混入 `ret 8` 得 99（真值 6 / 94）；E21 三族分组键把 
 **落盘.** R14_COMMON §2.280 CR=1081 / GOAL §1331 CR=337 / LEAD_LOCK QZAW CR=137 / STATUS_BOARD 第 234 轮 CR=0（开局 255 行 < 260 ⇒ 不归档，写后 300 行上限内）。
 
 **下轮.** ① 12 对孪生 COL 的 pSelf 相同却生成两条 COL，查该类 COL 数组的生成规则（是否 12 个类共享一份 COL 模板）；② 220 个「表尾下一 dword 非 .rdata」虚表的表尾判定是否被相邻只读常量污染，逐条验；③ #771 的 vt−0xCC 可达 83 个（55 在 954 内）逐条定体；④ 1214 筛出集 46-B 中 mdisp=21784 的那一条（0x6cfe6e / vt=0x7edfac / TD 0x816c58）为何 offset 异常；⑤ 单宿主 0x665650 的 106 条虚表存储定体。
+
+## QZAX
+
+**R235（2026-11-30）· 虚表表尾非污染 + 13 坏槽定真 + mdisp=21784 定 Aeq + EM_STARTS 语义订正**
+
+**主攻.** 承 R234 待办②④。①「220 个表尾非 .rdata 是否被只读常量污染」定论：954 表尾分布 `.rdata` 730 / 零 177 / 非镜像 43 / `.data` 4 ⇒ 非 `.rdata` **224**；判据换成「槽值是否落在 363 张 `jmp dword ptr [reg*4+表基址]` 表（11072 B）内部」⇒ **0/13204**，不污染。②强谓词下 7 表变短、13 个非起点槽，真实 runlen **80/23/3/289/93/10/14**（原文误把坏槽数当 runlen）。③13 槽 5 条独立判据定为真函数入口：序言 13/13（随机非起点 0/60）、对齐 13/13、endmap 在该处 13/13 解出跨入口假指令、正向解码 2~38 条内 13/13 重对齐、`0x4d82b0` 3 个 E8 调用点。④成因改写为「字节分派子表 + dword 分派表 + 90/cc 填充连续排布」（严格 2/13、`{00,90,cc}` 6/13、`{00..0b,90,cc}` 13/13）。⑤`0x6cfe6e [edi]` 由同函数 `0x6cfe30 lea edi,[esi+0x5518]` 建立、13 条指令无重定义 ⇒ 真实偏移 = mdisp ⇒ 真 Aeq，1214 桶表 **B 46→45 / Aeq 1066→1067**。⑥`0x7edfac`/`0x7edfb4` 同 TD 0x816c58、同 CHD 0x805e90、COL 0x805e48（mdisp 0x5518, runlen 1）/ 0x805ea0（mdisp 0, runlen 55）⇒ TabClass 主次双表。⑦1214：5388 寄存器 + 341 绝对 = **5729**（残余 0）；954：4276 + 340 = **4616**（138 行位移无 0x 前缀）。
+
+**订正 3 条.** ①`lib.EM_STARTS` 实为指令**结束**偏移集（endmap key=end/value=start），真起点取 `set(endmap.values())`；三种谓词下坏槽同为同一 13 集。②`runlen == vfunc_count 954/954` 属同义反复（`ra2re/rtti.py:253` 同谓词、`:362` 按最长 run 挑 vtable_va）。③954 中 **88** 个 `dword(vt-4) != col_va`（`007e22a4`：0x7fb310 vs 0x7fb4c0）⇒ 反推 COL 须用 `dword(vt-4)`。
+
+**反控.** 其余 45 条 B 逐个回溯基址寄存器，0 条有位移 == mdisp 的 lea；mdisp 读点移 COL+0x08/+0x10 得 0 与 0x805e90；死存储普查 C 7 / A0 71 / Aeq 0 / ABS 0 ⇒ 不足以解释 C 桶 1456。
+
+**字节锚.** `c707acdf7e00`@0x6cfe6e → 0x7edfac（`[edi]`，真偏移 0x5518）/ `8dbe18550000`@0x6cfe30 `lea edi,[esi+0x5518]` / `c706b4df7e00`@0x6cfe86 → 0x7edfb4（`[esi]`，0）/ `c707bc1f7e00`@0x6cfe3c → 0x7e1fbc（被覆盖，死存储）/ COL 0x805e48 = `000000001855000000000000586c8100905e800000000000`。
+
+**跨家族.** #773（hy4 43 回合 / 5.47 分 / `e1/`，14 断言 0 FAIL）独立复现 1214/954 与同一批 13 坏槽；#774（hy4 17 回合 / 4.10 分 / `e2/`）宿主 0x665650 106 存储 / 9 虚表 / 2 无关回边 ⇒ 线性批量初始化，其「0x6cfe6e 不存在」被字节驳回（0x5be9bd 是同偏移 0x5518 的另一条 C 桶行）；#775（hy4 17 回合 / 4.67 分 / **[OVERTIME]** / `e3/`，15 断言 0 FAIL，R6 被主会话证伪后订正）；#776（deepseek 只读审计）6 条中 S1/S2/S3/K3c/K4c 五条经 m27 复算全 PASS 后采纳。
+
+**判据.** 结论性 m13/m14/m17(8/8)/m24(6/6)/m25(R1~R6)/m26(A1~A5)/m27(S1/S1b/K3c/K4c/S3) 全 PASS；探索性 18 条 FAIL 全部订正，0 进结论。**防 OOM**：全段 `detail=False` 单遍 1394161 条 END，命中点 ≤16 B 单指令，`branch.pkl` 缓存 94646 目标，0 孤儿进程。
+
+**落盘.** R14_COMMON §2.281 CR=1081 / GOAL §1332 CR=337 / LEAD_LOCK QZAX CR=137 / STATUS_BOARD 第 235 轮 CR=0（开局 273 行 ≥260 ⇒ 先归档最早 2 段，BOARD_ARCHIVE CR=2952）。
+
+**下轮.** ① 坏槽 `0x4d82b0`（字节表 `jmp [ecx*4+0x4d8244]` 前 0x3e 项两段选择）与 `0x4155f0`（仅 4×0x90 无字节子表）的精确选择结构；② 88 个 `col_va` 脱钩符号按 `dword(vt-4)` 重钉指针；③ C 桶 1456 中除 7 条死存储外 1449 条按「嵌入成员 / 非对象基址」二次细分；④ 259 张表尾不在 END 集的表中约 48 处满足三条件的入口，换算全镜像漏登记总数；⑤ 次优先门禁：C11 十二个永不 FAIL id 来历核验（先复测现态）；⑥ 次优先台账：F23/F35 grade 裁定。
+
+**补记（#776 终态）.** 跨家族审计 #776 的终态为 **cancelled**（51 回合 / 35.07 分，超 10 分预算，`[OVERTIME]`），非 succeeded；其 `_r235_r17/audit_ds/VERDICT.md`（298 行）与 `audit.py`（25660 B，`audit.out` 以 `DONE` 收尾）已完整落盘且可独立复算，故本章按其产出采纳 S1/S2/S3/K3c/K4c，但该任务本身按 partial 记：审计员未走完自身收口流程即被 harness 取消。
+
+## QZAY · R236 收口（对象模型定体轮）
+
+**已闭合（本轮实测，数字均为复算值）.** ① 全镜像 COL 记录 **1214**，两两间隔 ≥0x18，与 `dword(vt-4)==COL && dword(vt)∈.text` 的虚表 **1214 双射**，指向 **954** TD；名字读点反控（`td+0`）⇒ 0 条。② `symbols.json` 的 `col_va` **954/954** 为 TD 内最低 COL；`88 = 94 − 6` 逐位复算成立；`dword(vt-4)` 为 82/88 最高（6 例外全在 Locomotion，注册虚表为中间 mdisp=4 那条）。③ 未登记虚表槽 **260**（1214−954），平均 runlen 3.23 vs 13.84，260/260 有字面量引用，840/840 目标为真实指令起点，88 个是最低 COL 槽。④ BCD PMD 全为 `(pdisp=-1, vdisp=0)`（5302/5302）⇒ 无虚基类 ⇒ `where.mdisp` 绝对；1214/1214 COL mdisp 可解；mdisp=0 的 954 条 offset-0 最派生项即自身（954/954）；(COL,offset) 最派生唯一 0 例外；offset-0 链深 `{1:256,2:455,3:122,4:17,5:50,6:28,7:12,8:6,9:3,10:4,11:1}`。⑤ 260 个次要虚表按接口分区合计 260（IRTTITypeInfo 78@+4 / INoticeSink 78@+8 / INoticeSource 78@+12 / ILocomotion 12@+4 / IPiggyback 6@+24 / ILinkStream 1@+4 / IHouse 1@+36 / IPublicHouse 1@+40 / IConnectionPointContainer 1@+44 / IFlyControl 1@+1728 / INoticeSink 3@+21784）。⑥ **101** 个虚表 slot-0 目标为 `83/81 6c 24 04 imm`，imm 101/101 == 自身 COL mdisp；主虚表 0/954；兄弟 COL 重合 0。⑦ `0x4d82b0` 真入口（E8 3 处 `0x417782/0x51cbb1/0x738983`；dword 表 11 项不含它；`0x4d7de0 = ff248d44824d00` 唯一引用）；`0x4155f0` UNKNOWN 偏真（E8 0、全镜像 dword 1 次 @ `0x7e2510`、前置 `90909090`）。⑧ C 桶 1456 中 **1184（81.3%）为栈基址**（esp 1176 + ebp 8），寄存器基址仅 272（MOV_REG 66 / MOV_IMM 3 / ADDSUB 1 / BOUNDARY 114 / LIMIT 88）。
+
+**判据作废并订正（本轮自设断言）.**
+- `m9` F5/G2：在**虚表自身地址**测 thunk 形态（0/260）属定义错误，正确测点是 `dword(vt)`（`m19` 101/101）。跨家族审计 #779 的 A7 判 FAIL 即同一歧义，非事实冲突。
+- `m14` M1c / `m15` P2 的「谱系链式累加」读法作废：`pdisp==-1` 已使 `where.mdisp` 成为绝对量；`m16` D1 的 AbstractClass 谱系（i=5 `IUnknown` 的 `where.mdisp=4` 与 i=4 `IRTTITypeInfo` 共享偏移 4）是直接反证。
+- `m13` L2/L3 的期望方向写反（`pdisp` 是 `0xffffffff` 不是 0；`ncont` 含自身），已由 `m14` M0/M0b/M0c 按 `i+ncont+1==len` 重钉。
+- `0x88` 的 `dword(vt-4)` 排名断言（`m6` Y1）写「88 个全为最高」，实测 **82/88**，已按 6 例外订正。
+
+**未闭合 / 下轮.** ① 260 个次要虚表的**偏移图接入**（`offset → 接口 → 槽数`）与主链末尾成员 sizeof 的对齐核验；② 用 `ncont==0` 接口反推接口子对象拼接顺序；③ 12 个 Locomotion 双接口偏移序与 Aeq 46 对齐；④ 210 个单槽接口虚表（`ret 4` / `xor al,al;ret 8`）的调用点是否只用 vtable+0；⑤ e1 的「极大 90-run 14925」不可复现（实测 27048），其派生比例作废，订正为「873 个恰好-4 run 中 834 个前驱为 ret/jmp」；⑥ 次优先门禁 C11 十二个永不 FAIL id 来历；⑦ 次优先台账 F23/F35 grade。
+
+**纪律.** 全轮 `detail=False` 单遍（1394161 条指令流），逐点 `lib.insn_at`，全段 `.text` 字面量检索走 `bytes.find`；后台带 `timeout`，`pgrep -f _r236_r17` 收口 0 残留；子代理并发峰值 2 ≤ MAX_SUBAGENTS(3)。
+## QZAZ · R237（2026-11-30）· 对象布局偏移图定体：1214 条 COL 全解（偏移→接口→槽数）+ 写入链五形态 0 未解 + 🔴 260↔260 同一性证伪（S1 840 槽 ≠ S2 1318 槽）+ 单槽接口 159 条直接 call=0
+
+**主攻.** 承 R236 待办①②。①PMD 字段顺序按 `{mdisp@+8, pdisp@+0xc, vdisp@+0x10}` 用原始 dword dump 钉死，解算规则「COL.mdisp=K ⇒ 自身 BCD 链里 where.mdisp==K 的最派生项（取 numContainedBases 最大）」使 **1214/1214** 唯一解出；不做该归一化 799/1214 不唯一，换成 pdisp ⇒ 0/1214。②偏移直方图 `{0:954, 4:91, 8:78, 12:78, 24:6, 36:1, 40:1, 44:1, 1728:1, 21784:3}`，每类签名只有 **7 种**（`[0]`860 / `[0,4,8,12]`76 / `[0,4]`7 / `[0,4,24]`6 / `[0,21784]`3 / `[0,4,8,12,1728]`1 / `[0,4,8,12,36,40,44]`1）。③接口间距 `d=next−off−4` 分布 `{0:249, 16:6, 20:1, 1712:1, 21780:3}` ⇒ **249 对紧邻**。
+
+**核心（可伪证预测检验）.** 若 RTTI 偏移为真，构造函数必在 `[obj+K]` 写入该接口虚表。1214 条全部闭合，**0 未解**：A 直接 `mov [reg+K],vt` **1165**（95.96%）/ B `lea reg,[obj+4]`+`mov [reg],vt` **4**（AircraftClass `0x413d8d`、InfantryClass `0x517ad2`、TerrainClass `0x71b7d0`、UnitClass `0x735440`）/ C 栈上构造 **38** / D 嵌入成员（vt 自身 mdisp==0 而存储 disp≠0）**5**（INoticeSource `0x7e1fb4`@[eax+0xc]、LayerClass `0x7e6060`@[eax−8]、DynVec@PAVMultiplayerTeam `0x7eee34`@[esi+8]、DynVec@PAUThemeControl `0x7f568c`@[eax+0x14]、DynVec@PAUAnimationPalette `0x7f7144`@[esi+0xbc]）/ E 寄存器中介 **2**（`0x7f7a1c`@0x7b19c8→[esi+8]@0x7b19de、`0x7f7aec`@0x7b2dba→[esi+0x3f338]@0x7b2ddd）。反控：20 个 COL 地址 + 20 个非虚表 `.rdata` 地址 ⇒ **0** 命中。强判据：94 个多接口类中 **90** 个的接口存储在**一个**构造函数里构成 <60 B 连续 store run，余 4 个正是 B 类。
+
+**🔴 订正 R236 口径（`m21`/`m24`/`m30`）.** R236 把「`1214−954=260` 未登记虚表」与「`mdisp≠0` 的 260 条」当作同一集合。实测**同基数不同集合**：`S1`（不在 symbols.json）=260 个/**840** 槽、runlen `{1:159,5:2,6:78,8:6,9:2,10:11,12:1,15:1}`（与 `_r236_r17/m/unreg_vt.tsv` 逐 vt 集合相等，`m24` assert True）；`S2`（接口偏移≠0）=260 个/**1318** 槽、runlen `{1:159,5:2,6:78,8:6,9:2,15:1,50:12}`。`S1∩S2=248`；`S1\S2=12`（12 个 Locomotion **自身主虚表**，COL.mdisp=0，runlen 10×11+12×1=**122** 槽）；`S2\S1=12`（同 12 类的 **ILocomotion@+4**，runlen **50**，**600** 槽）。恒等式 `840 − 122 + 600 = 1318` 实测成立。`|S1∪S2|=272`、槽 **1440**。⇒ 全镜像虚表槽总数 **14044**（13204 已登记 + 840 未登记），R232 的 13204 只是已登记部分。
+
+**副产物.** ①`symbols.json` 有 **12** 个 `vtable_va` 指向 mdisp=4 的虚表（全部 `*LocomotionClass`），即注册的是 ILocomotion 子对象而非主虚表 —— R236「88 个 col_va 脱钩」的另一面。②thunk 复现 101 条并细分 `83 6c 24 04` 100 + `81 6c 24 04` 1（mdisp=1728），仅 22 个目标函数，imms `{4:91,24:6,36:1,40:1,44:1,1728:1}`，101/101 自身 COL mdisp≠0，按集合拆 `91 = S1内79 + 已登记12`。③单槽接口虚表实为 **159**（R236 待办「210」不成立），slot-0 目标仅 **6** 个函数，`.text` **81715** 条 E8 中对其**直接 call = 0** ⇒ 只经 vtable+0。
+
+**自设断言作废 3 条.** ①`m6` 的「命中点往前找第一条 mov」归属法（1165 条误判为 15 条，精确率 0.0124 是伪值；`m9` 改为 `ins.size == (va−st)+4` 尾部包含关系）；②`m13` 用 `disasm_lite()` 一次扫 4 MB 得 1145184 条起始表（**遇首个不可解码字节静默截断**），改用 `lib.EM_STARTS`（endmap 1394161 条）后 B 类 0→4、D 类 11→7；③R236 待办④的「210 个单槽」规模错，实测 159。
+
+**跨家族.** R237-A（hy4 /`a/`，`offmap.tsv` 1227 行）11 项接口偏移与主会话逐数字相等，但其「272 次表 / 962 槽」是 S1、S2 混算产物，经 `m30` 证伪并订正；R237-B（hy4 /`b/`，`sec_vt_refs.tsv` 260 行）的「`1_r236_vt_set_equal=true`」「无零引用 vt」「`direct_e8_total=0`」与主会话一致，其「thunk=79」经 `m31` 复算为子集口径（S1∩mdisp==4），全量 101；R237-C（hy4 /`c/`）门禁诊断：现态 **2 FAIL**（`C16` section 267 body 10695 vs pinned 10696、`C16b` 13 个未 pin 节 > 2），R137「5 FAIL / C11 id 3,4,22,27,28」描述已过期，与主会话实跑逐字一致。
+
+**判据.** 结论性 `m3`(L1~L4) / `m19`(C1~C6) / `m25`(C1~C4+签名) / `m21`(对账 assert) / `m26`(101/101) / `m31`(91=79+12) / `m22`(AUX A1~A5) / `m32`(五形态合计 1214，F=0) 全 PASS。
+
+**防 OOM.** 全程不整段 `detail=True`；字面量检索 `lib.DATA.find` 流式，命中点单指令解码；反向回溯走 `lib.EM_STARTS` bisect；`starts_v2.pkl` 缓存法因静默截断弃用；后台脚本带 `timeout`，`pgrep -f _r237_r17` 收口 **0** 残留；子代理并发峰值 **3** ≤ MAX_SUBAGENTS。
+
+**落盘.** R14_COMMON §2.283 CR=1081 / GOAL §1334 CR=337 / LEAD_LOCK QZAZ CR=137 / STATUS_BOARD 第 237 轮 CR=0（开局 269 行 ≥260 ⇒ 先归档最早 2 段，BOARD_ARCHIVE CR=2952）。
+
+**下轮.** ①用 D 类 5 条反推宿主对象成员区上界，与主链末槽做 sizeof 下限夹逼；②12 个 Locomotion `vtable_va` 指向 mdisp=4 的成因逐类定证；③E 类 2 条的构造函数 `0x7b19c0`/`0x7b2db0` 定体（是否 `0x3f338` 巨型对象初始化器）；④`S1\S2` 12 个 Locomotion 主虚表 slot-0 形态；⑤次优先门禁 C16 差 1 字节 / C16b 13 个未 pin 节；⑥次优先台账 F23/F35 grade。
+**子代理终态.** #781(A) succeeded 27 回合/12.93 分 [OVERTIME]；#783(C) succeeded 14 回合/1.63 分；#782(B) failed error_max_turns 61 回合/26.7 分 [OVERTIME]（落盘 sec_vt_refs.tsv 260 行 + stats.json，无 REPORT）；#784(deepseek 审计) failed error_max_turns 51 回合/16.28 分 [OVERTIME]（无 VERDICT.md）。K1~K14 由主会话 m33 自审重算 **15/15 PASS**。
+
+**门禁后置实测（写盘后复跑）.** check_disc.py 由 2 FAIL 变 **3 项观测状态改变**：C16 仍为 section 267（body 10695 vs pinned 10696，差 1 字节）；**C16b 未 pin 节由 13 增至 14**（id 列表前 8 位 `[257, 259, 268, 269, 270, 271, 272, 273]` 不变），增量正是本轮新增的 §2.283 未登记进 C16_FLOORS——这是「新节未钉即获得永久免检票」的既有形态，下轮须把 §2.283  deliberate 地钉进表（`check_disc.py:663-922` 表体 + `:926` sha 钉）。C10/C19/C20 三项仍 ok，其余 NOTE 不变。
+
+## QZBA · R238（2026-11-30）· symbols.json 选表规则根因 + Locomotion 三表 adjustor 链 12/12 + RTTI 记录块定律（2216 记录、0 未解释 dword）
+
+**主攻.** ①`symbols.json` 的 `vtable_va` 由「该 TD 全部 COL 的全部字面存储位置上 `vt=位置+4` 的最长 .text run」决定（954/954、并列 0、反序 0 改变），`col_va` 由「地址最小 COL」决定（954/954）⇒ 88 条 `dword(vt-4)!=col_va` 88/88 是同一 TD 的另一条 COL（82 条 mdisp 0、6 条 mdisp 4 全为 Locomotion）。②12 个 Locomotion 三表 `{0,4,24}`/`{10|12,50,8}`，主表 122 槽、ILo 600 槽；主表 slot-0 7 函数、ILo slot-0 7 thunk；12/12 ILo thunk = `sub [esp+4],4 ; jmp 主表 slot-0`、6/6 piggyback = `sub [esp+4],0x18 ; jmp 同目标` ⇒ 调整量 == COL.mdisp；12/12 构造器同函数双写（间隔 6×11、9×1）。③RTTI 尾部 `end=bca+4*num`，`chd=end+4`(240)/`end+8`(714)，pad 恒非零、chd%8==0、主 COL==chd+0x10、一 TD 一 (chd,bca,num) 全 954/954；记录块自 bca−0x18 沿 0x18 下走，954/954 终止且形状 `C^(k-1)B^m` 954/954；`num==自有+段外` 954/954；2615 BCA 槽仅 129 指自身块、304/1002 BCD 被共享、136 数组零重叠；RTTI 区 21180 dword 未解释非零 = 0。
+
+**跨家族.** E1 15/15 PASS（`e1/RAW.txt`）；E2 9/9 PASS（`e2/REPORT.md`）；审计 `audit/VERDICT.md` A1~A14 TRUE 12 / PARTIAL 2 / FALSE 0，两 PARTIAL 经 `m21` 复算采纳（A3 分母口径、A7 主/非主 COL 方位），其「候选 2..7 = 22」经 `m21` 驳回（实测 98，属其自身直方图亦只加出 23）；A9/A10/A12/A14 四条附加事实 `m21` P3~P6 复算一致。
+
+**自设断言作废 6 条.** COL 0x18 连续（0/94）、间隙即 BCD 数组（0/94）、CHD 紧邻每条 COL（0/1214）、pad=align16（402/954）、段=一 TD 直方图、随机置换反控（83/94 误通过，改逆序 94/94）。
+
+**字节锚.** `0x7fb4c0` 主 COL / `0x7fb4b0` CHD(num 0x12, bca 0x7fb460) / `0x7fb448` 自有 BCD(自身 TD, ncont 17, mdisp 0, pdisp −1) / `0x4b4d90` `836c240404e986a9ffff` / `0x4b4dc0` `836c240418e956a9ffff` / `0x5170ce` `c706c0ae7e00c74604f4ad7e00` / 88 例 AbstractClass `vt=0x7e1f50` `dword(vt-4)=0x7fb118`(mdisp 0) vs `col_va=0x7fafd8`(mdisp 12)。
+
+**纪律.** 无整段 detail；点读 + 命中点单指令解码；`pgrep -f _r238_r17` 收口 0；子代理并发峰值 3 ≤ MAX_SUBAGENTS。
+
+**下轮.** ①236 个空自有块单 COL TD 的 BCD 归属；②共享 95 次那条 BCD 的语义；③`CBBBBBBBBBBBB`/`CCCBBBBBBBB` 两个超长块 TD 定体；④34 个纯接口名 ↔ BCD 对应（988−954）；⑤门禁 C16/C16b 一次重钉（本轮已把 15 个未钉节连 §2.284 一并钉入）。
+**子代理终态.** #R238-E1 succeeded（`e1/`，15 PASS / 0 FAIL）；#R238-E2 succeeded（`e2/`，9/9 PASS）；#R238-AUDIT（deepseek 只读）succeeded（`audit/VERDICT.md`，TRUE 12 / PARTIAL 2 / FALSE 0）。均无 [OVERTIME]；两 PARTIAL 经 `m21` 复算采纳，1 条附加事实被驳回。
+
+**门禁后置实测.** C16/C16b 两项 FAIL 经 deliberate 重钉消解：`C16_FLOORS` 由 257 增至 **272**（新增 257/259/268/269/270/271/272/273/278/279/280/281/282/283/284 共 15 节，floor = 当前 body），267 由 10696 改为**实测 10695**（32 份备份恒为 10695 ⇒ pin 侧 1 字节测量误差），表 sha256 → `426906e325adcf61`；复跑 `unpinned 0 / hollow 0 / missing 0 / min margin 0`，**0 FAIL**。
+
+**落盘事故与修复.** GOAL 在写入后一度出现尾部丢失（787 节 / 末端 §1327），已按 pre-append 备份 + 两段正文重建为 794 节 / 末端 §1335 / CR 337 / 5810459 B 并断言通过；截断原因未查明、未追查；R14_COMMON / LEAD_LOCK / STATUS_BOARD 三份同法核对未受影响。
+
+**本轮终态（收口实测）.** R14_COMMON 2556939 B / CR 1081；GOAL 5810839 B / CR 337 / 794 节末 §1335；LEAD_LOCK 1934015 B / CR 137；STATUS_BOARD 252 行 / CR 0；BOARD_ARCHIVE CR 2952；check_disc.py 0 FAIL（C16_FLOORS 272 节全钉、min margin 0）。
+**本轮终态（含本行实测；数值为本行追加之后的盘上状态，重打上一行的口径错误）.** R14_COMMON 2557635 B / CR 1081；GOAL 5811535 B / CR 337 / 794 节末 §1335；LEAD_LOCK 1934711 B / CR 137；STATUS_BOARD 82776 B / 254 行 / CR 0（上一行把字节数误标成行数）；BOARD_ARCHIVE CR 2952；check_disc.py 0 FAIL。落盘事故注记里的 GOAL 5810459 B 是重建当时的即时值。
+
+
+## QZBB · R239（2026-11-30）· 静态本体（记录块口径修正 + 34 纯基类闭合 + COL 反向引用完备性）**
+
+主语料 gamemd.exe sha256
+73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 / 4825360 B。
+
+**新事实 4 组.** ① **COL 反向引用完备性**：.rdata/.data 值为 COL 地址的 dword 槽共 1218，去重覆盖
+1214/1214 条 COL（无一条无引用）；1218 中 1214 为虚表标记且其后 4 字节确为合法虚表，余 4 个
+（.data 0x876ffc / 0x87700c / 0x87b178 / 0x87b188）值均 0x800040（DropPodLocomotionClass 的
+ILocomotion COL），其后 dword 恒 0x010000c0，非虚表；CHD 地址型槽 1214 个、被虚表前驱覆盖者 0，
+两类标记不相交；1214 条 COL 中仅 13 条在 .text 有字面立即数引用（共 125 处）。② **34 个无 COL 的
+类型描述符（R238 待办④闭合）**：全镜像 .?A 名 988 − 有 COL 的 954 = 34，全在 .data
+（0x816b78..0x84d6d8），34/34 在 .text 零字面引用、34/34 各出现 1 次、34/34 均被至少一条 BCD 的
+pTypeDescriptor 指向 ⇒ 纯基类/纯接口，IUnknown 被 8 条 BCD 共享、ILocomotion 被 3 个 TD 引用；
+改用「名字地址」搜 BCD 命中 0（必须用 TD 地址 name-8）。③ **记录块定律口径修正**：成员判据由形状
+测试改为集合成员测试 S(TD) = {全部 COL 地址} ∪ {BCA 各槽 BCD 地址值}，自 bca-0x18 递减、q∈S 继续；
+终止 954/954、停止点必在 S 外 954/954、块 == 极大连续下降串 954/954；块长直方图
+{0:236, 1:401, 2:214, 3:25, 4:66, 5:6, 6:1, 7:1, 11:1, 13:2, 14:1}；去掉 COL 半边 82 个多 COL TD 丢接口、
+去掉 BCD 半边 708 个 TD 丢记录。④ **236 例空块挡路者身份**：30 例为另一 TD 的 COL 记录、206 例非 COL
+记录且 DWORD[q] 所指结构 +8 处名字不以 .?A 开头（非合法 TypeDescriptor），反例 0。另：BCA 槽 0 恒为
+自身（954/954），非自身 mdisp==0 槽数直方图 {0:256,1:455,2:122,3:17,4:50,5:28,6:12,7:6,8:3,9:4,10:1}；
+单 mdisp0 基类时该基类同时是虚表同等率 argmax 454/454（同等率均值 0.2309、全同对 0）。
+
+**超长块定体（R238 待办③）.** len=14 AircraftClass（bca=0x7fb460/stop=0x7fb2f8）；len=13 MouseClass
+等（bca=0x7faaf0/stop=0x7fa9a0）；len=11 AbstractClass（bca=0x7fb0e0/stop=0x7fafc0）；三者停止点
+DWORD 均 0（遇空洞非他人记录）。
+
+**对象大小路线负结果（R238 待办⑤）.** 954 TD 中仅 11 个构造器有直接 E8 调用点可回溯分配字面量，
+其中 5 例一致、4 例 lit=0（非分配）；该路线规模上不可用，本轮不填任何数值。
+
+**自设断言作废 5 条.** ①BCA[0] 与 Y 虚表前缀全同（实测 6241/9853）；②236 例 BCA 全指向上方（实测
+25/236）；③块间隔恒为 0x18 整数倍（25 例反例）；④0x18 网格唯一布局（被集合判据取代）；⑤m14 用
+VirtualSize 作边界而 .data VirtualSize 0x367be4 > RawSize 0x6c000 ⇒ .data 整段被跳过、差集误报 0，
+改 Raw 边界后得 34。另修自有取数错 1 处（m4 误存 pTypeDescriptor 使 236→860，m5 纠正）。
+
+**子代理终态.** #R239-E2（hy4 免费）succeeded，_r239_r17/e2/results.txt 独立复现 1214/954/860/236、
+单 COL 直方图 {1:860,2:10,3:6,4:76,5:1,7:1}、236 的 30+206 与子因拆分，逐条一致；#R239-E1（hy4 免费）
+首跑因自身脚本 bug（COL 扫描为空）崩溃，如实标 未取得，其 T1/T2 目标改由主会话 m16 自行复算
+（COL 字段自洽 1214/1214、槽 0 自身 954/954）；#R239-AUDIT（deepseek 只读）见 _r239_r17/audit/VERDICT.md。
+
+**防 OOM.** E8 全扫走 bytes.find 单字节游标 + 指令起始集过滤；RTTI 解析全 dword/cstr 点读；
+仅 954 次单指令回溯与 11 个构造器体做单指令 detail；后台命令带 timeout，收口 pgrep 0 孤儿；
+子代理并发峰值 3 <= MAX_SUBAGENTS。
+
+**下轮优先（业务）.** ① 记录块定律接回**对象布局**：把 S(TD) 的极大连续下降串与 R237 的接口偏移图
+对齐，验证「块内 COL 的 mdisp 单调下降」是否恒成立（若不成立列出反例 TD）；② 206 例「非 COL 记录」
+停止点的 DWORD[q] 究竟指向什么结构（是否为 padding 中的 .rdata 指针），逐类定体；③ 34 个纯基类中
+被 8 条 BCD 共享的 IUnknown 与 3 条共享的 ILocomotion 的 BCD 字段（ncont/mdisp/pdisp）差异定证；
+④ 256 个「无 mdisp0 基类」TD 的 BCD 结构分类（是否全为单槽 + 无 pdisp）；⑤ 次优先门禁 C11 十二个
+永不 FAIL id 来历核验（先复测现态）；⑥ 次优先台账 F23/F35 grade 裁定。禁止元审计待办。
