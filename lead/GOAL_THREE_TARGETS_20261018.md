@@ -50000,3 +50000,111 @@ FACT_INDEX **两步升版**（V619 → 审计回收后当轮 V620）；F59（新
 **§1316.11** **自错 5 条（0 进结论）**：`refs_dword` 返位移偏移被当指令首地址（8 条站点全偏 1-2 字节）、漏列 `0x7d4dc6`、`push imm8` 立即数按 4 字节读、`0x7c91d0` 返回值未折算栈帧（写成两种，实为一种）、`0x87caf8` 站点 `0x7d4fec`→实为 `0x7d4fea`。
 
 **§1316.12** **未取得**：`0x7d4fcc` DST 旗标为真后的分支、`0x7d45df` 名比较折叠细节、`0x7d461e` 环境表首装角色、`0x7c9b72`/`0x7d1311` 协作细节；R217 遗留三条仍在。
+
+## §1317 · R221（2026-11-29）· DST 规则引擎 0x7d5178 + _isindst 0x7d4fcc 四调用点定参 + 0x7da725 七参 locale 比较 + env 三槽族（putenv/索引/宽窄同步）+ _atoi 与 ctype 取值器
+
+**取得（新事实 6 条 + 采纳订正 3 条）.**
+
+① **0x7d5178 规则引擎**（101 条 / 320 B / 1 ret@0x7d52b7，体内 call 0）：11 形参帧槽集恰 {8,c,10,14,18,1c,20,24,28,2c,30}；a1=缓存槽选择、a2=规则开关、a3=tm_year、a4=月(1-based)、a5=nth、a6=星期、a7=日、a8..a11=时/分/秒/毫秒。表选择 (年&3)==0 ⇒ 0x87d57c 闰 / 否则 0x87d5b0 平，`tab[m]+1` = 月首 0-based yday（平闰各 12/12 命中）、`tab[m+1]` = 月末 yday（0x87d580 相对基址自证）。公式：base1=tab[month]+1；v=365*y+((y-1)>>2)+base1-0x63db；r=v idiv 7 余数；ecx=base1+7*nth-r+wday；r>wday 不减 7、r<=wday 减 7；nth==5 用 tab[month+1] 钳位。ms=((h*60+mi)*60+s)*1000+ms；非 DST 槽路径插 `add eax,[0x87ca68]`(-3600) 并按 86400000 ms 归一。
+
+② **HARD 对拍**：1990..2006 共 34 点（4 月第 1 周日 / 10 月末周日）**34/34 零失配**；r 在 1970..2099 全 1560 月点等于月首星期（0=周日）。规则是**编译期写死的旧美国规则** —— 2007..2030 共 24 年相对现行规则逐年错位（起 +21/+28 天、止 -7 天）。反控 3 条全成立：极性互换 17/17 失配、去钳位 8 年以上失配、表互换平闰 17/17 错。
+
+③ **0x7d4fcc = _isindst(tm*)**（149 条 / 428 B / 1 ret@0x7d512f，体内 4 个 call 全指 0x7d5178）：首 cmp [0x87ca64],0 ⇒ 无 DST 名直返 0；三 push ⇒ [esp+0x10]=arg1(tm*)。TZI 布局自证 StandardDate=0xb7833c(+0x44)/DaylightDate=0xb78390(+0x98)/Bias=0xb782f8/StandardBias=0xb7834c(+0x54)/DaylightBias=0xb783a0(+0xa8)，两 SYSTEMTIME 静态全 0。**四调用点实参由栈模拟定出**（首调用栈深 14=3 prologue+11 实参，add esp,0x2c=44 B=11 dword；兜底两连调合并 add esp,0x58=22 dword）：相对规则支路 a=(1,1,tm_year,月,nth,wDayOfWeek,0,h,m,s,ms)、绝对日期支路 a=(1,0,tm_year,月,0,0,wDay,h,m,s,ms)；兜底 DST =(1,1,tm_year,4,1,0,0,**2**,0,0,0) 4 月第 1 周日 02:00、兜底 STD =(0,1,tm_year,0xa,5,0,0,2,0,0,0) 10 月末周日 02:00。返回判定：起始 yday=[0x87cafc]、结束 yday=[0x87cb0c]、ymd=[esi+0x1c]，南北半球由 `jge 0x7d5130` 分派，边界日再组 ms 与 [0x87cb00]/[0x87cb10] 比较（起点含、终点不含，setge/setl）。
+
+④ **0x7d45df 七参 cdecl 包装**（24 条 / 63 B / 3 ret）：arg3==0 直返 0；7 push 逆序 a1=[0xb78a64] a2=1 a3=[ebp+8] a4=[ebp+0x10] a5=[ebp+0xc] a6=[ebp+0x10] a7=[0xb78840]、call 0x7da725、add esp,0x1c；返回 0 ⇒ 0x7fffffff，否则 eax-2（相等 2→0、小于 1→-1、大于 3→+1）。
+
+⑤ **0x7da725 七参 locale 串比较**（221 条 / 637 B / 1 ret@0x7da9a1，SEH 内另有两条 fast-exit ret 返 1）：0xb78578 决定 CompareStringW(0x7e1328)/CompareStringA(0x7e1324)；W 路径经 GetCPInfo(0x7e12d4)+两次 MultiByteToWideChar(0x7e11c4)；长串经 0x7da9a2 归一；相等 push 2、失败 xor eax,eax。E8 调用者恰 1（0x7d4606）。
+
+⑥ **env 三槽族闭合**：0xb781e4 窄块 11 站 / 0xb781ec 宽块 5 站 / 0xb781e8 原指针 1 站，静态全 0。0x7da9cd=putenv/setenv 核心（155/391/1）；0x7dab54=env 索引查找（CFG 35/88/1 ret@0x7dab9e，线性 30 条），**0x7dab6c 是循环体内 call 站点不是入口**；0x7d461e=宽→窄 env 同步（58/110/1，只读 0xb781ec，体内 0xb781e4 站 0），两次 WideCharToMultiByte 后逐条 0x7da9cd 挂入；getenv 0x7cbc32 首读 0xb78bb4（全镜像仅 2 站 0x7cbc34/0x7d5b6f）。
+
+⑦ **0x7c9b72=_atoi**（59/139/1ret@0x7c9bfc）：空白与数字判定**都走 0x87c590（=0x87c59a）位掩码** 8 / 4，非 0x30/0x39 直接比较；0x87c79c(静态 1)>1 时改调 0x7d1311；乘 10 用 lea；**全函数无溢出魔数**。0x7d1311=ctype 取值器（46/117/2ret）：快路 0x7d132d `jmp 0x7d1381` 而非直接 ret；0x7d137c 是慢路 0x7d9729 失败返回（eax=0）；两路共用 0x7d1381 `and eax,[ebp+0xc]`，0x7d1385 返「表值&arg2」或「word@[ebp+0xa]&arg2」。
+
+**采纳审计 DIFF 3 条（主会话 v5 复算成立）**：C6 兜底实参常量 2 属 a8(hour) 非 a7(day)；C10 尾 jmp 在 0x7dab4f（`e9 e0 fe ff ff`）且 `56 8b 35 e4 81 b7 00` 起于 0x7dab54；C14 0x7d1311 两 ret 非「表值 / 掩码」二分。
+
+**判据**：v1 41 / v2 32 / v3 30 / v4 37 / v5 18 = **158 断言 0 FAIL**，含栈模拟 8 条路径与反控 12 条。未对整段 .text 开 detail=True。
+
+**自错 3 条 0 进结论**：r 仅在 tm_year>=70 等于月首星期（1970 前 v<0 取负余数）；旧/新规则差值符号首版算错；v4 绝对支路形参期望值首版写错。
+
+**下轮待办**：① 0x7daa39..0x7dab4d 的 putenv 覆盖/新建分支逐条定体（含 0x7d0f45 realloc 语义与尾哨兵布局）；② 0x7dc378（strchr）与 0x7daa20 起宽窄两槽的一致性维护窗口；③ 0x7d0f45 realloc 的上游与 0x7dabac 复制块的精确字节数；④ 0x7d9729（GSTW/GSTA 双生子）在 0x7d1311 慢路的返回契约；⑤ R217 遗留三条（0x7d6146 的 43 个 LCTYPE 语义命名、0x7d3401 与 _exit_core 持锁关系、0x6be0cb 后清理序列）。
+## §1318 · R222（2026-11-29）· putenv 核心 0x7da9cd 全路径（32 块 / 14 call / 3 写 2 读）+ env 索引 0x7dab54（大小写不敏感名字比较）+ 克隆块 0x7dabac 定体但静态不可达（审计 NOTE-1 采纳）+ strchr 0x7dc378 双字节慢路 + realloc 0x7d0f45 双层增长 + getenv 0x7cbc32 全定体 + 0x7d06e8=__callnewh
+
+**取得（新事实 5 条 + 采纳订正 4 条 + 死代码判定 1 条）.**
+
+① **0x7da9cd = putenv/setenv 核心**（155 条 / 391 B / 1 ret@0x7daa38）。三守卫全返 -1：arg1==0、`strchr(arg1,0x3d)`==NULL、strchr 返回==arg1（空名）。ebx=空值标志（`0x7da9fd cmp byte [esi+1],bl`+`0x7daa00 sete bl`）。两 4 字节哨兵数组懒初始化（`0x7daa41`/`0x7daa5c` 各 `push 4`+`call 0x7c9430`，写 `[eax]=0`，存 `0xb781e4`/`0xb781ec`）。32 块（口径：leader=入口∪jcc 目标∪jcc/jmp 顺序后继；并入 jmp 目标得 35 块，多 0x7daa34/0x7daaa1/0x7daafc）。返回 -1 块 `0x7daa31 83c8ff` 有 **7 个直接前驱**；返回 0 块 `0x7dab4d 33c0`+`0x7dab4f e9e0feffff`。槽 `0xb781e4` 体内 **写 3 站**（`0x7daa12`/`0x7daa4b`/`0x7daafc`）**读 2 站**（`0x7da9f6`/`0x7daa72`）。
+
+② **四臂尺寸不对称（关键）**：删除臂 free 后搬移（`0x7daaa6..0x7daaaf`）；覆盖臂直接换指针（`0x7daaca`）；**收缩臂尺寸 `esi*4+8`**（`0x7daad9 8d04b508000000`）；**增长臂尺寸 `esi*4`**（`0x7daab3 c1e002`），且增长臂 realloc 失败 `0x7daac3 je 0x7dab01` **静默继续**（不向调用者报错）。Win32 同步段：仅 arg2!=0 才做，分配 `strlen+2`，strcpy 后把 '=' 截 NUL，`neg/sbb/not/and` 把空值折成 NULL，`ff15 2c137e00`=SetEnvironmentVariableA，末释放临时缓冲。
+
+③ **0x7dab54 = env 索引查找**（35 条 / 88 B / 1 ret@0x7dab9e）。命中 `(esi-base) sar 2`（正），未命中同式再 `neg`（负数=条目数取负）。匹配走 `0x7dab6c call 0x7d45df`（七参 cdecl）→ `0x7da725` → CompareStringW(0x7e1328)@`0x7da763`/`0x7da986` 与 CompareStringA(0x7e1324)@`0x7da780`/`0x7da7de` **各 2 站** ⇒ **大小写不敏感名字比较**，其后 `0x7dab7d 3c3d`/`0x7dab81 84c0` 才校验 '='/NUL 后缀。
+
+④ **0x7dabac = 环境块深拷贝**（49 条 / 103 B / 2 ret）。NULL 快退 `33c05fc3`；计数环从 `edi+4` 起读且**把终止 NULL 读计入** ⇒ ecx == 真实条目数 N；分配 `0x7dabcf lea eax,[ecx*4+4]` ⇒ **(N+1) dword，N 指针 + 1 哨兵，零余量**（合成对拍 N=1/2/3/10 全 slack=0）。逐条 `0x7dabfa call 0x7d5408`(strdup=strlen+1→malloc→strcpy，23 条/43 B/2 ret，35 调用者)；哨兵 `0x7dac09 and dword [esi],0`；返回 ebp。失败 `push 9`+`call 0x7cd917` **不早退**。
+
+⑤ **🔴 死代码判定（采纳审计 NOTE-1）**：`0xb781e8` 的 4 字节位移**在全镜像 5 段只出现 1 次**（文件偏移 0x3daa05 = `0x7daa03 3b05 …` 的读），16 种写形态对 `0xb781e8` **全部 −1**，静态 dword=0，镜像无 `.reloc` ⇒ 判据 `0x7daa03` 恒成立，`0x7daa0c` 至多执行一次且入参恒 0 ⇒ 走 NULL 快退，**深拷贝体静态无真实运行热度**。反控：同法探 `0xb781e4` 的 `a3` 形态命中。
+
+⑥ **0x7dc378 = strchr**（62 条 / 151 B / 1 ret@0x7dc40e）。快路门 `[0xb7885c]==0` → `0x7caf30`（89 条/188 B/6 ret，命中 `lea eax,[edx-1]`、未命中返 0）。慢路锁 id **0x19**，三解锁站点 `0x7dc3da`/`0x7dc3e6`/`0x7dc3f3`，四条出口逐条核对已解锁。前导字节 `test byte [eax+0xb78961],4`；双字节 `shl ecx,8`+`or`，命中 `lea eax,[esi-1]`（0x7dc3b8 已推过首字节）；单字节命中用 `neg/sbb/not/and eax,esi`。
+
+⑦ **0x7d0f45 = realloc 双层增长**（125 条 / 312 B / 1 ret）。上界 `cmp esi,-0x20`+`ja`；**两处 16 B 对齐**（`0x7d0feb`/`0x7d0fee` 与 `0x7d103d`/`0x7d1040`）；小尺寸快路阈值 `[0x87c584]=0x3f8`(1016)→`0x7cffc8`；HeapAlloc 臂 `ff15 78127e00`；**HeapReAlloc 臂 `0x7d104d ff15 a4127e00`（新事实）**；失败 `0x7d1059 cmp [0xb782c4],0` → `0x7d1063 call 0x7d06e8` → 成功 `0x7d106b jne 0x7d0f75` **整段重试**。
+
+⑧ **新事实 0x7d06e8 = __callnewh**（13 条 / 27 B / 2 ret：返 1/返 0）。读 `[0xb782c8]`（静态 0，4 站）；为 0 直返 0；否则 `ffd0` 间接调用处理器。E8 调用者恰 3：`0x7c9461`/`0x7d1063`/`0x7d33df`。
+
+⑨ **新事实 0x7cbc32 = getenv 核心全定体**（51 条 / 125 B / 1 ret@0x7cbcae）。门 `cmp [0xb78bb4],0`；**窄块 NULL 且宽块非 NULL ⇒ `0x7cbc50 call 0x7d461e` 惰性派生**（0x7d461e 的两个调用者之一，另一为 `0x7daa28`）；条目必须更长（`cmp eax,edi`+`jbe`）、**分隔符必须恰为 '='**（`0x7cbc87 803c383d`）、名字比较 `0x7cbc90 call 0x7d45df`；命中 `0x7cbca3 8d443801`(`lea eax,[eax+edi+1]`) 返回值指针。⇒ 0x7d45df 调用者全集恰 2 个：`0x7cbc90`(getenv) 与 `0x7dab6c`(putenv)。
+
+⑩ **采纳审计 NOTE-2/3/4**：NOTE-2 索引查找是名字比较非 index 比较；NOTE-3 删除臂无独立哨兵清零指令（哨兵由搬移带下，对照 `0x7daa6d 8938` 确证脚本能识别零存储）；NOTE-4 `0x7daab1` 唯一前驱是 `0x7daaa4` ⇒ 是**删除后 shrink-to-fit**，新建条目块 `0x7daacf` 前驱为 `0x7daa8a jl`/`0x7daa8f je`，二者互斥。
+
+**判据**：v1 64 / v2 20 / v3 28 / v4 24 / v5 9 = **145 断言 0 FAIL**，含 4 条反控（不可达槽 0xb70000、填充地址 stats 不符、E8 调用 0、jmp 字节形态）与合成对拍 4 点。未对整段 `.text` 开 `detail=True`。
+
+**自错 4 条（0 进结论）**：`hx(va,2)` 用于 3/2/1 字节指令得 7 条假 FAIL（断言写法错）；`0xb781e4` 体内读站首版写 3 实为 2（`0x7dab55` 属另一函数）；v5 首版把 `edi[0]` 当非条目误得「余 1 dword」；`0x7d06e8` 调用者首版写 1 实为 3。
+
+**跨家族**：执行员 #717（hy4 免费，s1_exec，PASS 4/0，补出 HeapReAlloc 与 0x7d06e8 两条新事实）/#718（hy4 免费，s2_exec，PASS 3/0，40 轮 234 s）/审计 #719（deepseek 只读，audit_a，19 轮 435 s，**C1..C20 全 TRUE 20/0/0/0 + NOTE-1..4 + INCR-1..3**）。四 NOTE 全部主会话 v3 复算成立并采纳；其 C13 经 v5 复算成立。
+
+**下轮待办**：① `0x7cd917`→`0x7d5ef8`/`0x7d5f31`/`0x87c2a0`(静态 0x7cbded) 的 terminate/error-mode 链路定体；② 堆管理层 `0x7cfb13`(275 条/777 B)/`0x7cffc8`(259/758)/`0x7cf7e8`(264/811) 定体；③ `0x7d0a20`(53 条/491 B，CFG 无 ret) 的复制语义；④ `0x7d461e` 两次 WideCharToMultiByte 的 CP 来源与失败清理；⑤ `_putenv` 宽字版入口定位；⑥ R217 遗留三条仍在。
+## §1319 · R223（2026-11-29）· 0x7d0a20 memmove 四表全展开（214/821/8 ret；两处负索引复用为关键新事实）+ terminate/abort 双变体（0x87c2a0 可写槽 vs IAT ExitProcess）+ 0x7cbe1c 退出核心（锁 0x0d、TerminateProcess 臂静态死）+ 0x87cba8 运行期错误表 18 项 + 0x7dae9f 弹窗链闭合 + 0x7d461e CP=1 与所有权转移 + R217 三条遗留关闭
+
+**取得（新事实 9 条）.** ① **0x7d0a20 = memmove 展开**：有界 cfg 53/491/0 ret，按声明表项闭包得 **214 条 / 821 B / 8 ret / 45 块**，8 出口前 5 条内均 `mov eax,[ebp+8]` ⇒ 恒返 dst。② **方向判定**：`3bfe`+`7608`（dst<=src 前向）、`3bf8`+`0f8278010000`（dst<src+len 反向）。③ **四张真表 0x7d0a80(4)/0x7d0afc(8)/0x7d0b68(4)/0x7d0d00(4)**，含 `0x7d0a80[0]=0x90007d0a`、`0x7d0c08[0]=0x90007d0d` 两个陈旧槽（由 `test edi,3`+`jne` 保证索引∈{1,2,3} 而不可达）。④ 🔴 **两处负索引复用**：`0x7d0a74 jmp [ecx*4+0x7d0b78]` 实为表 `0x7d0b68`（`sub ecx,4` 后 ecx∈{-4..-1}）；`0x7d0be2 jmp [ecx*4+0x7d0cb0]` 前有 `neg ecx`，真表基 **0x7d0c94**（8 项 `0x7d0cb4..0x7d0cf7`）。`0x7d0b78` 起 8 dword 是代码字节。⑤ **terminate 双变体**：`0x7cd917`(10/37/1)+`0x7cd93c`(9/36/1) 骨架同构，尾部分别 `call [0x87c2a0]`（`.data` 可写、静态 **0x7cbded**、文件背衬 `edbd7c00`）与 `call [0x7e1214]`(ExitProcess)；`0x7cd917` 收尾 `59 59 c3`，`0x7cd93c` 仅一个 `59` 且无清参。⑥ **0x7cbded**=6/17/1 三参包装 `(0,1,arg)` → **0x7cbe1c**=53/165/2 ret，静态 `[0xb78204]=0` ⇒ 走 ExitProcess 臂、TerminateProcess 臂静态死；锁 id **0x0d**。⑦ **0x87cba8 = 运行期错误表 18 项**（stride 8 → 0x87cc38），码 `2,8,9,a,10,11,12,13,18,19,1a,1b,1c,78,79,7a,fc,ff`；`0x7d5f31`(100/339/1) 查表 + `GetModuleFileNameA` + `0x7dae9f`(50/137/1) → `LoadLibraryA("user32.dll")`+`MessageBoxA` 弹窗；控制台臂 `GetStdHandle(0xf4)`+`WriteFile`。⑧ **0x7d5ef8**(18/57/1) 双门 `[0xb78230]=0`/`[0x87c2a4]=2` ⇒ **静态 no-op**；`0x7cd960`(12/41/1) 初始化 4 临界区、`0x7cd989`(34/108/1) 遍历 48 槽并删这 4 槽。⑨ **0x7d461e**(58/110/1) 两次 `WideCharToMultiByte` **CodePage 恒 1=CP_ACP**、两 default 指针 NULL、仅 malloc 无 free ⇒ **窄缓冲所有权转移给 putenv**（`0x7d4652`/`0x7d466a` 复用残留栈槽）。
+
+**R217 三条遗留关闭（新事实）.** ① `0x7d6146`(334/846/1) **43 个 call 全指 0x7daf28**，43 个 LCTYPE id = `{0x1f,0x20}∪{0x28..0x4f}`(42 imm8)+`0x1003`，id→结构偏移 **双射无碰撞**（+4/+8/…/+0xa8），两源 `word [0xb7853e]`→ebp-4 与 `word [0xb78540]`→ebp-8，唯一调用者 `0x7d60d9`。② `0x7d3401`(49/129/1) 用锁 **2**，与退出核心锁 **0x0d 不同** ⇒ **不同临界区、互不串行化**；`edi` 从 **3** 起，`flags&0x83` 命中 `call 0x7ca75b`，`edi>=0x14` 时删临界区+free，返回冲刷数。③ `0x6be0cb`(44/171/`ret 0x10`) 消息泵排空 + **15 条有序拆除调用** + `RevokeActiveObject`/`CoDisconnectObject`/`OleUninitialize` + SEH 尾声。另 `0x7d6084`(17/49/2) 是错误表的纯查询版本、无调用者。
+
+**采纳审计 3 附注 + 3 INCR（v4 复算全成立）.** NOTE-1 `0x7cd917` 两条 `pop ecx` 在 call 之后、`0x7cd93c` 一条在 push 之前（ExitProcess 不返回）；NOTE-2 `0x7d465a` 是 `push ebp`（第二调用的 cbMultiByte），缓冲入栈在 `0x7d465b`；NOTE-3 「821=span / 597=尺寸和 / 有界 cfg 491」三个口径并存，差 224 B = 7 张表 144 B + 80 B nop/lea；INCR-1 表扫描放宽到 64 项且目标放宽到全 `.text` ⇒ 闭包膨胀 **368 条 / 9 ret**（伪 ret `0x498e7e`），声明尺寸是唯一自洽读法；INCR-2 `0x87c2a0` 在可写 `.data`（Characteristics `0xc0000040`）而 `0x7e1214` 在 `.rdata` IAT；INCR-3 `0x7d466a` 读的是残留栈槽（stdcall 32 B 由被调方清理）。
+
+**自错 6 条（0 进结论）.** ① 块数断言写死 {8,16,24,32} 实测 45 且 leader 规则漏 ret 后后继；② `hx` 字节数与指令长度不匹配致 4 条假 FAIL（`6a00 6a01 ff7424 0c`/`0fb7053e85b700`/`64890d00000000`/`83c8ff` 等）；③ 缺 `0x7d461e` stats 键致 KeyError；④ id 个数首版写 42 实为 **43 distinct**；⑤ 表扫描「宽度污染」与「目标过滤」混为一谈致 4 条假 FAIL（已用 368/9 精确复现修正）。
+
+**判据.** `v1` **36/0**、`v2` **21/0**、`v3` **20/0**、`v4` **21/0** = **98 断言 0 FAIL**。
+`v2` 与执行员 E2 的 213 条逐字节比对：共享地址**字节全同**，唯一分歧 `0x7d0cf7` 经复算证明可达（表 `0x7d0cb0` 负索引的 ecx==0 槽）⇒ 214 正确。
+全部逐地址 `_insn` + 有界闭包（区间守卫 `[0x7d0a20,0x7d0d60)`），**未对整段 `.text` 开 `detail=True`**，命令全带 `timeout 300`，收口无孤儿进程。
+
+**跨家族.** 执行员 **#720**（hy4 免费，`_r223_r17/e1/`，**PASS 18 / FAIL 2**，两条 FAIL 经 `v2` 判定为 CFG 呈现与静态可达性伪影）/ **#721**（hy4 免费，`_r223_r17/e2/`，**PASS 19 / FAIL 0**，其「213 条」经 `v2` 判漏 `0x7d0cf7`）/ 审计 **#722**（deepseek 只读，`_r223_r17/audit_a/`，**C1..C20 全 TRUE 20/0/0/0 + 3 附注 + INCR-1..3**）。六条附注/增量全部 `v4` 独立复算成立并采纳。
+
+**下轮待办**：① `0x7daf28`(123/312) LCTYPE 取值体与 `call 0x7dc5dc` 的 `cmp eax,0x7a` 分支；② 堆三层 `0x7cfb13`/`0x7cffc8`/`0x7cf7e8` 逐支定体（现有仅段头文法 `0x204`/`0x144`/`shr 0xf`/`cmp 0x20`/`cmp 0x3f` 与簿记槽站点计数）；③ `0x7d6146` 43 个 LCTYPE id 的语义命名（须与 CRT `setlocale` 表对照，不得臆造）；④ `0x7d0afc` 8 项表 8 档余量展开逐档步进；⑤ `_putenv` 宽字版入口定位。禁止元审计跑偏；已判死线继续禁投（具名池/无名池/direct-only D2/D4 结构性无/静态④/动态④/证据指针 791 行/D-48 攻②-b）。
+
+## §1320 · R224（2026-11-29）· LCType 桥 0x7daf28 四参定体 + 62 站点全表（4 宿主 / 62 个互异 id）+ 编码极性（0x7dc5dc 恒 ANSI、0x7dc4c9 恒宽）+ 三态分派缓存 + 代码页缓存 0xb782b0 闭环 + 堆三层结构面 + 0x7d0afc 八档展开
+
+**一 · 0x7daf28 = 四参桥，内部包五参 getter.** 有界 cfg **123 条 / 312 B / 唯一 ret `0x7dafd4`**；帧引用实测 `{+8,+0xc,+0x10,+0x14}` = 4 参；体内对 `0x7dc5dc` 压 5 参（`0x7daf43 53`/`0x7daf44 6880000000`/`0x7daf49 50`/`0x7daf4d ff7510`/`0x7daf53 ff750c`）后 `0x7daf5d 83c414` 清理；调用者每站点清 `0x10`（`0x7d61b4 83c440` 为 4 站点批）。arg1 = 宽/窄标志，arg2 = LCID，arg3 = LCType imm32，arg4 = 输出指针（形态描述，未定名）。
+
+**二 · 62 个 E8 站点 / 4 宿主（ret 边界候选 + 线性可达双判，非 CFG 包含法）.** `0x7d6146` 334 条/846 B/1 ret@`0x7d6493` → **43** 站点；`0x7d6624` 125/469/1 ret@`0x7d67f8` → **3**；`0x7d68fb` 124/290/1 ret@`0x7d6a1c` → **15**；`0x7d6aa2` 197/581/1 ret@`0x7d6ce6` → **1**。反控：E8→`0x7daf29` 恰 **0**；站点 opcode 全 `0xE8`。
+
+**三 · LCType 集合 62 个互异 imm32.** `{0xe,0xf,0x10}∪{0x14..0x1a}∪{0x1f,0x20}∪{0x28..0x57}∪{0x1003,0x1004}`；站点↔id 双射；id→(宿主, 目标偏移) 双射。
+
+**四 · arg1 全站位 = 53 个 1 / 9 个 0（推翻初估 54/8）.** 47/62 站点 arg1 来自寄存器：`0x7d6146` 用 `0x7d6178 6a01`+`0x7d617a 5b`（push 1/pop ebx）⇒ 1；`0x7d6624` 用 `0x7d6645 6a01`+`0x7d6647 5d`（push 1/pop ebp）把 **ebp 复用成常量 1**（该体内 `[ebp-]` 访问实测 0 条）；`0x7d6aa2` 入口 `0x7d6aa9 33db` 后不重写 ⇒ 0；`0x7d68fb` 字面 push。arg1=0 的 9 个 id = `{0x19,0x1a,0x52,0x53,0x54,0x55,0x56,0x57,0x1004}`。
+
+**五 · arg1=0 路径：宽十进制串 → 单字节.** 缓冲固定 `.data` `0xb7858c`（`0x7daff6 be8c85b700`，全镜像 dword 引用恰 1 处），窗口到 `0xb78594` = **4 宽字符 / 8 B**。门 `0x7db016 833d9cc7870001`（`cmp [0x87c79c],1`）+`0x7db01f 7e0f jle`；低位走 `0x7db030 a190c58700`（`[0x87c590]` 静态 **0x87c59a**）→`0x7db039 8a0441` 双字节槽→`0x7db03c 83e004`（mask 4）；高位走 `0x7db027 e8e562ffff call 0x7d1311`（46 条/117 B/2 ret，`cmp ecx,0x100` 分界的双段取表器）。累加 `8a07/b10a/f6e9/02c3/2c30` + `8807`，指针 `46 46` 每步 **+2**。
+
+**六 · GetLastError 122 重试臂.** `0x7daf64 ff1500127e00`=KERNEL32!GetLastError → `0x7daf6a 83f87a`（122 = ERROR_INSUFFICIENT_BUFFER）；不等 → `0x7daf6d 755e` → `0x7dafcd 83c8ff` 返 −1；相等 → 三连 `53`（cb=0/NULL/NULL）二次调用 `0x7daf78` 取所需长度 → `0x7daf87 call 0x7c9430`（6 条/18 B 分配包装→`0x7c9442`）→ `0x7daf96 c7450801000000` 置标志 → 第三次 `0x7dafa3` 真取 → `0x7dafbd 8901` 写 `*arg4`。释放 `0x7dafc7 call 0x7c93e8`（29 条/72 B/2 ret；`0x7c93f1 6a09` 锁 id **9** → `0x7c93f9 call 0x7cf7bd`）。体内 E8→`0x7dc5dc` 恰 **3**（`0x7daf56/0x7daf78/0x7dafa3`），E8→`0x7dc4c9` 恰 **1**（`0x7db004`）。
+
+**七 · 编码极性（订正旧说）.** 两函数均为**三态状态机**（0 未定 / 1 / 2），非布尔：状态槽 `0xb7859c`（`0x7dc5dc`）/`0xb78598`（`0x7dc4c9`），静态 0，各全镜像 dword 引用恰 2 处（`0x7dc603/0x7dc637`、`0x7dc4f0/0x7dc524`，先读后写）。**两者第一探针都是 `0x7e1338` GetLocaleInfoW**（`0x7dc612`/`0x7dc4ff`），第二探针都是 `0x7e130c` GetLocaleInfoA（`0x7dc625`/`0x7dc512`）；成功分别写 1 / 2（`6a01`@`0x7dc61c`、`6a02`@`0x7dc633`；`6a01`@`0x7dc509`、`6a02`@`0x7dc520`）。`0x7dc5dc` state==2 → GetLocaleInfoA `0x7dc64c` → `0x7dc652 e991000000` 直落尾声（不转换）；state==1 → GetLocaleInfoW `0x7dc675` → `0x7dc6de [0x7e124c]` WideCharToMultiByte ⇒ **输出恒窄**。`0x7dc4c9` state==1 → GetLocaleInfoW `0x7dc539` → `0x7dc53f e986000000` 直落尾声；state==2 → GetLocaleInfoA `0x7dc55e` → `0x7dc5c0 [0x7e11c4]` MultiByteToWideChar ⇒ **输出恒宽**。「宽字臂直接返回」旧写法不成立。
+
+**八 · 代码页缓存 0xb782b0 闭环（本轮新闭合）.** 两 getter 在 arg5==0 时以 `[0xb782b0]` 兜底（`0x7dc665 a1b082b700`+`0x7dc66a 894518`；`0x7dc54e`+`0x7dc553` 同形），并作为转换函数 **CodePage 末位实参**（`0x7dc6db ff7518`→`0x7dc6de`；`0x7dc5bd ff7518`→`0x7dc5c0`）。`0xb782b0` 唯一写者是 `0x7daf28` 的 arg1=0 模式，由 `0x7d6aa2` 以 LCType **0x1004** 调（`0x7d6ace 68b082b700` + `0x7d6ad3 6804100000` + `0x7d6ad9 53`），门 `0x7d6abd 391db082b700`+`0x7d6ac5 7523`（值为 0 才进）⇒ **懒初始化**：LC_CTYPE 回调把 ANSI 代码页十进制串解析成 4 位字节存 `0xb782b0`，之后所有 locale 取值用它当 CodePage。`0xb782b0` 静态 0、`.text` dword 引用 **26** 处。
+
+**九 · 堆三层结构面（未逐支定体）.** `0x7cf7e8` 264 条/811 B/1 ret@`0x7cfb12`；`0x7cfb13` 275/777/1 ret@`0x7cfe1b`；`0x7cffc8` 259/758/1 ret@`0x7d02bd`。合计 `call dword ptr [slot]` 间接调用**仅 1**：`0x7cfaac → [0x7e127c]` = KERNEL32!HeapFree；直接 rel32 恰 **3**（`0x7cfad6→0x7ca090`、`0x7cfbdf→0x7cfe1c`、`0x7cfbee→0x7cfecd`）。簿记窗口 `[0xb78b80,0xb78bb0)` 操作数位移命中 **20/7/0**；六槽 `0xb78b88/8c/90/94/98/9c` 静态全 0。
+
+**十 · 0x7d0afc 八档展开（关闭 R223 待办④）.** 表 8 项 `0x7d0b5f/4c/44/3c/34/2c/24/1c`，逐档 dword 存储实测 **0/1/2/3/4/5/6/7**（每档比前档多一对 `mov eax,[esi+ecx*4-4k]`+`mov [edi+ecx*4-4k],eax`），全落 `0x7d0b5f ff2495680b7d00 jmp [edx*4+0x7d0b68]`；分派点 `0x7d0a7c ff248dfc0a7d00` 由 `0x7d0a51 7229 jb 0x7d0a7c` 进入。4 项字节尾逐档 **0/1/2/3** 字节，但四条尾各自独立带 `leave;ret`（4 个不同 ret：`0x7d0b7e/8a/9c/b6`），不是统一尾。
+
+**十一 · 口径声明（审计 3 条附注全采纳）.** ①「唯一 ret」须区分 **CFG 唯一** 与 **span 线性唯一**：`0x7dc5dc`/`0x7dc4c9` span 内各 2 个 ret，其 SEH filter 尾（`0x7dc69b`/`0x7dc582`）在 span 内、CFG 外（差 11 B / 6 条指令）；`0x7daf28` 两者皆 1。②「体内」须声明字节 span 还是 CFG 覆盖。③「dword 引用数」须声明操作数位移还是裸字节命中：`0xb78b80..b0` 在 `0x7d6aa2..0x7d6ce7` 内裸字节命中实测 **0**，与位移口径的 27 不可互换。
+
+**十二 · 未取得（如实）.** ① 62 个 LCType id 的 Win32 常量语义命名（镜像内无 const 表，禁臆造）；② 堆三层逐支语义未定体；③ `0x7cfb13` 体内两被调者 `0x7cfe1c`/`0x7cfecd` 未定体；④ `_putenv` 宽字版入口未定位；⑤ `0x7d68fb` 的 15 站点目标偏移与 `0x7d6a1d` 被调者的关系未展开。
+
+**十三 · 判据.** `v4_final.py` **61 断言 0 FAIL**、`v5_audit.py` **17 断言 0 FAIL**（含 5 条审计订正独立复算）、`v6_closure.py` **12 断言 0 FAIL**，合计 **90 断言 0 FAIL**。正控：sha256 `73201cc0…3476`、`0x7daf28` 123 条且 rets=`['0x7dafd4']`、站点 opcode 全 `0xE8`；反控：E8→`0x7daf29` = 0、`0x7daf29` 首条为 `mov ebp,esp`。
+
+**十四 · 自错 6 条（0 进结论）.** ① 前 4 版「回溯最近 4 条 push」切片致栈深度错位（把 `0x7d617c` 的 lctype 读成 `eax`），正解是入口锚定 + 栈模拟；② `55 8bec` 反扫 + CFG 包含法把 18 个站点误判 UNKNOWN（CFG 不跨 ret，且 `0x7d6624`/`0x7d68fb` 无 `push ebp` 序言），改「ret 边界候选 + 线性可达」全解；③ 反控字节偏移写成 `0x7d617a`（正解 `0x7d6178`）；④ arg1 初估 54/8 被实测 **53/9** 推翻；⑤ arg1=0 的 id 集合漏 `0x1004`（另一宿主）；⑥ `AU10` 帧偏移正则漏无 `0x` 前缀的 `[ebp + 8]` 致假 FAIL。
+
+**十五 · 跨家族.** 执行员 **#725**（hy4 免费，`_r224_r17/e1/`，36 回合/3.88 分，无 OVERTIME）与 **#726**（hy4 免费，`_r224_r17/e2/`，17 回合/7.03 分，无 OVERTIME）均 PASS；审计 **#727**（deepseek 只读，`_r224_r17/audit_ds/`，32 回合/**10.22 分，有 OVERTIME**）判 C1..C14 = **10 TRUE / 2 PARTIAL / 2 FALSE**，5 条订正（C2 SEH 在 span 内 CFG 外、C6 立即数 vs 全站位口径且实为 53/9、C8 首探针同为 0x7e1338、C9 三态状态机且宽字臂不直返、C10 四条尾各自独立）全部由主会话 `v5_audit.py` 复算后采纳；其 3 条增量（三态缓存语义、47/62 站点 arg1 来自寄存器含 ebp 复用、4 参 vs 5 参口径）亦采纳。
+
+**十六 · 纪律.** 未对整段 `.text` 开 `detail=True`；全段扫描用流式字节扫描 + 逐地址解码；CFG 带条数上限与区间守卫；命令全带 `timeout 300`；收口前 `ps` 确认无孤儿 `wait_subagents`（本轮曾误留 2 个后台 wait，已 kill 并复跑取回）。
