@@ -11276,3 +11276,128 @@ facts_floors CUR/TOTAL/F29=12751/MASTER→`b058464c`、gate_runner LEDGER→V599
 - **落盘**：R14_COMMON **§2.261 CR 保持 1081**（2277388→2289090）；GOAL **§1311 CR 保持 337**（5657324→5663133）；LEAD_LOCK **QZAD CR 保持 137**（1748584→1761241）；STATUS_BOARD 第 215 轮 **CR 保持 0**（开局 **247 行 < 260 ⇒ 未归档**，归档 **CR 保持 2952**）。
 - **下轮优先（业务）**：① `0x7d6146` 的 43 个 LCTYPE 字段语义命名（现只到「值 → 偏移」映射，需外部名义映射，本轮不做推断）；② `[0xb78514]`（MONETARY）/`[0xb78504]`（TIME）两槽的读者普查；③ `0x7c9442`（0x7c9430 实体）定体；④ `0x7d4bf0` 四 ret 分支覆盖率与 `0x7d67f9` 的 0x3b 左移环串长上限；⑤ `0x7d3401` 段与 `_exit_core` 持锁关系；⑥ `0x6be0cb` 后清理序列边界。禁止元审计跑偏；已判死线继续禁投。
 
+## 🟢 R17 第 216 轮（2026-11-29）· 🔴 locale 装载器-释放器偏移闭合律（MON 7=7 / TIME 43=43）+ 0x7daf28 双模式定体 + 分配四入口（HeapAlloc flags 0/8 判别口径）+ new-handler 三件套 + 0x7db060 死桩语义 + 0x7d6a1d/0x7d67f9 字节级双生子
+
+- **🔴 闭合律（主结论，收口 R215 待办②）**：MON 装载器 `0x7d68fb` **15** 站点偏移集 = `{0xc,0x10,0x14,0x18,0x1c,0x20,0x24}`（arg1=1，7 个）∪ `{0x28,0x29..0x2f}`（arg1=0，8 个）；MON 释放器 `0x7d6a54` **7** 个 free 集 = 恰 arg1=1 的 7 个 ⇒ **`free_set == arg1==1 set`，与 arg1==0 集交集为空**。TIME 装载器 `0x7d6146` **43** 站点偏移集 `{0,4,8}∪{0xc..0xa8 step 4}`，TIME 释放器 `0x7d6494` **43** 个 free 集**逐值完全相等**，末槽 `0xa8`+4=`0xac` 与分配量精确闭合。**结构头 0x0/0x4/0x8 两侧差异**：MON 由静态模板直拷（非堆指针 ⇒ 不 free），TIME 是堆指针（全 free）。
+- **0x7daf28 双模式定体**（123 条/312 B/1 ret@`0x7dafd4`）：arg1==1 字符串路径（`0x7daf56`/`0x7daf78`/`0x7dafa3` 三次 `0x7dc5dc`、`0x7daf87`/`0x7dafb2` 两次 `0x7c9430`、**`0x7dafbd mov [ecx],eax` 唯一 arg4 写点**、`0x7dafd8 call 0x7c91d0`）；arg1==0 整数路径（固定 WCHAR[4] 缓冲 `0xb7858c` + `0x7db004 call 0x7dc4c9` + `0x7db045 cl=0xa`/`0x7db047 imul cl`/`0x7db04b sub al,0x30` 数字环 + `0x7db051 cmp esi,0xb78594` 上界），**0 次分配 / 0 次取串 / 0 次拷贝**。arg1 栈槽被复用为「临时块已分配」标志（`0x7daf50` 清零 / `0x7daf96` 置 1）。62 站点严格归属 = MON 15 + TIME 43 + NUM_cb 3（`0x7d6649/59/69`）+ CTYPE_cb 1（`0x7d6ada`）。
+- **分配四入口**：`0x7c9430` 6/18/`0x7c9441`（malloc 包装，先 `push [0xb782c4]`）、`0x7c9442` 16/44/`0x7c946d`（`_malloc_impl`，入口界 `cmp [esp+4],-0x20` + 失败 `0x7c9461 call 0x7d06e8` 重试）、`0x7c946e` 30/78/`0x7c94bb`（**operator new**）、`0x7d3374` 56/141/`0x7d33fc`（**calloc 包装**）。🔴 **HeapAlloc 三实参压栈序 size/flags/hHeap，flags 在 call 前第 2 条**：`0x7c94b3` = **0**（不零化）、`0x7d33c9` = **8**（HEAP_ZERO_MEMORY）；小堆路径 `0x7d33ef call 0x7d75e0` 显式清零、HeapAlloc 路径 `0x7d33d3 jne 0x7d33f7` 跳过。调用者 54 / 2（`0x7c8e1d`、`0x7c943a`）/ 1（`0x7c944d`）。
+- **new-handler 三件套**（连续区 `[0x7d06be,0x7d0703)`）：`0x7d06be` `_set_new_handler` **13 条/36 B/1 ret@0x7d06e1**（`0x7cd9f5(9)` 加锁 → `0x7d06ca` 存旧 `[0xb782c8]` → `0x7d06d2` 换新 → `0x7cda56` 解锁 → `0x7d06dd` 返旧）；`0x7d06e2` `_query_new_handler` **2 条/6 B/1 ret@0x7d06e7**；`0x7d06e8` `_callnewh` **13 条/27 B/2 ret@0x7d06ff,0x7d0702**。`[0xb782c8]` 全 .text 4 站点全在区内；`0x7d06ca` 无 E8 调用者（只能顺序落入，反控）。
+- **0x7db060 死桩**：`mov eax,[0x87d620]` + `ret` = 6 B；全文件 dword 引用 **0**、分支/调用目标 **0**、`0x7daf28` 的 CFG 不含（`0x7db05b jmp 0x7dafd0` 跳过）⇒ 不可达；读 MON 表指针 ⇒ LC_MONETARY 旧指针 getter 遗留。`0x87d620` 21 站点属主 = MON_cb 6（含 2 写）+ NUM_cb 14 + 死桩 1。
+- **双生子**：`0x7d6a1d` **27 条/55 B/1 ret@0x7d6a3c** 与 `0x7d67f9` **`bytes` 逐字节相等**；调用者不相交（`0x7d696b` 在 MON 装载器内、紧随 LCTYPE=0x18 站点作用于 `[esi+0x1c]` / `0x7d6676` 在 NUM_cb 内）。
+- **槽所有权收口**：`0xb78514`/`0xb78504`/`0xb78508`/`0xb7850c` 各 6、`0xb78510` **7**（多出 `0x7d665e push 0xb78510` 立即数形态），五槽全部只被自己回调读写、**无跨类别读者**。`0x87c1e0` 写点 2 全在 TIME_cb，外部读者 4 函数（`0x7cc6c3`/`0x7cc752`/`0x7cc7e7`/`0x7cca34`）。
+- **判据**：`_r216_r17/v2.py` **46 断言 0 FAIL**、`v3.py` **36 断言 0 FAIL**。有界 CFG（访问集 30000）、`disasm_lite` 64KB 分块、仅命中开 detail、命令全带 timeout，收口无孤儿进程。
+- **跨家族**：执行员 **#695**（hy4，`_r216/s1_exec/`，**PASS=8 FAIL=0**，独立复现 15/43 站点数与偏移集；自报 3 处不一致，其中「0x7daf28 站点和 58 ≠ 总数 62」为**卡面前提错**，已按 58+3+1 修正）。审计 **#696**（deepseek 只读，`_r216/audit/a1.{py,txt}`，**终态 27 TRUE / 0 FALSE / 与卡面不符 none**）。**过程如实**：首跑 25 TRUE / 2 FALSE，报 C14（两偏移集不等）与 C19（零化标志相同）为 FALSE；主会话 `_r216_r17/v3.py` 逐条复算判定两条均系**审计自身判据瑕疵**（C14 比对时两侧字符串格式不一致，实测两 43 元集对称差为空；C19 只取 call 前第 1 条 `push [0xb78b9c]`，未取第 2 条 flags，实测 0 与 8）；审计员随后自行修复数据流追踪（补 `NOWRITE` 助记符过滤）重跑，**27 条全 TRUE**，两处订正方向与主会话复算一致。自错 **7 条 0 进结论**。
+- **落盘**：R14_COMMON **§2.262 CR 保持 1081**（2289090→2301144）；GOAL **§1312 CR 保持 337**（5663133→5667823）；LEAD_LOCK **QZAE CR 保持 137**（1761241→1767482）；STATUS_BOARD 第 216 轮 **CR 保持 0**（开局 **261 行 ≥ 260 ⇒ 归档最早 2 段 30 行**，归档 **CR 保持 2952** / LF 11014→11044；看板 261→231 行→追加本轮后见回读）。
+- **下轮优先（业务）**：① `0x7d6146` 的 43 个 LCTYPE 语义命名（需 GetLocaleInfo 名义映射，禁外部推断）；② 四个 TIME 表消费者 `0x7cc6c3`/`0x7cc752`/`0x7cc7e7`/`0x7cca34` 的返回值语义与调用者；③ `0x7c8e1d` 唯一非常规 `0x7c9442` 直接调用站点的上游；④ `0x7d4bf0` 四 ret 分支覆盖率与 `0x3b` 左移环串长上限；⑤ `0x7d3401` 段与 `_exit_core` 持锁关系；⑥ `0x6be0cb` 后清理序列边界。METHOD 提醒：栈参解析必须用 push/pop/add esp 模拟栈，固定回看窗口会把 `push 1 / pop ebx / push ebx` 形态错判。禁止元审计跑偏；已判死线继续禁投。
+
+## 🟢 R17 第 217 轮（2026-11-29）· locale TIME 族四消费者全定体 + strftime 引擎 23 说明符全折叠 + LC_TIME 结构 0x87c1e8 44 字段全图 + F6 边界裁定（含执行员/审计三处复算纠正）
+
+**取得（新事实 9 条 + 订正 4 条）.** ① 🔴 **R216 待办② 结案**：四个 TIME 表消费者 F1 `0x7cc6c3`（61 条/143 B/1 ret@0x7cc751）、F2 `0x7cc752`（62/149/1 ret@0x7cc7e6）、F3 `0x7cc7e7`（166/562/1 ret@0x7cca18）、F4 `0x7cca34`（96/250/2 ret@0x7ccb29+0x7ccb2d）全部定体；四者外部 E8/E9 调用者 F1/F2/F3 = 0、F4 = 1（`0x7cca2b`）⇒ 由 F7 thunk `0x7cca19`（8 条/27 B/1 ret@0x7cca33）唯一分发，F7 调用者恰 4 个（`0x77a50a`/`0x77a528`/`0x77a6ad`/`0x77a6d8`）。
+- 🔴 **F5 strftime 引擎** `0x7ccb2e`（329 条/1007 B/1 ret@0x7ccf1c，调用者恰 2 个 `0x7ccaf1`/`0x7cd2c1`）：**说明符全集 23** = je 叶 19（`% A B H M S U W X Z a b c d m p w x y`）+ jne 落体 4（`I Y j z`），交集空、无重复、全可打印 ASCII。折叠模型：`eax = c - D`，`cmp eax,K` 给谓词、ALU 以 eax 为目的时谓词重置为 0、`jcc`/`jmp` 不写标志位故谓词可跨过。反控 DEFECT=0（谓词失效且直接比较 eax 的站点数）、DATA=8。
+- **F4 五参数按站点实测**：`[ebp+8]` 6 站点（二级游标，两处 `inc dword ptr`）、`[ebp+0xc]` 2（容量上界）、`[ebp+0x10]` 1（格式串）、`[ebp+0x14]` 1（传给 F5）、`[ebp+0x18]` 3（表基址，为零时替换为 `[0x87c1e0]`）。IAT 实测：`0x7e11c8`=InterlockedIncrement、`0x7e11cc`=InterlockedDecrement、`0x7e11d0`=GetCurrentThreadId。F4 不触碰 `0xb78bb0`（该槽 F5 写 12 站点、F6 读 1 站点）。
+- **结构律**：循环 F1 7 次、F2 12 次、F3 四段 7/12/7/12；结构偏移（排除 ebp 栈帧）F1 `{0x1c}`、F2 `{0x30,0x38}` 且和 = 0x68、F3 十项全中；分配尺寸 F1/F2 含 `+2`、F3 含 `+0xac`；分隔字节 F1/F2 各两处 `0x3a`，F3 内 byte 立即数写 0 次。
+- 🔴 **LC_TIME 静态结构 44 字段全图**：`dword[0x87c1e0] = 0x87c1e8`，45 项（0x000..0x0b0）全解引用 —— 七天缩写/七天全名/十二月缩写/十二月全名/`AM`+`PM`/三个格式串（`M/d/yy`、`dddd, MMMM dd, yyyy`、`H:mm:ss`），`+0xac` 与 `+0xb0` 为 0。🔴 `May` 缩写槽 `+0x48` 与全名槽 `+0x78` 同址 `0x7f9718`。
+- **F6 定体与边界**：`0x7ccf44` = 51 条/111 B/1 ret@0x7ccfb2，`0x7ccf4b cmp [0xb78bb0],eax` 分派宽/窄两路，窄路径 `push 0xa` + `add dl,0x30` 逐位右对齐。`0x7ccfb3`（41/73/1 ret@0x7ccffb）、`0x7ccffc`（241/719/1 ret@0x7cd0b3）、`0x7ccf1d`（19/39/1 ret@0x7ccf43）三函数定体。
+- **helper 字节级身份**：`0x7d15a0` 44 条含两魔数（strlen）、`0x7d0a20` 53 条含 5 处 rep movsd + 7 个分派表基址（memcpy）、`0x7d4bf0` 52/134/4 ret（strcpy）、`0x7c8e17` 6/0xe/1 ret 且全 .text 调用者 **2832**（malloc 包装）。
+
+**判据**：主会话五脚本 **53 断言 0 FAIL**（v7 6 / v9 13 / v10 16 / v11 12 / v12 6）。全部 disasm_lite 64KB 分块线扫，仅命中地址开 detail，命令全带 timeout，收口无孤儿进程。
+
+**跨家族**：执行员 #698（hy4，PASS 6/FAIL 0，9.6 s，线扫 1150117 条）；执行员 #699（hy4，PASS 12/FAIL 3，其中 2 条系卡面前提被实测推翻、1 条系其 CFG 跟进 call 目标的实现瑕疵）。审计 #700（deepseek，24 条：22 TRUE / 2 FALSE / DIFF 0 / SKIP 0）。**主会话逐条复算**：B5/B6 两条 FALSE 系审计自身偏移基准错（`+0x3c` 被当十二月缩写首项），实测 `+0x38` 起 12 项恰 `Jan..Dec`、`+0x68` 起 12 项恰 `January..December`，卡面数字正确；执行员的 F6 边界（报 157/368/3 ret，实测 51/111/1 ret）与 F5 dec 链（报出不存在的 `T`/`V`）均由主会话复算纠正，0 进结论。等待期 `wait_subagents` 三次均在 110 s 上限超时（exit 143），按磁盘产物收口。
+
+**落盘**：R14_COMMON **§2.263 CR 保持 1081**；GOAL **§1313 CR 保持 337**；LEAD_LOCK **QZAF CR 保持 137**；STATUS_BOARD 第 217 轮 **CR 保持 0**（开局 **245 行 < 260 ⇒ 未归档**，归档 **CR 保持 2952**）。四文件均以 `wx` 独占创建备份并 sha256 回读校验。
+
+**下轮优先（业务）**：① 23 个说明符各自输出语义逐条映射（哪些取 `+0x00..0x18` 短名、哪些取全名、哪些进 `0xa0`/`0xa4`/`0xa8` 格式串递归）；② `0x7ccffc`（241 条/719 B）内部分支语义定体与它写 `[0xb78bb0]=1` 六处的用途；③ F4 中 `[0x87c590]` 的 `byte[edx+ecx*2+1] & 0x80` 双字节字符判定表语义；④ `0x7d4ce0`（`Z`/`m`/`a` 三分支共用）本体定体；⑤ R216 遗留未取得项（43 个 LCTYPE 语义命名、`0x7d3401` 与 `_exit_core` 持锁关系、`0x6be0cb` 后清理序列）。禁止元审计跑偏；已判死线继续禁投（具名池/无名池/direct-only D2/D4 结构性无/静态④/动态④/证据指针 791 行/D-48 攻②-b）。
+
+## 🟢 R17 第 218 轮（2026-11-29）· F5 说明符 23 项分派路径全解 + 补位标志双槽 0xb78bb0/0xb78bac 全站普查 + 静态 _pctype 表 0x87c59a 位域全解 + _stricmp/0x7d4ce0 定名
+
+**取得（新事实 11 条 + 订正 3 条）.**
+
+**① 🔴 R217 待办① 结案：F5 `0x7ccb2e` 的 23 个说明符逐个分派路径全部解出.** 落点 22 个（`Z` 与 `z` 共用 `0x7cce4c`）。逐项：`%`→`0x7ccbea`（唯一**不发 call**，`0x7ccbef mov byte ptr [ecx],0x25` 字面量写出）、`M`→`0x7ccbfe`、`A`→`0x7ccbd2`、`B`→`0x7ccbba`、`H`→`0x7ccb9d`、`I`→`0x7ccb73`、`S`→`0x7cccf4`、`U`→`0x7cccb4`、`W`→`0x7ccc96`、`X`→`0x7ccc77`、`Y`→`0x7ccc37`、`Z`/`z`→`0x7cce4c`、`m`→`0x7cce10`、`a`→`0x7ccdf9`、`b`→`0x7ccde1`、`c`→`0x7ccd7a`、`d`→`0x7ccd5d`、`j`→`0x7ccd3e`、`p`→`0x7ccef0`、`w`→`0x7cced3`、`x`→`0x7cce91`、`y`→`0x7cce6e`。**三份独立实现逐字符一致**：主会话符号执行 `m9_table2.py`（未决谓词双分支分叉）、主会话手读链 `v4_hand.py`（61 断言 0 FAIL）、deepseek 审计 #703 C8/C23。集合 `ABHIMSUWXYZabcdjmpwxyz` + `%` = **23**，与 R217 独立结论相等。
+
+**② 三类输出通道.** 甲（`0x7ccf1d` 有界串拷贝）：`A` `a` `B` `b` `H` `p` `I` 取 LC_TIME 静态串（`+0x00` 七天缩写 / `+0x1c` 七天全名 / `+0x38` 十二月缩写 / `+0x68` 十二月全名 / `+0x98` AM / `+0x9c` PM，按 `cmp dword ptr [tm+8],0xb` 分上下午）。乙（数字引擎 `0x7ccf44`）：`d` `H` `M` `S` `U` `W` `Y` `j` `m` `w` `y`。丙（F4 `0x7ccffc` 格式串递归）：`c` `x` `X` `Z`。**`%c` = `%x` + `' '` + `%X` 的结构律**由三条独立落点字节证实：`c`（`0x7ccd7a`）展开日期后 `0x7ccdcc mov byte ptr [eax],0x20` 补空格再展开 `[table+0xa8]`；`x`（`0x7cce91`）同两个格式串但不补空格不接时间；`X`（`0x7ccc77`）直接 `push [eax+0xa8]`。
+
+**③ 🔴 补位标志双槽全站普查（R217 待办② 结案）.** 源槽 `0xb78bac` **19** 站：写 5（`0x7ccac8`/`0x7ccad5`/`0x7ccc7a`/`0x7ccd8c`/`0x7cce9d`）、读 14；🔴 唯一 `mov …,1` 在 **F4 体内 `0x7ccad5`**，上游 `0x7ccacf inc esi` + `0x7ccad0 cmp byte ptr [esi],0x23` ⇒ **`#` 由 F4 识别、由 F5 消费**。目标槽 `0xb78bb0` **20** 站：写 19 / **读 1**（`0x7ccf4b cmp`，`eax` 由 `0x7ccf48 xor eax,eax` 置 0）。F5 内传播写 **12** 处，**每处 eax 最近赋值均为 `mov eax,[0xb78bac]`**（7 紧邻 + 5 被 `push` 隔开：`0x7ccb7a`←`push 0xc`；`0x7ccc3f`/`0x7ccd46`/`0x7cce18`/`0x7cce76` 各←`push [ebp+0x14]`）。F4 内强制置位写 **6** 处（`0x7cd0d2`/`0x7cd0ed`/`0x7cd1ae`/`0x7cd272`/`0x7cd28d`/`0x7cd2a8`，对应 `M`/`H`/`d`/`S`/`M`/`I` 单字母形态）、清零写 **1** 处 `0x7cd01f`（**寄存器形态** `mov …,ecx`，立即数 0 形态计数 **0**）。⇒ **`[0xb78bb0]` = `_strftime` zero-pad 开关**（0 = 左补零到宽度 / 非 0 = 只写有效位），字节底证见 `0x7ccf44` 双路径：0 走 `0x7ccf69` 写满 width 位、非 0 走 `0x7ccfb3` 只写有效位再原地逆序。
+
+**④ 🔴 静态 `_pctype` 表 `0x87c59a` 位域全解（R217 待办③ 结案）.** `dword[0x87c590] = dword[0x87c594] = 0x87c59a`；256 word / 512 B；最大 word **0x84**；**bit15 置位 0 项**（⇒ 静态表不使用 `0x8000`）。位域实测：bit0 UPPER=`0x41..0x5A`(26)、bit2 DIGIT=`0x30..0x39`(10)、bit6 SPACE=`{0x20}`(1)、bit4 PUNCT(32)、bit5 CONTROL(33)、bit3 BLANK(6)、**bit7 HEX=22** = `{0x30..0x39}∪{0x41..0x46}∪{0x61..0x66}`。逐值 `0x41→0x81`、`0x61→0x82`、`0x30→0x84`、`0x20→0x48`、索引 0→`0x20`。⇒ **`test byte ptr [reg + eax*2 + 1], 0x80` 是「十六进制数字」判定，不是双字节字符判定**。
+
+**⑤ `0x7c8d20` 定名 `_stricmp`.** 85 条/208 B/1 ret@`0x7c8def`。`0x7c8d2c lea eax,[0xb78298]` + `0x7c8d32 cmp dword ptr [eax + 8],0`（`+8` = LC_CTYPE 槽）为快速路径守卫；快速路径纯 ASCII 大小写折叠、**不读 `[0x87c590]`（反控 0 站点）**；慢路径 `0x7c8d73 lock inc dword ptr [0xb78ba4]` 才进本地化。⇒ F4 用 `"am/pm"`(`0x7f9790`)/`"a/p"`(`0x7f978c`) 判 12/24 小时制，**大小写不敏感且不依赖 locale**。
+
+**⑥ `0x7d4ce0` 定体 = `_tzset` 惰性触发器（R217 待办④ 结案）.** 13 条/46 B/1 ret@`0x7d4d0d`：`cmp [0xb783a8],0`/`jne` 早退 → `push 0xb`+`call 0x7cd9f5` 锁 → `call 0x7d4d24`（207/647/1 ret@`0x7d4faa`，TZ 解析）→ `inc [0xb783a8]` → `push 0xb`+`call 0x7cda56` 解锁。**E8 调用者恰 3：`0x7cce4c`（F5 的 `Z`/`z`）、`0x7cd2de`、`0x7d29f1`**。时区名两槽实测 `0x87caec → "PST"`、`0x87caf0 → "PDT"`。
+
+**⑦ `0x7ccffc` 语义定体.** 说明符**游程重映射器**（非格式化引擎本体）：5 参（说明符起点 / `char**` 游标 / `size_t*` 剩余量 / 格式串表基址 / 补位标志初值槽）；游程计数内环 `0x7cd025`..`0x7cd043`；**13 个形态字母重写点**（`0x7cd0c0 B`/`0x7cd0c9 b`/`0x7cd0dc m`/`0x7cd0f7 H`/`0x7cd12d p`/`0x7cd19c A`/`0x7cd1a5 a`/`0x7cd1b8 d`/`0x7cd1f6 Y`/`0x7cd1ff y`/`0x7cd27c S`/`0x7cd297 M`/`0x7cd2b2 I`）；`A`/`a` 唯一做前缀串剥离（两次 `call 0x7c8d20` 比 `"am/pm"`/`"a/p"`，命中 `add ebx,5`/`add ebx,3` 并把形态改 `p`）；`'` 引号直通；末尾 5 参 `call 0x7ccb2e` 回 F5。**E8 调用者恰 2：`0x7ccdb6`、`0x7cceb4`**。
+
+**⑧ `0x7ccf1d` 定体 = 有界串拷贝.** 19 条/39 B/1 ret@`0x7ccf43`，签名 `(char* src, char** cur, size_t* remain)`；**先 `dec [ecx]` 再写、无越界**；唯一 E8 调用者 `0x7ccf10`。
+
+**判据**：`v1_ctl.py` **10 断言 0 FAIL**（R217 十个已发布函数条数/字节/ret 三重正控）；`v2_final.py` **51 断言 0 FAIL**；`v3_xcheck.py` 28 个 jcc 落点块普查；`v4_hand.py` **61 断言 0 FAIL**（手读链独立反推）。全部分块线扫（`disasm_lite` 64 KB）+ 命中才开 `detail=True`，有界 CFG 访问集上限 30000，命令全带 `timeout`，收口无孤儿进程。
+
+**跨家族**：执行员 **#702**（hy4 `magpie-anthropic/work/cn:hy4flash-free`，`_r218_r17/s1_exec/{run.py,stdout.txt,report.txt}`，**8 断言 + 3 反控 = PASS 11 / FAIL 0**；反控 N1「cmp 当写 ⇒ 写 20 读 0」、N2「`0xb78bb0` 串在 `.rdata` 出现 0 次」、N3「静态表 bit15 置位 0」）。审计 **#703**（deepseek 只读，`_r218_r17/audit_a/a1.txt`，**24 条 22 TRUE / 0 FALSE / 2 DIFF / 0 SKIP**）。**两条 DIFF 经主会话独立复算均成立并采纳**：**C3** 清零写是寄存器形态 `mov dword ptr [0xb78bb0], ecx`（立即数 0 形态计数 0）；**C5** 被 `push` 隔开的传播写是 **5** 处（`0x7ccb7a`/`0x7ccc3f`/`0x7ccd46`/`0x7cce18`/`0x7cce76`）而非我卡面写的 2 处。已写入 `v2_final.py` 的 `A3h`/`A5d` 并复跑 PASS。`wait_subagents 702 703` 在 110 s 上限超时（exit 143），按磁盘产物收口。
+
+**自错 3 条（0 进结论）**：① 把 `cmp dword ptr [0xb78bb0], eax` 的 `eax` 当外部输入（实为 `0x7ccf48 xor eax,eax` 置 0）⇒ 补位方向一度读反；② 用 `cfg()` 有序列表当控制流后继 ⇒ 符号执行把 ~90% 字符误判为默认拷贝，改 `address + size` + 未决谓词双分支分叉后才全部浮现（`m7`→`m8`→`m9` 三次迭代）；③ 把 13 个重映射写点先写 12 个并误置 `0x7cca34` 体内（审计 #703 C8 同错），实测该函数体内此形态写点 **0**。
+
+**落盘**：R14_COMMON **§2.264 CR 保持 1081**；GOAL **§1314 CR 保持 337**；LEAD_LOCK **QZAG CR 保持 137**；STATUS_BOARD 第 218 轮 **CR 保持 0**（开局 **233 行 < 260 ⇒ 未归档**，归档 **CR 保持 2952**）。四文件均以 `wx` 独占创建备份并 sha256 回读校验。
+
+**下轮优先（业务）**：① `0x7d4d24`（TZ 解析 207 条/647 B）本体逐条定体，证 `PST`/`PDT` 与 `[0xb783a8]` 的写入时序；② `%U`/`%W` 进位修正分支全周验证 + `%Y` 年份折算跨世纪边界；③ `0x7ccffc` 游程计数内环在引号嵌套时的行为；④ R217 遗留三条：`0x7d6146` 的 43 个 LCTYPE 语义命名（须 GetLocaleInfo 名义映射）、`0x7d3401` 段与 `_exit_core` 持锁关系、`0x6be0cb` 后清理序列。禁止元审计跑偏；已判死线继续禁投（具名池/无名池/direct-only D2/D4 结构性无/静态④/动态④/证据指针 791 行/D-48 攻②-b）。
+## 🟢 R17 第 219 轮（2026-11-29）· TZ 解析器 0x7d4d24 全函数定体 + 🔴 推翻「体内写 PST/PDT」（实为 CRT tzname 指针槽只读）+ %U/%W 门槛律 406 天零失配 + %Y 折算恒等式 + F4 游程计数即字段宽度
+
+**取得（新事实 6 条 + 推翻 1 条 + 订正 1 条）.**
+
+**① 🔴 `0x7d4d24` = TZ 解析器全函数定体（R218 待办① 结案）.** **207 条 / 647 B / 1 ret@`0x7d4faa`**，18 个 call 站点全定名：`0x7cd9f5`(37/97/1 锁 id 0xb)、`0x7cbc32`(51/125/1 读 `[0xb78bb4]`)、`0x7cda56`(7/21/1 解锁)、`KERNEL32!GetTimeZoneInformation`@`0x7d4d72`(`call dword ptr [0x7e1274]`)、`KERNEL32!WideCharToMultiByte`@`0x7d4e08`/`0x7d4e41`（esi 由 `0x7d4de5 mov esi,dword ptr [0x7e124c]` 载入）、`0x7cda90`(54/132/2)、`0x7c93e8`(29/72/2)、`0x7d15a0`(44/123/4 strlen)、`0x7c9430`(6/18/1)、`0x7d4bf0`(52/240/4 strcpy)、`0x7c91d0`(109/254/3)、`0x7c9b72`(59/139/1)。基本块 **38**（leader=jcc 目标∪jcc/JMP 后继，**不含 jmp 目标**；审计 #707 用含 jmp 目标口径得 43，二者为口径差非矛盾）。
+
+**② 🔴 推翻 R218 问法前提「证 PST/PDT 与 `[0xb783a8]` 的写入时序」.** 槽 `0x87caec`（全 `.text` **6** 站）与 `0x87caf0`（**5** 站）在 `0x7d4d24` 体内**各 5 站全为读、写 0 站**。真实语义：两槽是 **CRT `tzname` 指针槽**，`.data` 静态初值 `0x87caec→0x87ca6c`=`"PST"`、`0x87caf0→0x87caac`=`"PDT"`（缓冲差 **0x40**）。体内 `0x7d4e18`/`0x7d4e59 and byte ptr [eax+0x3f],0` 与 `0x7d4e23 and byte ptr [eax],0` 是对**缓冲内容**做 63 字符截断/清空，不是重写指针。
+
+**③ WCMB 实参形态.** 两处各 **8** push：`[ebp-4]`(lpUsedDefaultChar)、NULL、`0x3f`(cchWideChar)、tzname 槽(lpWideCharStr)、`-1`(cchMultiByte)、`0xb782fc`/`0xb78350`(lpMultiByteStr，差 **0x54**)、`edi`(dwFlags=`0x220`)、`[0xb782b0]`(CodePage)。
+
+**④ CRT TZ 全局静态值（23 断言 0 FAIL）.** `0x87ca60`=**28800**、`0x87ca64`=**1**、`0x87ca68`=**-3600**、`0x87caf8`=**-1**；`0x7d4d3a`/`0x7d4d41` 的 `or dword ptr […],0xffffffff` 是**幂等自或**（值本已 -1），**非清零**。`0xb783a8` 文件内 **0**；TZI 缓冲 `0xb782f8` 0xb0 字节**全 0**（`0x7d4d6b mov dword ptr [esp],0xb782f8` 是 GetTZI 唯一实参），std 名 `0xb782fc` / day 名 `0xb78350` 亦全 0 ⇒ 静态镜像不复现运行期值。
+
+**⑤ 🔴 守卫槽订正（采纳审计 #707 C3 DIFF，主会话复算）.** `{0x7d4ce2,0x7d4cf2,0x7d4d01}` 中 **`0x7d4cf2` 是 `0x7d4cf0 cmp` 的读，非 inc 写**；唯一 `inc` 在 **`0x7d4cff`**。单命令复算：`bytes_at(0x7d4ce0,0x2e).hex()` = `833da883b7000075246a0be8058dffff833da883b7000059750be825000000ff05a883b7006a0be84a8dffff59c3`，`83 3D` **2** 次、`ff 05` **1** 次 ⇒ **`0x7d4ce0` 是双检锁**。
+
+**⑥ 新事实 `0x7d4d0e` = 强制加锁解析包装器.** **8 条 / 22 B / 1 ret@`0x7d4d23`**：`push 0xb`→`0x7cd9f5`(锁)→`0x7d4d24`→`push 0xb`→`0x7cda56`(解锁)→`pop`→`pop`→`ret`，**无检锁**。⇒ `0x7d4d24` 的 E8 调用者恰 **2**：`0x7d4cfa`、`0x7d4d15`。`0x7d4d0e` 自身 E8/E9 调用者 **0**、全文件 dword 指针引用 **0**、PE **无导出目录**。
+
+**⑦ 🔴 %U/%W 门槛律 406 天零失配（R218 待办② 前半）.** **week = yday/7 + (yday%7 >= T ? 1 : 0)**，两 `idiv` 除数均 **7**（`0x7cccd1`/`0x7cccd4` 与 `0x7cccd7`/`0x7cccde`，无 6 无 8）。`%W`@**`0x7ccc96`**：`T=(wday==0?6:wday-1)`（`0x7ccca6 test`/`0x7cccaf lea esi,[ecx-1]`/`0x7cccaa push 6`）；`%U`@**`0x7cccb4`**：`T=wday`（`0x7cccc1 mov esi,[eax+0x18]`）。共用尾 `0x7cccc4 mov ecx,[eax+0x1c]`/`0x7cccc7 cmp ecx,esi`/`0x7ccccb xor edi,edi`/`0x7cccd9 mov edi,eax`。对拍 2020-01-01 起 400 天 + 6 跨世纪点：**%U 0 失配 / %W 0 失配**（yday 0-based）；反控：阈值互换失配 **60** 天、1-based yday 失配 **1** 天。⇒ 落点指派与 R218 一致、方向未翻转。
+
+**⑧ 🔴 %Y 折算恒等式（R218 待办② 后半）.** `(y/100+19)*100 + y%100` 恒等 **y+1900**，y∈[-5000,5000) **0 反例**（-1900→0、-1→1899、0→1900、120→2020）。链内无 `cmp 0x64`/`cmp 0`/负数分支、无 clamp/mask/回绕；tm_year 内存只读 **1** 次@`0x7ccc4a`。
+
+**⑨ 🔴 F4 游程计数内环即字段宽度（R218 待办③）.** `0x7cd033..0x7cd041` 为同字符游程计数器（`0x7cd039 inc ecx` / `0x7cd041 je 0x7cd033`），`0x7cd046 mov dword ptr [ebp+8],ecx` ⇒ **`[ebp+8]`(arg1) = 字段宽度**。引号不进内环：`0x7cd05b cmp eax,0x27`→`0x7cd05e je 0x7cd136`；`0x7cd136 test cl,1` 判宽度奇偶，偶数仅 `add ebx,ecx` 跳过输出 0 字符，奇数进逐字符拷贝环 `0x7cd13d..0x7cd17d`，遇 `0x7cd150 cmp al,0x27`→`0x7cd152 je 0x7cd17f` 跳过收尾引号。⇒ 引号游程内不重映射、不计数。`0x27` 立即数站 **2**、`0x23`(`#`) 站 **0**。
+
+**判据**：`v1_recompute.py` **37 断言 0 FAIL**（正控 7 复现 R217/R218 数值 + 反控 3：填充地址 stats 不符 / 不存在地址 E8 计 0 / 不存在 dword 引用计 0）；`v2.txt` **23 断言 0 FAIL**；`v3_f4quote.py` **4 断言 0 FAIL**。全部 64KB 分块线扫 + 命中才 `detail=True`，有界 CFG 上限 30000，命令带 `timeout`，收口无孤儿进程。
+
+**自错 2 条（0 进结论）**：① 沿用 R218 卡面把 `0x87caec`/`0x87caf0` 当「体内被写入的时区名」，实测体内写 0 站，已推翻；② `v3` 首版把 `mov edi,0x220` 误当 `push 0x220` 形态断言，自测 `CTRL_FAIL=1`，改正后 0 FAIL —— 是**断言写法错**，非二进制事实错。
+
+**跨家族**：执行员 **#705**（hy4 免费，`_r219_r17/s1_exec/`，14 PASS / 1 FAIL + 8 反控 0 FAIL；FAIL 系把 `[0x7e124c]` 误认 lstrcpyA，IAT 复算为 **WideCharToMultiByte**，0 进结论）。执行员 **#706**（hy4 免费，`_r219_r17/s2_exec/`，12 PASS / 1 FAIL + 4 反控 0 FAIL；FAIL 系其自建对拍字段序/1-based 假设错，主会话独立实现 406 天 0 失配，0 进结论；其 `0x7ccc96..0x7ccd20` 反汇编与我的实测逐条一致，已采纳）。审计 **#707**（deepseek 只读，`_r219_r17/audit_a/a1.txt`，**26 条 25 TRUE / 0 FALSE / 1 DIFF / 0 SKIP**）：DIFF=**C3** 经主会话字节复算**成立并采纳**；审计另给 3 条增量（块数口径 38 vs 43、C22 `0x7cce81` 另有 tm_year 读、`0x7d4d0e` 未登记事实）**均复算成立**已入段。`wait_subagents 707` 一次回收成功，无 OVERTIME。
+
+**落盘**：R14_COMMON **§2.265 CR 保持 1081**（2322424→2331493）；GOAL **§1315 CR 保持 337**（5675292→5679631）；LEAD_LOCK **QZAH CR 保持 137**；STATUS_BOARD 第 219 轮 **CR 保持 0**（**开局 263 行 ≥ 260 ⇒ 已归档最早 2 段**：搬 39 行入归档，SB 263→**224** 行、ARCH 1736262→1746227 B、**ARCH CR 保持 2952**）。五文件均以 `wx` 独占创建备份并 sha256 回读校验。
+
+**下轮优先（业务）**：① `0x7d4e62` 起的 TZ 名比较分支逐条定体（daylight 名匹配）；② `0x7cbc32`（51/125/1，读 `[0xb78bb4]`）本体语义；③ `0x7cda90`(54/132/2) 与 `0x7c91d0`(109/254/3) 在 TZ 链中的角色；④ `%c`/`%x`/`%X` 三通道跨 F4 递归的引号嵌套实测；⑤ R217 遗留三条（`0x7d6146` 的 43 个 LCTYPE 语义命名、`0x7d3401` 与 `_exit_core` 持锁关系、`0x6be0cb` 后清理序列）。禁止元审计跑偏；已判死线继续禁投（具名池/无名池/direct-only D2/D4 结构性无/静态④/动态④/证据指针 791 行/D-48 攻②-b）。
+
+**门禁**：首跑 `check_disc.py` 两 FAIL（C16 `(264,14600,14601)` 差 1 字节 / C16b 未钉 3>2 ids `257,259,265`）。差 1 字节系**末节测量口径**（旧末节 264 含尾空串 ⇒ 14601；本轮 265 成末节后 264 回非末节真值 14600，非内容丢失）。最小改动：`264: 14601→14600` + 新增 `265: 9069`，按规范化串重钉 `C16_FLOORS_SHA256` **a19439a8→91c55eb8**；复跑 **check_disc PASS 31 live checks 0 FAIL / gate_runner G1·G2·G3=ok（G3e 重算 255 节一致）/ facts_floors PASS**，三命令均 exit 0。收口确认无孤儿进程。
+
+### R220（2026-11-29）· TZ 链三块收口：0x7cda90=strcmp + 0x7c91d0=strncpy + 0x7cbc32=getenv 核心 + 0x7d4e62 分支逐条定体 + 锁 id 三元组 + 0x7d4fab 新事实
+
+**① 🔴 0x7cda90 = strcmp（R219 待办③ 前半结案）.** **54 条 / 132 B / 2 ret**@`0x7cdad2`/`0x7cdad9`。入参只有 `0x7cda90 mov edx,[esp+4]`（arg1）与 `0x7cda94 mov ecx,[esp+8]`（arg2），全函数对 `[esp+N]` 仅此两条。三档对齐分派 `0x7cda98 test edx,3` / `0x7cdadc test edx,1` / `0x7cdaf0 test edx,2`。三值返回：`0x7cdad0 xor eax,eax`→0；`0x7cdad4 sbb eax,eax`+`0x7cdad6 shl eax,1`+`0x7cdad8 inc eax`⇒CF=1 得 -1、CF=0 得 +1。体内 call **0**；全 `.text` E8 站点 **17**。
+
+**② 🔴 0x7c91d0 = strncpy（R219 待办③ 后半结案）.** **109 条 / 254 B / 3 ret**@`0x7c9229`/`0x7c9258`/`0x7c92cd`。三入参 n=`[esp+0xc]`、dst=`[esp+0x10]`、src=`[esp+0x14]`。**栈帧折算（采纳审计 #711 C6 DIFF）**：`0x7c91d4 push edi`/`0x7c91d9 push esi`/`0x7c91da push ebx` 使 Δ=-12 ⇒ `[esp+0x10]`→entry+4=arg1、`[esp+0x14]`→entry+8=arg2；早退 `0x7c91d7 je 0x7c9253` 只过 `push edi`（Δ=-4），其 `[esp+8]`→entry+4=arg1。⇒ **三条 ret 路径返回值全是 arg1(dst)**，非两种。魔数 `0x7efefeff`@`0x7c9261`、`0x81010100`@`0x7c9274` 各 1。清零：进 `0x7c924b` 的三处前驱 al 恒 0（`0x7c921d je` 仅在 al==0 取、`0x7c9249 jne 0x7c92b7`、`0x7c92c4 jne 0x7c924b`），环体 `0x7c924b mov byte ptr [edi],al`/`0x7c924e dec ebx`/`0x7c924f jne 0x7c924b` 且环回不改 al；双字环 `0x7c92b7 xor eax,eax`/`0x7c92b9 mov dword ptr [edi],eax`/`0x7c92bf jne` 亦填 0。全 `.text` E8 站点 **163**。
+
+**③ 🔴 0x7cbc32 = getenv 核心（R219 待办② 结案）.** **51 条 / 125 B / 1 ret**@`0x7cbcae`。首条 `cmp dword ptr [0xb78bb4],0`。call 顺序恰 4：`0x7d461e`(58/110/1)、`0x7d15a0`(44/123/4)×2@`0x7cbc6c`/`0x7cbc7b`、`0x7d45df`(24/63/3)。环境表槽 `0xb781e4` 读 **2**（`0x7cbc3b`/`0x7cbc59`）、`0xb781ec` 读 **1**（`0x7cbc48`）。流程：`edi=strlen(name)` → 遍历 `[esi]` → 过短 `jbe` 跳过 → `0x7cbc87 cmp byte ptr [eax+edi],0x3d` 判等号位 → `0x7cbc90 call 0x7d45df` 名比较 → 命中 `0x7cbca3 lea eax,[eax+edi+1]` 返回等号后一字节；未命中 `0x7cbca9 xor eax,eax` 返回 NULL。全 `.text` E8 站点 **2**：`0x7cbc1d`（`0x7cbc11` 加锁包装器，锁 id **0xc**）、`0x7d4d55`。
+
+**④ 🔴 TZ 名比较分支逐条定体（R219 待办① 结案）.** `0x7d4e62 cmp byte ptr [esi],0`；空串 `0x7d4e65 je 0x7d4f9f` 解锁返回。缓存槽 `0xb783a4` 体内恰 **3 站**：`0x7d4e6b`（读）、`0x7d4e85 push`（读）、`0x7d4ea2`（写）。缓存非空 `0x7d4e76 call 0x7cda90`（cdecl 末 push 才是 arg1 ⇒ arg1=`esi` 新串、arg2=`eax` 缓存串）返回 0 ⇒ `0x7d4e7f je 0x7d4f9f` 跳过重解析；否则 free(`0x7c93e8`)→strlen(`0x7d15a0`)+`0x7d4e96 inc eax`→malloc(`0x7c9430`)→写槽→strcpy(`0x7d4bf0`)。**先解锁** `0x7d4eb5 call 0x7cda56`，再 `0x7d4eba push 3`/`0x7d4ebc push esi`/`0x7d4ebd push dword ptr [0x87caec]`/`0x7d4ec3 call 0x7c91d0` ⇒ `strncpy(tzname[0], esi, 3)`；`0x7d4ed3 and byte ptr [eax+3],0` 强制第 4 字节 NUL。
+
+**⑤ 🔴 偏移解析与 0x87ca64 定性.** `0x7d4ed7 cmp byte ptr [esi],0x2d` 为 `-` ⇒ `0x7d4edc mov dword ptr [ebp-8],1`+`0x7d4ee3 inc esi`。`0x7d4ee5 call 0x7c9b72` = atoi（**59 条/139 B/1 ret**@`0x7c9bfc`，单参 entry+4，含 `neg`）→`0x7d4eef imul ecx,ecx,0xe10`；`0x7d4f0c cmp byte ptr [esi],0x3a` ⇒ atoi+`0x7d4f18 imul eax,eax,0x3c`；第二 `:` ⇒ atoi 直接累加（秒无系数）；`0x7d4f5f cmp dword ptr [ebp-8],0` 非零 ⇒ `0x7d4f65 neg ecx`。`0x7d4f6d movsx eax,byte ptr [esi]`+`0x7d4f72 mov dword ptr [0x87ca64],eax` ⇒ **`0x87ca64` 是 DST 首字符的符号扩展整型值，不是指针**。DST 名非空 ⇒ `strncpy(tzname[1], esi, 3)`（`0x7d4f79`/`0x7d4f7c`/`0x7d4f82`）；为空 ⇒ `0x7d4f9a and byte ptr [eax],0` 清首字节。
+
+**⑥ 全局槽体内站点普查.** `0x87ca60`（dstTime 秒）**8 站**：`0x7d4d99`/`0x7d4dad`/`0x7d4ef5`/`0x7d4f1c`/`0x7d4f24`/`0x7d4f44`/`0x7d4f4c`/`0x7d4f67`。`0x87ca64`（DST 旗标）**3 站**：`0x7d4dc6`/`0x7d4dd6`/`0x7d4f72`。`0x87ca68`（stdBias）2 站：`0x7d4dcf`/`0x7d4ddc`。读者侧佐证：`0x7cd2f3 sub eax,dword ptr [0x87ca60]`、`0x7d4fd1 cmp dword ptr [0x87ca64],edi`、`0x7d4fea cmp eax,dword ptr [0x87caf8]`、`0x7d4ff2 cmp eax,dword ptr [0x87cb08]`。
+
+**⑦ 锁 id 三元组（新事实）.** `0x7cd9f5` id 来自 `[ebp+8]`，以 `eax*4` 索引表 **`0x87c2a8`**（`0x7cd9fc`/`0x7cda04`）。**`0x7d4d24` 用 0xc**（`0x7d4d2c push 0xc`+`0x7d4d2e pop edi`；加锁 `0x7d4d35`；三处解锁 `0x7d4d65`/`0x7d4eb4`/`0x7d4f9f`）；**`0x7d4ce0` 用 0xb**（`0x7d4ce9`/`0x7d4d05`）；**`0x7cd9f5` 自递归用 0x11**（`0x7cda24`，仅懒初始化分支）。⇒ TZ 解析与 `_tzset` 惰性触发是**两个不同临界资源**。
+
+**⑧ 新事实：0x7d4fab / 0x7d4fcc 同族对.** `0x7d4fab` = **12 条 / 33 B / 1 ret**@`0x7d4fcb`：`push 0xb`→`call 0x7cd9f5`→`push [esp+0xc]`→`call 0x7d4fcc`→`push 0xb`→`call 0x7cda56`；E8 调用者恰 **3**：`0x7cd316`/`0x7cd34d`/`0x7d2a57`。`0x7d4fcc` = **149 条 / 428 B / 1 ret**@`0x7d512f`，首条 `cmp dword ptr [0x87ca64],edi`（`edi=0` 由 `0x7d4fcf xor edi,edi`）。⇒ 与 R219 的 `0x7d4d0e`（E8 调用者 0）同族：**`0x7d4d0e`=强制解析、`0x7d4fab`=带 DST 旗标检查的读取包装**。
+
+**⑨ 块数口径.** `0x7d4d24` 在「leader = 入口 ∪ jcc 目标 ∪ jcc/JMP 顺序后继（不含 jmp 目标）」下 **38 块**；并入 jmp 目标则 **43 块**（多 `0x7d4de2`/`0x7d4e26`/`0x7d4efb`/`0x7d4f2a`/`0x7d4f52`）。两值非矛盾，是口径差。
+
+**判据**：`v1_recompute.py` **77 断言 0 FAIL**（正控 5 复现 R217/R218/R219 已发布数值 + 反控 3：填充地址 stats 不符 / 不存在地址 E8 计 0 / 不存在 dword 引用 0）；`v2_audit_c6.py` **17 断言 0 FAIL**（审计 DIFF C6 复算 + 4 项新增事实）；`v3_blocks.py` **4 断言 0 FAIL**（38 vs 43 口径）。全部 `_insn` 单地址解码，未对整段 `.text` 开 `detail=True`，命令带 `timeout`，收口无孤儿进程。
+
+**跨家族**：执行员 **#709**（hy4 免费，`_r220_r17/s1_exec/`，**30 PASS / 0 FAIL**）、执行员 **#710**（hy4 免费，`_r220_r17/s2_exec/`，**17 PASS / 0 FAIL**）、审计 **#711**（deepseek 只读，`_r220_r17/audit_a/a1.txt`，**27 条 26 TRUE / 0 FALSE / 1 DIFF / 0 SKIP**）：DIFF=C6 栈帧折算经主会话 `v2` 复算**成立采纳**。`wait_subagents 711` 110 s 超时 exit 143，按磁盘产物收口，无 OVERTIME。
+
+**自错 5 条（0 进结论）**：① `refs_dword` 返**位移字节偏移**非指令首地址，`0x87ca60` 8 条站点全抄成下一条；② 漏列 `0x87ca64` 首站 `0x7d4dc6`；③ `push imm8` 立即数按 4 字节读（`6a0c` 的立即数是 `0x0c`）；④ `0x7c91d0` 返回值写成两种，**未折算栈帧**；⑤ `0x87caf8` 站点 `0x7d4fec`→实为 `0x7d4fea`。
+
+**落盘**：R14_COMMON **§2.266 CR 保持 1081**（2331493→2342103）；GOAL **§1316 CR 保持 337**（5679631→5685298）；LEAD_LOCK **QZAI CR 保持 137**（1800530→1809962）；STATUS_BOARD 第 220 轮 **CR 保持 0**（开局 **257 行 < 260 ⇒ 未归档**，归档 CR 保持 2952）。四文件均在 `R17_LEAD_BASELINE/` 以 `wx` 独占创建备份并 sha256 回读校验。
+
+**下轮优先（业务）**：① `0x7d4fcc`（149/428/1）DST 旗标为真后的完整分支逐条定体；② `0x7d45df`（24/63/3）大小写不敏感名比较折叠细节；③ `0x7d461e`（58/110/1）环境表首装角色；④ `0x7c9b72`(59/139/1) 与 `0x7d1311`(46/117/2) 协作细节；⑤ R217 遗留三条（`0x7d6146` 的 43 个 LCTYPE 语义命名、`0x7d3401` 与 `_exit_core` 持锁关系、`0x6be0cb` 后清理序列）。禁止元审计跑偏；已判死线继续禁投（具名池/无名池/direct-only D2/D4 结构性无/静态④/动态④/证据指针 791 行/D-48 攻②-b）。
+
