@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isdir(os.path.join(ROOT, 'lead')):
     ROOT = '/home/t628/projects/ra2-campaign-forge'
 TIER = os.path.join(ROOT, 'lead', 'next_re_20261117_r14')
-EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V622', 'FACT_INDEX.tsv')
+EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V623', 'FACT_INDEX.tsv')
 CUR = EXPECT_CUR
 IGNORE_PIN = False
 for a in sys.argv[1:]:
@@ -52,8 +52,8 @@ for a in sys.argv[1:]:
 if IGNORE_PIN:
     print('  !! WARNING --ignore-pin: sha256/master-pin assertions DISABLED (self-test only)')
 
-CUR_SHA256 = '5f4758d3f4538c75e118ff6e450febb72edcd803d9ba96a8c9ef2e6fc8067170'
-TOTAL_BYTES = 399160
+CUR_SHA256 = 'e66b99fb72bfae4daae49dca9bf7466b8ff8415e32aefb00048d5c772c146831'
+TOTAL_BYTES = 401275
 GRADES = {
     'F01': '[已证]',
     'F02': '[已证]',
@@ -178,7 +178,7 @@ FLOORS = {
     'F58': (2442, 617),
     'F59': (5081, 1572),
     'F60': (4553, 1745),
-    'F61': (5999, 1817),
+    'F61': (8114, 1817),
 }
 EVID = {
     'F01': ['lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/R17_R50_ADJ_PSELF/VERDICT.md', '_r204/m1_chd.py', '_r204/m1_chd.json', '_r204/m5_pool.py', '_r204/m5_pool.json', '_r204/m6_verify.py', '_r204/m6_verify.json', '_r204/m8_laws.py', '_r204/m8_laws.json', '_r204/m10_final2.py', '_r204/m10_final2.json', '_r204/m11_ctl.py', '_r204/m11_ctl.json', '_r204/m12_audit.py', '_r204/m12_audit.json', '_r204/hy4_layout.py', '_r204/hy4_layout.json', 'lead/next_re_20261117_r14/R14_COMMON.md', '_r205/m7_final.py', '_r205/m7_final.json', '_r205/m12_ctl2.py', '_r205/m12_ctl2.json', '_r205/m16_final_vti.py', '_r205/m16_final_vti.json', '_r205/m17_runs.py', '_r205/m17_runs.json', '_r205/m18_e8.py', '_r205/m18_e8.json'],
@@ -318,7 +318,7 @@ LOST_ITEMS = 43
 LOST_UNIQ = 16
 ITEMS = 322
 UNIQ = 213
-MASTER_SHA256 = '06246f662949b36bf5acffe29363154b212ac0cad351840210622fb467284eab'
+MASTER_SHA256 = 'e1c163b93b3a808155423bc0b1a88dd40d1c80228f3e8a6c2ec9da5742da27b3'
 
 fails = []
 def F(m): fails.append(m)
