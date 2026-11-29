@@ -9,8 +9,8 @@ C7 证据产物之外的**零接触**。所以台账的任何改动对既有门�
   D0  sha256 指针。**无论 argv 指向哪里都比**（v1 在 argv 模式下恒不触发，是假门）。
   D1  LF-only。
   D2  表头 5 列逐字。
-  D3  56 数据行 / 每行恰 5 列。
-  D4  fact_id 恰为 F01..F56 有序无重。
+  D3  60 数据行 / 每行恰 5 列。
+  D4  fact_id 恰为 F01..F60 有序无重。
   D5  **逐 fid 的 grade**（v1 只钉普查，F01<->F13 互换可过）。
   D6  **逐 fid 的 statement/limitations 字节不许缩**（v1 用一半为下界，截断一半可过）。
   D7  **逐 fid 的证据项清单** + 第 4 列字节不许缩 + 失联多重集（v1 只钉全局计数）。
@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isdir(os.path.join(ROOT, 'lead')):
     ROOT = '/home/t628/projects/ra2-campaign-forge'
 TIER = os.path.join(ROOT, 'lead', 'next_re_20261117_r14')
-EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V617', 'FACT_INDEX.tsv')
+EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V622', 'FACT_INDEX.tsv')
 CUR = EXPECT_CUR
 IGNORE_PIN = False
 for a in sys.argv[1:]:
@@ -52,8 +52,8 @@ for a in sys.argv[1:]:
 if IGNORE_PIN:
     print('  !! WARNING --ignore-pin: sha256/master-pin assertions DISABLED (self-test only)')
 
-CUR_SHA256 = '5d98a176dff26618f769e19307084d0d9a898f7a51d13ee4a33c06de7826a3c4'
-TOTAL_BYTES = 373930
+CUR_SHA256 = '5f4758d3f4538c75e118ff6e450febb72edcd803d9ba96a8c9ef2e6fc8067170'
+TOTAL_BYTES = 399160
 GRADES = {
     'F01': '[已证]',
     'F02': '[已证]',
@@ -112,6 +112,10 @@ GRADES = {
     'F55': '[已证]',
     'F56': '[流程]',
     'F57': '[已证]',
+    'F58': '[已证]',
+    'F59': '[已证]',
+    'F60': '[已证]',
+    'F61': '[已证]',
 }
 FLOORS = {
     'F01': (6847, 15247),
@@ -171,6 +175,10 @@ FLOORS = {
     'F55': (45252, 24935),
     'F56': (519, 1601),
     'F57': (984, 266),
+    'F58': (2442, 617),
+    'F59': (5081, 1572),
+    'F60': (4553, 1745),
+    'F61': (5999, 1817),
 }
 EVID = {
     'F01': ['lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/R17_R50_ADJ_PSELF/VERDICT.md', '_r204/m1_chd.py', '_r204/m1_chd.json', '_r204/m5_pool.py', '_r204/m5_pool.json', '_r204/m6_verify.py', '_r204/m6_verify.json', '_r204/m8_laws.py', '_r204/m8_laws.json', '_r204/m10_final2.py', '_r204/m10_final2.json', '_r204/m11_ctl.py', '_r204/m11_ctl.json', '_r204/m12_audit.py', '_r204/m12_audit.json', '_r204/hy4_layout.py', '_r204/hy4_layout.json', 'lead/next_re_20261117_r14/R14_COMMON.md', '_r205/m7_final.py', '_r205/m7_final.json', '_r205/m12_ctl2.py', '_r205/m12_ctl2.json', '_r205/m16_final_vti.py', '_r205/m16_final_vti.json', '_r205/m17_runs.py', '_r205/m17_runs.json', '_r205/m18_e8.py', '_r205/m18_e8.json'],
@@ -310,7 +318,7 @@ LOST_ITEMS = 43
 LOST_UNIQ = 16
 ITEMS = 322
 UNIQ = 213
-MASTER_SHA256 = '0a3d41df2ebcbc9eaa5b4b06feaa31693d8b4a9d751152a4d25bbf060f324251'
+MASTER_SHA256 = '06246f662949b36bf5acffe29363154b212ac0cad351840210622fb467284eab'
 
 fails = []
 def F(m): fails.append(m)
@@ -367,17 +375,17 @@ EXP = ['fact_id', 'statement', 'grade', 'evidence_paths', 'limitations']
 if hdr != EXP: F('D2 header differs: %r' % (hdr,))
 print('  D2 header: %s' % ('ok' if hdr == EXP else 'MISMATCH'))
 
-if len(data) != 57: F('D3 data rows = %d != 57' % len(data))
+if len(data) != 61: F('D3 data rows = %d != 61' % len(data))
 bad = [i for i, r in enumerate(data) if len(r) != 5]
 if bad: F('D3 rows with !=5 cols at %r' % bad[:8])
 print('  D3 rows=%d all-5-col=%s' % (len(data), 'yes' if not bad else 'NO'))
 
 ids = [r[0] for r in data]
-exp_ids = ['F%02d' % i for i in range(1, 58)]
+exp_ids = ['F%02d' % i for i in range(1, 62)]
 if ids != exp_ids:
     F('D4 fact_id sequence broke at %r'
       % next((('idx%d %s!=%s' % (i, a, b)) for i, (a, b) in enumerate(zip(ids, exp_ids)) if a != b), 'length'))
-print('  D4 fact_id F01..F57: %s' % ('ok' if ids == exp_ids else 'BROKEN'))
+print('  D4 fact_id F01..F60: %s' % ('ok' if ids == exp_ids else 'BROKEN'))
 
 # ---- D5 v2：逐 fid 钉 grade ----
 g_now = {r[0]: r[2] for r in data}

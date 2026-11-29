@@ -1,0 +1,76 @@
+== Y1: why pefile ord-count=3 (ordlookup substitution) ==
+  xyr.dll        sample: [('0xb93758', None, 1)]
+  OLEAUT32.dll   sample: [('0x7e135c', b'SetErrorInfo', 201), ('0x7e1360', b'LoadTypeLib', 161), ('0x7e1364', b'SysFreeString', 6)]
+  WSOCK32.dll    sample: [('0x7e1540', b'getsockopt', 7), ('0x7e1544', b'ntohl', 14), ('0x7e1548', b'htons', 9)]
+  DSOUND.dll     sample: [('0x7e1050', None, 1)]
+  COMCTL32.dll   sample: [('0x7e1028', b'ImageList_DragShowNolock', None), ('0x7e102c', None, 17), ('0x7e1030', b'ImageList_DragMove', None)]
+  manual ordinal thunks (LUT high-bit) count:
+     desc[0] n=1 ord=1
+     desc[7] n=11 ord=11
+     desc[9] n=19 ord=19
+     desc[11] n=1 ord=1
+     desc[13] n=7 ord=1
+     total_ordinals=33
+
+== Y2: 0x6bd83d pointer-to-0x6be1c0 context ==
+-- 0x6bd820
+   006bd820  cld      
+   006bd821  arpl     di, bp
+   006bd823  jmp      dword ptr [ebx + 0x884e00]
+   006bd829  jmp      0x6bd835
+   006bd82b  mov      dword ptr [0x884e00], 0
+   006bd835  mov      ecx, esi
+   006bd837  call     0x4790b0
+   006bd83c  push     0x6be1c0
+   006bd841  call     0x7c978a
+   006bd846  add      esp, 4
+   006bd849  call     0x7b84f0
+   006bd84e  mov      ecx, 0x840d40
+   006bd853  call     0x7346a0
+   006bd858  test     eax, eax
+   006bd85a  jne      0x6bd884
+   006bd85c  push     0x10
+   raw dword at 0x6bd83d = 006be1c0 (misaligned ptr into code region)
+
+== Y3: C7 range raw 0xC3/0xC2 byte census ==
+   len=2697  raw C3=25  raw C2=2
+   C3 offsets: ['006be206', '006be25a', '006be2ec', '006be30e', '006be345', '006be550', '006be574', '006be59f', '006be691', '006be6a9', '006be6c1', '006be6d9', '006be6f1', '006bea63', '006bea6c', '006bea91', '006beade', '006beb17', '006beb4e', '006beb76']
+
+== Y4: 0x7cd917 body reachability (does it return?) ==
+   insns=33  rets=['007cd93b', '007cd95f', '007cd988']  tail=007cd98a push edi
+
+== Y5: 0x6bed40..0x6bed60 (only rel32 caller of 0x6be1c0) ==
+-- 0x6bed38
+   006bed38  mov      al, 0
+   006bed3a  add      byte ptr [edx], ch
+   006bed3d  call     dword ptr [0x7e1444]
+   006bed43  call     0x5da720
+   006bed48  call     0x6be1c0
+   006bed4d  pop      esi
+   006bed4e  ret      
+   006bed4f  nop      
+   006bed50  push     ebx
+   006bed51  push     esi
+   006bed52  mov      esi, ecx
+   006bed54  xor      ebx, ebx
+   006bed56  mov      eax, dword ptr [esi + 4]
+   006bed59  mov      dword ptr [esi + 0x10], ebx
+   006bed5c  cmp      eax, ebx
+   006bed5e  je       0x6bed71
+   006bed60  cmp      byte ptr [esi + 0xd], bl
+   006bed63  je       0x6bed71
+   006bed65  push     eax
+
+== Y6: 0x7d9fa8 target / 0x7dc1c2 head ==
+-- 0x7dc1c2
+   007dc1c2  push     ebp
+   007dc1c3  mov      ebp, esp
+   007dc1c5  push     -1
+   007dc1c7  push     0x7fa448
+   007dc1cc  push     0x7cc1d4
+   007dc1d1  mov      eax, dword ptr fs:[0]
+   007dc1d7  push     eax
+-- 0x7d9fa6
+   007d9fa6  xor      eax, eax
+   007d9fa8  pop      esi
+   007d9fa9  ret      4
