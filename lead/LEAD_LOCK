@@ -9318,3 +9318,123 @@ selector 5 → 默认分派器 `0x7bf240` 表 `0x7bf374`（9 项实测 `0x7bf36d
 **QZL11. ⚪ 落盘与门禁.** R14_COMMON **§2.243** CR 保持 **1081**；GOAL **§1293** CR 保持 **337**；本段 **QZL** CR 保持 **137**；STATUS_BOARD 第 208 轮第五段 CR 保持 **0**（开局 **238 行 < 260** 未归档，ARCH CR 保持 **2952**）。FACT_INDEX 升 **V610**（341650→346891 B，sha `91024a48…`→`5b44a9f6…`），先写目录后改指针；`facts_floors.py` 四值重钉（MASTER `7bac3911…`→`01bfd09b…`）、`gate_runner.py` `LEDGER` 与 `FACT_INDEX_CURRENT.md` 同步。`C16` 未钉节 0→1 **未超上限 2**，不重钉。
 
 **QZL12. ⚪ 未取得.** ① `0x5113f0` 完整体与 `[obj+0x1180..]` 16 槽表初始化写点；② `0x510d10` 运行期调用者（静态 0，须 win-main 动态）；③ `0x6f2093` 尾调用返回的「House 建索引」对象类型；④ `0x475540` 的 `0x7c9442` operator new 失败路径返回语义；⑤ `0x6dd300` 10 个非 Waypoint 分派键（R208 遗留）；⑥ `0x528a10` 失败路径返回值（R208 待办④后半）。
+═════════════════════════════════════════════════════════════════════════════
+QZM · R209 第三段（2026-11-29）· House slot[25]=0x511850 38 键全表 + 单例 0xa8b230 身份 + 容器容量字段订正 + E12 口径订正
+═════════════════════════════════════════════════════════════════════════════
+
+**QZM1. 体界.** `0x511850` 体 **684 条** `[0x511850,0x512165)`、**2 个 `ret 4`**（`0x512157` 早退 `al=0` / `0x512162` 主体 `al=1`）；线性首 `ret` 第 677 条。全 `.text` 直接 `call 0x511850` **0** 处。
+
+**QZM2. 槽位.** `0x7eab58` 连续 `.text` 槽 **27**；`slot[25]=0x511850`、`slot[26]=0x410b90`。`0x7f47d0` 的 `slot[25]=0x6f1090`、`slot[26]=0x6f1550` —— 同槽号不同函数，禁互代。
+
+**QZM3. 38 键.** 出现序：Suffix / ParentCountry / Color / Prefix / Firepower / Groundspeed / Airspeed / Armor / ROF / Cost / BuildTime / Multiplay / MultiplayPassive / WallOwner / SmartAI / 五族 Armor*Mult / 五族 Cost*Mult / 三族 Speed*Mult / 五族 BuildTime*Mult / IncomeMult / VeteranInfantry / VeteranUnits / VeteranAircraft / Side。
+
+**QZM4. 数值键两类.** **7 double** `+0xc8..+0xf8` 步 8（Firepower/Groundspeed/Airspeed/Armor/ROF/Cost/BuildTime）；**19 float** `+0x100..+0x148` 步 4；读入器 `0x5283d0` **26** 次；默认值 = 旧 8 字节（`mov edx,[ebx+off+4]` + `mov eax,[ebx+off]`）。
+
+**QZM5. 布尔键.** Multiplay `+0x1a5` / MultiplayPassive `+0x1a6` / WallOwner `+0x1a7` / SmartAI `+0x1a8`，走 `0x5295f0` 4 次，读-改-写。
+
+**QZM6. 字符串键.** Suffix→`+0x1a0`；ParentCountry→`+0x98`（`0x7c91d0`）；Color→`+0xc0`（`0x474a90`）；Prefix→`+0x1a4`。VeteranInfantry/Units/Aircraft 走 `0x512dc0`/`0x513190`/`0x513560` + `0x7c9cc2`。
+
+**QZM7. Side 旁路.** `0x51209e call 0x4756f0`（体 **50 条** `[0x4756f0,0x475792)` / **3 个 `ret 0xc`**）：`0x528a10` 读串 → `0x6a46d0` 名转 id → 未命中 `push 0xb4` + `0x7c8e17` + `0x6a4550` 新建并入 `[0x8b4124]`/`[0x8b4130]`（写点 **2+4=6**，与 House 数组 2+4 同构）；House 侧落 `[ebx+0xbc]`。
+
+**QZM8. 单例 0xa8b230.** `0x48cccf call 0x52ba60` → `0x7ca650(0x2f30)` → `"Init Game"`+`0x4068e0` → `0x7c8e17(0x3740)` → `0x52ba8d call 0x6832c0` → `0x52ba94` 存指针；失败串 `Failed to instantiate Scenario!`。`0x6832c0` 体 **180 条** `[0x6832c0,0x683552)`，体内 `+0x1180` **零**引用。写 `[0xa8b230]` 全 `.text` **3** 处（`0x52ba94`/`0x52bab6`/`0x6beb7d`）。
+
+**QZM9. +0x1180 表.** dword 写 **12**（0x5c2dc7/0x5c2e83/0x5c2ecc/0x5d6977/0x5d69ca/0x5d6a0e/0x5d6b4c/0x5d6c2f/0x5ee761/0x5ee8a0/0x5ee8ca/0x5ee9a7），读 **1**（`0x68c030`）；另有 byte 写 **4**、`lea` **1** 属别的类。16 槽 × 4 B = 0x40 落 `0x1180..0x11bf` << 对象 0x3740 B。
+
+**QZM10. 容器字段订正.** `0xa83c98`=`DynamicVectorClass<PAVHouseTypeClass>`；`+8` 容量 `[0xa83ca0]` 存在、仅 **3** 处引用（`0x4e6fec`/`0x4e7053` 写 0；`0x51159d` 读配合 `0x5115a3 cmp`+`0x5115a5 jl`）。`+0xc4` 同偏移跨类第 5 次复现：全 `.text` `[reg+0xc4]` 写 **14** 处，仅 `0x6f104f` 属 TeamTypeClass。
+
+**QZM11. 🟡 E12 口径订正.** 四口径：单遍整段 **1,394,120/66**；16KB **1,394,218/235**；64KB **1,394,134/97**；1MB **1,394,120/66**。⇒ 聚合数口径相关；站点数为不变量（10 call 目标 + 10 imm 目标四口径全等）。
+
+**QZM12. 跨家族与落盘.** 判据 `_r209/m44_suite.py` **41 断言 0 FAIL** + `_r209/m45_suite.py` **17 断言 0 FAIL**。exec **#632**（hy4 / 13 回合 / 3.63 分 / 无 OVERTIME / FAILS=0）；exec **#634**（hy4 / 50 回合 / 6.0 分 / **OVERTIME** / FAILS=0）；审计 **#633**（deepseek / 26 回合 / 18.42 分 / **OVERTIME**）TRUE 11 / FALSE 0 / PARTIAL 2，2 条订正全部采纳（slot[26]、聚合数口径）。自错 3 条 0 进结论：E9（671→684）、E10（26→7+19）、E11（16→12）。R14_COMMON §2.244 CR 保持 **1081**；GOAL §1294 CR 保持 **337**；本段 **QZM** CR 保持 **137**；STATUS_BOARD 第六段 CR 保持 **0**（开局 255 行 < 260，ARCH CR 保持 **2952**）。FACT_INDEX 升 **V611**（346891→353909 B，sha `5b44a9f6…`→`ec3ccb12…`），先写目录后改指针；`facts_floors.py` 四值重钉、`gate_runner.py` 与 `FACT_INDEX_CURRENT.md` 同步；三门 exit 0。
+
+═════════════════════════════════════════════════════════════════════════════
+QZN · R208（2026-11-29）· House 三容器 = TypeList 三层链 + 0x5113f0 默认值全表 + SideClass 全局向量字段订正 + 三解析器 52 条同构
+═════════════════════════════════════════════════════════════════════════════
+
+**QZN1. 六构造器.** 0x512dc0/0x513190/0x513560（DynamicVectorClass 版，ret 8，装两表）与 0x5138f0/0x513940/0x513990（VectorClass 版，ret 8，装一表）**体全 27 条**；直接 call 站点 DVC 版 **8/7/2**、VC 版 **8/5/3**。装表常量 0x7eac28+0x7eac88 / 0x7eac48+0x7eaca8 / 0x7eac68+0x7eacc8 与 0x7eac28 / 0x7eac48 / 0x7eac68。
+
+**QZN2. 三容器.** House+**0x14c / 0x168 / 0x184**，间距 **0x1c**（`lea edi,[esi+0x14c/0x168/0x184]` @0x51147b/0x511511/0x511530）；+0x10 清 0、+0x14 = **0x0a**；装载器另写 +0x18 = 栈上临时容器指针（0x511e02/0x511f38/0x51206e）。
+
+**QZN3. 三层链.** TypeList(numBase **3**, mdisp 2/1/0) ← DynamicVectorClass(2) ← VectorClass(1)：0x7eac08/0x7eac88/0x7eac28、0x7eabe8/0x7eaca8/0x7eac48、0x7eabc8/0x7eacc8/0x7eac68；6 表连续 .text 槽数全 **7**。
+
+**QZN4. 0x511650.** 体 **15 条** / 唯一 `ret 4` @0x511699；三容器改回 TypeList 表 + House 自身 4 表；唯一调用点 **0x5122e8**。同族 **0x5116a0**（75 条 / 1×c3 / 静态 call 0）是删除器。
+
+**QZN5. 0x5113f0.** 体 **147 条** / 2×`ret 4`；直接 call **6** 个（0x410800/0x5138f0/0x513940/0x513990/0x410230/`call [edx+8]`）；调用点 **3** 处（0x4755b8 带 `push 0x1b0`、0x5126ea、0x6c3d51）。
+
+**QZN6. 默认值.** 7 double(+0xc8..+0xf8 步 8) 全 **1.0**（低 0 / 高 0x3ff00000，常量 **1** 处 @0x511422）；19 float(+0x100..+0x148 步 4) 全 **1.0**（0x511481）；`+0x1a4=0x41` / `+0x1a5=0` / `+0x1a6=0` / `+0x1a7=1` / `+0x1a8=0`（0x511552..0x51156c），`[esi+0x1a9]` **零写**（反控）。
+
+**QZN7. 🔴 A11 订正.** `0x8b4120` 字段语义为 +4 Items / +8 Capacity / **+0xc IsInitialized** / **+0xd IsAllocated** / +0x10 Count / +0x14 GrowthStep（原写 +0xc IsAllocated / +0xd IsFixed 作废）。三条反例：0x4ec6f2/0x4ec712 初始化标志、0x4ec73e→0x4ec745 据 +0xd 释放 Items、0x4ec765 由 `test ebx,ebx; sete al` 写 +0xd。旁证 0x5138f0 写 `+0xc=1`/`+0xd=dl`。0x8b4120 装 0x7ea024（DynamicVectorClass<PAVSideClass>，numBase 2）/ 0x7ea044（VectorClass，1）；0x8b4138 是**另一个**对象 DynamicVectorClass<PAVTubeClass>（0x7e9ca4/0x7e9cc4）。
+
+**QZN8. SideClass.** 0x6a4550 体 **50 条** / 唯一 `ret 4` @0x6a460d；4 表 0x7f2ec0/0x7f2ea4/0x7f2e9c/0x7f2e94 全 `.?AVSideClass@@` numBase **10**、`[esi+0x98]=0x7e4dd8`（TypeList<int>）；0x7f2ec0 共 **27** 槽，slot11 = 0x6a4920 返 **0x1c**、slot12 = 0x6a4910 返 **0xb4**（两 getter 静态 call 0），slot3 = 0x6a4740 返固定 GUID（0x7e9910 = 72d33dc51e15d2118175006008055bb5，失败 0x80004003）。
+
+**QZN9. 三解析器同构.** 0x524cb0 / 0x7480d0 / 0x41cef0 各 **52 条 / 3×c3**；排除 `<none>`/`none` → 扫 0xa8e34c+0xa8e358 / 0xa83ce4+0xa83cf0 / 0xa8b21c+0xa8b228 比 `[item+0x24]` → 未命中 `push 0xed0/0xe78/0xe10` + 0x7c8e17 → 全未命中返 0。
+
+**QZN10. CRT 两函数.** `0x7c9cc2` = **strtok 家族**（78 条 / 1×c3 / `call 0x7d140b` + `[eax+0x18]` + 256 位分隔符位图），站点 **459**；`0x7c8d20` = **大小写不敏感比较**（85 条 / 1×c3 / 两条 `and cl,0x20` @0x7c8d50、0x7c8d5f），站点 **527**。Side 键链：0x4756f0（50 条 / 3×ret 0xc）→ 0x6a46d0（28 条 / 2×c3）→ 未命中 `push 0xb4`+0x6a4550。
+
+**QZN11. 自错 4 条 0 进结论.** E13（0x5138f0 族误读 51 条/1×ret4，实 27 条/2×ret8，51 条属相邻 0x513860）、E14（+0xc/+0xd 写反，审计 A11 独立同结论）、E15（0x410a60/0x410b90 家族混算）、E16（断言文本比对致 11 假 FAIL）。
+
+**QZN12. 判据与落盘.** `_r208/m46_suite.py` **45 断言 0 FAIL**（4 反控）+ `_r208/m47_suite.py` **59 断言 0 FAIL**（5 反控）；exec **#636**（hy4，9/9 PASS，正控 2 + 反控 4）、审计 **#637**（deepseek，30 回合 / 14.07 分 / **OVERTIME**）TRUE 13 / FALSE 0 / PARTIAL 1。R14_COMMON **§2.245** CR 保持 **1081**（2110223→2119860 B）；GOAL **§1295** CR 保持 **337**；本段 **QZN** CR 保持 **137**；STATUS_BOARD 第 208 轮第七段 CR 保持 **0**。`C16` 未钉节 2→3 > 上限 2 ⇒ 本轮已重钉 `C16_FLOORS`（243:5674 / 244:4119 / 245:4629；`C16_FLOORS_SHA256` `0ade22be…`→`d1d8a6e4…`；237 节实测 / 未钉 0），三门 exit 0。FACT_INDEX 升 **V612**（353909→357087 B，sha `ec3ccb12…`→`90cabe6a…`），F29 补强 ㉛㉜㉝㉞。
+
+**QZN13. 未取得.** ① 0x512bd0 / 0x512fa0 / 0x513370（三处 42 条 / 2×ret 4 的同构拷贝回容器函数）与容器 +0x18 的完整语义；② 0x41c8b0 / 0x5236a0 / 0x7470d0 三个「新建对象」构造器体（三解析器未命中分支的产物类型）；③ 0x6a4930（55 条 / ret 4，SideClass slot8）与 0x6a48a0（41 条 / ret 0xc，slot6）的功能；④ 0x5116a0 删除器的释放链（0x511738 起的 Items 释放分支）。
+═════════════════════════════════════════════════════════════════════════════
+QZO · R209（2026-11-29）· 三容器赋值算子同一 42 条模板 + slot[3] 清 Items + 装载器四步往返 + 容器 +0x18 死存储 + SideClass slot6/8
+═════════════════════════════════════════════════════════════════════════════
+
+**QZO1. 体界.** `0x512bd0` `[0x512bd0,0x512c3c)` / `0x512fa0` `[0x512fa0,0x51300c)` / `0x513370` `[0x513370,0x5133dc)`：各 **42 条 / 108 B / 2×`ret 4`**。三份模板（抹立即数保寄存器名）逐条相同，sha1 前缀 `ac449e4c`。
+
+**QZO2. slot[3].** 三体第 8 条 = `call dword ptr [eax + 0xc]`（eax ← `[esi]`）。表映射：`0x7eac28`→`0x512d30`、`0x7eac48`→`0x513100`、`0x7eac68`→`0x5134d0`；三体均 **18 条 / 裸 `c3` / 39 B**，抹地址后逐条相同。
+
+**QZO3. 字段面.** 赋值写 **{+4,+8,+0xd}**，对 **+0x10/+0x14/+0x18 零写**；源只读 +4/+8。调用点双口径 **2 / 4 / 2** 零差异。
+
+**QZO4. 拷贝构造器.** `0x513860`/`0x513740`/`0x5137d0`：**51 条 / 单 `ret 4` / 跨度 0x88**（旧稿 0xc8 作废）。序：基类表 → Count=0/Items=0/`+0xc=1`/`+0xd=0` → `shl eax,2` + `0x7c8e17` → 逐元素 → 复制源 +0x10/+0x14 → **最后**派生表。
+
+**QZO5. 装载器四步.** (a) 拷贝构造到栈临时，每容器 **2 个互斥分支**站点（`0x511da4`/`0x511dcb`、`0x511ee6`/`0x511f09`、`0x51201c`/`0x51203f`）；(b) 改表 `0x511dd0`/`0x511e5e`/`0x511f94`；(c) 赋值 `0x511de5`/`0x511f1b`/`0x512051`（各 1）；(d) 三连回填 `0x511df6..0x511e02` / `0x511f2c..0x511f38` / `0x512062..0x51206e`。
+
+**QZO6. 🔴 +0x18 = 类外间隙、回填死存储.** 容器字段止于 **+0x14**（三构造器写 `{+0xc,+0xd,+0x10,+0x14}`），间距 **0x1c** ⇒ `+0x18..+0x1b` 类外。21 个族体内 `[reg+0x18]` **只有装载器 3 条写、0 条读**；栈临时 `+0x18` **无任何写者** ⇒ 三处回填无消费者。装载器真正搬 **+0x10 Count / +0x14 GrowthStep**。
+
+**QZO7. 回填源.** cont1 = `[esp+0x20]/[esp+0x24]/[esp+0x28]`；cont2 & cont3 = `[esp+0x40]/[esp+0x44]/[esp+0x48]`（旧稿「前两处 0x28」作废）。
+
+**QZO8. 删除器 0x5116a0.** **75 条 / 裸 `c3`**；先从 `[0xa83c98]` 摘除（`call [edx+0x10]`@`0x5116db` + `dec`→`[0xa83ca8]` + 前移 `0x5116f8..0x51170e`），再 0x184→0x168→0x14c 释放 Items（`0x51172f`/`0x511766`/`0x51179d`）改回 `0x7eac68`/`0x7eac48`/`0x7eac28`，尾调 `0x4109c0`。
+
+**QZO9. 三构造器.** **78 / 169 / 109 条**，各单 **`ret 4`**（旧稿 0xc 作废）。各装 4 张同族 vfptr（Aircraft/Infantry/Unit，RTTI 实测；`0x5236a0` 另有 3 条 `[edi]` 侧写含 TypeList<int> 0x7e4dd8）。分配链：`0x41cef0`(0xe10)→`0x41c8b0`、`0x524cb0`(0xed0)→`0x5236a0`、`0x7480d0`(0xe78)→`0x7470d0`；直接调用点各 **2**。
+
+**QZO10. SideClass slot6/8.** `0x6a4930`（55 条 / `ret 4`）= **析构器**（装 4 表 → `0x7258d0` → 从 `[0x8b4120]` 摘除 `dec [0x8b4130]` → `[esi+0x98]=0x7e4db8` → 释放 `+0x9c` → 尾调 `0x4109c0`）；`0x6a48a0`（41 条 / `ret 0xc`）= **Save 序列化器**（`0x410320` HRESULT + `jl` 早退 + 4 实参 `call [edx+0x10]` + 按 `[ebx+0x9c]` 循环）。静态直接调用点均 **0**。
+
+**QZO11. 自错 4 条 0 进结论.** E1（拷贝构造跨度 0xc8 → 实 0x88）、E2（回填源「前两处 0x28」→ 实 cont2/3 为 0x48）、E3（构造器 ret 0xc → 实 4）、E4（装载器调用点「各一次」→ 静态各 2、语义 1 次往返，须双标）。
+
+**QZO12. 判据与跨家族.** m50 **42** / m51 **7** / m52 **12** / m53 **5** 断言全 0 FAIL。exec **#639**（hy4 / 26 回合 / 20.42′ / **OVERTIME** / 8/8）；exec **#640**（hy4 / 34 回合 / 8.47′ / **OVERTIME** / 8/8）；审计 **#641**（deepseek / 38 回合 / 30.55′ / **OVERTIME**）TRUE 14 / FALSE 0 / PARTIAL 4（4 条订正全部采纳）。
+
+**QZO13. 落盘.** R14_COMMON **§2.246** CR 保持 **1081**；GOAL **§1296** CR 保持 **337**；本段 **QZO** CR 保持 **137**；STATUS_BOARD 第 209 轮 CR 保持 **0**（开局 265 行 ⇒ 归档 2 段，ARCH CR 保持 **2952**，239→≤300）。FACT_INDEX 升 **V613**（357087→361409 B，sha `90cabe6a…`→`721da801…`）；MASTER `cfaeec00…`→`41e916ef…`；C16 未钉节 **1** ≤ 2 不重钉。三门 exit 0。
+
+**QZO14. 未取得.** ① `0x67bxxx` 三站点（`0x67bbe6`/`0x67b9c6`/`0x67b810` 邻域）只写 `+0x10`/`+0x14`、无 `+0x18`，其宿主函数（0x67b8xx 段）类归属；② `0x66f88d`/`0x66f990` 两站点所在 0x66f8xx 函数体（源槽 `[esp+0x44]/[esp+0x48]/[esp+0x4c]`）与 0x513740 的关系；③ `0x412b26` / `0x7eab58` 的 slot0 体 `0x512ae0` 等 6 个 24 条 / 73 B 同构体的语义（TypeList 层的 add/clear/find）；④ `0x7e4db8` vs `0x7e4dd8` 两张 `?AVSideClass@@` 系表（215 / 101 处 imm 引用）的差别。
+
+═════════════════════════════════════════════════════════════════════════════
+QZP · R209（2026-11-29）· 容器 vtable 三模板 409 张（每表恒 7 槽 + 32 B 步长）+ 七槽语义全解 + 73 B 析构族 388 实例与 slot0 多对一 + 🔴 QZO14④ 定性订正
+═════════════════════════════════════════════════════════════════════════════
+
+**QZP1. 三模板与七槽恒定.** 容器模板 vtable **409** 张：VectorClass **200** / DynamicVectorClass **195** / TypeList **14**，与 RTTI numBase 1/2/3 一一对应（分布零错位）。每张表从 vfptr 起的连续 `.text` 槽数 **恒为 7**（`{7:409}`，**零例外**），与模板、元素类型、numBase 均无关。
+
+**QZP2. 七槽语义（基准 0x7eac28 = VectorClass of InfantryTypeClass*）.** slot0 = 标量删除析构器 **24 条 / 73 B / 单 `ret 4`**：`mov [esi],基类表` → `[esi+4]` 非空且 `byte[esi+0xd]` 非 0 才 `call 0x7c8b3d` → 清 `[+4]=0`/`[+0xd]=0`/`[+8]=0` → `test byte[esp+8],1` 为真再 `call 0x7c8b3d`。slot1 = 逐元素相等比较 **26 条 / 54 B / `ret 4`**（先比 `[+8]` Count，再按 `[+4]` 基址逐 dword）。slot2 = 带容量复制重建 **28 条 / 69 B / `ret 8`**（清 `byte[+0xc]`；arg2==0 时 `lea eax,[ebp*4]` + `call 0x7c8e17`；成功置 `byte[+0xc]=1`，失败 `xor al,al`）。slot3 = 清 Items **18 条 / 39 B / 裸 `c3`**。slot4 = **7 条 / 14 B / `ret 4`**（只碰 `+0xc`）。slot5 = **5 条 / 12 B / `ret 4`**。slot6 = `operator[]` **4 条 / 13 B / `ret 4`**（`mov eax,[ecx+4]` + `mov eax,[eax+ecx*4]`，**零边界检查**）。
+
+**QZP3. 🔴 指纹跨元素类型全等.** 以（指令数, 跨度, ret 立即数）为指纹，`0x7e4db8`(VectorClass **of int**) 与 `0x7eac28`/`0x7eac48`/`0x7eac68`(三 VectorClass of PAV*TypeClass*) **逐槽全等** = `(24,73,'4')(26,54,'4')(28,69,'8')(18,39,'')(7,14,'4')(5,12,'4')(4,13,'4')`；`0x7e4dd8`(TypeList of int) 不同 ⇒ VectorClass 为同一模板 4 次实例化，TypeList 是另一套骨架。
+
+**QZP4. 32 B 步长.** 九张 PaV*TypeClass 系容器表 `0x7eabc8→0x7eabe8→0x7eac08→0x7eac28→0x7eac48→0x7eac68→0x7eac88→0x7eaca8→0x7eacc8` 相邻间距 **8/8 段全 32 B**（反控：无 16 B 段）。32 B = **COL 4 B（vnptr）+ 7 × 4 B** 恰好相合 ⇒ COL 紧贴 vfptr 前 4 字节、中间无填充。
+
+**QZP5. 73 B 族 = 388 实例.** 抹 `mov` 的 `.rdata`/`.data` 立即数与 `call` rel32 后，slot0 的 24 条模板在全 `.text` 命中 **388** 次；**每一个成员都是某张 vtable 的 vfptr+0 槽**。归属：**385** 属 409 张容器表，**3** 属非容器表 `0x7e18fc`(LogicClass, 11 槽) / `0x7e5c54`(CounterClass, 7 槽) / `0x7e6060`(LayerClass, 10 槽)。
+
+**QZP6. 409→385 的多对一成因.** 409 张容器表只对应 **385** 个不同 slot0 ⇒ **24 张表与他表共用 slot0**。该 24 张（**10 VectorClass + 14 DynamicVectorClass**）的元素类型全部带**非平凡析构**（`DistributionObject<PAVCellClass*>`、`SubzoneTrackingStruct`、`HashObject<IUSubzoneConnection*>` 等），其 slot0 体为 **29～58 条**、含逐元素析构循环，73 B 模板不匹配 ⇒ **家族成员数由元素析构平凡性决定，不是模板本身**。
+
+**QZP7. 释放/分配底层.** `0x7c8b3d` = **operator delete 包装**（`push [esp+4]` / `call 0x7c93e8` / `pop ecx` / `ret`），rel32 引用 **4499**；`0x7c8e17` = **operator new 包装**（`push 1` / `push [esp+8]` / `call 0x7c9442` / `pop ecx` / `pop ecx` / `ret`），引用 **2832**。`0x7c9442` 仅 **2** 处引用（`0x7c8e1d` 与自身尾跳 `0x7c943a`）⇒ 几乎只服务该 new 包装。
+
+**QZP8. 立即数引用面.** `0x7e4db8` **101** / `0x7e4dd8` **215** / `0x7eabc8` 10 / `0x7eabe8` 17 / `0x7eac08` 21 / `0x7eac28` 20 / `0x7eac48` 21 / `0x7eac68` 15 / `0x7eac88` 2 / `0x7eaca8` 1 / `0x7eacc8` 1；六张表的 **COL 值（0x803108/0x803138/0x8031a0/0x803168/0x8031d8/0x803210）在 `.text` 引用数全为 0** ⇒ 代码只装 vfptr，COL 仅经 vfptr-4 关系被引用。
+
+**QZP9. 🔴 QZO14④ 定性订正（本轮最重订正）.** QZO14④ 原文称「`0x7e4db8` vs `0x7e4dd8` 两张 `?AVSideClass@@` 系表（215 / 101 处 imm 引用）」。实测 TD+8 原始 C 串为 `. ?AV?$VectorClass@H@@` 与 `. ?AV?$TypeList@H@@` —— **二者是 int 元素模板实例，与 SideClass 无关**；215/101 是二者的 imm32 引用数（正确）。真正的 `.?AVSideClass@@` 表是 **4 张** `0x7f2ec0/0x7f2ea4/0x7f2e9c/0x7f2e94`（numBase 全部 **10**，QZN8 原文正确、本轮复验成立）。QZO14④ 作废，替换为本轮的模板族全解。台账「`[esi+0x98]=0x7e4dd8`（TypeList<int>）」原文**正确**，不受影响。
+
+**QZP10. 三处口径订正（审计 #644 提出、主会话独立复算全部成立）.** **C1** 严格 `. ?AV` 口径 = **1216 槽 / 1212 distinct COL**；1218 是放宽到 `. ?A` 所致，多出的 `0x7eb730`/`0x7eb738` 其 TD 为 `. ?AUINIEntry@INIClass@@`/`. ?AUINISection@INIClass@@`（结构体无虚函数，且其后紧跟 `.rdata` 数据而非 `.text` 槽，**不是 vtable**）；`0x800040`(DropPodLocomotionClass) 一个 COL 被 **5** 个槽引用（`0x7e8278`/`0x877000`/`0x877010`/`0x87b17c`/`0x87b18c`）故槽数 > COL 数。**C2** 子串判据假 **417** 并出现 **8** 个「4 槽例外」，全是 `. ?AV?$VectorCursor@...` 包装类（模板名嵌在**参数**里，如 `0x7ea644`、`0x7f71cc`），正解须**前缀**锚定 `. ?AV?$Template@`。**C3** 8 字节序言 `56 8B F1 8B 46 04 C7 06` 锚点假 **396**（多 8：`0x4e0d80`/`0x4e0e20`/`0x510400`/`0x5104a0`/`0x6f2680`/`0x6f2720`/`0x763ff0`/`0x764050`，均为 **29～58 条**含派生递减删除序列的更大析构体），**388 是精确形状数**。另：**`dword[TD]` 实测为 `0x7f9594`（type_info 共享 vftable，非 0）**，故 TD 判据**不可**附加 `dword[TD]==0`，加了任何口径都归零。
+
+**QZP11. 判据与跨家族.** `_r209/m68_suite.py` **67 断言 0 FAIL**（S1 13 / S2 7 / S3 6 / S4 6 / S5 8 / S6 2 / S7 10 / S8 3 / S9 2，含 **19 条反控**）。审计 **#644**（deepseek / 25 回合 / 10.10 分 / 无 OVERTIME）7 项 TRUE **6** / PARTIAL **1**（A1 口径）/ FALSE **0** / CANNOT-VERIFY **0**，3 条订正全部由主会话独立复算并采纳（即 C1/C2/C3）。执行员 **#643**（hy4 / 61 回合 / 10.05 分 / **OVERTIME**）**status=failed / error_max_turns**，仅落 `_r209/exec_s10.py` 未产出结论 ⇒ 本轮执行面证据全部由主会话亲自取得，如实记录。
+
+**QZP12. 资源纪律.** 全程未对整段 `.text` 开 `md.detail=True`；全段计数改用**纯字节 rel32 / imm32 单遍扫描**（4.06 MB 一次遍历，比 capstone 逐字节重同步快两个数量级），仅命中地址单独 `count=1` 反汇编定体；`.rdata`/`.data` COL 扫描为 4 字节对齐单遍。一次慢速全段扫描按**精确 PID** 终止（未用 `pkill`），收口前确认无孤儿进程。`gamemd.exe` sha256 前缀 `73201cc0…3476`。
+
+**QZP13. 落盘.** R14_COMMON **§2.247** CR 保持 **1081**（2131177→2139257 B）；GOAL **§1297** CR 保持 **337**（5582528→5586919 B）；本段 **QZP** CR 保持 **137**；STATUS_BOARD 第 209 轮 CR 保持 **0**（开局 256 行 < 260 不触发归档，ARCH CR 保持 **2952**）。FACT_INDEX 升 **V615**（`361409 → 366363 B`，sha `721da801…` → `f2548953…`；**不新增行**——门禁硬钉 56 事实 F01..F56，故以 ⑭ 段补强 F01 的 statement，**不动 evidence 列**以避开 D7「合并已有证据项」失败）；`facts_floors.py` 三值重钉（`EXPECT_CUR`→V615、`CUR_SHA256`→`f2548953…`、`TOTAL_BYTES`→366363）与 **MASTER 重钉**（`41e916ef…` → `931d7aac…`）；`gate_runner.py` 的 `LEDGER` 同步；`FACT_INDEX_CURRENT.md` 指针（sha/字节数/声明轮次 V615）同步。`C16_FLOORS` 未钉节 **2**（246/247）**已达上限 2** ⇒ 本轮**重钉**：新增 `246:5479`、`247:4040`（各取实测字节一半），`C16_FLOORS_SHA256` `d1d8a6e4…` → `3e6c288501e4ae3e…`，钉后 **239 节实测 / 239 已钉 / 未钉 0**。
+
+**QZP14. 未取得.** ① 24 张「共用 slot0」表的 slot0 究竟指向**哪一个**被共用成员（10 VC + 14 DVC 的分组表未逐表归属）；② `0x7e4dd8`(TypeList of int) 与 `0x7eac08`(TypeList of PBVInfantryTypeClass*) 七槽指纹差异的逐槽语义（TypeList 的 slot0 是否也为 73 B 族成员或另有骨架）；③ 425 个容器名子串表（含 8 个 VectorCursor）与 409 张真容器表的**逐表差异表**未全列；④ `0x7c93e8`(delete 真实体) 与 `0x7c9442`(new 真实体) 的堆管理分支（free-list / 大小分档）未解。
