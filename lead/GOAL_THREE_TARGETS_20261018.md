@@ -50295,3 +50295,50 @@ FACT_INDEX **两步升版**（V619 → 审计回收后当轮 V620）；F59（新
 **跨家族审计与订正.** 审计 **#762**（deepseek 只读，21 回合 / **14.82 分 / 有 OVERTIME**）**C1/C3/C4/C5/C6/C7 全 TRUE、C2 PARTIAL**。其 PARTIAL 指出「取表与分派在同一函数内」不成立：`prev_starts` 只按 `EM_STARTS` 回退 16 条，无函数边界判定。主会话 **m7_auditrc（5 断言 0 FAIL）** 独立复算：15359 对中 **7 处跨 ret**（`0x52272c→0x522759` / `0x652e5e→0x652e75` / `0x6b2007→0x6b2027` / `0x6b2049→0x6b205a` / `0x6f5ff8→0x6f6015` / `0x6f6095→0x6f60b3` / `0x740f36→0x740f60`）、**28 处含无条件 jmp**、int3 0 处 ⇒ **15324/15359（99.77%）** fetch→call 之间无 ret/jmp 打断；7 处跨 ret 点上取表寄存器在中间未被重载，vt==[obj] 语义仍成立。该订正已回写 m2 的 B5 断言文字。审计另注 m0 宽松口径 15707 含缩放寻址 `[esi*4+0x846840]` 1 处，m2 的 15700 是「4 字节对齐且 off<=0x560」过滤后，两者不矛盾。审计 #761 首次派发失败（0 回合 / exit 143），同卡 --force 重派为 #762。
 
 **未取得（如实）.** ① `0x7f7a1c` / `0x7f7aec` 两个 vtable 从未被字面 imm32 写入，其构造路径未定体；② 260 个 MI 次对象的 COL `+0x04`（mdisp）/ `+0x08`（pdisp）逐条未 dump；③ chained COL（`+0x14` 非 0）未统计；④ 0xb78860 的 256 字节 case 映射在运行期的读点仍未定位（静态读面 0 命中，与 R231 一致）；⑤ `0x7d36d0` 那组 stosd 的上层调用顺序（复位先于还是后于重建）未定；⑥ 0x87ca60 的 11 个站点所宿主函数的语义未定体。
+
+## §1330 · R233（2026-11-30）· 虚表写入形态全普查 954/954 闭合 + 三套构造惯用法（disp vs mdisp）字节判据 + 符号表 vtable_va 不总是在偏移 0（LocomotionClass 族 11 例）+ 时区块 0x87ca48 定名（mktime 0x7d29b2 / tzset 0x7d4d24）
+
+**1. R232 遗留①②③一次收口：954/954 虚表写入闭合.** R232 报「仅 0x7f7a1c / 0x7f7aec 未被字面立即数写入」。本轮实测二者由**寄存器中介**形态写入：0x7b19c8 mov edx,0x7f7a1c → 0x7b19de [esi+8] / 0x7b19f3 [esi+0x20] / 0x7b1a0e [esi+0x38]（三槽）；0x7b2dba mov edx,0x7f7aec → 0x7b2ddd [esi+0x3f338] / 0x7b2e08 [esi+0x3f550]（两槽）。严格口径（同寄存器被重定义即停）下 F1 字面直存覆盖 952、F2 寄存器中介覆盖 47，**并集 954/954，唯二仅 F2 覆盖者即这两个**。F2 装载点全镜像 149 个（imm 落 .rdata），55 个装载点一次写多槽。
+
+**2. 三套构造惯用法（4200 条非 esp 基址字面虚表存储实测）.** 判据 = 存储位移 disp 对 该虚表 COL +0x04 的 mdisp：
+- **A 内联形** disp == mdisp：**3879**；
+- **B 基类构造形** disp == 0 且 mdisp != 0：**46**（ecx 已指向基类子对象）；
+- **C 嵌入成员形** disp != 0 且 mdisp == 0：**275**，其中 109/123 个宿主在同一函数内还有更低位移的虚表存储（0x410170 一次写六槽：0x7e1f50@0 / 0x7e1f34@4 / 0x7e1fbc@8 / 0x7e1f2c@8 / 0x7e1fb4@0xc / 0x7e1f24@0xc）。
+残余 **0**，三分类完备。订正：初版强判据「mdisp 恒等于存储位移」实测 1497 条反例 ⇒ 该判据错误（栈槽与嵌入成员都会打破），改三惯用法后成立。
+
+**3. 🔴 符号表 vtable_va 不总是偏移 0 槽.** LocomotionClass 族 **11 个类**（LocomotionClass + Drive/DropPod/Fly/Hover/Jumpjet/Mech/Rocket/Ship/Teleport/Tunnel/Walk）的 ctor 在同一 TD 组内写**两张同 TD 虚表**：偏移 0 那张**不在 symbols.json**、偏移 **+4** 那张才是符号表登记的 vtable_va（其 COL +0x04 mdisp **恒为 4**）。例：DriveLocomotionClass 符号 vt=0x7e7eb0（mdisp=4、vfunc=50），ctor 0x4af540 于 0x4af5c2 写 0x7e7f7c@[esi]、0x4af5c8 写 0x7e7eb0@[esi+4]；基类 ctor **0x55a6c0**（11 条：`mov eax,ecx` / `mov dl,1` / `xor ecx,ecx` / 三处清零 / `c700c0ae7e00` 写 0x7eaec0@[eax] / `c74004f4ad7e00` 写 0x7eadf4@[eax+4] / ret）被 0x4af543 / 0x4b5ab3 / 0x4cc9a3 / 0x513c24 / 0x54ac46 / 0x5afef3 / 0x661ec3 / 0x69ec53 / 0x718003 / 0x728a03 等 10+ 站点调用。TD 组共 **1214 成员 / 954 组**；12 个组呈「非符号虚表@0 + 符号虚表@+4」，另有 5 个对照组（MouseClass / AbstractClass / AbstractTypeClass / AircraftClass / AircraftTypeClass）呈「符号虚表@0 + 非符号虚表@其它」。R232 的「按游程最长取主对象」代理在 12 个组内仍 100% 选中符号表那张（12/12），但只是巧合对齐，**不能替代 mdisp 判据**。
+
+**4. 时区块 0x87ca48 定名（新数据结构，24 dword）.** 
+- **0x87ca48** 起 UTF-16 串 `20 00 09 00 2d 00 0d 00 5d 00 00 00`（空格 / HT / '-' / CR / ']' / NUL），引 2 处：0x7d34c7 `cmp eax,0x87ca48`（0x87c958 五项 CP 表的循环上界）、0x7d4064 `mov edi,0x87ca48`（作游标基址）。
+- **0x87ca50** 与 **0x87ca54** 各是 `5d 00 00 00`（U+005D 单字符串）；0x87ca54 引 1 处 0x7d3f4a `mov edi,0x87ca54`（与 0x7d4064 共用 0x7d4069 起的同一解析循环）；0x87ca58 / 0x87ca5c **零引用**。
+- **0x87ca60 = 28800 s（UTC 减本地时间，PST = UTC-8，使用方向为加）**，引 11 处：读 5（0x7cd2f3 sub / 0x7cd360 sub / 0x7d2a28 add / 0x7d4f1c mov ecx / 0x7d4f44 mov ecx）、写 6（0x7d4d99 / 0x7d4dad / 0x7d4ef5 / 0x7d4f24 / 0x7d4f4c / 0x7d4f67）。
+- **0x87ca64 = 1**（DST 生效标志）引 6（读 3 写 3）；**0x87ca68 = -3600 s**（dword 0xfffff1f0）引 6（读 3 写 2 取址 1）。
+- **0x87ca6c** 内联 ASCII "PST"、**0x87caac** 内联 ASCII "PDT"；指针对在 **0x87caec → 0x87ca6c** 与 **0x87caf0 → 0x87caac**，0x87cae8 / 0x87caf4 均 0。
+
+**5. 0x7d29b2 = mktime（65 条 / 唯一 ret 0x7d2a73）.** arg1 减 **0x76c(1900)** 后限 **0x46..0x8a（70..138）**；`mov esi,[edi*4+0x87d5b0]` 按月份索引日表 + arg3；闰年 `test bl,3` + `cmp edi,2` 加 1；`imul eax,eax,0x16d`(365) + `lea ecx,[ebx-1]`/`sar ecx,2` 年偏移；`lea ecx,[eax+eax*2]` + `lea ecx,[eax+ecx*8]` + 两次 `imul ecx,ecx,0x3c`(60) 合成时分秒；`lea ecx,[ecx+edx+0x7c558180]` 加 **0x7c558180 = 2085978496**（1601→1970 秒差）；`add ecx,[0x87ca60]` 加时区偏置；arg6==1 或（arg6==-1 且 [0x87ca64]!=0 且 0x7d4fab 判 DST）时再 `add ecx,[0x87ca68]`。唯一 E8 调用者 **0x7ca748**（前置 4 条 movzx word push + 2 条，0x7ca750 `add esp,0x1c` = 7 参），返回后 `if (ecx) *ecx = eax`。算术自洽：本地 1970-01-01 00:00:00 + 28800 s = UTC 08:00:00；DST 再 -3600 得 07:00:00。
+
+**6. 0x7d4d24（207 条）= tzset 主体.** 锁 0x0b 成对（0x7d4d2c `6a0c`/`5f` 装载 → 0x7cd9f5 加锁 / 0x7cda56 解锁）；0x7d4d41 `or [0x87caf8],-1` 置无效；0x7d4d6b 压 `0xb782f8` 作 GetTimeZoneInformation 输出帧，0x7d4d99 把 `[0xb782f8]`（Bias，分钟）写入 0x87ca60，0x7d4dad 再叠加 `imul esi,esi,0x3c` 标准偏移；0x7d4dc6 / 0x7d4dcf 写 DST 标志与 0x87ca68，0x7d4dd6 / 0x7d4ddc 双清零臂；0x7d4ef5 `imul ecx,ecx,0xe10`(3600) 处理 TZ 环境变量小时偏移；0x7d4f0c / 0x7d4f37 / 0x7d4f5f 三段用 0x7c9b72(atoi) 解析 `[+-]hh[:mm[:ss]]`；0x7d4f67 `neg ecx` 处理西半球符号；0x7d4f72 写 0x87ca64；0x7d4f7c / 0x7d4f87 用 0x7c91d0(strncpy) 把时区名搬入 0xb78350 / 0xb783a4。唯一 E8 调用者 **0x7d4cfa**（惰性包装 0x7d4ce0，判据 `[0xb783a8]==0`）。
+
+**7. 0xb78850 / 0xb78860 静态面彻底澄清.** 二者**无文件字节**：.data 段 VirtualSize **0x367be4** ≫ SizeOfRawData **0x6c000**，落 BSS 尾部 ⇒ 静态初值恒 0（任何「静态非零字节」结论均为误读）。**0xb78860 恰 4 处访问，全为 `byte ptr [eax+0xb78860]` 写**（0x7d37e1 mov dl / 0x7d37fe and 0 / 0x7d382b mov cl / 0x7d384b and 0），0 读点；**0xb78850 恰 3 处，全为 `mov edi,0xb78850`**（0x7d35b1 / 0x7d35fb / 0x7d36bc），随后 movsd/stosd 均为无 rep 单步串操作（0x7d35b7 / 0x7d35be / 0x7d3600-02 / 0x7d36d0-02）。**该「零读点」是字面编码口径结论，不是运行期无读的证明。**
+
+**8. 反控 9 条全成立.** ① base 换 edi ⇒ F2 命中 0；② .rdata 区间右移 0x400000 ⇒ F2 命中 0；③ COL+0xc 指向 .text ⇒ 1214 扫描命中 0；④ 判据改 ".?Z" ⇒ 0；⑤ 954 符号虚表全被 1214 扫描包含，漏 0；⑥ 0x87ca58 / 0x87ca5c 零引用；⑦ 0x87ca48 引 2 / 0x87ca54 引 1；⑧ mdisp 从不等于虚表自身地址（0/5388）；⑨ 强判据「mdisp == 存储位移」1497 条不成立 ⇒ 判据错误，改三惯用法后残余 0。
+
+**9. 跨家族审计（#767 deepseek 只读，37 回合 / 30.53 分 / 有 OVERTIME）与复算.** 判 **C1 / C3 / C4 / C5 / C6 / C7 / C8 / C9 / C10 / C11 全 TRUE、C2 PARTIAL**。PARTIAL（卡面把 47 与 19 并列）经 m12 复算成立并采纳：47 是「clobber-stop 任意目的操作数」口径，19 是「仅对象基址 + 12 后继窗口」口径，不可并列。采纳其 5 条增量：D3-2（4616 拆 **1307 栈槽（[esp]/[ebp]）/ 340 绝对地址 / 2969 寄存器基址**，其中 [reg] 2656 + [reg+disp] 313；若把 [ebp] 也算对象基址则口径变 **1188 / 340 / 3088**，差额恰 119 条 [ebp] 行，报告须标口径，m12 N3/N3c/N3d 复算成立）、D3-3（0x7f79bc 的 [esi] 写入共 **3** 处：0x7b1a20 / 0x7b1abc / 0x7b278c）、D3-4（tzname 指针对实为 **0x87caec→PST / 0x87caf0→PDT**，卡面原写 0x87caf0/0x87caf4 缺一环）、D3-5（两处「零读点」须标字面编码口径）、D3-1（47/19 差额逐条来源：25 纯栈槽 + 2 混合 + 1 纯绝对）。
+
+**10. 审计 D2 的量纲校验（采纳算术、驳回地理标签）.** 审计给出 `-(25567×86400) mod 2^32 = 0x7c558180`（25567 = 70×365+17，1900→1970 天数），本轮独立复算成立；但其把 0x7080 标为「东八区」与「使用方向为加」自相矛盾 —— 加 28800 s 把本地时间换算成 UTC ⇒ 本地落后 UTC 8 小时 = **PST（UTC-8）**，与 0x87ca6c 内联 "PST" 互证，故采纳算术、驳回「东八区」标签。
+
+**11. 未取得.** ① 46 条惯用法 B 的基类 ctor 逐一配对未做（仅证 LocomotionClass 族 11 例）；② 275 条惯用法 C 的 14 个「无低位移伴生」宿主未定体；③ 0x87ca48 UTF-16 串在 0x7d3f32 解析循环内分支语义未逐条展开；④ 0x7d4d24 的 GetTimeZoneInformation 输出帧 0xb782f8 起 172 字节字段未逐字段 dump；⑤ 0x7e1fb4（INoticeSource）在 [eax+0xc] 被写 3 次的宿主差异未定。
+
+## §1331 · R234（2026-11-30）· R233 三桶数字来源查定（1214×esp-only×naive 唯一命中格）+ 46 条 +4 槽双虚表 ctor 全配对 + 虚表组「表尾 COL 分隔」布局
+
+**要点.** ①R233 的 4200 = 5729 − 1188(esp 槽) − 341(纯绝对)；3879/46/275 三数只在「1214 RTTI 全扫 × 仅 esp 视为栈基址 × 朴素位移解析」一格同时成立，R233 卡面记的是 954 符号宇宙 ⇒ **宇宙口径混用**。②朴素解析器把负位移 `[eax - 8]` 当无位移，实测恰 5 条受污（全部在 954 集内），造成 A −5 / C +5：detail 口径 3874/280，naive 口径 3879/275。③权威桶表（detail.mem.disp）：954 宇宙 A0=2774 Aeq=46 B=0 C=1456 绝对=340 残余=0 合计 4616；1214 宇宙 A0=2820 Aeq=1066 B=46 C=1456 绝对=341 合计 5729；残余恒 0 ⇒ 划分是全划分。④46 条 Aeq 全为 disp==4==mdisp，落在 12 个 Locomotion 类的 ctor；同一函数体内在 +4 之前先写 offset-0 同 TD 虚表，46/46 命中，间隔 0x6～0x9。⑤新布局事实：twin = vt + 4·runlen(vt) + 4，`dword(vt+4·runlen(vt))` 恰为孪生表 COL（12/12），孪生表与主表同 TD，两条 COL 是两个不同记录（CHD/pcd/pSelf 相同，仅 mdisp 0 vs 4）。⑥R233「offset-0 由不同函数的基类 ctor 写」被推翻：46/46 同函数内。⑦[ebp+..] 119 条全落 A0/C 桶（111+8），写入的是栈槽指针而非对象本体；44 宿主仅 2 个本函数内 `mov ebp,esp` ⇒ 帧指针不能作判据。
+
+**字节锚.** `c700c0ae7e00`@0x55a6d5 写 0x7eaec0(md=0) / `c74004f4ad7e00`@0x55a6db 写 0x7eadf4(md=4)，同 TD 0x820228；5 条负位移 `c740f8..`@0x4a8648/0x4a864f/0x4a8660/0x656a41 与 `c746fc..`@0x4a86ab。
+
+**反控.** mdisp 读点移到 COL+0x00/+0x08 ⇒ Aeq 46→0；移到 +0x0c ⇒ 2611 落 B、318 落残余。46 条 B(1214) 与 46 条 Aeq(954) 站点集重叠 0；46 条 B 的虚表全不在 symbols.json（mdisp 4:45 / 21784:1）。detail 与文本解析在 4616 条上一致 4611 / 不一致 5。954 中 2 个虚表无字面存储（0x7f7a1c / 0x7f7aec）。
+
+**跨家族.** #769 hy4 14 回合 2.17 分 155 断言 0 FAIL；#770 hy4 18 回合 2.32 分 4 断言 0 FAIL；#771 deepseek 只读，**唯一找出 3879 来源的一方**，其全矩阵结论经主会话 m17 独立复算 R1~R5 全 PASS 后采纳，4 条额外疑点（SIB 0 条 / mdisp>0x1000 在 954 中 0 条 / vt−0xCC 可达 83 个其中 55 在 954 内 / 单宿主最多 106 条）抽查一致。
+
+**判据.** 结论性断言 57 条 0 FAIL；探索性 8 条 FAIL 全部自查订正，未进结论。
+
+**未取得.** ① 为何 MSVC 为同类生成两条同 TD 的 COL 而非一条 + vbtable，未定；② 220 个「表尾下一 dword 非 .rdata」虚表的表尾判定是否被相邻只读常量污染，未逐条验。
