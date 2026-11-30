@@ -1,0 +1,37 @@
+=== CLOSURE of R272 open item (b): what ARE 0x80f0e0 / 0x80f2f0 ? ===
+ manifest f4 = RVA 0x40f0e0 -> VA 0x80f0e0, f5 = 0x140 (16 slots x 0x14)
+ so 0x80f0e0..0x80f220 is the PRESERVED ORIGINAL IMPORT DESCRIPTOR ARRAY
+
+ A. preserved descriptor[0] fields:
+    OFT 0x0040f2f0 (VA) Name 0x0040ff8e FT 0x003e10d0
+    -> its OFT target VA is 0x0040f2f0 = 0x80f2f0 ? False
+
+ B. R272 said '0x80f2f0 identical to 0x7e10d0 for 0x2e220 bytes'. verify:
+    first 652 bytes (KERNEL32 163 slots) identical: True
+    explanation: BOTH are pre-bind hint/name RVA arrays. On disk the IAT still holds the
+    OFT values; the loader overwrites 0x7e10d0 at load time, 0x80f2f0 stays as-is.
+
+ C. is 0x80f2f0 really the preserved OFT (not a copy of the IAT)?
+    [0x80f2f0] = 0x0040fbb6 -> ('VirtualProtect', '0x2c3')   (RVA of IMAGE_IMPORT_BY_NAME)
+    [0x7e10d0] = 0x0040fbb6 -> ('VirtualProtect', '0x2c3')
+
+ D. the .detour (new) table and the preserved table, side by side (last 15):
+    i   .detour new (dll, OFT, FT)       preserved (dll, OFT, FT)        
+    0   MZ 0xb77d70 0xb77a88a3          KERNEL32.dll 0x40f2f0 0x3e10d0    FT_same=False
+    1   MZ 0xc4d46800 0x6ca1ffc7        USER32.dll 0x40f5b4 0x3e1394      FT_same=False
+    2   MZ 0x8300ac11 0x2705c6ff        GDI32.dll 0x40f278 0x3e1058       FT_same=False
+    3   MZ 0xb77e 0xc712cfe8            ADVAPI32.dll 0x40f220 0x3e1000    FT_same=False
+    4   rectA 0x4c483ff 0x794fb4         SHELL32.dll 0x40f5ac 0x3e138c     FT_same=False
+    5   BkColor 0x794fd0 0x79537d        ole32.dll 0x40f7e8 0x3e15c8       FT_same=False
+    6   MZ 0x79537d 0x90909090          OLEAUT32.dll 0x40f57c 0x3e135c    FT_same=False
+    7   MZ 0x90909090 0x38244c89        WINMM.dll 0x40f748 0x3e1528       FT_same=False
+    8   MZ 0x4c8d5555 0x102444c7        WSOCK32.dll 0x40f760 0x3e1540     FT_same=False
+    9   MZ 0x7f78c4 0x8920246c          DDRAW.dll 0x40f268 0x3e1048       FT_same=False
+    10  MZ 0xf30246c 0x5ef8d            DSOUND.dll 0x40f270 0x3e1050      FT_same=False
+    11  MZ 0xca606800 0x3304c483        VERSION.dll 0x40f738 0x3e1518     FT_same=False
+    12  MZ 0x7cc53bd2 0x8b00b778        COMCTL32.dll 0x40f248 0x3e1028    FT_same=False
+    13  MZ 0x5e1c1c8 0x9024bc8d         IMM32.dll 0x40f2d4 0x3e10b4       FT_same=False
+    14  MZ 0x83000000 0x94              binkw32.dll 0x40f7b0 0x3e1590     FT_same=False
+    15  MZ 0xdde85052 0x582ee851        MZ 0x0 0x0                       FT_same=False
+
+ E. so the preserved table == old table, and the new table == old table + xyr.dll at index 0

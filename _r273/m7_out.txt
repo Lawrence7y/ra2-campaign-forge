@@ -1,0 +1,34 @@
+== 1. CORRECTION of my own earlier bug: SizeOfImage vs .detour end ==
+   SizeOfImage 0x796000  max VA 0xb96000   .detour end VA 0xb95718  covered=True
+   (my earlier m2 printed covered=False only because I compared 0x796000 as if it were a VA)
+
+== 2. header page: how many section-header arrays exist? ==
+   primary: e_lfanew 0x50 NSections 5 OptSize 0xe0 => section table at 0x148..0x210
+   primary section table:
+     .text      vsz 0x003df38d va 0x00001000 rawsz 0x003e0000 rawptr 0x00001000
+     .rdata     vsz 0x00030074 va 0x003e1000 rawsz 0x00031000 rawptr 0x003e1000
+     .data      vsz 0x00367be4 va 0x00412000 rawsz 0x0006c000 rawptr 0x00412000
+     .rsrc      vsz 0x00018128 va 0x0077a000 rawsz 0x00019000 rawptr 0x0047e000
+     .detour    vsz 0x00002718 va 0x00793000 rawsz 0x00003000 rawptr 0x00497000
+
+   searching header page 0x100..0x1000 for section-name-like entries:
+     0x0198 .data      vsz 0x00367be4 va 0x00412000 rawsz 0x0006c000 rawptr 0x00412000
+     0x01c0 .rsrc      vsz 0x00018128 va 0x0077a000 rawsz 0x00019000 rawptr 0x0047e000
+     0x01e8 .detour    vsz 0x00002718 va 0x00793000 rawsz 0x00003000 rawptr 0x00497000
+     0x0250 .data      vsz 0x00367be4 va 0x00412000 rawsz 0x0006c000 rawptr 0x00412000
+     0x0278 .rsrc      vsz 0x00018128 va 0x0077a000 rawsz 0x00019000 rawptr 0x0047e000
+
+== 3. is xyr IAT slot (.detour+0x758 = VA 0xb93758) referenced by any dword? ==
+   value 0x00b93758 : 0 occurrence(s) []
+   value 0x00b9375c : 0 occurrence(s) []
+   value 0x00793758 : 1 occurrence(s) ['0x4995d0']
+
+== 4. .detour import-descriptor array exact extent ==
+   f2 = 0x25c0 ; 16 live + 1 terminator = 340 bytes ; end 0x2714 ; section vsz 0x2718 ; pad 4 bytes
+   last descriptor (index 16, terminator): ['0x0', '0x0', '0x0', '0x0', '0x0']
+
+== 5. .detour tail bytes 0x2700..0x2718 ==
+    000000000000000000000000000000000000000000000000
+
+== 6. does any code reference the preserved table .rdata 0x80f0e0 (f4) ? ==
+   0x0080f0e0 exact dword occurrences: 0 [] (the one at 0x497010 is the manifest field f4)

@@ -1,0 +1,19 @@
+== R272 (b) closure attempt: what exactly is at .data 0x80f0e0..0x812000 ==
+  NOTE .data VA starts at 0x812000; 0x80f0e0..0x812000 is the TAIL OF .rdata
+
+  0x80f0e0 maps to section .rdata fileoff 0x40f0e0  => the DAT/preserved table lives in .rdata, not .data
+  .rdata VA range 0x7e1000..0x811074 ; so 0x80f0e0..0x812000 IS within .rdata (ends 0x811074)
+  0x811074..0x812000 is beyond .rdata vsz, i.e. zero-filled at load
+
+== the 2 real imm32 hits: are they addresses or magic values? ==
+  0x004c3db5  mov ecx,0x80ffff     value 0x80ffff
+  0x0079b19e  mov eax,0x80ff00     value 0x80ff00
+   0x80ffff = 8454143 ; 0x80ff00 = 8453888  <-- round numbers, not table offsets
+   0x80f0e0 (table head) is 8450272 ; delta from table head = 0xf1f / 0xe20
+   If they were table pointers the delta would land on a 0x14-stride slot boundary:
+   0xf1f % 0x14 = 0xb ; 0xe20 % 0x14 = 0x10
+
+== control: do the same values appear as immediates elsewhere / are they common? ==
+   value 0x80ffff : 445 occurrences in whole file
+   value 0x80ff00 : 3 occurrences in whole file
+   value 0x8104c7 : 7 occurrences in whole file

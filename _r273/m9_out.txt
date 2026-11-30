@@ -1,0 +1,30 @@
+== decode the 4 bytes sitting AT each candidate offset ==
+  0x020aea4 value 0x00b95150  bytes 5051b900   as x86-from-here: 50=push eax | 51=push ecx | b9=mov ecx,imm32 | 00=?
+  0x020c14c value 0x00b95148  bytes 4851b900   as x86-from-here: 48=? | 51=push ecx | b9=mov ecx,imm32 | 00=?
+  0x02103dc value 0x00b95150  bytes 5051b900   as x86-from-here: 50=push eax | 51=push ecx | b9=mov ecx,imm32 | 00=?
+  0x02105d8 value 0x00b95150  bytes 5051b900   as x86-from-here: 50=push eax | 51=push ecx | b9=mov ecx,imm32 | 00=?
+  0x0212440 value 0x00b95251  bytes 5152b900   as x86-from-here: 51=push ecx | 52=push edx | b9=mov ecx,imm32 | 00=?
+  0x0222938 value 0x00b95251  bytes 5152b900   as x86-from-here: 51=push ecx | 52=push edx | b9=mov ecx,imm32 | 00=?
+  0x0222998 value 0x00b95150  bytes 5051b900   as x86-from-here: 50=push eax | 51=push ecx | b9=mov ecx,imm32 | 00=?
+  0x02229dc value 0x00b95052  bytes 5250b900   as x86-from-here: 52=push edx | 50=push eax | b9=mov ecx,imm32 | 00=?
+  0x0222c5c value 0x00b95052  bytes 5250b900   as x86-from-here: 52=push edx | 50=push eax | b9=mov ecx,imm32 | 00=?
+  0x0222fe0 value 0x00b95150  bytes 5051b900   as x86-from-here: 50=push eax | 51=push ecx | b9=mov ecx,imm32 | 00=?
+  0x0311b94 value 0x00b9500b  bytes 0b50b900   as x86-from-here: 0b=? | 50=push eax | b9=mov ecx,imm32 | 00=?
+  0x03823cc value 0x00b95552  bytes 5255b900   as x86-from-here: 52=push edx | 55=push ebp | b9=mov ecx,imm32 | 00=?
+  0x03ab790 value 0x00b94eeb  bytes eb4eb900   as x86-from-here: eb=? | 4e=? | b9=mov ecx,imm32 | 00=?
+
+== how many of these 13 start a valid push/mov-imm opcode sequence? ==
+   pattern push,push,mov-reg-imm32 at byte 2 : 10 / 13
+
+== random-chance expectation for each section (aligned dwords, value in section VA range) ==
+   .text    range 0x00401000 size 0x3df38d  random-expected   1140.4
+   .rdata   range 0x007e1000 size 0x30074  random-expected     55.3
+   .data    range 0x00812000 size 0x367be4  random-expected   1002.9
+   .rsrc    range 0x00b7a000 size 0x18128  random-expected     27.7
+   .detour  range 0x00b93000 size 0x2718  random-expected      2.8
+
+== observed aligned refs (from m8): .text 44828 / .rdata 14260 / .data 31945 / .rsrc 221 / .detour 13 ==
+   ratio observed/expected: .rdata 258x  .detour 4.6x
+
+== verdict input: after removing the 13 opcode-lookalikes, genuine data refs into .detour ==
+   13 - 13 = 0 ; the only in-image pointer to .detour is the PE header DD[1] = 0x7955c0 (RVA)

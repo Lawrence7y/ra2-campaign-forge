@@ -1,0 +1,22 @@
+# R273-B 结论
+
+## 判定
+当前静态镜像中对影子区 0x80f0e0..0x812000（含影子 IAT 0x80f2f0）的三类命中：a=0, b=0, c=0（连续解码 .text 共 155215 条指令）。
+结论：未发现任何静态代码路径直接引用该影子区，静态意义下为死数据。
+
+## 正反控结果
+shadow (S: shadow DAT+IAT region): a=0 b=0 c=0
+kernel_iat (P1: real KERNEL32 IAT span (N=0x288)): a=0 b=109 c=0
+full_iat (P2: full IAT area): a=0 b=239 c=0
+hole (N1: .data hole): a=0 b=0 c=0
+
+## 已排除
+1) 立即数命中影子 VA 区间（a）：0。
+2) [reg+disp] disp 命中区间（b）：0。
+3) mov reg,imm32 后 <=3 条内 mov/cmp/add/lea 使用 reg（c）：0。
+4) call/jmp dword [m32] 指向影子 IAT：0（真实 IAT 计数 208）。
+5) .data 基址计算后按索引访问：HITS=0。
+
+## 仍缺的证据
+- 纯静态无法排除运行期自修改代码、跨模块写入或非 .text 节间接构造地址，需动态插桩确认。
+- 函数起点为启发式回溯（UNC1），仅供定位。

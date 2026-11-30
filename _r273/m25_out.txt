@@ -1,0 +1,59 @@
+== 1. rule-D recheck of card B's single A_IMM hit @0x4c3db5 ==
+  bytes: 54241850515233d2b9ffff8000e811d4
+   0x004c3d95 pop      eax
+   0x004c3d96 jp       0x6a53c89c
+   0x004c3d9c add      byte ptr [edx + 0x6a], dl
+   0x004c3d9f add      byte ptr [ecx + 0x50], dl
+   0x004c3da2 call     0x7ca405
+   0x004c3da7 mov      ecx, dword ptr [edi]
+   0x004c3da9 add      esp, 4
+   0x004c3dac lea      edx, [esp + 0x18]
+   0x004c3db0 push     eax
+   0x004c3db1 push     ecx
+   0x004c3db2 push     edx
+   0x004c3db3 xor      edx, edx
+   0x004c3db5 mov      ecx, 0x80ffff  <<<
+   0x004c3dba call     0x6211d0
+   0x004c3dbf pop      edi
+   0x004c3dc0 pop      esi
+   0x004c3dc1 add      esp, 0x10
+   0x004c3dc4 ret      4
+   0x004c3dc7 nop      
+   0x004c3dc8 nop      
+   0x004c3dc9 nop      
+   0x004c3dca nop      
+   0x004c3dcb nop      
+   0x004c3dcc nop      
+   0x004c3dcd nop      
+   0x004c3dce nop      
+   0x004c3dcf nop      
+   0x004c3dd0 sub      esp, 0x10
+   0x004c3dd3 push     esi
+
+== 2. instruction count discrepancy: card B 1150117 vs R272 1394444 ==
+  R209 E6 already logged: disasm_lite without resync under-counts the whole .text.
+  => card B's '0 hits' is a LOWER-BOUND claim on an incomplete decode. Verify with
+     a byte-level test that does not depend on decode: search .text for any 4-byte
+     sequence that could encode an address into [0x80f0e0,0x812000).
+  any-alignment dword windows whose value in shadow range: 30
+    ('0x429c63', '0x8104c7', 36)
+    ('0x429d14', '0x8104c7', 36)
+    ('0x4810fc', '0x80fe81', 192)
+    ('0x481109', '0x80ff81', 0)
+    ('0x4c3db6', '0x80ffff', 185)
+    ('0x4cf4f1', '0x80fb81', 108)
+    ('0x5356e8', '0x80fe81', 16)
+    ('0x56865e', '0x80ff00', 171)
+    ('0x56872a', '0x80ff00', 171)
+    ('0x583baa', '0x8104c7', 20)
+    ('0x59c34f', '0x8104c7', 8)
+    ('0x59c3d8', '0x8104c7', 8)
+
+== 3. structural test: how many of them are preceded by an imm32-taking opcode? ==
+   REAL imm32 @0x4c3db6 value 0x80ffff opcode b9
+   REAL imm32 @0x79b19f value 0x80ff00 opcode b8
+  => imm32-opcode-preceded hits: 2
+
+== 4. verdict on the R272 (b) open item ==
+  shadow region is reached by exactly ONE imm32 in the whole .text (the 0x80ffff one),
+  and that immediate is the TOP of the range (0x812000-0x1), not the table head.

@@ -1,0 +1,28 @@
+== exactly which PE-header bytes differ from a stock 4-section / vanilla-import layout ==
+
+ --- ra2bench/gamemd.exe
+   FileAlignment 0x1000 SectionAlignment 0x1000
+   SizeOfCode 0x3e0000 SizeOfInitializedData 0x3b2000 SizeOfUninitializedData 0x0
+   sum(vsz) 0x791825   sum(rawsz) 0x499000
+      SizeOfImage 0x796000  SizeOfHeaders 0x1000  CheckSum 0x0
+   .detour raw tail beyond vsz: 2280 bytes, all zero? True
+   file size 4825360 ; last section raw end 4825088 ; equal? False
+   header page 0x148: 5 live entries ending 0x210 ; bytes 0x210..0x228: 00003e000010000000000000000000000000000020000060
+   header page 0x228: 3-entry STALE table ending 0x2a0 ; bytes 0x2a0..0x400 nonzero: 0
+
+ --- ra2bench/game.exe
+   FileAlignment 0x1000 SectionAlignment 0x1000
+   SizeOfCode 0x399000 SizeOfInitializedData 0x3a9000 SizeOfUninitializedData 0x0
+   sum(vsz) 0x743247   sum(rawsz) 0x449000
+      SizeOfImage 0x746000  SizeOfHeaders 0x1000  CheckSum 0x0
+   .detour raw tail beyond vsz: 2360 bytes, all zero? True
+   file size 4497680 ; last section raw end 4497408 ; equal? False
+   header page 0x148: 5 live entries ending 0x210 ; bytes 0x210..0x228: 009039000010000000000000000000000000000020000060
+   header page 0x228: 3-entry STALE table ending 0x2a0 ; bytes 0x2a0..0x400 nonzero: 0
+
+== interpretation ==
+  A stock gamemd.exe has 4 sections and an import table inside .rdata.
+  The tool (1) appended a 5th section .detour, (2) re-pointed DD[1] into it,
+  (3) kept the ORIGINAL import table intact at 0x80f0e0 and recorded its RVA in f4,
+  (4) left the old 3-entry section-header remnants at 0x228..0x298 as garbage,
+  (5) left EP and all .text bytes untouched.

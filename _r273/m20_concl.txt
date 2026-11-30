@@ -1,0 +1,28 @@
+# R273-A 结论：.detour 是否被镜像内代码静态引用
+
+## 实测口径
+- 文件 /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe，大小 4825360 (0x49a110)，sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476。
+- 全文件逐字节扫描 [0xb93000,0xb95718)：命中 61 处（4 字节对齐 13 处）；节分布 {'.text': 59, '.rsrc': 2}。
+- 类别计数 {'UNKNOWN': 2, 'DATA_NONCODE': 59}；回溯证据 {'AMB_NONE': 59, 'DATA_NONCODE': 2}；线性扫指令起点 155215 个（disasm_lite，detail 仅在命中处开启）。
+
+## 逐处判定
+- 61 处中 IMM32_IMMEDIATE 0、MEM_DISP32 0、REL_CALL_TARGET 0、DATA_NONCODE 59、UNKNOWN 2。
+- 线性扫指令边界直接支撑（evidence=SWEEP）的代码引用 0 处；仅 16 字节回溯得到、无线性扫边界支撑的 0 处（不并入硬结论）。
+- 2 处 UNKNOWN（off=0x1e44b / 0x22a72）经单条 detail 回溯实测：分别落在 0x41e446 `mov edx, [0xa8b200]` 的 disp32 字段字节 00 b2 a8 00 的错位起点 +5、以及 0x422a69 `mov edx, [0xa83e00]` 的 disp32 字段字节 00 3e a8 00 的错位起点 +9；它们是跨字段拼出的伪值（AMB_NONE，无 8/16 位歧义），非真实指针，归入数据性质。
+- .rsrc 的 2 处按数据区判定（非代码）：
+  off=0x492be2 val=0xb95000 -> type_id=N/A (.rsrc 无叶节点)
+  off=0x492c82 val=0xb95000 -> type_id=N/A (.rsrc 无叶节点)
+
+## .detour 子块归属
+- 全部 61 处命中值相对 0xb93000 的偏移分布：{'+0xd68 名表/其余(0xd68-0x2717)': 59, '+0x148 RVA数组(0x148-0xd67)': 2}。
+- 代码引用命中值的偏移分布：{}。
+
+## 正反控
+- P1: push imm32 @insnVA=0x401036 imm=0x3e8 -> IMM32_IMMEDIATE (期望 IMM32_IMMEDIATE) PASS
+- P2: call rel32 @insnVA=0x40200a target=0x408530 -> REL_CALL_TARGET (期望 REL_CALL_TARGET) PASS
+- N1: scan[0xb96000,0xb96100) hits=0 (期望0) PASS; 原始[0xb95718,0xb95818) hits=7 (raw tail 填充数据,非代码)
+- N2: scan[0xb79000,0xb79100) hits=0 offsets=
+
+## 最终回答
+- **否**（线性扫边界口径）：未发现由真实指令边界支撑、指向 .detour 的 imm32/disp32/rel32 代码引用；回溯-only 候选 0 处不能单独作为静态可达证据。
+- 硬证据口径为 m20_out.txt 中 evidence=SWEEP 的行；DATA_NONCODE（含 .rsrc 2 处）不构成代码引用。

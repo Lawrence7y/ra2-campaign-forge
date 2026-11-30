@@ -1,0 +1,48 @@
+=== T1. independent recount of aligned dwords whose value is in .detour VA range ===
+  aligned hits = 13
+  == 13 expected from card A / lead m8: True
+
+=== T2. structural test: is byte at hit+2 always 0xb9 ? ===
+  byte[hit+2] histogram: {'0xb9': 13}
+  byte[hit+3] histogram: {'0x0': 13}
+
+=== T3. NEGATIVE CONTROL that isolates the artifact: scan the SAME shape 0x00b9xxxx outside .detour ===
+   window 0x00b90000..0x00b93000  aligned hits 29
+   window 0x00b96000..0x00ba0000  aligned hits 23
+   window 0x00b80000..0x00b90000  aligned hits 189
+   window 0x00ba0000..0x00bb0000  aligned hits 85
+   -> 0x00b9xxxx values are a dense BYTE PATTERN, not addresses: the window just above
+      the image (0xb96000..0xba0000) has no more hits than the one inside .detour?
+
+=== T4. same for 2-byte windows to see the 0x00b9 prefix density ===
+   high16 == 0x00b9 : 65
+   high16 == 0x00ba : 85
+   high16 == 0x00bb : 36
+   high16 == 0x00b8 : 189
+
+=== T5. do ANY of the 61 (any alignment) land on a real pointer? test the encode of a真实指针 ===
+   a real 'push imm32 pointer' would be bytes 68 <lo> <2> <3> <4>; check byte before each aligned hit:
+     0x020aea4 prev=18  bytes=185051b9001b
+     0x020c14c prev=24  bytes=244851b9001b
+     0x02103dc prev=0c  bytes=0c5051b9001b
+     0x02105d8 prev=00  bytes=005051b9001b
+     0x0212440 prev=20  bytes=205152b9001b
+     0x0222938 prev=14  bytes=145152b9001b
+     0x0222998 prev=14  bytes=145051b9001b
+     0x02229dc prev=14  bytes=145250b9001b
+     0x0222c5c prev=14  bytes=145250b9001b
+     0x0222fe0 prev=28  bytes=285051b9001b
+     0x0311b94 prev=74  bytes=740b50b900eb
+     0x03823cc prev=11  bytes=115255b90079
+     0x03ab790 prev=50  bytes=50eb4eb90002
+
+=== T6. rule-D recompute of card A's 'no sweep-boundary code ref' ===
+   independent criterion (no disasm): a dword that IS a genuine 32-bit address operand must
+   be preceded by an opcode that takes a full imm32 (68 push / b8-bf mov / a1-a3 moffs), or be
+   part of a 5-byte pattern. Count aligned hits whose preceding byte is in that set:
+   hits with imm-taking opcode immediately before: 0 / 13
+
+=== T7. the ONLY true in-image pointer to .detour ===
+   DD[1] rva 0x7955c0 size 0x154 VA 0xb955c0 ; in .detour=True
+   occurrences of that VA as a dword anywhere: 0 (must be 0: the header stores an RVA, not a VA)
+   occurrences of the RVA 0x7955c0 as a dword: 1 at ['0xd0']
