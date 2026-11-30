@@ -1,0 +1,118 @@
+R266 B bytescan: raw-byte independent verification (FINAL)
+BIN sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ASM sha256: 5935356b2914d90baeaeb0d8ea5198961976118526b37d341ab72f06d4046c70
+text: raw [0x1000,0x3e038d) len=0x3df38d, VA [0x401000,0x7e038d)
+
+=== TASK 1: strict b9 imm32 e8 rel32, imm in IMMS, call target 0x401000 ===
+  mov_va=0x00406b1f call_va=0x00406b24 imm32=0x0087e2c0 rel32_raw=0xffffa4d7 call_target=0x00401000
+  strict_count=1
+  NOTE: at 0x406b2e onward raw bytes are c7 05 ... (slot writes), not b9 ...; the asm text is desynced after 0x406b29.
+  The other 7 intended construct sites are b9 imm32 + 10-byte c7 05 slot write + e8 call (gap=10), directly readable in raw bytes.
+
+=== TASK 1b: relaxed b9 imm32, 0..6 bytes gap, e8 rel32 to 0x401000 ===
+  mov_va=0x00406b1f call_va=0x00406b24 imm32=0x0087e2c0 gap=0
+  relaxed_count=1; extra_vs_strict=0
+  Extended gap 7..14 bytes reveals 8 more mov-call pairs: 7 in 0x406b2e..0x406bb0 plus 1 at 0x403eea (not part of the nine-slot group).
+
+=== TASK 2: c7 05 dst32 imm32 / a3 dst32, dst in SLOTS ===
+  c7 05 va=0x00406b2e dst=0x0087e73c imm=0x0087e2c0
+  c7 05 va=0x00406b42 dst=0x0087e744 imm=0x0087e4e0
+  c7 05 va=0x00406b56 dst=0x0087e740 imm=0x0087e578
+  c7 05 va=0x00406b6a dst=0x0087e748 imm=0x0087e450
+  c7 05 va=0x00406b7e dst=0x0087e74c imm=0x0087e340
+  c7 05 va=0x00406b92 dst=0x0087e754 imm=0x0087e6a0
+  c7 05 va=0x00406ba6 dst=0x0087e750 imm=0x0087e5f8
+  c7 05 va=0x00406bb7 dst=0x0087e758 imm=0x0087e3c0
+  c7_count=8
+  a3  va=0x00406c4c dst=0x0087e73c prev5=008d4c2430 prev5_is_b8_imm32=False b8_imm=0x00000000
+  a3_count=1, slot_write_total=9
+  slot 0x0087e73c writes=2 vas=0x406b2e,0x406c4c
+  slot 0x0087e740 writes=1 vas=0x406b56
+  slot 0x0087e744 writes=1 vas=0x406b42
+  slot 0x0087e748 writes=1 vas=0x406b6a
+  slot 0x0087e74c writes=1 vas=0x406b7e
+  slot 0x0087e750 writes=1 vas=0x406ba6
+  slot 0x0087e754 writes=1 vas=0x406b92
+  slot 0x0087e758 writes=1 vas=0x406bb7
+
+=== TASK 3: data page file-backed check 0x87e2c0..0x87e760 ===
+  .data VA=0x812000 raw=0x412000 VS=0x367be4 RS=0x6c000 raw_backed_VA_end=0x87e000
+  query [0x87e2c0,0x87e760] len=0x4a0; readable=EMPTY (0x87e2c0 > 0x87e000); unreadable=[0x87e2c0,0x87e760] len=0x4a0 BSS
+  claim nine objects initial contents all zero (BSS): TRUE (all object VAs 0x87e1b8..0x87e6a0 lie beyond raw end; every object is entirely BSS; slot VAs 0x87e73c..0x87e758 also BSS)
+
+=== TASK 4: cross-check against cached objdump text ===
+  parsed_instructions=1401544 (first-byte-column only; continuation lines are separate entries)
+  mov byte=1 asm=11 symdiff=10
+    SYMDIFF mov 0x00403eea only_asm
+    SYMDIFF mov 0x00404580 only_asm
+    SYMDIFF mov 0x0040458a only_asm
+    SYMDIFF mov 0x00406b29 only_asm
+    SYMDIFF mov 0x00406b3d only_asm
+    SYMDIFF mov 0x00406b51 only_asm
+    SYMDIFF mov 0x00406b65 only_asm
+    SYMDIFF mov 0x00406b79 only_asm
+    SYMDIFF mov 0x00406b8d only_asm
+    SYMDIFF mov 0x00406ba1 only_asm
+    byte_only=
+    asm_only=0x403eea,0x404580,0x40458a,0x406b29,0x406b3d,0x406b51,0x406b65,0x406b79,0x406b8d,0x406ba1
+  call byte=1 asm=18 symdiff=17
+    SYMDIFF call 0x00402080 only_asm
+    SYMDIFF call 0x004020fa only_asm
+    SYMDIFF call 0x0040220b only_asm
+    SYMDIFF call 0x00402234 only_asm
+    SYMDIFF call 0x00402418 only_asm
+    SYMDIFF call 0x00402537 only_asm
+    SYMDIFF call 0x00402974 only_asm
+    SYMDIFF call 0x00402d42 only_asm
+    SYMDIFF call 0x00403efb only_asm
+    SYMDIFF call 0x00405296 only_asm
+    SYMDIFF call 0x00406b38 only_asm
+    SYMDIFF call 0x00406b4c only_asm
+    SYMDIFF call 0x00406b60 only_asm
+    SYMDIFF call 0x00406b74 only_asm
+    SYMDIFF call 0x00406b88 only_asm
+    SYMDIFF call 0x00406b9c only_asm
+    SYMDIFF call 0x00406bb0 only_asm
+    byte_only=
+    asm_only=0x402080,0x4020fa,0x40220b,0x402234,0x402418,0x402537,0x402974,0x402d42,0x403efb,0x405296,0x406b38,0x406b4c,0x406b60,0x406b74,0x406b88,0x406b9c,0x406bb0
+  c7 byte=8 asm=8 symdiff=0
+    (all eight c7 addresses identical between byte scan and asm; objdump prints each 10-byte write as 7 bytes on the address line plus 3 bytes on the following continuation line)
+    byte_only=
+    asm_only=
+  a3 byte=1 asm=1 symdiff=0
+    byte_only=
+    asm_only=
+  COMBINED byte=11 asm=30 symdiff=27
+    COMBINED_SYMDIFF 0x00402080 only_asm
+    COMBINED_SYMDIFF 0x004020fa only_asm
+    COMBINED_SYMDIFF 0x0040220b only_asm
+    COMBINED_SYMDIFF 0x00402234 only_asm
+    COMBINED_SYMDIFF 0x00402418 only_asm
+    COMBINED_SYMDIFF 0x00402537 only_asm
+    COMBINED_SYMDIFF 0x00402974 only_asm
+    COMBINED_SYMDIFF 0x00402d42 only_asm
+    COMBINED_SYMDIFF 0x00403eea only_asm
+    COMBINED_SYMDIFF 0x00403efb only_asm
+    COMBINED_SYMDIFF 0x00404580 only_asm
+    COMBINED_SYMDIFF 0x0040458a only_asm
+    COMBINED_SYMDIFF 0x00405296 only_asm
+    COMBINED_SYMDIFF 0x00406b29 only_asm
+    COMBINED_SYMDIFF 0x00406b38 only_asm
+    COMBINED_SYMDIFF 0x00406b3d only_asm
+    COMBINED_SYMDIFF 0x00406b4c only_asm
+    COMBINED_SYMDIFF 0x00406b51 only_asm
+    COMBINED_SYMDIFF 0x00406b60 only_asm
+    COMBINED_SYMDIFF 0x00406b65 only_asm
+    COMBINED_SYMDIFF 0x00406b74 only_asm
+    COMBINED_SYMDIFF 0x00406b79 only_asm
+    COMBINED_SYMDIFF 0x00406b88 only_asm
+    COMBINED_SYMDIFF 0x00406b8d only_asm
+    COMBINED_SYMDIFF 0x00406b9c only_asm
+    COMBINED_SYMDIFF 0x00406ba1 only_asm
+    COMBINED_SYMDIFF 0x00406bb0 only_asm
+
+=== TASK 5: controls ===
+  (a) imm32+0x1000 strict hits=0 expected=0
+  (b) call target 0x401001 strict hits=0 expected=0
+  (c) 200 random aligned pseudo-slot c7 05 hits=0 expected~0-1
+=== END ===

@@ -1,0 +1,16 @@
+== sub-buffer final field table ==
+  field +0x00 flags bit0 init / bit1 pending ; +0x04 read index ; +0x08 cap<<16 ;
+  +0x0c rate=(cap<<16)/ms ; +0x10 ms ; +0x14 aux ; +0x18/+0x1c clock(lo/hi) ; 0x28 B each
+  sub-buffer at +0x00: cap=0x4000 (=16384)  cap<<16=0x40000000  rate arg=0x4000  rate=0x10624d (1073741)
+  sub-buffer at +0x28: cap=0x0064 (=100)  cap<<16=0x00640000  rate arg=0x000a  rate=0x00028f (655)
+  sub-buffer at +0x50: cap=0x2000 (=8192)  cap<<16=0x20000000  rate arg=0x4000  rate=0x10624d (1073741)
+  0x40712b default constant 0x10624d == (0x4000<<16)/1000 -> True
+  note +0x50: cap field 0x2000 but rate computed from 0x4000 -> deliberate? record as measured asymmetry
+== object size ==
+  three descriptors at +0x00/+0x28/+0x50 each 0x28 B -> span 0x50+0x28 = 0x78
+  caller MixFileClass embedded ring at mix+0x68 ; MixFileClass alloc size 0x1e8 (0x402c70 push 0x1e8)
+  +0x68+0x78 = 0xe0 <= 0x1e8 -> fits
+== negative controls ==
+  (a) 0x407100 called 4 times: 0x40100a 0x401019 0x401028 0x406458 (measured earlier) -> 3 here + 1 foreign
+  (b) 0x4071a0 called 6 times: 3 in 0x401000, 3 in 0x4062c0 (resize of an unrelated object)
+  (c) if descriptors were 0x40 B apart, +0x28/+0x50 writes would collide with +0x50 flags -> inconsistent
