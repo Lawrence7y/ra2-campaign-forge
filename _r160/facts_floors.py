@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isdir(os.path.join(ROOT, 'lead')):
     ROOT = '/home/t628/projects/ra2-campaign-forge'
 TIER = os.path.join(ROOT, 'lead', 'next_re_20261117_r14')
-EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V627', 'FACT_INDEX.tsv')
+EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V628', 'FACT_INDEX.tsv')
 CUR = EXPECT_CUR
 IGNORE_PIN = False
 for a in sys.argv[1:]:
@@ -52,8 +52,8 @@ for a in sys.argv[1:]:
 if IGNORE_PIN:
     print('  !! WARNING --ignore-pin: sha256/master-pin assertions DISABLED (self-test only)')
 
-CUR_SHA256 = 'd43fd224876d0d4794debfc4569fe0fd59011223f23e2805d8ce0ce40f17b472'
-TOTAL_BYTES = 417806
+CUR_SHA256 = 'e733f4fa41b8bb39af50eb6c55433d0e3d40294e7f58eb3fd8a7f23aab176284'
+TOTAL_BYTES = 420759
 GRADES = {
     'F01': '[已证]',
     'F02': '[已证]',
@@ -116,6 +116,7 @@ GRADES = {
     'F59': '[已证]',
     'F60': '[已证]',
     'F61': '[已证]',
+    'F62': '[已证]',
 }
 FLOORS = {
     'F01': (6847, 15247),
@@ -320,7 +321,7 @@ LOST_ITEMS = 43
 LOST_UNIQ = 16
 ITEMS = 367
 UNIQ = 257
-MASTER_SHA256 = 'bb49798ae3c4daa36fda3ba3b8e3b90fa811f583114691f79b30783af8d84ddd'
+MASTER_SHA256 = '85c419bbae9a0ef6ba0a568c802646387fe0d9b4fff254c707119514064597e4'
 
 fails = []
 def F(m): fails.append(m)
@@ -377,17 +378,17 @@ EXP = ['fact_id', 'statement', 'grade', 'evidence_paths', 'limitations']
 if hdr != EXP: F('D2 header differs: %r' % (hdr,))
 print('  D2 header: %s' % ('ok' if hdr == EXP else 'MISMATCH'))
 
-if len(data) != 61: F('D3 data rows = %d != 61' % len(data))
+if len(data) != 62: F('D3 data rows = %d != 62' % len(data))
 bad = [i for i, r in enumerate(data) if len(r) != 5]
 if bad: F('D3 rows with !=5 cols at %r' % bad[:8])
 print('  D3 rows=%d all-5-col=%s' % (len(data), 'yes' if not bad else 'NO'))
 
 ids = [r[0] for r in data]
-exp_ids = ['F%02d' % i for i in range(1, 62)]
+exp_ids = ['F%02d' % i for i in range(1, 63)]
 if ids != exp_ids:
     F('D4 fact_id sequence broke at %r'
       % next((('idx%d %s!=%s' % (i, a, b)) for i, (a, b) in enumerate(zip(ids, exp_ids)) if a != b), 'length'))
-print('  D4 fact_id F01..F60: %s' % ('ok' if ids == exp_ids else 'BROKEN'))
+print('  D4 fact_id F01..F62: %s' % ('ok' if ids == exp_ids else 'BROKEN'))
 
 # ---- D5 v2：逐 fid 钉 grade ----
 g_now = {r[0]: r[2] for r in data}

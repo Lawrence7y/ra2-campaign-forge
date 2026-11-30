@@ -50964,3 +50964,60 @@ CHD attributes 值域 {0,1,5}。**bit0 <=> 该类存在 mdisp != 0 的 BCA 记�
 ## §1353 R256（2026-11-30）· vtable 存点位移律代码侧直证：非零 voff 表 260/260 装、条件化后 nz 98.46% 与 z 98.53% 无差、审计 3 条订正已采纳（voff−4 构成 / 773 作废 / 分母未条件化）
 
 问题：R255 的 voff = 基类子对象 mdisp 只有 RTTI 数据侧证据，本轮求代码侧直证。实测：canonical 扫描 1392527 条指令、表集合立即数存点 5388（esp 1188 / 非 esp 4200）；条件化到「有非 esp 站点」后非零 voff 256/260 = 98.46%、零 voff 807/819 = 98.53%、合并 1063/1079 = 98.52%；4 张预偏移表（0x7e2288 / 0x7eb03c / 0x7f5200 / 0x7f5c54）由 lea 0x413d34 / 0x517d9a / 0x71b7b9 / 0x7353d7 后 mov 消解，非零组达 260/260 = 100%。负控：打乱 voff 61–97（≤37.31%）、位移偏移除 −4=35 全 0、换 .rdata 全 dword 得 1967 条、224/260 表全部站点等 voff。审计 #847 三条订正（我错）：voff−4 为 4 张真预偏移 + 32 张十进制陷阱丢弃后撞上；「773」不复现作废、正确值 702；零 voff 组 84.59% 属分母未条件化。审计补给并复算成立：绝对地址形 341 条覆盖 98/135 张无站点表（零组升 909/954 = 95.28%）、`.rdata` 4 处 0x5518 为三张 21784 表 COL+4 字段、0x6d1770 全文件仅 3 处出现。产物：_r256_r17/EVIDENCE.md、m20_final.py（含解析器正反控自测与 11 条终态断言）、final_metrics.json。
+
+## §1354 R257（2026-11-30）· 98 张成员子对象表宿主身份：41 为下界 + 三判据自设作废
+
+主攻方向①gamemd.exe 静态本体。承接 R256 遗留「D(V) 超出 md(V) 的 98 张表 = 成员子对象，宿主未定」。
+
+实测（两套独立反汇编器逐数相同）：.text 存点 5388 = esp 1188 + 非 esp 4200；违例表 98（全 voff==0、md=={0}）；按「同寄存器回溯、遇改写即停、停前见 mov [同寄存器+0],T_host」判据取得宿主 41 张。
+
+41 是下界不是二分真值：窗口 4096/16384/65536/无限命中都是 41；57 张未命中表的 174 条非零位移存点回溯至无限窗口，断链分类 reg-copy 169 + this-param 3 + sub 1 + lea 1 = 174，window/exhaust 为 0。判据把 mov esi,ecx 当硬断链。
+
+字节直证 0x5be9bd：c7 86 18 55 00 00 bc 1f 7e 00（INoticeSink 0x7e1fbc, voff=0 装入 [esi+0x5518]）随后 0x5be9cd c7 86 18 55 00 00 ac df 7e 00 覆写为 0x7edfac（voff=21784=0x5518）⇒ 部分「违例」是基类子对象过渡态，非宿主未知成员。
+
+三条判据被自己的负控击穿，不进 FACT_INDEX：偏移自洽 4 vs 随机 4；覆写 transient 5.36% vs 对照 5.39%；数据流 cov_z 3/954 因 721/954 表 disp 恒 0 属结构性空集。
+
+规则 D：审计 #850（deepseek/audit/17.3 分/OVERTIME）6 条中 98/98/98、954/819/721、41/41、57/174、169/3/1/1 全部复算一致，负控抽样差 1 条（8/143 vs 7/143）不影响。a1_objdump.json 的 instrs=1396439 不可复现，登记禁引。
+
+产出 _r257_r17/：m1_host.py、m1_hosts.json（41 张逐表宿主）、m2_recall.py（窗口敏感性）、m3_dataflow.py、m5/m6（两条被击穿判据）、m7_recheck.py（规则 D 复算）、m8_bytes.json、EVIDENCE.md。
+
+未取得：57 张表宿主需跨寄存器 + 栈传参 this 追踪（call 清空寄存器封锁，需跨函数边界传播）；216 含 esp 与 98 排 esp 两口径差异未裁定。
+
+## §1355 R258（2026-11-30）· 宿主判据的鉴别力检验：41 不可引用，收紧后 8 张经负控与字节直证成立
+
+**问题.** R257 的 41 张宿主结论依赖「同寄存器链向前最近 disp0 表存点」这条判据，但该判据从未做过负控。本轮用语料替换负控判定它是否携带宿主身份信息。
+
+**主结果.** 三档（控制转移粒度）与 token 随机负控：A 档不设限 41 张/负控 37.69%（75/199）；B 档禁 jmp、jcc、ret 但允许 call **8 张/负控 5.53%（11/199）**；C 档连 call 也禁 3 张/负控 2.51%。A 档负控率 37.69% 高于其表级命中率 41.84% ⇒ 无鉴别力，41 不可引用。
+
+**字节直证 11 条配对全成功.** 形态统一：c7 06/c7 00 装宿主表常量，随后 c7 46 disp8 或 c7 86 disp32 装成员表常量。八张表与位移：0x7e180c→RadioClass@224、0x7e1b04→INIClass@12、0x7e37ec→GraphicMenuShortcutItem@16、0x7eea54→DynamicVectorClass<MapStage>@68、0x7efec4→DynamicVectorClass<PlanningMember>@32、0x7f4154→SwizzleManagerClass@28、0x7f6f7c→Campaign@WorldDominationTour@24、0x7f7144→ReferenceCounted@188。
+
+**鉴别力来源.** T3 同函数归属：真 host 11/11 同函数，随机 host 0/11。窗口八档（128 至 65536）命中表数全为 8，跨度 min 11B / median 31B / max 110B。槽位零冲突；8/8 的 disp 不在宿主 md 集合。
+
+**三条自设作废.** 2x2 消融负控退化为放宽 H!=V（10/10 命中）；m6 置换检验 p=1.0 因置换不改变 pick 行为（设计缺陷）；「host 为本函数最早存点」真 10/11 vs 随机 9/11 无区分度。
+
+**双工具链.** hy4 #852 用 objdump 独立实现逐数相同（存点 5388、违例 98、非零 280、无候选 106、任意命中 76）。7 条站点差异经定位为前后向并列取反，非计算错误，导致 clean 表 32 vs 33 差 1。
+
+**主会话复算.** m11_selfcheck.py 只用 gamemd.exe + m7.json 重算三档、配对、跨度、一致性、同函数、窗口，逐项一致。
+
+**子代理.** #852 OVERTIME 8.27 vs 8.0 分，succeeded；#851（deepseek/audit）收口前未返回，登记未回收。
+
+**未取得.** ①其余 90 张违例表宿主，唯一路径为跨函数 this 传播（跟 call 目标参数）；②两对同模板不同实例化是否同族；③clean 口径并列仲裁规则待统一。
+## §1356 R259（2026-11-30）· 宿主判据三条独立检验：R258 的「8 张各自唯一宿主」被证伪——11 个宿主点里 4 个是析构，8 → 5 组多宿主成链，放宽版 FS 不含身份信息
+
+**Q-B（先做）：11 个宿主装表点里 4 个不在构造函数.** D1 = 函数内同时出现 test BYTE PTR [esp+X],1 与 call 0x7c8b3d（operator delete，MSVC scalar deleting destructor 签名）；D2 = [reg+0] 在装了 T 之后又装 T 的祖先类表（析构恢复基类 vtable）。实测 3 D1（0x65aeb3 / 0x4f3f63 / 0x765606）+ 1 D2（0x6f4721 末尾换回 0x7edcc0 MissionClass）+ 7 纯构造 = 11。字节直证 0x65aeb3：c7 06 08 05 7f 00 RadioClass → c7 86 e0 00 00 00 0c 18 7e 00 成员 VectorClass@0xe0 → 65af12 c7 06 c0 dc 7e 00 换回 MissionClass → 65af2d call 0x5f3b80 基类析构 → 65af32 test + 65af3a call operator delete。负控：随机表替祖先判据 D2 命中 0/11；D1 在 31,082 函数里基线 248 = 0.8%。⇒ R258 报的「跨度 11B–110B」「同函数 11/11」量的是析构代码距离，不涉构造序。
+
+**Q-A：宿主是链 + 同槽位多实例，不是唯一类.** 排除 D1/D2 后仍 5 组多宿主：(VectorClass<TechnoClass*>,224) → RadioClass+TechnoClass；(List<INISection@INIClass>,12) 与 (GenericList,12) → INIClass+CCINIClass；(INoticeSource,12) 与 (INoticeSink,8) → AbstractClass+TaskForceClass。RTTI 独立解析（COL 5 dword / CHD / BCD 24 B，1214/1214 成功）：TechnoClass 链含 RadioClass、CCINIClass 链含 INIClass ⇒ 5/5 两两成链；随机宿主 2000 次抽取负控 92/12000 = 0.767%（raw 口径 6/6）。⇒ 正确单位 = 「(成员表, 位移) 槽 → 宣告该成员的类 + 构成继承链的若干具体宿主」。
+
+**槽位唯一性：25 条冲突 0 条真冲突.** 23 条同族不同模板实参（DynamicVectorClass/VectorClass/TypeList = 同一对象派生视图 + 基类视图），2 条 List<INISection> : GenericList 基/派生；100% 可解释。随机置换负控 359/50000 = 0.718%（objdump 独立复算 309/50000 = 0.618%）。
+
+**R258 判据的放宽版 FS 不含表身份信息.** 卡 A 实现 FS（同函数同寄存器段、方向/距离/控制转移皆不限）：命中 76 张（= R258 A 档 76）。把存点表身份换随机 token 后站点级仍 174/280 = 62.14%，与真值 62.14% 逐位相同；表级 76/98 = 77.55%，三 seed 一致。⇒ 不是命中率虚高，而是判据不读表身份，基于它的宿主归属不可用。顺序两口径并列：any-early 41 / any-late 44；nearest-early 36 / nearest-late 44（卡 A 报 41/44 = any 口径，主会话 m6 报 36/44 = nearest 口径，纯仲裁规则差异）。
+
+**上界检验（弱证据）.** 同函数同 this 最大存点位移 M：11 站点 disp ≤ M 全过，最小余量 8 B（0x7eea94 M=88 disp=68）；M 由含随机位移的写指令决定，对错误宿主也几乎必然成立 ⇒ 仅一致性检查。
+
+**门禁.** C16b 基线单 FAIL（unpinned 3 > 2，ids 302/303/304）。按正文 75% 钉入 302:1962 / 303:2797 / 304:3458，C16_FLOORS_SHA256 由 04cabe97 重钉为 fffe817d。正控 exit 0 PASS；反控 304→9999 FAIL hollowed+TAMPERED exit 1，302→1900 不改 sha FAIL TAMPERED exit 1。R14 加 2.305 后 C16 unpinned 仅剩 1（305 本身），仍在阈值 2 内。
+
+**子代理.** #855 hy4 免费 exec 43 轮 10.48 分 OVERTIME（预算 8.0）succeeded 19 正控 0 反控；#856 hy4 免费 exec 24 轮 6.18 分 succeeded（1214/1214、H_in_V 0/8、V_in_H 0/8）；#857 deepseek audit 结果见本轮收口记录。
+
+**未取得.** 其余 92 张违例表的 (成员表, 位移) 槽归属；FS 已证不含身份信息，剩余唯一路径为跨函数 this 传播（跟 call 目标第一参数），call 清空寄存器问题未解。
+
+**防 OOM/并发.** objdump 文本流或 disasm_lite 64KB 分块，未对整段 .text 开 detail=True；timeout 单命令；收口无孤儿；并发峰值 3 ≤ MAX_SUBAGENTS(4)。
