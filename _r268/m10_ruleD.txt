@@ -1,0 +1,101 @@
+[in] insns=1392516
+
+== V1 文件尾/BSS 边界（卡 B 第 5 条自述）==
+  file size=0x49a110  .data VA 0x812000 + RS 0x6c000 => VA 0x87e000 之后为 BSS
+  0x87e720 filebacked=False sec=None
+  0x87e734 filebacked=False sec=None
+  0x87e738 filebacked=False sec=None
+  0x87e89c filebacked=False sec=None
+  0x87e8a0 filebacked=False sec=None
+
+== V2 0x7edf50 槽数（逐 dword，代码段判定）==
+  slot0 0x7edf50 = 0x005b4630 code=True
+  slot1 0x7edf54 = 0x00000000 code=False
+  slot2 0x7edf58 = 0x00000000 code=False
+  slot3 0x7edf5c = 0x404e0000 code=False
+  slot4 0x7edf60 = 0xa2529d39 code=False
+  slot5 0x7edf64 = 0x3f91df46 code=False
+  slot6 0x7edf68 = 0x00000000 code=False
+  slot7 0x7edf6c = 0x404e0000 code=False
+  结论槽数=1（slot1 起非代码）
+
+== V3 0x5b4630 = 0x7edf50 的 slot0？ ==
+  0x7edf50 slot0 = 0x005b4630
+  0x5b4630 函数体首 12 条：
+   0x5b4630: push   %ebx
+   0x5b4631: push   %esi
+   0x5b4632: mov    %ecx,%esi
+   0x5b4634: xor    %ebx,%ebx
+   0x5b4636: mov    0xc(%esi),%eax
+   0x5b4639: movl   $0x7edf50,(%esi)
+   0x5b463f: cmp    %ebx,%eax
+   0x5b4641: je     0x5b464c
+   0x5b4643: push   %eax
+   0x5b4644: call   0x7c93e8
+   0x5b4649: add    $0x4,%esp
+   0x5b464c: mov    0x24(%esi),%eax
+   0x5b464f: cmp    %ebx,%eax
+   0x5b4651: je     0x5b4664
+  0x5b4630 内对 vptr 的写入：
+   0x5b4639: movl   $0x7edf50,(%esi)
+   0x5b46a0: movl   $0x7e1b0c,(%esi)
+
+== V4 卡 B 主张：0x40948e call 0x7c89da 且 0x7c89da = jmp *0x7e1050 ==
+   0x40947a: push   $0x87e880
+   0x40947f: call   *0x7e11f4
+   0x409485: xor    %esi,%esi
+   0x409487: push   %esi
+   0x409488: push   $0x87e89c
+   0x40948d: push   %esi
+   0x40948e: call   0x7c89da
+   0x409493: test   %eax,%eax
+   0x409495: je     0x4094a5
+   0x409497: pop    %edi
+   0x409498: mov    $0x80040000,%eax
+   0x40949d: pop    %esi
+   0x40949e: add    $0x400,%esp
+   0x7c89da: jmp    *0x7e1050
+   IAT 0x7e1050 -> 0x80000001
+
+== V5 卡 B 主张：虚槽集合 {0x0c,0x10,0x18} ==
+   0x4094b6: call   *0x18(%ecx)
+   0x40a16d: call   *0xc(%ecx)
+   0x40a196: call   *0x38(%ecx)
+   0x40a1a2: call   0x4068e0
+   0x40a1cc: call   *0x10(%ecx)
+   0x40a587: call   *0xc(%ecx)
+
+== V6 卡 B 主张：临界区 IAT ==
+   0x40a210: push   $0x87e880
+   0x40a215: call   *0x7e11e8
+   0x40a21b: movl   $0x0,0x87e870
+   0x40a225: push   $0x87e880
+   0x40a22a: call   *0x7e11ec
+   0x40a230: mov    0x87e8a0,%eax
+   0x40a235: test   %eax,%eax
+   0x40a237: je     0x40a254
+   0x40a239: mov    (%eax),%ecx
+   0x40a23b: push   %eax
+   0x40a23c: call   *0x48(%ecx)
+   0x40a23f: mov    0x87e8a0,%eax
+   0x40a244: push   %eax
+   0x40a245: mov    (%eax),%edx
+   0x40a247: call   *0x8(%edx)
+   0x40a24a: movl   $0x0,0x87e8a0
+   IAT 0x7e11e8 -> 0x0040f8d8
+   IAT 0x7e11ec -> 0x0040f8c0
+   IAT 0x7e11f4 -> 0x0040f89c
+
+== V7 卡 A 主张复核：表单调 + 反控 ==
+  n=3945 first=0x0 nonzero=3944 in_text=3944 mono=True
+
+== V8 0x406de0 与 0x406bc9 块逐指令对照（重复体假设）==
+  dead 块指令数=31  live 块指令数=28
+  相似度=0.4068
+   replace: dead[0:1]=['sub    $0x20,%esp'] live[0:1]=['call   0x402940']
+   replace: dead[3:4]=['lea    0x0(%esp),%ecx'] live[3:4]=['lea    0x8(%esp),%ecx']
+   replace: dead[6:12]=['lea    0x0(%esp),%ecx', 'movl   $0x5622,0x8(%esp)', 'movl   $0x0,0x4(%esp)', 'mov    %eax,0xc(%esp)', 'mov    %eax,0x10(%esp)', 'movl   $0x4,0x0(%esp)'] live[6:12]=['lea    0x8(%esp),%ecx', 'movl   $0x5622,0x10(%esp)', 'mov    %edi,0xc(%esp)', 'mov    %eax,0x14(%esp)', 'mov    %eax,0x18(%esp)', 'movl   $0x4,0x8(%esp)']
+   replace: dead[13:14]=['lea    0x0(%esp),%edx'] live[13:14]=['lea    0x8(%esp),%edx']
+   replace: dead[16:17]=['test   %eax,%eax'] live[16:17]=['cmp    %edi,%eax']
+   replace: dead[18:19]=['je     0x406e54'] live[18:19]=['je     0x406cf6']
+   replace: dead[23:31]=['jne    0x406e54', 'mov    $0x1,%eax', 'add    $0x20,%esp', 'ret', 'xor    %eax,%eax', 'add    $0x20,%esp', 'ret', 'nop'] live[23:28]=['jne    0x406cf6', 'mov    0x87e728,%eax', 'push   %ebx', 'add    $0x68,%eax', 'push   $0x816280']

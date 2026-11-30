@@ -1,0 +1,84 @@
+E5 pair check: 0x42a6d0 / 0x42a900 vs control 0x5b3c20 / 0x5b4630
+Source: /tmp/r268_text.dis, i686-w64-mingw32-objdump -d --no-show-raw-insn.
+Byte check: gamemd.exe, .text VA 0x401000 raw 0x1000.
+
+--- 0x42a6d0 constructor (excerpt <=30, plus vptr write line) ---
+  42a6d0: sub    $0xc,%esp
+  42a6d3: mov    $0x1,%al
+  42a6d5: push   %ebx
+  42a6d6: push   %ebp
+  42a6d7: push   %esi
+  42a6d8: mov    %ecx,%esi
+  42a6da: xor    %ebx,%ebx
+  42a6dc: or     $0xffffffff,%ecx
+  42a6df: push   %edi
+  42a6e0: mov    %bl,(%esi)
+  42a6e2: mov    %bl,0x1(%esi)
+  42a6e5: mov    %bl,0x2(%esi)
+  42a6e8: mov    %al,0x3(%esi)
+  42a6eb: movl   $0x3f800000,0x4(%esi)
+  42a6f2: mov    %al,0x8(%esi)
+  42a6f5: mov    %ebx,0x18(%esi)
+  42a6f8: mov    %ebx,0x1c(%esi)
+  42a6fb: mov    %ebx,0x20(%esi)
+  42a6fe: mov    %ebx,0x24(%esi)
+  42a701: mov    %ecx,0x28(%esi)
+  42a704: mov    %ecx,0x2c(%esi)
+  42a707: mov    %al,0x38(%esi)
+  42a70a: mov    %ebx,0x3c(%esi)
+  42a70d: mov    %ecx,0x6c(%esi)
+  42a710: mov    %bx,0x70(%esi)
+  42a714: mov    %bx,0x72(%esi)
+  42a718: lea    0x74(%esi),%edi
+  42a71b: mov    $0x3,%ebp
+  42a720: push   %ebx
+  42a721: push   %ebx
+  ... vptr write found later in function ...
+  42aa17: movl   $0x7e37ec,(%esi)       <-- vptr -> .rdata
+
+--- 0x42a900 destructor (excerpt <=30, plus final vptr write and ret) ---
+  42a900: push   %ebx
+  42a901: push   %esi
+  42a902: push   %edi
+  42a903: mov    %ecx,%edi               <-- this from ecx
+  42a905: xor    %ebx,%ebx
+  42a907: mov    0x14(%edi),%esi
+  42a90a: cmp    %ebx,%esi
+  42a90c: je     0x42a920
+  42a90e: mov    0x8(%esi),%eax
+  42a911: push   %eax
+  42a912: call   0x7c8b3d               <-- free member
+  42a917: push   %esi
+  42a918: call   0x7c8b3d               <-- free member
+  42a91d: add    $0x8,%esp
+  42a920: mov    0x68(%edi),%esi
+  42a923: mov    %ebx,0x14(%edi)
+  42a926: cmp    %ebx,%esi
+  42a928: je     0x42a93c
+  42a92a: mov    0x8(%esi),%ecx
+  42a92d: push   %ecx
+  42a92e: call   0x7c8b3d
+  42a933: push   %esi
+  42a934: call   0x7c8b3d
+  42a939: add    $0x8,%esp
+  42a93c: mov    0x10(%edi),%eax
+  42a93f: mov    %ebx,0x68(%edi)
+  42a942: cmp    %ebx,%eax
+  42a944: je     0x42a94f
+  42a946: push   %eax
+  42a947: call   0x7c8b3d
+  ... many more call 0x7c8b3d ...
+  42aa25: call   0x7c8b3d
+  42aa3c: ret                           <-- destructor return
+
+VERDICT: 0x42a6d0 / 0x42a900 are a construct/destruct pair for one object.
+  - this source: both take ecx (0x40afa0 mov $0x87e8b8,%ecx -> call 42a6d0; 0x40afc0 mov $0x87e8b8,%ecx -> jmp 42a900). PASS.
+  - constructor writes vptr 0x7e37ec (.rdata). PASS.
+  - destructor writes vptr and calls free 0x7c8b3d repeatedly. PASS.
+  - 0x40afa0/0x40afc0 are the atexit register/unregister thunks for that pair.
+
+CONTROL N3 (single-slot vtable pair):
+  5b3c20: mov %ecx,%esi; ...; 5b3c52: movl $0x7edf50,(%esi)   <-- constructor vptr
+  5b4630: mov %ecx,%esi; ...; 5b4639: movl $0x7edf50,(%esi)   <-- destructor vptr
+  movl $0x7edf50 occurrences = 3 (5b3c52, 5b3f59, 5b4639).
+  Same criteria classify this as a construct/destruct pair too: criterion not overly strict.

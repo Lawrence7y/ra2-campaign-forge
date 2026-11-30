@@ -1,0 +1,24 @@
+# Commands actually executed (one batch per round, outputs under _r269/work_B/)
+
+[B0 environment]
+cd /home/t628/projects/ra2-campaign-forge; ls -la lead/next_re_20261117_r14/_cards/R269_B_E8A8.md; ls -la ra2bench/gamemd.exe; sha256sum ra2bench/gamemd.exe; ls -la /tmp/r268_text.dis /tmp/r269b_text.dis 2>&1; ls -la _r269/work_B/ 2>&1; for t in objdump i686-w64-mingw32-objdump python3 rg; do printf "%s: " "$t"; command -v "$t" || echo MISSING; done; harness-mem-budget 2>&1 | head -30; sed -n '1,12p' /tmp/r268_text.dis; grep -n -m3 '87e8a8' /tmp/r268_text.dis
+
+[B1 E1-E4]
+cd /home/t628/projects/ra2-campaign-forge; D=/tmp/r268_text.dis; OUT=_r269/work_B; mkdir -p "$OUT"; { echo "##### E1 #####"; grep -nE 'mov[[:space:]]+\$0x87e8a8,%ecx' "$D" | tee "$OUT/_e1_mov.txt"; echo "count=$(wc -l < "$OUT/_e1_mov.txt")"; grep -nE 'call[[:space:]]+0x420120(<[^>]*>)?' "$D" | tee "$OUT/_e1_call120.txt"; grep -nE 'jmp[[:space:]]+0x420130(<[^>]*>)?' "$D" | tee "$OUT/_e1_jmp130.txt"; grep -nE 'call[[:space:]]+0x420130(<[^>]*>)?' "$D" | tee "$OUT/_e1_call130.txt"; echo "##### E2 #####"; grep -nE 'call[[:space:]]+0x7c978a(<[^>]*>)?' "$D" > "$OUT/_e2_calls.txt"; python3 - "$D" "$OUT/_e2_calls.txt" <<'PY' ... PY; for A in 420120 420130 7c978a; do grep -n -A14 "^[[:space:]]*$A:" "$D" | head -16; done; echo "##### E4 #####"; grep -nE '\$0x87e8a8' "$D" | tee "$OUT/_e4_a.txt"; grep -nEi '(mov|movl|fst|fstp|fist|fistp)[^#]*[,[:space:]]0x87e8a8([[:space:]]|$)' "$D" | tee "$OUT/_e4_b.txt"; grep -nE '0x87e8a8\(' "$D" | tee "$OUT/_e4_c.txt"; } 2>&1 | tee "$OUT/_batch1.txt"
+
+[B2 E5-E6]
+python3 - "$D" "$OUT" <<'PY' (regex parse of /tmp/r268_text.dis; file bytes via struct.unpack_from; seeds random.seed(269142)) PY > "$OUT/_batch2.txt" 2>&1
+Detail: per-VA file reads, 0x42a6d0/0x42a900 bodies, 0x40ad60/80/0x40afa0/c0/0x7c970c bodies, caller-shape census, N1 0x87e8a4 a/b/c, E4 cross-check all occurrences, N2 random 20, N3 0x5b3c20/0x5b4630 and movl 0x7edf50 census.
+
+[B3 corrected E5 + pair verdict]
+python3 - "$D" "$OUT" <<'PY' (re-seek file per VA; re-scan 0x42a6d0/0x42a900 for movl vptr writes and ret; sample 420120 callers; neighbor pushed-target bodies) PY > "$OUT/_batch3.txt" 2>&1
+
+[B4 precise correlation]
+python3 - "$D" "$OUT" <<'PY' (match mov/call/jmp/push/call7c978a adjacency for all 80 sites; E4 b-pattern control on 0x87f7b8; group mov sites by VA prefix) PY > "$OUT/_batch4.txt" 2>&1
+
+[B5 byte verify + TSV]
+python3 - "$OUT" <<'PY' (read raw bytes at 420120/420130/40ad60/40ad80/40afa0/40afc0) PY > "$OUT/_batch5.txt" 2>&1
+grep -nE '40d20f:|0x87f7b8' /tmp/r268_text.dis | head -20
+python3 - "$D" "$OUT" <<'PY' (write e8a8_census.tsv from all immediate-site rows) PY
+
+轮次实际使用 6 轮。

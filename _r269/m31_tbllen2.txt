@@ -1,0 +1,25 @@
+== table 0x85d0a4 full-period check: is it 2048 or 4096 long? ==
+  T[0]=0.0 T[2048]=-1.2246063538223773e-16  (equal? True)
+  T[k] vs tan(k*2pi/4096) for k across the whole period:
+   k=0..2047 within 1e-6 rel: 2047/2048 (bad first: [1024])
+  T[1024]=1.6331778499280896e+16 is the pi/2 POLE (tan singular), shared by both interpretations
+  => table covers a FULL period 2pi in 2048 steps => 2048 entries + pole cell
+
+  decisive: does a reader index past 2047? check 0x4cad50's mask width:
+    4cad50:	fldl   0x4(%esp)
+    4cad54:	fmull  0x7e8970
+    4cad5a:	call   0x7c5f00
+    4cad5f:	and    $0x80000fff,%eax
+    4cad64:	jns    0x4cad74
+    4cad66:	dec    %eax
+    4cad67:	or     $0xfffff000,%eax
+    4cad6c:	inc    %eax
+    4cad6d:	jns    0x4cad74
+    4cad6f:	add    $0x1000,%eax
+    4cad74:	flds   0x85d0a4(,%eax,4)
+    4cad7b:	ret
+    4cad7c:	nop
+    4cad7d:	nop
+
+  index = trunc(x*651.8986469044033) then and 0x80000fff => keeps bits 0..11 => 0..4095
+  but for x in a quarter period the index stays 0..1024, so the mask is only a sign stripper

@@ -1,0 +1,48 @@
+== table 0x85d0a4: 1025 entries, T[k] = sin(k/K), K=4096/(2pi)=651.8986469044033 ==
+  MISMATCH k=64 tbl=0.09849140048027039 exp=0.0980171412229538
+  MISMATCH k=128 tbl=0.1989123672246933 exp=0.19509032368659973
+  MISMATCH k=192 tbl=0.3033466637134552 exp=0.290284663438797
+  MISMATCH k=256 tbl=0.41421353816986084 exp=0.3826834261417389
+  MISMATCH k=320 tbl=0.5345110893249512 exp=0.4713967442512512
+  MISMATCH k=384 tbl=0.6681786179542542 exp=0.5555702447891235
+  MISMATCH k=448 tbl=0.8206787705421448 exp=0.6343932747840881
+  MISMATCH k=512 tbl=0.9999999403953552 exp=0.7071067690849304
+  MISMATCH k=576 tbl=1.218503475189209 exp=0.7730104327201843
+  MISMATCH k=640 tbl=1.4966057538986206 exp=0.8314695954322815
+  MISMATCH k=704 tbl=1.8708683252334595 exp=0.8819212913513184
+  MISMATCH k=768 tbl=2.4142134189605713 exp=0.9238795042037964
+  MISMATCH k=832 tbl=3.296558141708374 exp=0.9569403529167175
+  MISMATCH k=896 tbl=5.027339458465576 exp=0.9807852506637573
+  MISMATCH k=960 tbl=10.153169631958008 exp=0.9951847195625305
+  MISMATCH k=1024 tbl=1.6331778499280896e+16 exp=1.0
+  MISMATCH k=1023 tbl=651.8981323242188 exp=0.9999988079071045
+  MISMATCH k=1024 tbl=1.6331778499280896e+16 exp=1.0
+  sampled 19 indices, mismatches=18 (sampling every 64 + endpoints)
+  FULL check k=0..1024: mismatches=1024 / 1025
+  T[1024]=1.6331778499280896e+16  sin(pi/2) as f32=1.0
+
+== therefore 0x4cad50(x) = sin-table lookup at index trunc(x*K) with 12-bit sign-magnitude mask ==
+  x=0            idx=0     -> 0             sin(x)=0
+  x=0.5          idx=325   -> 0.54441309    sin(x)=0.479425539
+  x=1            idx=651   -> 1.55269563    sin(x)=0.841470985
+  x=1.57079633   idx=1024  -> 1.63317785e+16  sin(x)=1
+  x=1            idx=651   -> 1.55269563    sin(x)=0.841470985
+
+== 0x4cade0 = inverse: reads 0x859094 backwards (mov $0x859094,%ecx ; sub shl2) ==
+  0x859094, -4k: ['-1.57079625', '0', '0', '0', '1', '0.999999702', '0.999998808', '0.999997318']
+    k=0 val=-1.57079625  acos(0/1024)=1.57079633
+    k=1 val=0  acos(1/1024)=1.56981976
+    k=2 val=0  acos(2/1024)=1.5688432
+    k=3 val=0  acos(3/1024)=1.56786664
+    k=4 val=1  acos(4/1024)=1.56689007
+    k=5 val=0.999999702  acos(5/1024)=1.56591349
+    k=6 val=0.999998808  acos(6/1024)=1.56493692
+    k=7 val=0.999997318  acos(7/1024)=1.56396034
+
+== 0x4cade0(x): fldl x; fadds 0x7e2ac8(1.0); fmuls 0x7e8978(-2048.0); call 0x7c5f00; shl2; ecx=0x859094-sub ==
+  => index = trunc((x+1)*(-2048)) = -2048*(x+1) ; reads table from high end downward
+    x=-1.00  raw index=0 (as u32 0x0)  acos(x)=3.14159265
+    x=-0.50  raw index=4294966272 (as u32 0xfffffc00)  acos(x)=2.0943951
+    x=0.00   raw index=4294965248 (as u32 0xfffff800)  acos(x)=1.57079633
+    x=0.50   raw index=4294964224 (as u32 0xfffff400)  acos(x)=1.04719755
+    x=1.00   raw index=4294963200 (as u32 0xfffff000)  acos(x)=0

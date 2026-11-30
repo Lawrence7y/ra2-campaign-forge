@@ -1,0 +1,34 @@
+== 判据：0x7c8fb0 语义 = exp2(st1*log2(st0)) 还是仅 st1*log2(st0) ==
+  R264 记录：该 helper 体内 f2xm1/fscale 各 0；但 0x7c8fd2 内 0x7c8ffc call 0x7cf3d5
+   0x7c8fb5: fstpl  (%esp)
+   0x7c901f: fyl2x
+   0x7c907c: faddp  %st,%st(1)
+   0x7c908c: faddp  %st,%st(1)
+   0x7c90da: fstpl  (%esp)
+   0x7c90dd: fstpl  0x8(%esp)
+   0x7c90f1: fldl   (%ecx)
+   0x7c911b: fstp   %st(0)
+   0x7c913e: fldt   0x87c4f0
+   0x7c9154: fldz
+   0x7c9165: fstp   %st(0)
+   0x7c9172: fld1
+   0x7c9179: fldz
+   0x7c9180: fld    %st(1)
+
+== 用 exp2(y*log2(x)) 语义复算 idx14 ==
+  pow(0x7e1710=256.0, 0x7e1708=2.0) = 65536
+  fadd st,st => 131072   sqrt => 362.03867196751236
+  0x87e448 = 362.03867196751236   256*sqrt2 = 362.03867196751236  相等? True
+
+  0x87e698 = C/60 = 6.033977866125206
+  0x87e680 = 1/(C/60) = 0.16572815184059705
+  W = trunc(tan(30deg)*362.038672*0.5) = trunc(104.511562) = 104   (R264 记录 104)
+  0x87e4d8 = atan(W/256) = 22.109448 deg
+  0x87e570 = atan(2W/C) = 29.878413 deg
+  0x87e694 = trunc(4W+0.5) = 416   (R264 记录 416)
+
+== R264 内部一致性检查 ==
+  R264 同时记录 atan(W/256)=21.336292 与 W=104
+  atan(104/256) = 22.109448 deg  -> 与 21.336292 不符
+  反解 21.336292 deg 对应 W = 99.997
+  => R264 的 0x87e1b0 与 W 属不同组（0x87e1b0 归 0x403ce0 组，W 归 0x403db0 组），非矛盾

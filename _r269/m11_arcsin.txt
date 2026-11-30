@@ -1,0 +1,23 @@
+scale=651.8986469044033 ; pi/2*4096 = 6433.981754551896 ; scale/(pi/2*4096)=0.10132118364233778
+1/scale = 0.0015339807878856412 ; (pi/2)/4096 = 0.0003834951969714103
+=> index = trunc(x/scale) = trunc(x * (pi/2)/4096) when 1/scale == pi/2/4096 : False
+
+== table[k] vs k*(pi/2)/4096 in float32 ==
+  k=1     tbl=0.00153398187831  expected(f32)=0.000383495207643  match=False
+  k=2     tbl=0.00306797097437  expected(f32)=0.000766990415286  match=False
+  k=100   tbl=0.154612705112  expected(f32)=0.0383495204151  match=False
+  k=1024  tbl=1.63317784993e+16  expected(f32)=0.392699092627  match=False
+  k=2047  tbl=-0.00153398187831  expected(f32)=0.785014688969  match=False
+  k=4095  tbl=-0.00153398187831  expected(f32)=1.57041287422  match=False
+
+== so 0x4cad50(x) = asin(x) quantised to 4096 steps over [0,pi/2] ==
+  x=0.0                  -> 0x4cad50=0             asin(x)=0  pi/2*round(x*4096)/4096=0
+  x=0.5                  -> 0x4cad50=0.54441309    asin(x)=0.523598776  pi/2*round(x*4096)/4096=0.785398163
+  x=0.7071067811865476   -> 0x4cad50=0.85196054    asin(x)=0.785398163  pi/2*round(x*4096)/4096=1.11060209
+  x=0.8660254037844386   -> 0x4cad50=1.17376316    asin(x)=1.04719755  pi/2*round(x*4096)/4096=1.36025746
+  x=1.0                  -> 0x4cad50=1.55269563    asin(x)=1.57079633  pi/2*round(x*4096)/4096=1.57079633
+  x=-1.0                 -> 0x4cad50=-1.55269563   asin(x)=-1.57079633  pi/2*round(x*4096)/4096=-1.57079633
+  x=-0.5                 -> 0x4cad50=-0.54441309   asin(x)=-0.523598776  pi/2*round(x*4096)/4096=-0.785398163
+
+== NEGATIVE CONTROL: same table read at wrong scale must not track asin ==
+  bad(0.5)=0.9638458490371704 vs asin(0.5)=0.5235987755982989  differ=True

@@ -1,0 +1,28 @@
+== test table[k] = k*2*(pi/2)/651.898... i.e. k/(K/(pi/2)) = k*(pi/2)/K? ==
+  k*(pi/2)/K     match 0/7   sample k=1: 0.00240957138698 vs tbl 0.00153398187831
+  k/(K/(pi/2))   match 0/7   sample k=1: 0.00240957138698 vs tbl 0.00153398187831
+  asin(k/K)      match 0/7   sample k=1: 0.00153398138949 vs tbl 0.00153398187831
+
+== ratio table[k]/k for small k (should be constant = step) ==
+  k=1    tbl/k = 0.00153398187831
+  k=2    tbl/k = 0.00153398548719
+  k=3    tbl/k = 0.00153399150198
+  k=10   tbl/k = 0.0015341010876
+  k=100  tbl/k = 0.00154612705112
+  k=762  tbl/k = 0.00308757191255
+
+step = 0.00308757191255 ; pi/2/762 = 0.00206141250236 ; 1/step = 323.879096
+K=651.898647 ; K*step=2.01278395 ; (pi/2)/step=508.748094
+=> table[k] = k*step, k=0..762 ; max = 2.3527298  (pi/2=1.57079633)
+
+== FINAL semantics check: 0x4cad50(x) == step*trunc(x*K) ==
+  x=0.000000 -> table[i=0]=0              linear=i*step=0              asin(x)=0
+  x=0.250000 -> table[i=162]=0.253749907    linear=i*step=0.50018665     asin(x)=0.252680255
+  x=0.500000 -> table[i=325]=0.54441309     linear=i*step=1.00346087     asin(x)=0.523598776
+  x=0.707107 -> table[i=460]=0.85196054     linear=i*step=1.42028308     asin(x)=0.785398163
+  x=1.000000 -> table[i=651]=1.55269563     linear=i*step=2.01000932     asin(x)=1.57079633
+
+== NEGATIVE CONTROL: shuffle-free check that step*tracking is not trivial ==
+  at x=1 : table index 651 of 762 available -> would be OUT OF RANGE, function returns clamped last = 2.3527297973632812
+  => table length 763 vs K=651.9 means the mask 0x80000fff (0..4095) EXCEEDS table;
+     so 0x4cad50 is NOT a pure asin lookup. Report as unresolved, do not assert.
