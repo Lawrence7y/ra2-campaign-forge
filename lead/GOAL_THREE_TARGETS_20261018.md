@@ -50490,3 +50490,204 @@ pTypeDescriptor 当作 BCD 地址存，使 236 误算成 860，m5 已纠正。
 **十二、防 OOM.** E8 全扫走 bytes.find 单字节游标 + 指令起始集过滤；RTTI 解析全 dword/cstr 点读；
 仅 954 次单指令回溯与 11 个构造器体做单指令 detail；后台命令带 timeout，收口 pgrep 0 孤儿；
 子代理并发峰值 3 <= MAX_SUBAGENTS。
+
+## §1337 · R240（2026-11-30）· RTTI 发射单元定律（CHD 0x10 / pad 4|8 / 去重 BCD 池）+ walk 终止点完备分类
+
+R240 静态本体主攻：MSVC x86 RTTI 发射单元定律（含 R238/R239「0x18 记录块」的成因定性）。
+
+一、发射单元的真实几何（新事实，m18/m20/m25 三重实测）
+  每个类在 .rdata 中占一个连续单元，自低地址到高地址为：
+    [BaseClassArray 4*num][pad 4 或 8][ClassHierarchyDescriptor 0x10][COL 0x18][新 BCD 记录 0x18 递进]
+  ① CHD 是 0x10 字节记录：chd == primary COL - 0x10，954/954；用 0x18 形式命中 0（X1 负控）。
+  ② pad = chd - (bca + 4*num)，全 954 只取 {8: 714, 4: 240} 两值，无第三个值（A2）。
+  ③ G2 primary COL - chd 恒 16，954/954；G4 单元连续（bca <= COL 且 chd+0x10 <= COL+0x18）954/954。
+  ④ COL 字段自洽：signature 恒 0、mdisp/pTD/pCHD 全落在 .rdata/.data；primary COL 就是 mdisp==0 那条。
+
+二、R238/R239「记录块定律」的正确定性（口径纠正，原 0x18 步进判据是伪影）
+  R238/R239 用 q = bca-0x18 向下、每步 -0x18 走「本 TD 的 COL 或本 TD BCA 槽值」测块长。
+  实测：该步进与真实几何不符（向下一格就到 bca 前 0x18 字节，而 bca 前是 pad+CHD 而非 0x18 记录），
+  因此块长直方图 {0:236,1:401,2:214,3:25,4:66,5:6,6:1,7:1,11:1,13:2,14:1} 记录的
+  不是「记录数」，而是「bca 下方连续落在 S(TD) 里的 0x18 网格点数」。数值本身可复现（hy4 E2 独立复现全部），
+  但它不是 MSVC RTTI 的结构量，不能当作「记录块」继续引用。
+
+三、954 个类 walk 终止点的完备分类（新事实，m12/m25/m26，hy4 E2 独立复现）
+  748 例：终止点 q 是某条 COL（多为另一 TD 的 primary COL）
+  205 例：终止点 q 恰是另一个类的 CHD 的 pBaseClassArray 字段槽（q = 那个 CHD + 0xc），
+         且该 CHD 的 pBCA 就是 DWORD[q]（自洽 205/205）；该 CHD 属主类的 bca 与 q 的间隔恒 0x14（205/205）
+   1 例：q = 0x7fa498，DWORD 指向 .text 0x7dcdf2，其后是 ASCII "CONIN$" / "CONOUT$" 常量池，非 RTTI
+  合计 954/954，无未分类残留；负控：把判据退化为「bca-0x18 不做 CHD 校验」则分类退化为 674/28/6 不可解释。
+  236 例（单 COL 且块长 0）由此精确拆分：30 COL + 205 CHD 槽 + 1 .text。
+
+四、COL 全域选表口径（1214 vs 1216 的差）
+  按「signature==0 + pTD 在段内 + 名字以 .?A 开头」筛出 1216 条候选；
+  其中 2 条（0x80f060 .?AVbad_cast@@、0x80f0a0 .?AV_com_error@@）的 pClassDescriptor 为 0（NULL），
+  不构成合法 CHD，故合法 COL = 1214（去重 TD = 954）。
+  分档：signature==0 单条 21673 → +pTD 段内 4348 → +?A 名 1216 → +合法 CHD 1214。
+
+五、共享基类 BCD 的字段普查（R239 待办③闭合，R239 的「8 / 3」两个数均需订正）
+  IUnknown（TD 0x816b70，name@0x816b78，无自有 COL）：被 189 个类引用，BCD 记录 8 条；
+    字段组 (ncont,mdisp,pdisp,vdisp,attr) 共 7 种：mdisp=0 的两组 98/91 条、mdisp=4 91 条、
+    mdisp=0x18 6 条，另有 0x6c0/0x24/0x28/0x2c 各 1 条 ⇒ 记录字节 8 种。
+  ILocomotion（TD 0x820208，无自有 COL）：被 12 个类引用（=12 个 Locomotion 类），BCD 记录仅 1 条
+    （0x7ffe30，ncont=0/mdisp=0/pdisp=0xffffffff），全镜像中指向该 TD 的 dword 恰 12 个。
+    注：R239 记「ILocomotion 被 3 个 TD 引用」本轮无法复现，12 才是实测值（m10/m14/m13 三法一致）。
+  CHD attributes 全域直方图 {0:855, 1:66, 5:33}；BCD attributes {0:2417, 2:192, 9:6}。
+  4 条 CHD attributes==5 的类（CStreamClass/FactoryClass/HouseTypeClass/WaypointPathClass）曾被我的
+  「attributes in (0,1)」自设断言误判为非法，已作废该断言（属性是位域，{0,1,5} 全部合法）。
+
+六、256 例「无 mdisp0 非自身基类」定体（R239 待办④闭合）
+  该集合与「BCA 槽数恰为 1」的集合逐元素相同，256/256；其唯一槽就是自身记录（mdisp=0、pdisp=0xffffffff），
+  槽数直方图 {1:256}，pdisp 全为 0xffffffff ⇒ 这些类没有任何真实基类，是继承树根。
+
+七、本机子代理与跨家族
+  #R240-E1（hy4 免费）首跑失败：脚本自身读段表口径错（未用 RawSize、段基址算法错），
+    COL 计数 0，如实标 未取得；其目标已由本会话 m1..m28 全部自行完成。
+  #R240-E2（hy4 免费，第二次派发，卡上加了段表前置门 G0..G3）成功：
+    独立复现 sha256/4825360 B、COL 1214 / TD 954、walk 直方图 11 档逐项相同、
+    T3 分类 K1=748 / K2=205 / K3=1 / K4=0、T5 的 236 拆分 30/205/1，与我方逐条一致。
+    其 raw_COL_candidates=1786 与 my 1216 的差来自它把「pTD 在本段内」的判据放宽，经 m19 复算差异已定位。
+
+八、自设断言作废清单（0 进结论）
+  ① m15 H1「bca == td + 0xc」0/954；H2「chd == td - 0x18」全域无主值；H4「TD 在 bca-0xc」0/954。
+     根因：把 .rdata 的 bca 与 .data 的 TypeDescriptor 相减，量纲不同，三条结论全部作废。
+  ② m17 P1「chd == bca + 4*num」0/954（真实关系是再加 pad 4 或 8）。
+  ③ m20 U3「本类 BCD 恰在 COL+0x18+0x18*i」仅 25/954 成立 —— BCD 记录是去重共享的，不是每类独占。
+  ④ m23/m27「按 primary COL 地址排序后 new_count 可闭式求和」求和 1262 ≠ 池 1002，作废（去重顺序与地址顺序不一致）。
+  ⑤ m28「walk 长度有闭式」仅 376/954 命中，作废。
+  ⑥ m25 A4 把 CHD 当 0x18 记录算间隔（应为 0x10），得 0/205；A6 断言「2 条边界 COL」写反（实为 pCHD==NULL），均已订正。
+
+九、判据与防 OOM
+  m1..m28 共 28 个脚本，本轮有效断言 0 FAIL（m25 的 A4/A6 两条在 m26 复算后订正，m8 的 H3 因断言写错作废）。
+  全流程只做 dword/cstr 点读与 bytes.find 扫描，未开 capstone detail，未对 .text 全段反汇编；
+  单条命令均带 timeout，收口 pgrep 无孤儿；子代理并发峰值 1 <= MAX_SUBAGENTS(4)。
+
+十、下轮优先（业务）
+  ① 把「BCD 记录去重池」的分配顺序定证：以 .rdata 地址序为序，验证池内每条记录被哪些类共享、
+     以及首次发射该记录的是哪个类（能否用「第一个引用者在地址上最小」这条判据复现 1002 池）；
+  ② 205 例「间隔恒 0x14」与 748 例「撞上他人 COL」的分布差异，是否等价于「本类是否引入新基类」；
+  ③ Locomotion 12 类的 ILocomotion 单记录共享与 12 个 Locomotion COL 的 mdisp 偏移图对齐；
+  ④ 34 个无 COL 的 TD 在 BCD 池里的记录分布（IUnknown 8 条 / IPersistStream 1 条等）与 5 条共享基类定证；
+  ⑤ 次优先：门禁 C11 十二个永不 FAIL id 来历核验（先复测现态）；⑥ F23/F35 grade 裁定。禁止元审计待办。
+
+## §1338 · R241（2026-11-30）· COL 0x14 定体 + B(X) 记录块完美划分 + 两个 205 区分 + 发射顺序不可判
+R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录块物理划分定律定证 + R240 待办①「发射顺序」判为静态不可判。
+
+一、COL 是 0x14 字节，不是 0x18（新事实，m21/m25/F1）
+  布局 [signature 0][mdisp][0][pTypeDescriptor][pClassDescriptor]，共 5 个 dword。
+  ① pTD 在 +0xc、pCHD 在 +0x10：1214/1214 全部命中。
+  ② dword@+0x14 的普查：1009 个为 0、205 个恰好是合法 BCD 记录，**没有一个是 locator 字段**。
+  ③ 因此 R240「COL 0x18 / 记录紧跟本类 COL」的口径把下一条记录的首 dword 当成了 locator 的第 6 个字段。
+
+二、单元铺砌定律（m21/m22/m25/F2）
+  单元 = [BCA 4*num][pad 4|8][CHD 0x10][本类每个接口各一条 0x14 locator]，最后一条 COL 即 primary（954/954）。
+  按 BCA 升序把 954 个单元串起来、单元终点取 max(cols)+0x14：
+  ① 零重叠（负间隙 0 例）。
+  ② 反控：沿用 R240 的 +0x18 终点，恰好产生 **205 例「后一单元 BCA 比前一单元终点小 4」**——这就是 R240 里那 205 的来源，是口径伪影不是结构。
+
+三、记录区的物理划分定律（新事实，m14/m25/F3/F4）
+  定义 B(X) = 以 bca(X)-0x18 结尾、步长 0x18、每条都合法（pTD 落 .rdata/.data 且名以 .?A 开头、ncont<=64、pdisp==0xffffffff、mdisp<=0x40000）的极大连续记录串。
+  ① **B(X) 是 1002 条记录池的完美划分**：覆盖 1002/1002、重数恒 1、无残留（正控；0x10 步长反控 distinct=0）。
+  ② B(X) ⊂ vals(X) 954/954；|B(X)| <= num(X) 954/954；|B| 直方图 {0:246,1:472,2:212,3:14,4:3,5:3,7:1,8:1,10:1,12:1}。
+  ③ 块内次序：地址升序 == BCA 槽位下标**严格递减** 954/954；且块 == reversed(前 k 个槽) 945/954，9 个例外逐个列名（AircraftClass/HouseClass/DriveLocomotionClass/CStreamClass/FactoryClass/AnimClass/VoxelAnimClass/CComObject 两例）。
+  ④ 单元间隙普查（独立于 B 的算法）：1002 条记录每条恰落在一个单元间隙内，间隙记录数直方图 {0:245,1:472,...}——与 |B| 直方图只差 head 单元那 1 个 0（head 没有前驱间隙）。
+
+四、numContainedBases 与 COMDAT 折叠（m17/m18/m25/F5/F6）
+  ① dword[slot0+4] == num-1：954/954。
+  ② 槽引用指向「本身有 COL 的基类」时，dword[slot+4] == 该基类 num-1：1913/1913（另 702 条指向纯接口无 COL 基类）；ncont 超界 0 例。
+  ③ 折叠精确性：1002 条记录取 6 个 dword 作元组，两两互不相同（1002 组，0 冲突）；同一类内不重复出现同一元组。
+  ④ 只有 5 个基类拥有 >1 条记录：IUnknown 8 条、INoticeSink 3、INoticeSource 3、StageClass 3、?$VectorClass@H 2。
+
+五、两个 205 的区分（m26/m28）
+  ① 「mdisp!=0 的 chained locator」= 260 个，其 dword@+0x14 恒为 0，与记录区互不相交（交集 0）。
+  ② 「locator 后紧跟一条记录」= 205 个，mdisp 全为 0，其类集合与「0x18 口径下重叠的 205 类」**不同**（对称差 348）。
+  ③ 而「0x18 口径下重叠的 205 类」与「walk 终止于 CHD pBCA 字段槽的 205 类」**逐元素相同**（对称差 0）；用 0x14 步长 walk 则 COL 终止 205 / 其它 749，不再复现 748/205/1。
+  ④ 结论：R240 的 205 与 R233 的 260 chained 是两回事，不可混用。
+
+六、R240 待办①「记录分配顺序」判为静态不可判（新结论，m30）
+  同一批 1002 条记录存在两个都精确的划分：
+    B（物理）与 K（按 BCA 地址序、每条记录记给首个引用它的类）。
+  ① 两者都覆盖 1002/1002 且重数恒 1。
+  ② 逐类比较：**876/954 相同，78 类不同**；互换记录数 44 条出、44 条进（等量）。
+  ③ 44 条里只有 8 条跨距 >0x40，其余 36 条距自身 bca 不超过 0x40——即分歧集中在相邻单元。
+  ④ 因此「哪一类首次发射某条记录」无法由文件字节判定，只有物理块划分有字节依据；R240 待办①按此收口，不再追。
+
+七、自设断言作废清单（0 进结论）
+  ① m1 全局游标贪心（cursor 单调上推）失败：1001/1002 地址不符，作废。
+  ② m5/m13 「按 primary COL 地址序去重发射」715/728 形状成立的主张作废为「不可判」；审计员独立测得 715/728，但那只说明另一种排序也不对。
+  ③ m7 E1「新记录必为单段连续」13 例外已由 m8 逐个 dump 定位（跨单元远跳 + 相邻单元共享）。
+  ④ m16 T1 用 vals[:k] 与升序块直接比较（少一次反转）导致 6 例假 FAIL，m18/m29 订正为 945/954 真例外 9 例。
+  ⑤ m17 F6、m16 W6 两处脚本格式错误已修正，数值不受影响。
+
+八、子代理与跨家族
+  #R241-E1（hy4 免费，12 回合 / 2.18 分 / 无 OVERTIME，_r241_r17/e1/）：独立复现 sha256/4825360 B、COL 1214 / TD 954 / BCD 1002、Lb 直方图逐档相同、sum(Lb)=1002、T2 块内 pTD 属本类 1002/1002、R240 walk 直方图 11 档完全复现；X1/X2 反控均显著不同。结论与主会话 m25 一致。
+  #R241-A1（deepseek 只读，25 回合 / 4.52 分 / 无 OVERTIME，_r241_r17/audit/）：A..G 七项 18 个检查项 17 通过，唯一 REFUTED 是主会话卡面括注「区间起点为 0」表述有误（实测 min_idx==0 708 类、max_idx==0 472 类），数字 945/9 本身正确；该表述已按审计意见改为「槽位下标构成连续区间：945 连续 / 9 不连续」，并由主会话 m29 逐类复算 9 个例外名单一致。
+
+九、判据与防 OOM
+  m25 21 断言 0 FAIL、m28 8 断言 0 FAIL、m30 4 断言 0 FAIL，其余为探索轮（m1..m24 的 FAIL 全部由后续轮次订正，0 进结论）。
+  全程只做 dword/cstr 点读与区间扫描，未开 capstone detail、未对 .text 全段反汇编；单条命令均带 timeout，收口 pgrep 无孤儿；子代理并发峰值 2 <= MAX_SUBAGENTS(3)。
+
+十、下轮优先（业务）
+  ① 「两个 205 不同」已闭合，下轮转向 9 个非连续块的成因：它们是「槽位区间不连续」，检查其 BCA 是否被更派生的类以不同顺序引用；
+  ② CHD attributes==5 的 4 个类与 attributes==1 的 66 个类在对象模型上的差异（R240 待办⑤未动）；
+  ③ 12 个 Locomotion 类的 ILocomotion 单记录共享与 12 个 Locomotion COL 的 mdisp 对齐（R240 待办③）；
+  ④ 34 个无 COL 的 TD 在记录池里的分布（IUnknown 8 条已得，其余 4 个共享基类填表）；
+  ⑤ 次优先：门禁 C11 十二个永不 FAIL id 来历核验（先复测现态）；⑥ F23/F35 grade 裁定。禁止元审计待办。
+
+## §1339 R242（2026-11-30）· 目标三（gamemd.exe 静态本体）：VC6 RTTIBaseClassDescriptor 后两个 dword（vdisp / attributes）普查 + BCD_AMBIGUOUS 定律 2615/2615 + CHD bit2 静态不可判 + 9 个非连续块成因闭合
+
+**一句话.** R238~R241 一直只读记录的 4 个 dword，本轮把记录还原成完整的 VC6 RTTIBaseClassDescriptor（6 dword），并首次给出两个从未读过的字段的普查与一条零违例定律。
+
+### 一、新字段普查（全部实测）
+| 字段 | 偏移 | 实测 |
+|---|---|---|
+| vdisp | +0x10 | 恒 0，1002/1002 |
+| attributes | +0x14 | {0:991, 2:7, 9:4}，合计 1002 |
+
+记录布局定为 `[pTD +0][numContainedBases +4][mdisp +8][pdisp +0xc][vdisp +0x10][attributes +0x14]`。
+
+### 二、BCD_AMBIGUOUS 定律（bit1 = 0x2，描述性等价而非因果）
+对全部 2615 个 (记录, 引用类) 对：`attributes & 0x2` 成立 **<=>** 该类 BCA 里同一 pTypeDescriptor 出现在 >=2 个不同 mdisp 上。**2615/2615 一致，违例 0**。
+7 条带 bit1 的记录 pTD 全是 `.?AUIUnknown@@`，mdisp ∈ {0,4,24,36,40,44,1728}；8 条 UUnknown 记录中唯一例外是 0x7fa9e8（mdisp=0，98 个引用类各列一次，故不 ambiguous）。
+attributes 跨引用类恒定 1002/1002 ⇒ 记录级 COMDAT 折叠；反控：元组降到 5 dword 时不同元组由 1002 掉到 999（3 组碰撞逐条已列）。**界限（审计 A3e）**：两端都是记录级量，定律等价于「这 7 条记录带 bit1」，不含因果。
+
+### 三、CHD_MULTINHERITANCE 定律（bit0 = 0x1）
+CHD attributes 值域 {0,1,5}。**bit0 <=> 该类存在 mdisp != 0 的 BCA 记录**：值 0 的 855 类全为 0 条（0/855 反例），值 1 的 66 类与值 5 的 33 类全部 >=1 条（66/66、33/33）。
+
+### 四、无虚继承（否定结论）
+`pdisp == 0xffffffff` 1002/1002，`mdisp` 从不为 0xffffffff ⇒ 零虚基类 ⇒ CHD bit1（CHD_VIRTUALINHERITANCE）恒不置位，观测集 {0,1,5} 是理论值域 {0,1,4,5} 的真子集。排除「attributes==5 表示虚继承」的猜测。
+
+### 五、CHD bit2（0x4）有界搜索否定结论（非证明）
+33 个类带 bit2。主会话穷举 11 特征 × 6 比较符 × 取自全部 954 类的常数 = **534** 个原子，命中 0，最优只有 72/99；对覆盖全部 33 的 108 个原子做两两合取 **5778 对（跨特征 5133 + 同特征 645）命中 0**，三重合取 204156 组命中 0。E2 用另一套特征独立 NOT FOUND。
+**边界（审计 A7f）**：有界搜索的否定，不是「静态不可判」的证明；不能排除未纳入原子集的规则（跨类联合谓词、地址键谓词）。作废中途假设「bit2 <=> BCA 有重复 pTD」（33/33 命中但 attr=1 里 58 个也命中）。
+
+### 六、R241 待办①闭合：9 个非连续块的成因
+严格判据（块槽位集合 ≠ 前 |B| 个槽位）独立复现出同一 9 个类：AircraftClass / AnimClass / CStreamClass / DriveLocomotionClass / FactoryClass / HouseClass / VoxelAnimClass / `?$CComObject@VCDownloadEventSink@@@ATL@@` / `?$CComObject@VCNetUtilEventSink@@@ATL@@`。
+2615 个 BCA 槽 = 1002 本类块拥有 + 1613 他类块拥有。9 个例外的 54 条"块外"记录**无一本类块拥有**（self=0/1613），宿主中 731 槽为祖先类、882 槽为非祖先类 ⇒ 成因是 COMDAT 折叠 + 非连续 BCA 槽引用，**不是 RTTI 损坏**。E1 独立复现（54 条 / 40 祖先 / 0 后代 / 14 跨家族）。
+
+### 七、bit3（0x8）孤例登记
+4 条记录带 bit3（attributes=9），`numContainedBases` 全为 0：0x7fa9d0(INoticeSink,mdisp=21784) / 0x7ff640(`?$VectorClass@H@@`) / 0x8005a0(StageClass,mdisp=36) / 0x808130(INoticeSource)。量少，只登记不给语义。
+
+### 八、门禁与落盘
+终态 `m16_final.py` 24 项断言 **0 FAIL**；审计后追加 `m17_recheck.py` 三项复算（判别式精确 534、强化形式 2615/2615 零违例、纯口径反控恒 2615/2615 故改用门控口径 16 种子 2433..2452）。R14_COMMON §2.288 CR 1081 / GOAL §1339 CR 337 / LEAD_LOCK **QZBE** CR 137 / STATUS_BOARD 第 242 轮 CR 0。
+
+### 九、下轮待办（业务）
+① bit3 的 4 条孤例：查其引用类的 CHD attributes 与 COL mdisp 对齐，判断是否为 ATL/WOL 事件汇类的特有标记；
+② 用本轮新发现的 `attributes(+0x14)` 字段重跑 R241 的 COMDAT 折叠结论，确认"1002 条 6-dword 两两不同"在加入该字段后是否仍严格成立（本轮 C2 已测 5-dword=999，需补 6-dword 逐对比）；
+③ 1613 个异类宿主槽的宿主分布表（按宿主类聚合成表），检验"宿主必是祖先或 COMDAT 同族"这条命题的反例；
+④ F23/F35 grade 裁定（单独一卡 + 门禁回归）；⑤ C11 十二个永不 FAIL id 来历核验（先复测现态）。禁止元审计待办。
+
+## §1340 R243（2026-11-30）· 目标三（gamemd.exe 静态本体）：槽级划分订正 954+1661 + COMDAT 3 组碰撞归属 + bit3 边界 + 异类槽宿主聚合
+
+**目标三进展 · 一句话.** R242 板面「槽级划分」把记录池大小当成自槽数，本轮订正为 **954 本类 + 1661 他类**（=2615）；COMDAT 折叠的 3 组 5-dword 碰撞逐条归属并定证第 6 dword attributes 为记录级判别键；bit3 取有界结论；1661 异类槽完成宿主类/记录 pTD 双向聚合。
+
+**订正（承 R242）.** 记录池 distinct=1002 是**记录**量；本类/他类是**槽**量。逐槽判定 record.pTD == class.TD：954 类各 1 自槽（恒 slot0）⇒ 本类 954 / 他类 1661 / 总 2615。R242 的「1002+1613」= 用记录池 1002 充自槽数、`2615-1002=1613` 自洽掩盖。R242 的 bit1 定律（2615 对 0 违例）与 9 块例外分母不受影响（按对/按记录池计数）。
+
+**新证.** ① 6-dword 元组 1002/1002 不同、0 碰撞；丢 attributes 得 999、恰 3 组 2 条（UUnknown attr0/2、INoticeSource attr0/9、VectorClass@H attr0/9），逐 dword 丢一 census 只有 +0x00/+0x08/+0x14 造成塌缩。② bit3（4 条）⇒ ncont==0 且异类独占（4/4），反方向假（44 条异类独占无 bit3）；单特征/简单合取无法精确区分（最优 TP4/4 FP12），有界否定非证明。③ 1661 异类槽：256 类零异类、无全异类；318 个不同异类记录 pTD，IUnknown 290 顶；**959 槽 pTD 是已知类、702 槽 pTD 非类**。④ E1「祖先 1661/非祖先 0」判据循环，实际只有 192/1661 的 pTD 在宿主 BCA 出现于 >=2 槽；改非循环判据：BCA pTD 集合对基类的基类传递闭合 959 对 0 违例。
+
+**子代理.** #R243-E1（hy4 免费 / exec / 10 回合 / 302 秒 / 无 OVERTIME）独立复现 A1 四记录 6-dword 与 A2/A3 引用类聚合，并**主动报告 B1 与卡面基线不符（self=954/other=1661）**，主会话复算确认其正确、卡面基线（沿用 R242 的 1002+1613）有误。#R243-A1（deepseek 只读 / 6 回合 / 35 秒 / 无 OVERTIME）A..E 全 PASS，并补充 702/1661 非类 pTD 事实，主会话 m9 复算 959/702 精确一致。
+
+**门禁复测.** check_disc.py 现态 **0 FAIL**（exit 0）；C11b loadable-registry 12 行、gap=12 与钉住 C11B_PIN_GAP 一致（无漂移）；C11_LANDABLE 12 ids 为硬编码集合、非漂移产生。R137「5 FAIL」描述已过期，不再适用。
+
+**防 OOM.** dword/cstr 点读为主，无 `.text` 全段 detail 反汇编；命令带 timeout，收口无孤儿进程；并发峰值 2 <= 3。
+
+**未取得.** ① 959 个已知类 pTD 的异类槽是否全在宿主直接基类集合内（传递闭合已得，直接基类归属未逐槽定性）；② 702 非类 pTD 接口族聚合未做；③ bit3 的 4 条语义（VC6 CHD 标记）静态已到边界，需外部文档。
