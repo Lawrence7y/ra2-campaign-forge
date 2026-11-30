@@ -11080,3 +11080,37 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 **子代理.** #868 hy4free/exec/6 轮/3.20 分（A_desync，39 区间 42 目标 51 B 与主会话逐数一致）；#869 hy4free/exec/9 轮/1.60 分（B_pairlaw）；#870 deepseek/audit **51 轮撞满 max_turns / 33.37 分 OVERTIME / failed 无交付物** ⇒ 本轮无跨家族审计结论，数字全部由主会话复算。
 
 **未取得.** 0x5df100/0x5df104 失步成因；并集外是否另有失步点（下界）；objdump 重同步策略的工具层取证（按红线不追工具源码）。
+
+## QZ · R17 第 263 轮（2026-11-30）· 0xabefc0..0xabf018 静态簇结案：窗口非单一对象（4 洞 / 0 处 this ABI / 82.6% vs 2.258% 基线）、GenericList 边界 0xabefd8..0xabeff4 与 _onexit 清理者 0x5b3b10、FPU 组 = tan/atan 查表、0xabf00c = 整数键 BST
+
+**Q1 窗口不是单一对象.** 23 槽 / 19 有引用 / 4 洞（0xabefcc / d4 / 0xabeff4 / 0xabf014）；绝对形 54 条（W27/R27）；`mov|lea reg,<窗口>` 仅 2 处且都是内部哨兵（0x5b3b73→0xabefe8、0x5b3bbe→0xabefdc）；`mov ecx,<窗口槽>` **0 处** ⇒ 无 this ABI，与 R260/R261 的 177 个绝对槽形状相反。密度基线 2.258%（20156/892665）、窗口 82.6%、P(X>=19|n=23,p=.02258)=4.3e-28；负控 +0x1000 → 0 槽、随机 200 → 4 命中。
+
+**Q2 GenericList 静态对象边界.** ctor 0x5b3ac0（启动表项）7 写全在 +0x00..+0x18（a3 形两条：0x5b3ad2→+0x04、0x5b3ad7→+0x10，均 0x7e1b0c；c7 05 三条：0x5b3ae2→+0x18=0xabefdc、0x5b3aec→+0x08=0xabefe8、0x5b3af6→+0x00=0x7edf38；89 0d 两条 →+0x0c=0、+0x14=0）。dtor 0x5b46e0 最大位移 +0x10 ⇒ 跨度 >= 0x1c；+0x1c 是零引用洞、0xabeff8 由另一表项 0x5b3aa0 清 ⇒ 右边界 0xabeff8。
+
+**Q3 0x5b3b10 = 析构侧 _onexit 清理（非第二 ctor）.** `push 0x5b3b10`（0x5b3ac7）+ `call 0x7c978a`(_onexit, 0x5b3b00)；0x5b3b10 `in_startup=False`、直接调用者 0、立即数仅 1 处。守卫 0xabf008 字节标志幂等。0x5b3b2b 把 vptr 由 0x7edf38 降回 0x7e1b04（?AVGenericList@@）⇒ R262「随后被改写」的改写者是析构侧。
+
+**Q4 COMDAT 折叠.** 0x5b46e0 与 0x40e3e0 前 166 B 逐字节同；0x5b46e0 零立即数引用，唯一到达 = 0x7edf38 slot0（连续 .text 指针长 1，0x7edf3c 已是下一表 COL 0x805e30）。
+
+**Q5 FPU 组 = 角度/坡度双向查表.** 0x4cad50 角度→tan（×4096/2π=651.8986469 → ftol → `and 0x80000fff` → `flds 0x85d0a4(,eax,4)`），表 0x85d0a4 = **tan(2πi/4096)** signed 4094/4096、长 4096、终点 0x8610a4；0x4cade0 斜率→atan（÷0.024413355≈25/1024 → abs → cmp 0x1001 → `flds 0x8610b4(,eax,4)`，越界取 π/2 并 fchs），表 0x8610b4 = **atan(i×25/1024)** 4095/4095、长 4097、终点 0x8650b8（与除数常量同址）。⇒ 非计时器。
+
+**Q6 0xabf00c = 整数键 BST 根.** `push 0x10; call 0x7c8e17` → `mov [esi+8],edi`；根 `mov edx,[0xabf00c]`，空则写根，否则 `cmp [edx+8],edi / jge / add edx,4 / call 0x5b3ff0`。节点 0x10 B：left@+0/right@+4/key@+8/value@+0xc。调用者 116/5/1。同对象检验 6 宿主内链表槽 0 命中、三个 List 读函数 call 0 命中，随机入口反控 0。
+
+**Q7 0xabf010 = 90° 弧度.** 0x5b4870 `π/180(0x7edf60) × 90.0(0x7e1730) → 0xabf010`；0x5b4850 `π/180 × 0x7e1728 → 0xabf038`；0x5b4890 `(0xabf010−0xabf038) → tan → ×0xabf030 → ×0.5 → ftol → 0xabf088`；0x5b47a0 清 0xabf018/1c/20/24。
+
+**自抓错（登记）.** (a) m7 读写判据按首个逗号切 dst/src，对 fdivl/fldl/fildl 单操作数指令全错（W40/R14），m17 改助记符表后 W27/R27，site 集合不变；(b) 执行卡 #873 的 .rdata 常量读数把 dword 对当 float 读 ⇒ 该行作废（双精度实读 2.0/256.0/1.0/90.0/0.5/1÷256/0.0/60.0/π÷180/60.0/π÷180），其余项复算成立；其产物落在 `_cards/_r263/B_groups/`。
+
+**门禁.** check_disc sha 43edfbf5 → **d8ff3e28**（C16_FLOORS += 309:6180，C16_FLOORS_SHA256 7d114846 → **10174cf2**），exit 0（297 节全钉、unpinned 0、min margin 0；C19 ok(e733f4fa/420759/V628)、C20 三路 ok）；facts_floors exit 0（D0–D10）；gate_runner exit 0（G3e 由 297 节重算一致）。
+
+**子代理.** #871 hy4flash-free/exec（A_cluster：23 槽普查 + 两项负控 + 两项正控，产物 census.json/census.txt/negatives.json/REPORT.md）；#873 hy4flash-free/exec（B_groups：13 个宿主片段边界 + 指令数 + 立即数 + call + 启动表归属 + 调用者计数 + 同对象 0 命中，常量读数行作废）；两卡均 succeeded。本轮无 deepseek 审计（未派），全部数字由主会话 m1–m21 自写脚本复算并保留两处订正前后对照。
+
+**未取得.** 0xabefc0 / 0xabefc4 命名；x87 helper 0x7c8fb0 / 0x4cac40 未定性；0xabf030 写入者函数入口未定位；0xabf00c 树 value 无观察写点。
+
+## RA · R17 第 264 轮（2026-11-30）· 252 组「角度→tan 查表→定点」三元组静态族结案（1008 槽各恰 1 写点、W 严格递增）+ 0x4cac40 = 位运算浮点平方根、0x7c8fb0 = 双参 FPU 幂 helper、ftol RC=3 截断订正 + 0xabf030 写者定位推翻 R263
+
+## §1361 R264（2026-11-30）· 252 组「角度→tan 查表→定点」三元组静态族（模板实例化）+ 0x4cac40 = 位运算浮点平方根 + 0x7c8fb0 = 双参 FPU 幂 helper + ftol RC=3 截断订正
+
+**问题.** R263 待办⑤：tan/atan 两表的调用方未追。判别观察：散点 vs 模板实例化——前者函数体形状分散、槽会共用或出现 0 写/多写、地址无单调性；后者主形函数体逐条同构、每槽恰好 1 个写点、W 槽地址随记录严格递增。
+
+**结论.** ①调用面：0x4cad50 e8 调用点 **255**、0x4cade0 **511**（字节口径与 objdump 文本口径站点集合逐地址相等），调用函数并集 **763**（760 个各 1 站点 / 3 个各 2 站点 0x4b6040、0x5a08d0、0x6629e6），两 helper 调用函数交集 **0**。②模板：tan 主形 **252** 个逐条同构、atan 两个配对形状各 **252**；**1008 槽（252×A/B/C/W）每槽恰好 1 个写点（1008/1008，零写 0、多写 0）**；W 严格递增 0x0087e288→0x00b78120；记录区 0x0087e190..0x00b79120 共 3,125,136 B 全在 .data 未初始化尾部。③单组语义（record 0）：A=π/180×90=**π/2**、B=π/180×60=**π/3**、C=**256√2=362.038666**、W=trunc(tan 表[索引 341]×C/2)=**104**；派生 0x87e280=C/60、0x87e268=1/(C/60)、0x87e260=π/4、0x87e1b0=atan(W/256)=21.336°、0x87e248=atan(2W/C)=29.315°、0x87e27c=trunc(4W+0.5)=416。④**0x4cac40 = 位运算浮点平方根**（fcom 0.0 / 负数 fmul −1.0 / 指数减半 + 奇指数补隐位 + 8192 项尾数表 0x8650bc，表第 i 项 = sqrt(1+i/8192)，抽样最大误差 1.184e-7，1/sqrt 读法误差 0.705 被否证；复现实现 399 输入最大相对误差 1.11e-7）。⑤**0x7c8fb0 = 双参 FPU 幂 helper**（含 fyl2x，f2xm1/fscale/fpatan/fsqrt/frndint/fprem 各 0 次）。⑥**ftol 订正**：ds:0x822d80 = 0x00000E7F，bit10-11 = 3 ⇒ RC=3 向零截断，推翻执行卡 #875 的 round-to-nearest。⑦π/180 副本 **254 份**（.rdata 253 + .data 1），252 份被记录 A/B 生成函数各读 1 次、另 2 份由 0x712170 / 0x659ac0 读，零引用副本 0 份（自抓错订正）。⑧块分解 252 块、8542 函数归属、219/252 块启动表索引连续。⑨规则 D 复算 #876：0xabefc0 与 0xabefc4 各 1 写 0 读（0xabefc4 指令地址订正为 0x5b2d20）、0xabf030 4 处（1 写 3 读，推翻 R263「只有读无写」）、负控 0xabf034 = 0。⑩反控：错址 0/0、钳位假设 8/8 互异否证、1/sqrt 律否证、块边界 +0x40 使多块归属 2235→3505。
+
+**审计.** #877 deepseek/audit **failed（51 轮 max_turns、22.55 分 OVERTIME、无 REPORT.md）**；其 PARTIAL 产物与主会话独立值在 252 / 1008 / 254 三个计数上一致，仅作部分交叉核对，不构成审计结论。
