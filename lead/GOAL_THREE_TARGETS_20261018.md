@@ -51694,3 +51694,108 @@ H2 否定三项独立计数：全 .text 可续扫描（1 394 120 条指令、66 
 - ③ `0xa8ed6b` 三个写站点（`0x52f63e` 写 0 / `0x5a922f` 写 1 / `0x5a95a1` 还原）与 `0x5a9200` 遍历循环的绑定关系。
 - ④ 元素 +0x28/+0x34/+0x1c 的业务名（经 vtable 槽 31 / 28 / 29 的消费端）。
 - ⑤ 次优先门禁：C11 永不 FAIL id 现态复测（R137 的「5 FAIL」描述已过期）、C7 三死分支找自然真实行。
+
+## §1392 · R278 0xa8d58c 静态证否：零构造路径 ⇒ 撤销 CCFileClass 实例身份；0xa8eb60 定为录像文件记录块（R289 归因需重判）
+
+**开局问题.** 全局 0xa8d58c 是否为独立 CCFileClass 静态实例？判别观察：若存在任一可达路径把 vptr 0x7e16b0 写入 [0xa8d58c]，则代码原地构造；若全 .text 与该窗口零存储而等大相邻窗口有存储，则该对象身份须撤销。
+
+**S1 存储穷举（30 编码）.** TGT 0xa8d58c 直接写者 **0**；正控 0xa8d5f8 = **6**、正控 0xa8eb60 = **15**。字节粒度（步长 1）对象窗口 [0xa8d58c,0xa8d5f8) 0x6c 字节 = **0**；等大对照窗口 [0xa8d5f8,0xa8d664) = **19**。
+
+**S4 对象边界.** 0x538c40 的 `sub esp,0x6c` → `call 0x4739f0` → `add esp,0x6c; ret` 直证 CCFileClass 实例尺寸 **0x6c**；0xa8d58c+0x6c = 0xa8d5f8 = 正控 1，后者有 6 个独立写者 ⇒ 相邻独立全局，非对象内字段。
+
+**S7 构造面.** 4 个构造器 206 个调用点：`lea ecx,[esp/reg+disp]` 198、`mov ecx,reg` 3、无显式供给 5、**绝对地址 this 0**；构造器地址全文件 4 字节引用 0 ⇒ 不可间接调用。静态构造表 3944 项（固定 400B 窗口）触及 0xa8d58c = **0**；第二张指针表 0x86e0d8..0x874cc4（**6908 项全相异**）内四个候选地址**均不在表**。
+
+**S5/S12 别名三通路.** reg+disp 静态归约落 TGT = 0；间接基址（159773 个 data dword）候选 1 命中 0，且无 data dword 指向 [0xa7d58c,0xa8d58c) 或 [0xa80000,0xa8d58c)；算术构造 mov+add/sub 到达 0x7e16b0/0xa8d58c = 0，相邻存放 0，rep movs 0。
+
+**S2 引用面.** 立即数 0xa8d58c 全文件 64 次且全在 .text，前置操作码仅 b9(43)/15(12)/a1(9) —— 全读无写；.data/.rdata 无 dword 存放该地址。
+
+**F 槽语义.** 槽5 0x473c50（75 点，写 +0x68）；槽7 0x473d10（15 点，读 +0x54/+0x58）；槽9 0x473b10（44 点，读 +0x58/+0x5c/+0x64 写 +0x64）；槽12 0x473ae0（11 点，读 +0x58/+0x5c/+0x64）；槽13 0x473ce0（42 点，读 +0x58 写 +0x64）。0x473b10 体内：+0x58 buffer、+0x5c 容量、+0x64 游标，取小后 call 0x7ca090 拷入并 add [esi+0x64],edi ⇒ 槽9 块读；槽12 无 +0x64 写 ⇒ 块写。
+
+**G 0xa8eb60 订正.** 0x52d9a0 录像装载器对 0xa8d58c 连 7 次槽9 读块，末块 `push 0xb8` / `push 0xa8eb60`，末打印 0x82637c "Loaded recording values for scenario : %s"；0x5318b1 区 8 次全槽12 写块 + 打印 0x8262a0 "Saving recording values…" ⇒ 保存；0x531953 区 8 次全槽9 读块 ⇒ 装载。故 0xa8eb60 的 0xb8 字节是**录像文件记录块**，运行期由文件整体覆盖；R289 将其 +0x1c 等字段归因于 0x5fa350 构造器初值须重判。
+
+**判定与仍缺.** 可排除 CRT 静态初始化、更大对象成员、表驱动构造、别名间接写。仍缺：① 运行期外部镜像是否写入（须 win-main 动态采样，t628 静态轮不自做）；② 0xa8d58c 初值是否恒 0 —— 若恒 0 则 0x48cf17/0x52db41/0x55d940 的 `[reg+0x24]`/`[reg+0x30]` 间接调用必崩，为可动态证伪的强预测。
+
+**正反控 8 项 PASS**（`_r278/m01_a8d58c_writers.py`，exit 0）。子代理 #993（R278-A-VPTR-WRITER，80 轮）独立报 384 vptr 站点 imm-global=0；#994（R278-B-SLOT-SEMANTICS，80 轮）独立完成槽表与保存/装载定性；并发峰值 2 ≤ MAX_SUBAGENTS=4。
+## §1393
+
+R279 · 0xa8d58c 归属定案 ＋ 0xa8eb60 首 dword 常态值订正 ＋ 0x52d999 定为录像消息分发器
+
+**开局问题.** 0xa8d58c 的零构造是必崩缺陷，还是自洽的可选分支前置声明。判别观察：若每一处使用点都被常规启动下为 0 的标志门控 ⇒ 自洽；若有一处必经 ⇒ 必崩。
+
+**段几何（不可从文件读取）.** `.data` VA `0x812000` / vsize `0x367be4` / rawsize `0x6c000` ⇒ raw 覆盖到 `0x87e000`，虚拟区到 `0xb79be4`。`0xa8d58c` 与 `[obj+0x68]`=`0xa8d5f4` 均在 raw 之外，只能由加载器零填充。正控 `rd(0x87dffc)` 可读、反控 `rd(0x87e000)` 为 None。
+
+**调用点.** `mov ecx,0xa8d58c` 全 `.text` **43 处**；紧邻槽调用 **22 站**实测：槽13 `0x473ce0`@`0x48cf17`；槽5 `0x473c50`@`0x52db41`/`0x52dcf2`；槽7 `0x473d10`@`0x52db54`/`0x52dd0b`/`0x52e887`；槽12 `0x473ae0`@`0x55d940`/`0x55d95b`/`0x55d9c0`/`0x55da0f`/`0x55da27`/`0x55da31`/`0x64da45`/`0x64da91`；槽9 `0x473b10`@`0x55da64`/`0x55da8a`/`0x55daf8`/`0x55db2b`/`0x55db93`/`0x55db9d`/`0x6473c3`/`0x6473f0`。
+
+**槽5/槽7 均解引用 vptr（订正 R278）.** 槽5：`0x473c59 cmp [esi+0x68],1` → `0x473c5c jne 0x473c65` → `0x473c65 mov eax,[esi]` → `0x473c69 call [eax+0x18]`；槽7：`0x473d18 mov eax,[esi]` → `0x473d1a call [eax+0x34]`。零对象下 `[esi+0x68]=0` 落 `0x473c65`，vptr=0 再 `call [0x18]` ⇒ 必崩。
+
+**0x52d9a0 是消息分发器.** `0x52dcd5 lea eax,[esi+1]` → `0x52dcd8 cmp eax,0x12` → `0x52dce1 jmp [eax*4+0x52eb58]`。表 19 项实测：idx0(esi=−1)→`0x52dce8`、idx1(0)→`0x52e446`、idx13→`0x52e446`、idx18(0x11)→`0x52e119`。`0x52d9a0` 只是 `esi=0x12` 进入的装载 case。
+
+**0xa8d5f8 位语义.** 写者恰 6：`0x52dd10`（`0x52dd08 or edi,2` 置 bit1）、`0x52f9f2`（`0x52f9f0 or al,4` 置 bit2）、`0x48cf9a`/`0x52dc3b`/`0x52dd2a`（`and al,0xfd` 清 bit1）、`0x52e96a`（`and al,0xfe` 清 bit0）。**bit0 无置位点 ⇒ 恒 0**。
+
+**录像读块为可选分支.** 门控 A `0x52db2b test al,al` + `0x52db2d jne 0x52e5e3`（`0xa8ed6b` 写者仅 3 处且均 BSS 零初始化）；门控 B `0x52db33 test byte [0xa8d5f8],2` + `0x52db3a je 0x52dc40`。置位点 `0x52dd08` 位于 case−1，而 case−1 首指令 `0x52dce8 test byte [0xa8d5f8],4` 要求 bit2 已置位，bit2 唯一置位点所在的 `0x52f60b` **无任何直接调用点**。⇒ 首次到达 `0x52db33` 时 bit1 必 0，7 次槽9 读块整体跳过。
+
+**循环回边订正.** `0x52e732 jmp 0x52d9c9` 与 `0x52e75f jmp 0x52d9c9` 确实存在，故"bit1 在单次调用内不可能置位"的论据**不成立**（卡 B 原论据被否决）；结论由"bit2 门控 + `0x52f60b` 无直接调用者 + 外层 `0x48cf92 and al,0xfd` 两次调用间清位"三条独立理由支撑。
+
+**归属定案.** 槽13@`0x48cf17` 由 `0x48cf0e test byte [0xa8d5f8],3` 门控；槽5/槽7 由门控 A+B 链门控；槽9/槽12@`0x55d940..`/`0x55da64..`/`0x6473c3..` 同理。⇒ 0xa8d58c 恒 0 **自洽**，R278 的"恒 0 则必崩"强预测**被否证**；0xa8d58c 定为"前置声明但从不构造的 CCFileClass 槽位，常规启动下使用分支均为死分支"。
+
+**0xa8eb60 首 dword 常态值（订正 R278）.** 构造器 `0x5fa350` 写 `+0x00 = 3`（`0x5fa35a c70003000000`）。15 直接写者分属 13 函数，无一在装载器 `0x52d999..0x52e816` 内、无一在调用者 `0x48cd91..0x48cfcb` 内。调用序列实测：`0x48cc70`→`0x69bab0`（写 2）在首次装载前；`0x48ce85`/`0x48ce8a`/`0x48ceb4`→`0x69bab0`/`0x55d360`/`0x69bb40` 在两次装载之间。⇒ 首 dword 常规值是构造值 3 被 15 写者之一覆盖的动态值，**不是**由录像文件覆盖；R289 的构造器初值仍然有效。
+
+**复算.** `_r279/m01_prefix.py` 29 项 + `m02_shaft.py` 14 项 + `m04_final.py` 15 项 = **58 PASS / 0 FAIL**，三脚本 exit 0。正控：15 写者全命中、43 站、立即数 64 次、`rd(0x87dffc)` 可读；反控：`0xa8d5a4` 0 次、`rd(0x87e000)` None、区间内除门控 A 外无外跳。中间版本 m02 T2 判据两度写错，已保留订正轨迹。
+
+**子代理.** #996 hy4flash-free/exec（80 轮配额，实际 28 轮）`_r279/a_block_order.py/.txt`，13 写者函数起始 + 调用序列 + 字面量 2 定位，正控 15/15 反控 0；#997 同模型 exec（80 轮配额，实际 24 轮）`_r279/b_*.txt`，6 写者位语义 + 可选分支结论，正反控 PASS，论据被复算否决、结论由独立理由成立。并发峰值 2 ≤ MAX_SUBAGENTS=4。
+
+**未取得.** ① 槽5 在零对象上是否真的运行期崩（须 win-main 动态，静态轮不自做）；② 15 写者各自运行期是否执行（守卫条件已列表，取值为动态）；③ 0x52eb58 表另 17 项的 case 语义；④ `0x52f60b` 的间接派发者（vtable 槽位待定）；⑤ 槽13 在 `0x48cf17` 之后的字段读写链。
+## §1394 · R280 0x52f60b 判为 nop 填充（撤销 R279 三条支撑理由，结论维持但因果链重建）；0x52f620 定为命令行解析器、唯一调用者 0x6bc08c ← 0x6bb9a0 ← PE 入口 0x7cd8ea；0xa8d5f8 六写者掩码配对订正；bit2 唯一置位源 = -ATTRACT
+
+R280 · 0x52f60b 是 nop 填充 ＋ 0x52f620 命令行解析器 ＋ 0xa8d5f8 位语义订正 ＋ 读块因果链三层重建
+
+**待回答的问题.** R279 待办①问「0x52f60b 的间接派发者」。改写为可证伪命题：0x52f60b 究竟是不是函数入口。判据三条任一不成立即否证：(a) 有指向它的 call 或分支；(b) 不落在前一条 ret 之后的 nop 填充里；(c) 文件内存在等于它的小端 dword。
+
+**主结果 1 · 0x52f60b 是 nop 填充.** 0x52f60a c3 ret；0x52f60b..0x52f60f 五条 90 nop；0x52f610 call 0x75a790 / 0x52f617 jmp 0x75a7d0 为导入桩；0x52f61c..0x52f61f 四条 nop；0x52f620 sub esp,0x28 才是入口。三条判据全否证 0x52f60b：非 call 目标、非分支目标、无操作数引用、文件无 dword 0x52f60b。⇒ R279「0x52f60b 无直接调用点 ⇒ bit2 只能间接到达」是地址取错的产物。
+
+**主结果 2 · 0x52f620 = 命令行解析器，链闭合到 PE 入口.** 函数体 [0x52f620,0x52fb40] 内 push 的字符串共 25 个开关（位于 .data 0x826504..0x8265e8，非 .rdata）：-jabber -str -nostr -noaudio -record -play /? -? -h /h -CD -DESTNET . %x -SOCKET -MPDEBUG -DROP= -SPEEDCONTROL -DLINK1 -NETGEAR -NOROUTER -STEALTH -MESSAGES -ATTRACT -%dX%d -WIN -X；匹配器 0x7ca4b0（三参）与 0x7c8d20（两参）。**全 .text 直接 call 0x52f620 恰 1 处 = 0x6bc08c**；该站点在 0x6bb9a0（SEH 序言 push ebp/mov ebp,esp/push -1/push 0x7f3718/push 0x7cc1d4/mov eax,fs:[0]）内，0x6bb9a0 的唯一直接调用者是 0x7cd8ea，位于 PE 入口函数内（入口 VA 0x7cd80f）⇒ 命令行解析在进程启动最前端，早于任何录像装载。R279 把入口判成 0x6bbf93 的根因：0x6bbf93 与 0x6bbfa0 都是 jmp 目标（0x6bbf71 jne 0x6bbf93、0x6bbf91 jmp 0x6bbfa0）而非 call 目标。
+
+**主结果 3 · 0xa8d5f8 六写者掩码配对订正.** 直接写者仍为 6 个，但写指令全为 mov，or/and 掩码是写指令的前一条（R279 把掩码地址当成写地址）。正确配对：0x48cf9a（前置 0x48cf92 and al,0xfd）清 bit1；0x52dc3b（0x52dc39 and al,0xfd）清 bit1；0x52dd10（0x52dd08 or edi,2）置 bit1；0x52dd2a（0x52dd28 and al,0xfd）清 bit1；0x52e96a（0x52e968 and al,0xfe）清 bit0；0x52f9f2（0x52f9f0 or al,4）置 bit2。全镜像 and 掩码集合只有 {al,0xfd} 与 {al,0xfe} ⇒ bit2 无清位点、bit0 无置位点。
+
+**主结果 4 · bit2 唯一置位源 = 命令行 -ATTRACT.** 0x52f9d9 push 0x826520("-ATTRACT") / 0x52f9df call 0x7ca4b0 / 0x52f9e7 test eax,eax / 0x52f9e9 je 0x52f9fc / 0x52f9eb mov eax,[0xa8d5f8] / 0x52f9f0 or al,4 / 0x52f9f2 mov [0xa8d5f8],eax / 0x52f9f7 jmp 0x52fb17。常规启动不带 -ATTRACT。
+
+**主结果 5 · 读块因果链重建（自抓订正，审计 P7 触发）.** 首版把 0x52db33 当成在 0x52dcd5 分发之后，审计 #1001 的 P7 判 REFUTED，复算确认审计正确。正确顺序：0x52db33（门控 B test bit1）早于 0x52dcd5..0x52dce1 分发，0x52db3a je 0x52dc40 的 fall-through 即 0x52db40（读块）。全 CFG（含 19 项跳转表边 0x52eb58）自 0x52d9a0 可达 710/921 条，不存在绕开 0x52db33 到 0x52db40 的路径（正控 0x52dce8/0x52dd10 可达，反控 0x52e96a 不可达）。三层因果：bit2（仅 -ATTRACT）→ case−1 0x52dce8 test bit2 → 0x52dd08 or edi,2 / 0x52dd10 置 bit1 → 门控 B 0x52db33 test bit1 不跳 → 0x52db40 执行 7 次读块（0x52db78/0x52db8c/0x52dba9/0x52dbc7/0x52dbdb/0x52dbf0/0x52dc07，块表 4B→0x822cf4、4B→0xa8ed94、4B→[0xa8b230]+0x1254、0x104B→[0xa8b230]+0x125c、4B→0xa8ec90、4B→0xa8e960、0xb8→0xa8eb60）。令牌被清：外层 0x48cf9a 在两次装载调用 0x48cdd3 / 0x48cfaa 之间清 bit1，且受 0x48cf7e test bit1 / 0x48cf85 je 0x48cfa4 守卫。
+
+**判定与影响.** R279 三条支撑理由全部作废（地址取错、同上、掩码误读），但其结论「读块常规启动不执行」成立，支撑改为上述三层因果。0xa8d58c 恒 0 的定性维持（前置声明但从不构造的 CCFileClass 槽位），支撑仍为 R279 标志门控链。0xa8eb60 首 dword = 构造 3 被 15 写者覆盖（R279 维持）；读块常规启动不执行 ⇒ R289 构造器初值归因继续有效，R278 的「需重判」不成立。动态可证伪预测：gamemd.exe -ATTRACT 启动应触发录像读块（留 win-main）。
+
+**复算与控制.** 两份脚本 48 项 PASS / 0 FAIL，均 exit 0：_r280r/m15_verify.py → m15_verify.txt 32 项（V1 nop 填充 6、V2 六写者位语义 8、V3 解析器与 25 选项 5、V4 -ATTRACT 链 4、V5 两处掩码 2、V6 入口链 4、V7 装载侧 3）；_r280r/m23_final.py → m23_final.txt 16 项（W1 地址顺序 2、W2 fall-through 2、W3 全 CFG 4、W4 绕不开 0x52db33 1、W5 四段因果 4、W6 两次调用间清 bit1 3）。正控：0x52f3f0 直接调用点 9 处、0xa8d60e 有写者、6 写者全命中、19 项跳转表全实测。反控：0xa8d5a4 全镜像 0 引用、0x52f600 0 调用点、0x52f60b 文件内 0 个 dword 指针、0x52dd08 or edi,2 为寄存器形态、0x52e96a 在 CFG 内不可达。全程复用 _r281_lead/insn.tsv，未重扫全段未开 detail。自抓缺陷 3 条已保留订正轨迹。
+
+**子代理.** #999 hy4flash-free/exec（卡 R280-A-CMDPARSE，80 轮配额）16 项全 PASS，独立确认 nop 填充、唯一调用点、-ATTRACT 归属、25 字符串；其 owner 报 0x6bbfa0（未检查分支入边）。#1000 hy4flash-free/exec（卡 R280-B-FLAGB2，80 轮配额）15 项全 PASS，独立得出 bit2 冷启动不可置位并命中 0x52db33 测 bit1；其 B5 把 idx0 写成 case 0。#1001 deepseek-v4.1-flash/audit（卡 R280R-C-AUDIT-VERIFY，50 轮配额，实际 6 轮 / 391 秒）判 P1-P6 CONFIRMED、P7 REFUTED；P7 复算成立已采纳，P2 勘误「25 串在 .data 非 .rdata」复算成立已采纳。并发峰值 3 ≤ MAX_SUBAGENTS=3。
+
+**未取得.** ① -ATTRACT 触发后读块是否真实执行（需 win-main 动态）；② [0xa8b238] 30 个写者中哪些在启动早期置 0；③ 0x52e119（esi=0x10/0x11 落点）业务语义；④ 0x52eb58 表另 17 项 case 的业务语义。
+
+## §1395 · R281 单帧消息分发器 0x52d9a0 全展开：五张分发表实测 + 全局 0xa8b238 三十写者逐条定值（模式码 0..5 全部有写入点）
+
+**问题.** 0xa8b238 在单帧内的取值链是否闭合到「消息号 esi → 模式码」？区分性观察 = 五张分发表的实际项值 + 30 条写入指令各自的实际置入值。
+
+**结论 1（身份与调用点）.** 0x52d9a0 序言 sub esp,0x110；全 .text 直接 call 恰 2 处 = 0x48cdd3 / 0x48cfaa（同属 0x48ccc0 帧的录像装载循环）；文件内无 dword 0x52d9a0，无间接派发；体内 ret 共 4 处 0x52e816 / 0x52e85e / 0x52e877 / 0x52eb57（代码区止 0x52eb57）。
+
+**结论 2（五表实测）.**
+- T1 0x52eb58 十九项，索引 esi+1，阈 0x12；落点 dce8, e446, dd39, dd57, dd75, dd93, ddab, ddba, e764, df05, e0be, e105, e10f, e446, de4c, de72, ded3, e119, e119（均补 0x52 前缀）。
+- T2 0x52eba4 六项，索引 [0xa8b238]，阈 5：0x52dd2f / 0x52e185 / 0x52e185 / 0x52e344 / 0x52e21e / 0x52e168。
+- T3 0x52ebbc 五项，索引 call 0x77b2a0 返回值 +2，阈 4：0x52e28e / 0x52e817 / 0x52e28e / 0x52e2cb / 0x52e321。
+- T4 0x52ebd0 五项，索引 [0xa8b238]-1，阈 4：0x52e5e3 x3 + 0x52e35d（仅 idx2，即模式 3）+ 0x52e5e3，仅一个真实工序。
+- T5 0x52ebe4 五项，索引 [0xa8eb64]，阈 4：0x52e53d / 0x52e55e / 0x52e582 / 0x52e5a1 / 0x52e5be；表后第 6 个 dword = 0x90909090，项数确为 5。
+
+**结论 3（30 写者定值）.**
+- 立即数 5 处：0x52dd61=4、0x52dd7f=3、0x52e10f=5、0x52e3c6=3、0x5efdc3=0。
+- 寄存器写 25 处的定值指令：0x52e0fe xor ebx,ebx（3 处）、0x52e254 xor edi,edi（3 处）、0x52e342 xor ebx,ebx（6 处）、0x5ef70a mov esi,1、0x5ef802 mov esi,1、0x5ef738 xor eax,eax、0x5efd95 mov esi,2、0x5efdd1 mov edi,2、0x5efdcf xor esi,esi、0x77b51f xor ebp,ebp；跨帧 0x48cf94 / 0x77b562 / 0x77b585 / 0x77b5d2 / 0x77b532 取调用者清零值。
+- 不可定值 2 处：0x5ef85a（edi = 0xac11e8 缓冲区尾指针）、0x67e4e8（eax = call 0x6812d0 返回值）。
+- 写入形态全部为 mov，无 or/and 直写该全局；体内 16 处、体外 14 处。
+
+**结论 4（取值域）. 模式 0 二十处 / 1 两处（0x5ef720、0x5ef842）/ 2 两处（0x5efdab、0x5efde3）/ 3 两处（0x52dd7f、0x52e3c6）/ 4 一处（0x52dd61）/ 5 一处（0x52e10f）：六值全部有置入点，无死值。
+
+**结论 5（卡 A 命题裁决）. 值 4 来自 T1 idx3（入口 esi=2，落 0x52dd57 后 0x52dd61），不是 esi=1；「值 2 无写入点」被 0x5efdab / 0x5efde3 否证；「只由单帧处理器写」被 14 处函数外写入否证。仅「值 5 由 esi=11 置入」成立。
+
+**结论 6（字段对）. [0xa8b230]+0x610 与 +0x60c 全镜像各 14 / 13 处 mov 写入（限基址 {eax,ecx,edx} 时 9 / 9）、体内各 6 处；T5 五态 (0x610,0x60c) = (2,0)/(2,1)/(1,1)/(0,1)/(0,2) 互异。0xa8eb64 写入 4 处全在函数外。
+
+**结论 7（0x887628）. 全镜像 135 处引用（读 106 / 写 25 / 其它 4），体内写 8 处；虚调用计数口径见订正；销毁形态 = 判空 → 取 vtable → call [vtable+0] → 置 0。esi=0x11 经 T1 idx18 → 0x52e119，再由 T2 idx4（0x52e21e）经 0x52e26a call 0x77b2a0 / 0x52e26f add eax,2 → T3 idx1 = 0x52e817 → 0x52e84c 置 0；dword 0x52e817 全文件唯一出现处 = 0x52ebc0，成立。esi=8 落点 0x52e764 为忙等轮询（回边 0x52e7e4，条件 0x52e7cf cmp edi,esi），不写 0x887628。业务身份 UNRESOLVED。
+
+**复算.** _r281r/m01_verify.py 76 项 + _r281r/m02_mode.py 49 项，全 PASS / 0 FAIL，两脚本 exit 0；正控 0xa8d5f8=6、0x887640=266、0x52f3f0 调用点 9、0x52e446 汇入 15；反控 0xa8b239 全 0、0x88762c=0、0x52d9a0 与 0x48cd91 不以 dword 出现、0x5efdab 与 0x77b532 不入表。
+
+**未取得.** ① 0x887628 业务身份（需 win-main）；② 0x67e4e8 的 eax 实际值；③ T1 idx9/idx10/idx16 业务语义；④ 0x52e35d 其余副作用。
