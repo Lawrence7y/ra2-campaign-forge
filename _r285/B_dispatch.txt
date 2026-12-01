@@ -1,0 +1,293 @@
+================================================================================================
+R285-B-DISPATCH · 0x87f680 命令表的全部读者与热键分发消费者
+================================================================================================
+脚本: _r285/B_dispatch.py
+执行: timeout 900 python3 _r285/B_dispatch.py > _r285/B_dispatch.txt 2>&1
+全部取证在单次 Python 进程内完成；无动态执行、未启动 gamemd.exe。
+
+[ENV]
+binary            = /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+sha256            = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 (prefix=73201cc021497c95)
+imagebase         = 0x400000 (expected 0x400000)
+.text             = VA 0x401000  VirtualSize=0x3df38d  raw=0x1000
+capstone lite     = 1392592 insn, .byte(skipdata)=65, real-ish=1392527
+detail decoded    = 153 insn (仅命中地址 + 间接call窗口)
+suspicious pseudoinstr rows ([reg+abs>=0x80000000]) = 0
+  among which hit target addresses = 0
+sync method       = md_lite(skipdata=True) 全段线性 -> 目标文本预筛 -> md(detail=True) 单点复核
+entry heuristic   = ret/retf/int3 后跳过 nop/.byte 的第一条指令，并强制注入已知入口
+boundary count    = 31967, candidate entries = 31176
+
+[CENSUS] 五字段 + 负控制引用总数
+  0x0087f680 base             total=34  read=29  write=5   other=0  
+  0x0087f684 count            total=41  read=34  write=7   other=0  
+  0x0087f688 cap              total=5   read=2   write=3   other=0  
+  0x0087f68c sortedflag(byte) total=20  read=7   write=13  other=0  
+  0x0087f690 step             total=24  read=5   write=19  other=0  
+  0x0087f694 NEG_CONTROL      total=0   read=0   write=0   other=0  
+  TOTAL all fields = 124
+
+[REFS] 逐条归类（地址 / 指令字节 / 反汇编 / 读写 / 偏移形态 / 归类 / 最可能函数入口）
+  0x0040bd77  a3 80 f6 87 00          mov      dword ptr [0x87f680], eax                  write absolute     base_write_init                entry=0x0040bd70
+  0x0040bd7c  a3 84 f6 87 00          mov      dword ptr [0x87f684], eax                  write absolute     count_write                    entry=0x0040bd70
+  0x0040bd81  a3 88 f6 87 00          mov      dword ptr [0x87f688], eax                  write absolute     cap_write                      entry=0x0040bd70
+  0x0040bd86  a2 8c f6 87 00          mov      byte ptr [0x87f68c], al                    write absolute     sortedflag(byte)_write         entry=0x0040bd70
+  0x0040bd8b  a3 90 f6 87 00          mov      dword ptr [0x87f690], eax                  write absolute     step_write                     entry=0x0040bd70
+  0x0040bda0  a1 80 f6 87 00          mov      eax, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x0040bda0
+  0x0040bdb0  a3 80 f6 87 00          mov      dword ptr [0x87f680], eax                  write absolute     base_write_init                entry=0x0040bda0
+  0x0040bdb5  a3 84 f6 87 00          mov      dword ptr [0x87f684], eax                  write absolute     count_write                    entry=0x0040bda0
+  0x0040bdba  a3 88 f6 87 00          mov      dword ptr [0x87f688], eax                  write absolute     cap_write                      entry=0x0040bda0
+  0x0040bdbf  a2 8c f6 87 00          mov      byte ptr [0x87f68c], al                    write absolute     sortedflag(byte)_write         entry=0x0040bda0
+  0x0040bdc4  a3 90 f6 87 00          mov      dword ptr [0x87f690], eax                  write absolute     step_write                     entry=0x0040bda0
+  0x0048bb68  8b 35 84 f6 87 00       mov      esi, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x0048bb60
+  0x0048bb78  8b 0d 90 f6 87 00       mov      ecx, dword ptr [0x87f690]                  read  absolute     step_read                      entry=0x0048bb60
+  0x0048bb8a  a0 8c f6 87 00          mov      al, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x0048bb60
+  0x0048bb93  a1 80 f6 87 00          mov      eax, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x0048bb60
+  0x0048bba6  8b 35 84 f6 87 00       mov      esi, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x0048bb60
+  0x0048bbaf  c7 05 90 f6 87 00 00 00 00 00 mov      dword ptr [0x87f690], 0                    write absolute     step_write                     entry=0x0048bb60
+  0x0048bbb9  c6 05 8c f6 87 00 01    mov      byte ptr [0x87f68c], 1                     write absolute     sortedflag(byte)_write         entry=0x0048bb60
+  0x0048bbc0  8b 3d 80 f6 87 00       mov      edi, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x0048bb60
+  0x0048bc05  89 0d 90 f6 87 00       mov      dword ptr [0x87f690], ecx                  write absolute     step_write                     entry=0x0048bc01
+  0x00533d64  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x00533d20
+  0x00533d7a  89 1d 80 f6 87 00       mov      dword ptr [0x87f680], ebx                  write absolute     base_write_realloc_or_fill     entry=0x00533d20
+  0x00533d85  89 1d 84 f6 87 00       mov      dword ptr [0x87f684], ebx                  write absolute     count_write                    entry=0x00533d20
+  0x00533d8b  89 1d 88 f6 87 00       mov      dword ptr [0x87f688], ebx                  write absolute     cap_write                      entry=0x00533d20
+  0x00533d91  88 1d 8c f6 87 00       mov      byte ptr [0x87f68c], bl                    write absolute     sortedflag(byte)_write         entry=0x00533d20
+  0x00533d97  89 1d 90 f6 87 00       mov      dword ptr [0x87f690], ebx                  write absolute     step_write                     entry=0x00533d20
+  0x00533e41  8b 0d 84 f6 87 00       mov      ecx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x00533d20
+  0x00533e47  a1 88 f6 87 00          mov      eax, dword ptr [0x87f688]                  read  absolute     cap_read                       entry=0x00533d20
+  0x00533e69  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x00533d20
+  0x00533e6f  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x00533d20
+  0x00533e74  89 3c c2                mov      dword ptr [edx + eax*8], edi               write base_index   base_elem_write                entry=0x00533d20
+  0x00533e77  8b 0d 84 f6 87 00       mov      ecx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x00533d20
+  0x00533e7d  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x00533d20
+  0x00533e83  89 74 ca 04             mov      dword ptr [edx + ecx*8 + 4], esi           write base_index   base_elem_plus4_write          entry=0x00533d20
+  0x00533e87  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x00533d20
+  0x00533e8d  88 1d 8c f6 87 00       mov      byte ptr [0x87f68c], bl                    write absolute     sortedflag_fill_set0           entry=0x00533d20
+  0x00533e93  a3 84 f6 87 00          mov      dword ptr [0x87f684], eax                  write absolute     count_write                    entry=0x00533d20
+  0x0055defe  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x0055dee0
+  0x0055df10  a1 90 f6 87 00          mov      eax, dword ptr [0x87f690]                  read  absolute     step_read                      entry=0x0055dee0
+  0x0055df30  a3 90 f6 87 00          mov      dword ptr [0x87f690], eax                  write absolute     step_write                     entry=0x0055dee0
+  0x0055df3a  a1 90 f6 87 00          mov      eax, dword ptr [0x87f690]                  read  absolute     step_read                      entry=0x0055dee0
+  0x0055df4a  8b 0d 84 f6 87 00       mov      ecx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x0055dee0
+  0x0055df73  a3 90 f6 87 00          mov      dword ptr [0x87f690], eax                  write absolute     step_write                     entry=0x0055dee0
+  0x0055df89  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x0055dee0
+  0x0055dfbc  a3 90 f6 87 00          mov      dword ptr [0x87f690], eax                  write absolute     step_write                     entry=0x0055dee0
+  0x0055dfc1  8b 15 90 f6 87 00       mov      edx, dword ptr [0x87f690]                  read  absolute     step_read                      entry=0x0055dee0
+  0x005fb3ed  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb320
+  0x005fb3fc  8a 15 8c f6 87 00       mov      dl, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x005fb320
+  0x005fb402  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb320
+  0x005fb41a  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb320
+  0x005fb41f  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb320
+  0x005fb42a  c7 05 90 f6 87 00 00 00 00 00 mov      dword ptr [0x87f690], 0                    write absolute     step_write                     entry=0x005fb320
+  0x005fb434  88 15 8c f6 87 00       mov      byte ptr [0x87f68c], dl                    write absolute     sortedflag(byte)_write         entry=0x005fb320
+  0x005fb76e  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb6fe
+  0x005fb77b  8b 15 90 f6 87 00       mov      edx, dword ptr [0x87f690]                  read  absolute     step_read                      entry=0x005fb6fe
+  0x005fb78d  8a 0d 8c f6 87 00       mov      cl, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x005fb6fe
+  0x005fb797  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb6fe
+  0x005fb7ae  c7 05 90 f6 87 00 00 00 00 00 mov      dword ptr [0x87f690], 0                    write absolute     step_write                     entry=0x005fb6fe
+  0x005fb7b8  c6 05 8c f6 87 00 01    mov      byte ptr [0x87f68c], 1                     write absolute     sortedflag(byte)_write         entry=0x005fb6fe
+  0x005fb7bf  8b 35 84 f6 87 00       mov      esi, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb6fe
+  0x005fb7c5  8b 1d 80 f6 87 00       mov      ebx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb6fe
+  0x005fb805  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb6fe
+  0x005fb80a  89 15 90 f6 87 00       mov      dword ptr [0x87f690], edx                  write absolute     step_write                     entry=0x005fb6fe
+  0x005fb820  8a 0d 8c f6 87 00       mov      cl, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x005fb6fe
+  0x005fb82a  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb6fe
+  0x005fb841  c7 05 90 f6 87 00 00 00 00 00 mov      dword ptr [0x87f690], 0                    write absolute     step_write                     entry=0x005fb6fe
+  0x005fb84b  c6 05 8c f6 87 00 01    mov      byte ptr [0x87f68c], 1                     write absolute     sortedflag(byte)_write         entry=0x005fb6fe
+  0x005fb852  8b 0d 84 f6 87 00       mov      ecx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb6fe
+  0x005fb858  8b 1d 80 f6 87 00       mov      ebx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb6fe
+  0x005fb8cf  89 15 90 f6 87 00       mov      dword ptr [0x87f690], edx                  write absolute     step_write                     entry=0x005fb8cb
+  0x005fb94c  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb8cb
+  0x005fb957  8a 0d 8c f6 87 00       mov      cl, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x005fb8cb
+  0x005fb961  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb8cb
+  0x005fb978  89 3d 90 f6 87 00       mov      dword ptr [0x87f690], edi                  write absolute     step_write                     entry=0x005fb8cb
+  0x005fb97e  c6 05 8c f6 87 00 01    mov      byte ptr [0x87f68c], 1                     write absolute     sortedflag(byte)_write         entry=0x005fb8cb
+  0x005fb985  a1 80 f6 87 00          mov      eax, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fb8cb
+  0x005fb9a7  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fb8cb
+  0x005fbbac  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbbbe  a0 8c f6 87 00          mov      al, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x005fbbac
+  0x005fbbcf  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbbdb  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbbe6  89 1d 90 f6 87 00       mov      dword ptr [0x87f690], ebx                  write absolute     step_write                     entry=0x005fbbac
+  0x005fbbec  a2 8c f6 87 00          mov      byte ptr [0x87f68c], al                    write absolute     sortedflag(byte)_write         entry=0x005fbbac
+  0x005fbbf1  8b 2d 80 f6 87 00       mov      ebp, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbc29  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbc32  89 1d 90 f6 87 00       mov      dword ptr [0x87f690], ebx                  write absolute     step_write                     entry=0x005fbbac
+  0x005fbc38  c6 05 8c f6 87 00 01    mov      byte ptr [0x87f68c], 1                     write absolute     sortedflag(byte)_write         entry=0x005fbbac
+  0x005fbc3f  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbc57  2b 05 80 f6 87 00       sub      eax, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbc68  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbc71  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbc86  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbc8f  8b 35 80 f6 87 00       mov      esi, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbc98  a3 84 f6 87 00          mov      dword ptr [0x87f684], eax                  write absolute     count_write                    entry=0x005fbbac
+  0x005fbca0  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbca5  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbcb3  89 15 90 f6 87 00       mov      dword ptr [0x87f690], edx                  write absolute     step_write                     entry=0x005fbbac
+  0x005fbcb9  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbcc1  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbcd7  a0 8c f6 87 00          mov      al, byte ptr [0x87f68c]                    read  absolute     sortedflag(byte)_read          entry=0x005fbbac
+  0x005fbce8  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbcf4  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbcfd  89 1d 90 f6 87 00       mov      dword ptr [0x87f690], ebx                  write absolute     step_write                     entry=0x005fbbac
+  0x005fbd03  c6 05 8c f6 87 00 01    mov      byte ptr [0x87f68c], 1                     write absolute     sortedflag(byte)_write         entry=0x005fbbac
+  0x005fbd0a  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbd22  2b 05 80 f6 87 00       sub      eax, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbd33  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbd3c  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbd51  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbd5a  8b 35 80 f6 87 00       mov      esi, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbd63  a3 84 f6 87 00          mov      dword ptr [0x87f684], eax                  write absolute     count_write                    entry=0x005fbbac
+  0x005fbd6b  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbd70  8b 0d 80 f6 87 00       mov      ecx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbd7e  89 15 90 f6 87 00       mov      dword ptr [0x87f690], edx                  write absolute     step_write                     entry=0x005fbbac
+  0x005fbd84  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbd8c  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbd92  a1 88 f6 87 00          mov      eax, dword ptr [0x87f688]                  read  absolute     cap_read                       entry=0x005fbbac
+  0x005fbdba  8b 15 84 f6 87 00       mov      edx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbdc0  a1 80 f6 87 00          mov      eax, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbdc8  8b 0d 84 f6 87 00       mov      ecx, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbdce  8b 15 80 f6 87 00       mov      edx, dword ptr [0x87f680]                  read  absolute     base_read                      entry=0x005fbbac
+  0x005fbdde  a1 84 f6 87 00          mov      eax, dword ptr [0x87f684]                  read  absolute     count_read                     entry=0x005fbbac
+  0x005fbde5  a3 84 f6 87 00          mov      dword ptr [0x87f684], eax                  write absolute     count_write                    entry=0x005fbbac
+  0x005fbdea  c6 05 8c f6 87 00 00    mov      byte ptr [0x87f68c], 0                     write absolute     sortedflag(byte)_write         entry=0x005fbbac
+
+[BY_FUNCTION] 引用按函数聚合
+  entry=0x0040bd70 n=5   base_write_init=1, cap_write=1, count_write=1, sortedflag(byte)_write=1, step_write=1
+  entry=0x0040bda0 n=6   base_read=1, base_write_init=1, cap_write=1, count_write=1, sortedflag(byte)_write=1, step_write=1
+  entry=0x0048bb60 n=8   base_read=2, count_read=2, sortedflag(byte)_read=1, sortedflag(byte)_write=1, step_read=1, step_write=1
+  entry=0x0048bc01 n=1   step_write=1
+  entry=0x00533d20 n=17  base_elem_plus4_write=1, base_elem_write=1, base_read=3, base_write_realloc_or_fill=1, cap_read=1, cap_write=1, count_read=4, count_write=2, sortedflag(byte)_write=1, sortedflag_fill_set0=1, step_write=1
+  entry=0x0055dee0 n=9   count_read=3, step_read=3, step_write=3
+  entry=0x005fb320 n=7   base_read=2, count_read=2, sortedflag(byte)_read=1, sortedflag(byte)_write=1, step_write=1
+  entry=0x005fb6fe n=16  base_read=4, count_read=4, sortedflag(byte)_read=2, sortedflag(byte)_write=2, step_read=1, step_write=3
+  entry=0x005fb8cb n=8   base_read=2, count_read=2, sortedflag(byte)_read=1, sortedflag(byte)_write=1, step_write=2
+  entry=0x005fbbac n=47  base_read=15, cap_read=1, count_read=17, count_write=3, sortedflag(byte)_read=2, sortedflag(byte)_write=4, step_write=5
+
+[KEY_QUESTIONS]
+Q1 base 读者（排除 ctor/dtor 与填充区）: 25 处，分布于入口 0x48bb60, 0x5fb320, 0x5fb6fe, 0x5fb8cb, 0x5fbbac
+    0x0048bb93 mov     eax, dword ptr [0x87f680]                  entry=0x48bb60
+    0x0048bbc0 mov     edi, dword ptr [0x87f680]                  entry=0x48bb60
+    0x005fb402 mov     ecx, dword ptr [0x87f680]                  entry=0x5fb320
+    0x005fb41f mov     ecx, dword ptr [0x87f680]                  entry=0x5fb320
+    0x005fb797 mov     edx, dword ptr [0x87f680]                  entry=0x5fb6fe
+    0x005fb7c5 mov     ebx, dword ptr [0x87f680]                  entry=0x5fb6fe
+    0x005fb82a mov     edx, dword ptr [0x87f680]                  entry=0x5fb6fe
+    0x005fb858 mov     ebx, dword ptr [0x87f680]                  entry=0x5fb6fe
+    0x005fb961 mov     ecx, dword ptr [0x87f680]                  entry=0x5fb8cb
+    0x005fb985 mov     eax, dword ptr [0x87f680]                  entry=0x5fb8cb
+    0x005fbbcf mov     edx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbbf1 mov     ebp, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbc3f mov     ecx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbc57 sub     eax, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbc71 mov     edx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbc8f mov     esi, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbca5 mov     ecx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbce8 mov     edx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbd0a mov     ecx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbd22 sub     eax, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbd3c mov     edx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbd5a mov     esi, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbd70 mov     ecx, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbdc0 mov     eax, dword ptr [0x87f680]                  entry=0x5fbbac
+    0x005fbdce mov     edx, dword ptr [0x87f680]                  entry=0x5fbbac
+Q2 0x87f690(step) 写=19 读=5，写入者入口=0x40bd70, 0x40bda0, 0x48bb60, 0x48bc01, 0x533d20, 0x55dee0, 0x5fb320, 0x5fb6fe, 0x5fb8cb, 0x5fbbac，读取者入口=0x48bb60, 0x55dee0, 0x5fb6fe
+    0x0040bd8b write dword ptr [0x87f690], eax                  entry=0x40bd70
+    0x0040bdc4 write dword ptr [0x87f690], eax                  entry=0x40bda0
+    0x0048bb78 read  ecx, dword ptr [0x87f690]                  entry=0x48bb60
+    0x0048bbaf write dword ptr [0x87f690], 0                    entry=0x48bb60
+    0x0048bc05 write dword ptr [0x87f690], ecx                  entry=0x48bc01
+    0x00533d97 write dword ptr [0x87f690], ebx                  entry=0x533d20
+    0x0055df10 read  eax, dword ptr [0x87f690]                  entry=0x55dee0
+    0x0055df30 write dword ptr [0x87f690], eax                  entry=0x55dee0
+    0x0055df3a read  eax, dword ptr [0x87f690]                  entry=0x55dee0
+    0x0055df73 write dword ptr [0x87f690], eax                  entry=0x55dee0
+    0x0055dfbc write dword ptr [0x87f690], eax                  entry=0x55dee0
+    0x0055dfc1 read  edx, dword ptr [0x87f690]                  entry=0x55dee0
+    0x005fb42a write dword ptr [0x87f690], 0                    entry=0x5fb320
+    0x005fb77b read  edx, dword ptr [0x87f690]                  entry=0x5fb6fe
+    0x005fb7ae write dword ptr [0x87f690], 0                    entry=0x5fb6fe
+    0x005fb80a write dword ptr [0x87f690], edx                  entry=0x5fb6fe
+    0x005fb841 write dword ptr [0x87f690], 0                    entry=0x5fb6fe
+    0x005fb8cf write dword ptr [0x87f690], edx                  entry=0x5fb8cb
+    0x005fb978 write dword ptr [0x87f690], edi                  entry=0x5fb8cb
+    0x005fbbe6 write dword ptr [0x87f690], ebx                  entry=0x5fbbac
+    0x005fbc32 write dword ptr [0x87f690], ebx                  entry=0x5fbbac
+    0x005fbcb3 write dword ptr [0x87f690], edx                  entry=0x5fbbac
+    0x005fbcfd write dword ptr [0x87f690], ebx                  entry=0x5fbbac
+    0x005fbd7e write dword ptr [0x87f690], edx                  entry=0x5fbbac
+Q3 sortedflag 检查(读)=7 处 entries=0x48bb60, 0x5fb320, 0x5fb6fe, 0x5fb8cb, 0x5fbbac
+    CHECK 0x0048bb8a al, byte ptr [0x87f68c]                    entry=0x48bb60
+    CHECK 0x005fb3fc dl, byte ptr [0x87f68c]                    entry=0x5fb320
+    CHECK 0x005fb78d cl, byte ptr [0x87f68c]                    entry=0x5fb6fe
+    CHECK 0x005fb820 cl, byte ptr [0x87f68c]                    entry=0x5fb6fe
+    CHECK 0x005fb957 cl, byte ptr [0x87f68c]                    entry=0x5fb8cb
+    CHECK 0x005fbbbe al, byte ptr [0x87f68c]                    entry=0x5fbbac
+    CHECK 0x005fbcd7 al, byte ptr [0x87f68c]                    entry=0x5fbbac
+   置1=6 处: 0x48bbb9(entry=0x48bb60), 0x5fb7b8(entry=0x5fb6fe), 0x5fb84b(entry=0x5fb6fe), 0x5fb97e(entry=0x5fb8cb), 0x5fbc38(entry=0x5fbbac), 0x5fbd03(entry=0x5fbbac)
+   其他写(含置0/ctor)=7 处: 0x40bd86(entry=0x40bd70), 0x40bdbf(entry=0x40bda0), 0x533d91(entry=0x533d20), 0x533e8d(entry=0x533d20), 0x5fb434(entry=0x5fb320), 0x5fbbec(entry=0x5fbbac), 0x5fbdea(entry=0x5fbbac)
+
+[CONSUMERS] 消费者函数 + vtable slot0 间接 call 证据
+说明: slot0-like = call dword ptr [reg] (disp==0, 无 index)。
+  entry=0x0048bb60 refs=8 indirect_call=0 slot0_like=0
+  entry=0x0048bc01 refs=1 indirect_call=1 slot0_like=0
+     call@0x0048bc13 ff 52 14               call dword ptr [edx + 0x14]  reg=edx disp=0x14 idx=- slot0=no
+        reg source: mov [reg=edx base=ecx idx=- disp=0x0] @0x48bc10
+  entry=0x0055dee0 refs=9 indirect_call=5 slot0_like=0
+     call@0x0055df82 ff 52 14               call dword ptr [edx + 0x14]  reg=edx disp=0x14 idx=- slot0=no
+        reg source: mov [reg=edx base=esi idx=- disp=0x0] @0x55df7d
+     call@0x0055dfee ff 50 0c               call dword ptr [eax + 0xc]   reg=eax disp=0xc idx=- slot0=no
+        reg source: mov [reg=eax base=esi idx=- disp=0x0] @0x55dfe5
+     call@0x0055e006 ff 52 18               call dword ptr [edx + 0x18]  reg=edx disp=0x18 idx=- slot0=no
+        reg source: mov [reg=edx base=esi idx=- disp=0x0] @0x55e001
+     call@0x0055e015 ff 52 20               call dword ptr [edx + 0x20]  reg=edx disp=0x20 idx=- slot0=no
+        reg source: mov [reg=edx base=esi idx=- disp=0x0] @0x55e010
+     call@0x0055e020 ff 52 1c               call dword ptr [edx + 0x1c]  reg=edx disp=0x1c idx=- slot0=no
+        reg source: mov [reg=edx base=esi idx=- disp=0x0] @0x55e01b
+  entry=0x005fb320 refs=7 indirect_call=1 slot0_like=0
+     call@0x005fb3df ff 50 10               call dword ptr [eax + 0x10]  reg=eax disp=0x10 idx=- slot0=no
+        reg source: mov [reg=eax base=edi idx=- disp=0x0] @0x5fb3db
+  entry=0x005fb6fe refs=16 indirect_call=1 slot0_like=0
+     call@0x005fb890 ff 50 08               call dword ptr [eax + 8]     reg=eax disp=0x8 idx=- slot0=no
+        reg source: mov [reg=eax base=ecx idx=- disp=0x0] @0x5fb88e
+  entry=0x005fb8cb refs=8 indirect_call=1 slot0_like=0
+     call@0x005fb995 ff 52 04               call dword ptr [edx + 4]     reg=edx disp=0x4 idx=- slot0=no
+        reg source: mov [reg=edx base=ecx idx=- disp=0x0] @0x5fb993
+  entry=0x005fbbac refs=47 indirect_call=0 slot0_like=0
+
+[VTABLE] 前提 0x535cd0 的槽位实测
+  0x00535cd0 处前 8 dword: 0x0424448a, 0xa8f18b56, 0x3c06c701, 0x74007ebe, 0x56e85609, 0x8300292e, 0xc68b04c4, 0x0004c25e
+  注意: 0x535cd0 在反汇编中是代码（mov al,[esp+4]...），不是虚表数据本身；
+        命令对象虚表地址须由相关对象的 [obj] 载入点确认，不能直接把 0x535cd0 当虚表读取。
+
+[CONFLICTS] 与调度卡前提的实测差异（如实报告）
+  C1 正控锚点语义错位：
+     调度卡称 0x533e69/74/83/93 = 写 base 元素 / 写 base+4 / 写 count / 写 sortedflag byte。
+     实测指令流: 0x533e69 mov edx,[0x87f680] = 读 base; 0x533e74 mov [edx+eax*8],edi = 写元素;
+     0x533e83 mov [edx+ecx*8+4],esi = 写元素+4; 0x533e8d mov byte [0x87f68c],bl = 写 sortedflag;
+     0x533e93 mov [0x87f684],eax = 写 count。四个地址各自都有引用，但其语义标签顺序错位一位。
+  C2 虚表地址前提存疑：0x535cd0 在反汇编中是代码 (mov al,[esp+8] / push esi / mov esi,ecx / ret 4),
+     不是 dword 虚表；直接读其前 8 dword 得到指令字节而非函数指针。报告中 slot0 证据以
+     'call dword ptr [reg(+disp)]' 的实际间接调用与寄存器来源为准，不把 0x535cd0 当虚表数据。
+
+[CONTROLS]
+  fill@0x533e69=base_read                              PASS  base_read | mov edx, dword ptr [0x87f680]
+  fill@0x533e74=base_elem_write                        PASS  base_elem_write | mov dword ptr [edx + eax*8], edi
+  fill@0x533e83=base_elem_plus4_write                  PASS  base_elem_plus4_write | mov dword ptr [edx + ecx*8 + 4], esi
+  fill@0x533e8d=sortedflag_fill_set0                   PASS  sortedflag_fill_set0 | mov byte ptr [0x87f68c], bl
+  fill@0x533e93=count_write                            PASS  count_write | mov dword ptr [0x87f684], eax
+  ctor_clear@0x87f680                                  PASS  0x40bd77, 0x40bdb0
+  ctor_clear@0x87f684                                  PASS  0x40bd7c, 0x40bdb5
+  ctor_clear@0x87f688                                  PASS  0x40bd81, 0x40bdba
+  ctor_clear@0x87f68c                                  PASS  0x40bd86, 0x40bdbf
+  ctor_clear@0x87f690                                  PASS  0x40bd8b, 0x40bdc4
+  negative_0x87f694_zero_refs                          PASS  count=0
+  all_refs_classified                                  PASS  unclassified=0
+  no_misaligned_target_pseudoinstructions              PASS  count=0
+  base_total_equals_category_sum                       PASS  total=34 cats={'base_write_init': 2, 'base_read': 29, 'base_write_realloc_or_fill': 1, 'base_elem_write': 1, 'base_elem_plus4_write': 1}
+  fill_window_additive                                 PASS  n=17
+
+================================================================================================
+SUMMARY: PASS  checks_pass=15/15  refs=124  consumers=7  elapsed_sec=33.99
+================================================================================================
