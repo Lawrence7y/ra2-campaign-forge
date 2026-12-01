@@ -51656,3 +51656,41 @@ H2 否定三项独立计数：全 .text 可续扫描（1 394 120 条指令、66 
 - **G · 复算与子代理.** `_r278_lead/m01_singleton.py` 98 项、`m02_gridelem.py` 40 项、`m03_origin.py` 33 项、`m04_rectreaders.py` 24 项、`m05_nform.py` 28 项，合计 **223 项全 PASS**（SHA256 依次 b6f0c9a6e8a14ca8 / 8a53de50edc3c23f / 709a578abc31173b / bbb06b728b6720bf / a9af5002bd054c44）。子代理：R278-A-SINGLETON（hy4flash-free/exec，80 轮配额）12 PASS；R278-B-GRIDFILL（同模型，80 轮配额）38 PASS；R278-C-AUDIT（deepseek-v4.1-flash/audit，50 轮配额）CONFIRMED 10 / REFUTED 0 / UNDETERMINED 1。并发峰值 3 ≤ MAX_SUBAGENTS=4。
 - **H · 未取得.** ① rec+0x20/+0x24 语义（审计 Q2 UNDETERMINED，倾向屏幕原点）；② 0xb0b4f4/0xb0b4f8 的源头入参；③ 元素 +0x28/+0x34/+0x1c 业务名；④ push 0xf0/0xf1 在 CCToolTip 内部消费端；⑤ rec+0x38 与 4 玩家槽的业务对应。
 
+
+## §1390
+**R288 · 侧栏网格锚点 rec+0x20/+0x24 裁定为「四记录共享锚点」（分支 A = 显示矩形派生量加常数；分支 B = 屏幕度量；第三条路径保持旧值）+ 步长在消费者侧全局 + 填充行计数器被确认为递增（否证「恒 0」）+ 本轮主会话两处错误订正**
+
+- **A · 证明结构.** 三条事先写定的判别观察：① 共享锚点 ⇒ 写入侧与记录序号无关且由外层派生量加常数构成；② 累加基 ⇒ 出现「基址 + 步长 × r」或 rec_r 与 rec_{r-1} 相减；③ 步长不在记录 ⇒ 位移来自消费者侧独立全局且写在记录循环之外。三条各由独立脚本核验，合计 164 项 PASS / 0 FAIL。
+- **B · 矩形全局.** 0x886fa0 / a4 / a8 / ac 初值 0 / 0 / 0x280 / 0x190（0x40da2c / 0x40da31 / 0x40da22 / 0x40da36），运行期唯一写者 0x4a8960（0x4a8987 / 0x4a8990 / 0x4a8999 / 0x4a89a1），其格式串 0x820108 = Set_View_Dimensions(%d,%d,%d,%d)，调用者 0x5610ec / 0x67e7f9。
+- **C · 0x6a5130 三走向.** 单字节入参，三个调用点：0x6a5326 arg=0、0x6abd42 arg=0、0x6a554b arg=1；分支 A（arg=0 且 [0xa8eb7c]≠0）、分支 B（arg≠0，0x6a513b jne 0x6a5195）、第三条（arg=0 且 [0xa8eb7c]==0 → 0x6a5144 je 0x6a51de 保持旧值）。
+- **D · 两分支等式不同.** 分支 A：[0x886f90] = 矩形.x + 矩形.w（0x6a514a / 0x6a514f / 0x6a5165 / 0x6a5181）；[0x886f9c] = 矩形.y + [0x7f5bfc] + 矩形.h − 0x9e（0x6a5168 / 0x6a516d / 0x6a517f / 0x6a5179 / 0x6a5187 / 0x6a518e）；[0x886f98] = [0x7f5bf8] = 0xa8。分支 B：0x6a5199 call 0x72ad90 取四元组，ebx = ret[0] + ret[8]（ret[8] = 屏宽 − 0xa8 @0x72adc0；ret[0xc] = 屏高 − 0x20 @0x72adc6；ret[0] = 0 或 0xa8 @0x72adb9）。全屏同分辨率下 A 得 0x280、B 得 0x278。0x886f94 两支均 0x9e。
+- **E · 锚点常量链.** 0xb0b4f4 唯一写者 0x6a5293，右值 0x6a5284 lea ecx,[ebx+0x16]，写无条件；ebx 三路径均 = [0x886f90] ⇒ 锚点 x = [0x886f90] + 0x16。0xb0b4f8 写者 0x6a50d6 / 0x6a5118，两支 8+0x1f+0x1e 与 7+0x20+0x1e 均 +0x45 ⇒ 锚点 y = 0xe3。默认矩形下 (0x296, 0xe3)。
+- **F · 同值性与差异项.** 循环 0x6a54f1..0x6a553b 实测 23 条指令、0 个绝对地址写站点、只读 0xb0b4f4 / 0xb0b4f8 / 0xb0b504 ⇒ 四记录同值；差异只有 rec+0x38 行号（0x6a8224 从 0x6a5501 push 的 ebp 写）与 +0x28/+0x2c 清零；+0x30 = 0x3c、+0x34 = [0xb0b504] 四记录相同。全 .text 无指令把两条记录的 +0x20 相减；以 sub 消费 0xb0b4f8 的只有 0x6a6644（行数上界，与 0x6a8258 同型）。
+- **G · 消费者侧步长.** 0xb0b4fc = 0x3f / 0x40（0x6a50b9 / 0x6a511d）、0xb0b500 = 0x32（0x6a51f5），均在循环之外。填充 0x6a8220：elem+0xc = *(rec+0x20) + 0xb0b4fc·col（0x6a82b7 / 0x6a82bd / 0x6a82c0 / 0x6a82c7 / 0x6a82c9），elem+0x10 = *(rec+0x24) + 0xb0b500·row + 1（0x6a82dc / 0x6a82e2 / 0x6a82e7 / 0x6a82f3 / 0x6a82fa）。布局 0x6abf6e..0x6abfac：x = [0xb0b4f4] + [0xb0b4fc]·col、y = [0xb0b4f8] + 1 + [0xb0b500]·row，内层恒 2（0x6abfa4）、步长 0x38（0x6abfa1）。
+- **H · 行计数器订正.** 0x6a8271 写 [esp+0xc]（2 push 在栈 ⇒ E+4）与 0x6a82e2 读 [esp+0x14]（4 push 在栈 ⇒ E+4）同槽，且 0x6a8325..0x6a8328 四 pop + 0x6a8329 ret 4 自清参数确认 E+4 即 0x6a5501 push 的槽。该槽由 0x6a8314 重载 / 0x6a8318 inc / 0x6a8319 cmp ebx / 0x6a831b 回写 / 0x6a831f jl 0x6a827f 递增 ⇒ 填充逐行推进，「行项恒 0」推论作废。
+- **I · 行数两支.** N = (界 − 0x4c − e)/50，0x4c = 0x45+7，e = 0x1a/0x12。分支 A 界 0x112 ⇒ N = 3（即几何上限）；分支 B 界 0xf2 ⇒ N = 2（几何上限 3，两界仅差 0x20 < 一行 0x32，整数截断低一行）。
+- **J · 否证（含主会话自身 2 条）.** ① [0x886f9c] 首版漏 [0x7f5bfc] = 0x20 附加项（0xf2 是分支 B 的巧合值，分支 A 为 0x112）；② 「填充行项恒 0」被否证；③ 卡 B 卡面 18 与实列 15 不符（执行员注明并按 15 实测）；④ 0x6a5243 存的是 50·floor(base/50) 而非朴素整除；⑤ 审计 P1 判「等式不成立」但「横向派生量角色成立」，复算采纳降级为分支限定式。
+- **K · 复算与子代理.** `_r288/m01_origin_sem.py` 55 项（f64c9444f7c4e7d6）、`m02_layout.py` 39 项（a02f91f823476103）、`m03_consumers.py` 24 项（f88db06ce61d1915）、`m04_gate.py` 7 项（1a15e697f4b9e24f）、`m05_audit_recheck.py` 39 项（1dad09ff2c36a137），合计 164 项 PASS / 0 FAIL。子代理 #985 hy4flash-free exec 13 轮 2.53 min（cardA 667 行）、#986 同模型 exec 14 轮 3.77 min（cardB 304 行）、#987 deepseek-v4.1-flash audit 70 PASS / 0 FAIL（P1 PARTIAL / P2 CONFIRMED / P3 CONFIRMED）。并发峰值 2 ≤ MAX_SUBAGENTS=4。
+- **L · 未取得.** ① 锚点绝对坐标基准（客户区原点，运行期量）；② 0xa8eb7c / 0xa8ed6b 的写入站点与语义；③ 元素 +0x28/+0x34/+0x1c 业务名；④ push 0xf0/0xf1 在 CCToolTip 内部消费端；⑤ rec+0x38 与 4 玩家槽的对应。
+
+## §1391 · R289 静态对象 0xa8eb60 取证：字段 +0x1c（= 0xa8eb7c）由构造器与 SUN.INI 装载器双写为 1，据此否证 R288 的分支 B 界 0xf2（应为 0x142）与 N=2（应为 4）
+
+**目标 A（gamemd.exe 静态本体）本轮推进项**：把 R288 遗留的两个「显示模式全局」从散装 BSS 字节升格为一个有类型、有构造器、有配置装载器的运行时对象，并用该对象的字段语义重算 R288 的行数闭式。
+
+1. **对象边界**：`0xa8eb60` 在 `.data` 虚拟区间 `[0x812000, 0xb79be4)` 内，但超出其原始数据覆盖 `[0x812000, 0x87e000)` ⇒ 属运行期零填区，初值只能来自代码。分界实测：`0x87dffc` 可读（raw 末 dword），`0x87e000` 起不可读。同类：矩形全局 `0x886fa0` / `0x886fa4` / `0x886fa8` / `0x886fac` 亦在该区。
+2. **构造路径**：`.data` 静态构造表 `0x812000` 起 3945 项、非空 3944 项、严格递增，其中 index 1204 = `0x4e7e20`；该站点 `b9 60 eb a8 00` = `mov ecx,0xa8eb60`，`e9 26 25 11 00` = `jmp rel32` → `0x5fa350`。这是全 `.text` 唯一的「以本对象为 this 的构造桩」。
+3. **构造器 0x5fa350（44 条指令，单 ret）**：`[this+0x1c] = [this+0x1d] = [this+0x1e] = [this+0x20] = 1`（dl=1）、`[this+0x1f] = 0`（cl=0）、`[this+0x24] = [this+0x28] = −1`、`[this+0x2c] = 0x320`、`[this+0x30] = 0x258`、`[this+0] = 3`（普通 dword，非 vptr）。
+4. **装载器 0x5fa620（SUN.INI [Options] 十一键）**：+0x00 GameSpeed / +0x04 Difficulty / +0x08 CampDifficulty / +0x0c ScrollMethod / +0x10 ScrollRate / +0x14 AutoScroll / +0x18 DetailLevel / +0x1d SidebarCameoText / +0x1e UnitActionLines / +0x1f ShowHidden / +0x20 ToolTips；**+0x1c 不由 INI 驱动**，代码内 `mov ebx,1` 后无条件写 `bl` ⇒ 恒 1。
+5. **可达性结论**：`0x6a5130` 的三条路径中，第三条（`0x6a5144 je 0x6a51de` 保持旧值）静态不可达；分支 A（矩形派生 + 常数）为常态。
+6. **行数闭式订正**：`0x72ad90` 的 ret[0] 因 `[0xa8eb7c]`=1 而恒 0 ⇒ 分支 B 的界 = H − 0x9e；默认 H=0x1e0 时 **0x142**（R288 记 0xf2 是把面板默认高 0x190 当成运行期 H）。N = (界 − 0x4c − e)/50：分支 A 界 0x112 ⇒ 3 行，分支 B 界 0x142 ⇒ **4 行**。
+
+**目标 B（门禁）**本轮未改动：`check_disc` / `facts_floors` / `gate_runner` 均未触碰，五项 CR 不变量（1081 / 337 / 137 / 0 / 2952）在写入后重测保持。台账按纪律执行 F60 追加（V645 → V646）。
+
+**目标 C（台账）**：F60 追加 R289 组，内容为本节 1–6 条的机械可复核摘要；不改 F60 既有正文，不新增事实项，不改 grade。
+
+**下轮优先项（禁止元审计）**：
+- ①【最高】五个 `push 0xa8eb60` 站点的被调方（`call dword ptr [reg+0x24]` / `[reg+0x30]`）：用虚表槽号 + 该类槽位实现者反推被调方法，判定对象是否被这些方法二次改写 +0x1c。
+- ② 第二实例 `0xabce70` 的生命周期：快照点 `0x55fc80` 的调用者 `0x52ddb0` 的上游条件、快照后 `0x5fa620` 重装载是否覆盖 +0x1c。
+- ③ `0xa8ed6b` 三个写站点（`0x52f63e` 写 0 / `0x5a922f` 写 1 / `0x5a95a1` 还原）与 `0x5a9200` 遍历循环的绑定关系。
+- ④ 元素 +0x28/+0x34/+0x1c 的业务名（经 vtable 槽 31 / 28 / 29 的消费端）。
+- ⑤ 次优先门禁：C11 永不 FAIL id 现态复测（R137 的「5 FAIL」描述已过期）、C7 三死分支找自然真实行。
