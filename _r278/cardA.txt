@@ -1,314 +1,240 @@
-FILE sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
-FILE size=4825360
+开局问题答案
+arg1 == 0 : 构造器在写完 4 个 vptr 与 3 个清零字节后，用 0x817828 字符串 %08X 作源，经 0x7c8ef4 格式化到栈临时，再由 0x41086d 的 0x7c91d0 拷贝 0x18 字节进栈缓冲，最后 rep movsd(6)+movsb 写入 [this+0x24, this+0x3d)。
+arg1 != 0 : 跳过格式化，直接用 arg1 作源，经 0x410895 的 0x7c91d0 拷 0x18 字节进同一栈缓冲，再走同一 rep movsd(6)+movsb 写入 [this+0x24, this+0x3d)。
+两条路径随后都把 [this+0x24..] 回拷 0x30+1 字节到 [this+0x64, this+0x95)，写 [this+0x60]=0x887734，并把 this 登记进 0xa8e96c 指向的全局数组。结论：构造器自己就填大半字段；0x410a60 的 INI 装载器只是二次覆盖 Name/UIName 与默认目录指针。
 
-===== SECTION 1: FIVE IMPLEMENTERS =====
-0x5565f0 slot=+0x20 start=0x5565f0 end=0x5565f9 instructions=4 last=ret @ 0x5565f8
-  0x5565f0  33c0                 xor eax, eax
-  0x5565f2  894104               mov dword ptr [ecx + 4], eax
-  0x5565f5  894108               mov dword ptr [ecx + 8], eax
-  0x5565f8  c3                   ret 
-PASS 0x5565f0 terminates with ret-family at 0x5565f8 (4 instructions)
-0x4e1480 slot=+0x24 start=0x4e1480 end=0x4e1491 instructions=8 last=ret @ 0x4e1490
-  0x4e1480  56                   push esi
-  0x4e1481  8bf1                 mov esi, ecx
-  0x4e1483  8b06                 mov eax, dword ptr [esi]
-  0x4e1485  ff5054               call dword ptr [eax + 0x54]
-  0x4e1488  8bce                 mov ecx, esi
-  0x4e148a  e8a1520700           call 0x556730
-  0x4e148f  5e                   pop esi
-  0x4e1490  c3                   ret 
-PASS 0x4e1480 terminates with ret-family at 0x4e1490 (8 instructions)
-0x4e1570 slot=+0x2c start=0x4e1570 end=0x4e159c instructions=20 last=ret 4 @ 0x4e1599
-  0x4e1570  56                   push esi
-  0x4e1571  8bf1                 mov esi, ecx
-  0x4e1573  85f6                 test esi, esi
-  0x4e1575  7421                 je 0x4e1598
-  0x4e1577  57                   push edi
-  0x4e1578  8b7c240c             mov edi, dword ptr [esp + 0xc]
-  0x4e157c  81e7ff000000         and edi, 0xff
-  0x4e1582  8b06                 mov eax, dword ptr [esi]
-  0x4e1584  57                   push edi
-  0x4e1585  8bce                 mov ecx, esi
-  0x4e1587  ff506c               call dword ptr [eax + 0x6c]
-  0x4e158a  8b16                 mov edx, dword ptr [esi]
-  0x4e158c  8bce                 mov ecx, esi
-  0x4e158e  ff5204               call dword ptr [edx + 4]
-  0x4e1591  8bf0                 mov esi, eax
-  0x4e1593  85f6                 test esi, esi
-  0x4e1595  75eb                 jne 0x4e1582
-  0x4e1597  5f                   pop edi
-  0x4e1598  5e                   pop esi
-  0x4e1599  c20400               ret 4
-PASS 0x4e1570 terminates with ret-family at 0x4e1599 (20 instructions)
-0x4e14c0 slot=+0x30 start=0x4e14c0 end=0x4e150a instructions=37 last=ret @ 0x4e1509
-  0x4e14c0  56                   push esi
-  0x4e14c1  8bf1                 mov esi, ecx
-  0x4e14c3  8b06                 mov eax, dword ptr [esi]
-  0x4e14c5  ff5008               call dword ptr [eax + 8]
-  0x4e14c8  85c0                 test eax, eax
-  0x4e14ca  7414                 je 0x4e14e0
-  0x4e14cc  8b16                 mov edx, dword ptr [esi]
-  0x4e14ce  8bce                 mov ecx, esi
-  0x4e14d0  ff5208               call dword ptr [edx + 8]
-  0x4e14d3  8bf0                 mov esi, eax
-  0x4e14d5  8bce                 mov ecx, esi
-  0x4e14d7  8b06                 mov eax, dword ptr [esi]
-  0x4e14d9  ff5008               call dword ptr [eax + 8]
-  0x4e14dc  85c0                 test eax, eax
-  0x4e14de  75ec                 jne 0x4e14cc
-  0x4e14e0  85f6                 test esi, esi
-  0x4e14e2  7424                 je 0x4e1508
-  0x4e14e4  57                   push edi
-  0x4e14e5  8b16                 mov edx, dword ptr [esi]
-  0x4e14e7  8bce                 mov ecx, esi
-  0x4e14e9  ff5254               call dword ptr [edx + 0x54]
-  0x4e14ec  8b06                 mov eax, dword ptr [esi]
-  0x4e14ee  8bce                 mov ecx, esi
-  0x4e14f0  8bfe                 mov edi, esi
-  0x4e14f2  ff5004               call dword ptr [eax + 4]
-  0x4e14f5  85ff                 test edi, edi
-  0x4e14f7  8bf0                 mov esi, eax
-  0x4e14f9  7408                 je 0x4e1503
-  0x4e14fb  8b17                 mov edx, dword ptr [edi]
-  0x4e14fd  6a01                 push 1
-  0x4e14ff  8bcf                 mov ecx, edi
-  0x4e1501  ff12                 call dword ptr [edx]
-  0x4e1503  85f6                 test esi, esi
-  0x4e1505  75de                 jne 0x4e14e5
-  0x4e1507  5f                   pop edi
-  0x4e1508  5e                   pop esi
-  0x4e1509  c3                   ret 
-PASS 0x4e14c0 terminates with ret-family at 0x4e1509 (37 instructions)
-0x4e1920 slot=+0x34 start=0x4e1920 end=0x4e194f instructions=23 last=ret 4 @ 0x4e194c
-  0x4e1920  56                   push esi
-  0x4e1921  57                   push edi
-  0x4e1922  8b7c240c             mov edi, dword ptr [esp + 0xc]
-  0x4e1926  8bf1                 mov esi, ecx
-  0x4e1928  85ff                 test edi, edi
-  0x4e192a  741c                 je 0x4e1948
-  0x4e192c  85f6                 test esi, esi
-  0x4e192e  7418                 je 0x4e1948
-  0x4e1930  8b06                 mov eax, dword ptr [esi]
-  0x4e1932  8bce                 mov ecx, esi
-  0x4e1934  ff5044               call dword ptr [eax + 0x44]
-  0x4e1937  3bc7                 cmp eax, edi
-  0x4e1939  7414                 je 0x4e194f
-  0x4e193b  8b16                 mov edx, dword ptr [esi]
-  0x4e193d  8bce                 mov ecx, esi
-  0x4e193f  ff5204               call dword ptr [edx + 4]
-  0x4e1942  8bf0                 mov esi, eax
-  0x4e1944  85f6                 test esi, esi
-  0x4e1946  75e8                 jne 0x4e1930
-  0x4e1948  5f                   pop edi
-  0x4e1949  33c0                 xor eax, eax
-  0x4e194b  5e                   pop esi
-  0x4e194c  c20400               ret 4
-PASS 0x4e1920 terminates with ret-family at 0x4e194c (23 instructions)
+A1. 0x410800 完整指令序列（TSV 地址 TAB 字节 TAB 助记符 TAB 操作数；至第一条 ret 4 为止）
+00410800	83ec44	sub	esp, 0x44
+00410803	53	push	ebx
+00410804	55	push	ebp
+00410805	56	push	esi
+00410806	57	push	edi
+00410807	8be9	mov	ebp, ecx
+00410809	e862f9ffff	call	0x410170
+0041080e	8b442458	mov	eax, dword ptr [esp + 0x58]
+00410812	8d5d24	lea	ebx, [ebp + 0x24]
+00410815	85c0	test	eax, eax
+00410817	c60300	mov	byte ptr [ebx], 0
+0041081a	c6453d00	mov	byte ptr [ebp + 0x3d], 0
+0041081e	c6456400	mov	byte ptr [ebp + 0x64], 0
+00410822	c7450000207e00	mov	dword ptr [ebp], 0x7e2000
+00410829	c74504e41f7e00	mov	dword ptr [ebp + 4], 0x7e1fe4
+00410830	c74508dc1f7e00	mov	dword ptr [ebp + 8], 0x7e1fdc
+00410837	c7450cd41f7e00	mov	dword ptr [ebp + 0xc], 0x7e1fd4
+0041083e	754d	jne	0x41088d
+00410840	55	push	ebp
+00410841	8d442414	lea	eax, [esp + 0x14]
+00410845	6828788100	push	0x817828
+0041084a	50	push	eax
+0041084b	e8a4863b00	call	0x7c8ef4
+00410850	8d4c241c	lea	ecx, [esp + 0x1c]
+00410854	83c40c	add	esp, 0xc
+00410857	85c9	test	ecx, ecx
+00410859	7506	jne	0x410861
+0041085b	884c2420	mov	byte ptr [esp + 0x20], cl
+0041085f	eb19	jmp	0x41087a
+00410861	8d542410	lea	edx, [esp + 0x10]
+00410865	6a18	push	0x18
+00410867	8d442424	lea	eax, [esp + 0x24]
+0041086b	52	push	edx
+0041086c	50	push	eax
+0041086d	e85e893b00	call	0x7c91d0
+00410872	83c40c	add	esp, 0xc
+00410875	c644243800	mov	byte ptr [esp + 0x38], 0
+0041087a	8d4c2420	lea	ecx, [esp + 0x20]
+0041087e	3bcb	cmp	ecx, ebx
+00410880	7436	je	0x4108b8
+00410882	b906000000	mov	ecx, 6
+00410887	8d742420	lea	esi, [esp + 0x20]
+0041088b	eb26	jmp	0x4108b3
+0041088d	6a18	push	0x18
+0041088f	8d542424	lea	edx, [esp + 0x24]
+00410893	50	push	eax
+00410894	52	push	edx
+00410895	e836893b00	call	0x7c91d0
+0041089a	8d44242c	lea	eax, [esp + 0x2c]
+0041089e	83c40c	add	esp, 0xc
+004108a1	3bc3	cmp	eax, ebx
+004108a3	c644243800	mov	byte ptr [esp + 0x38], 0
+004108a8	740e	je	0x4108b8
+004108aa	b906000000	mov	ecx, 6
+004108af	8d742420	lea	esi, [esp + 0x20]
+004108b3	8bfb	mov	edi, ebx
+004108b5	f3a5	rep movsd	dword ptr es:[edi], dword ptr [esi]
+004108b7	a4	movsb	byte ptr es:[edi], byte ptr [esi]
+004108b8	85db	test	ebx, ebx
+004108ba	7506	jne	0x4108c2
+004108bc	885c2420	mov	byte ptr [esp + 0x20], bl
+004108c0	eb15	jmp	0x4108d7
+004108c2	6a30	push	0x30
+004108c4	8d4c2424	lea	ecx, [esp + 0x24]
+004108c8	53	push	ebx
+004108c9	51	push	ecx
+004108ca	e801893b00	call	0x7c91d0
+004108cf	83c40c	add	esp, 0xc
+004108d2	c644245000	mov	byte ptr [esp + 0x50], 0
+004108d7	8d542420	lea	edx, [esp + 0x20]
+004108db	8d7d64	lea	edi, [ebp + 0x64]
+004108de	3bd7	cmp	edx, edi
+004108e0	740c	je	0x4108ee
+004108e2	b90c000000	mov	ecx, 0xc
+004108e7	8d742420	lea	esi, [esp + 0x20]
+004108eb	f3a5	rep movsd	dword ptr es:[edi], dword ptr [esi]
+004108ed	a4	movsb	byte ptr es:[edi], byte ptr [esi]
+004108ee	c7456034778800	mov	dword ptr [ebp + 0x60], 0x887734
+004108f5	a170e9a800	mov	eax, dword ptr [0xa8e970]
+004108fa	390578e9a800	cmp	dword ptr [0xa8e978], eax
+00410900	7c2e	jl	0x410930
+00410902	8a0d75e9a800	mov	cl, byte ptr [0xa8e975]
+00410908	84c9	test	cl, cl
+0041090a	7504	jne	0x410910
+0041090c	85c0	test	eax, eax
+0041090e	7538	jne	0x410948
+00410910	8b0d7ce9a800	mov	ecx, dword ptr [0xa8e97c]
+00410916	85c9	test	ecx, ecx
+00410918	7e2e	jle	0x410948
+0041091a	03c8	add	ecx, eax
+0041091c	a168e9a800	mov	eax, dword ptr [0xa8e968]
+00410921	6a00	push	0
+00410923	51	push	ecx
+00410924	b968e9a800	mov	ecx, 0xa8e968
+00410929	ff5008	call	dword ptr [eax + 8]
+0041092c	84c0	test	al, al
+0041092e	7418	je	0x410948
+00410930	8b0d78e9a800	mov	ecx, dword ptr [0xa8e978]
+00410936	8bc1	mov	eax, ecx
+00410938	41	inc	ecx
+00410939	890d78e9a800	mov	dword ptr [0xa8e978], ecx
+0041093f	8b0d6ce9a800	mov	ecx, dword ptr [0xa8e96c]
+00410945	892c81	mov	dword ptr [ecx + eax*4], ebp
+00410948	5f	pop	edi
+00410949	8bc5	mov	eax, ebp
+0041094b	5e	pop	esi
+0041094c	5d	pop	ebp
+0041094d	5b	pop	ebx
+0041094e	83c444	add	esp, 0x44
+00410951	c20400	ret	4
 
-===== SECTION 2: FIELD ACCESS SITES IN FIVE FUNCTIONS =====
-0x5565f0 ins=0x5565f2 mov      dword ptr [ecx + 4], eax field=+0x4 rw=W base=ecx provenance=incoming this (ecx)
-0x5565f0 ins=0x5565f5 mov      dword ptr [ecx + 8], eax field=+0x8 rw=W base=ecx provenance=incoming this (ecx)
-  0x5565f0 field-site-count=2
-  0x4e1480 field-site-count=0
-0x4e1570 ins=0x4e158e call     dword ptr [edx + 4] field=+0x4 rw=R base=edx provenance=unknown
-  0x4e1570 field-site-count=1
-0x4e14c0 ins=0x4e14c5 call     dword ptr [eax + 8] field=+0x8 rw=R base=eax provenance=unknown
-0x4e14c0 ins=0x4e14d0 call     dword ptr [edx + 8] field=+0x8 rw=R base=edx provenance=unknown
-0x4e14c0 ins=0x4e14d9 call     dword ptr [eax + 8] field=+0x8 rw=R base=eax provenance=unknown
-0x4e14c0 ins=0x4e14f2 call     dword ptr [eax + 4] field=+0x4 rw=R base=eax provenance=unknown
-  0x4e14c0 field-site-count=4
-0x4e1920 ins=0x4e193f call     dword ptr [edx + 4] field=+0x4 rw=R base=edx provenance=unknown
-  0x4e1920 field-site-count=1
-PASS field-access-site scan complete: total=8
-PASS zero +0x1c accesses in the five target implementers
+A1 写内存指令清单（目标表达式 -> 写入值/来源）
+410817	mov byte [ebx] = [this+0x24]	<- 立即数 0
+41081a	mov byte [ebp+0x3d]	<- 立即数 0
+41081e	mov byte [ebp+0x64]	<- 立即数 0
+410822	mov dword [ebp] = [this+0]	<- 立即数 0x7e2000 (AbstractTypeClass vptr)
+410829	mov dword [ebp+4]	<- 立即数 0x7e1fe4
+410830	mov dword [ebp+8]	<- 立即数 0x7e1fdc
+410837	mov dword [ebp+0xc]	<- 立即数 0x7e1fd4
+41085b	mov byte [esp+0x20]	<- cl (死分支：lea 产生的地址恒非 0，410859 的 jne 恒跳转)
+410875	mov byte [esp+0x38]	<- 立即数 0 (arg1==0 路径局部串尾)
+4108a3	mov byte [esp+0x38]	<- 立即数 0 (arg1!=0 路径局部串尾)
+4108b5	rep movsd es:[edi],ds:[esi], edi=ebx=this+0x24, ecx=6	<- 源 [esp+0x20] 局部缓冲, 24 字节
+4108b7	movsb es:[edi]=[this+0x3c]	<- 源 [esp+0x20+0x18], 1 字节
+4108d2	mov byte [esp+0x50]	<- 立即数 0 (局部串尾)
+4108eb	rep movsd edi=ebp+0x64, ecx=0xc	<- 源 [esp+0x20] 局部缓冲, 48 字节
+4108ed	movsb es:[edi]=[this+0x94]	<- 源 [esp+0x20+0x30], 1 字节
+4108ee	mov dword [ebp+0x60]	<- 立即数 0x887734 (默认空目录/默认串, BSS 静态不可读)
+410939	mov dword [0xa8e978], ecx	<- 计数 = 原计数 + 1
+410945	mov dword [ecx+eax*4], ebp	<- 表项 = this
+间接被调用方写入：410809 call 0x410170 (ecx=this, 基类子对象构造, 首 ret 于 4101b6)；41084b call 0x7c8ef4 (3 参数 cdecl, 写栈临时 [esp+0x14])；41086d/410895/4108ca call 0x7c91d0 (dest 指针入参, 写栈缓冲, 首 ret 于 7c9229)；410923 call [eax+8] (全局容器 insert, 写表内存)。
+A1 小结：无条件写 7 处 this 字段，条件路径写 [this+0x24,0x3d) 25 字节，公共尾写 [this+0x64,0x95) 49 字节与 [this+0x60]，最后登记 this 到全局数组；函数于 0x410951 ret 4。
 
-===== SECTION 3: 0x7e8088 IMAGE OCCURRENCES =====
-fileoff=0xb54ab va=0x4b54ab section=.text aligned4=False
-fileoff=0x157462 va=0x557462 section=.text aligned4=False
-fileoff=0x1574e0 va=0x5574e0 section=.text aligned4=True
-fileoff=0x29dd25 va=0x69dd25 section=.text aligned4=False
-fileoff=0x29dd7a va=0x69dd7a section=.text aligned4=False
-fileoff=0x29ddcb va=0x69ddcb section=.text aligned4=False
-PASS dword 0x7e8088 occurrences=6 (expected 6)
-  ctx@0x4b54ab: 0088565c8bcbc70688807e00e8cc1e0a008b03578bcbc707
-  ctx@0x557462: 0088465c8bcfc70688807e00e80571f3ff8a4d2c884f2c8a
-  ctx@0x5574e0: 010000508bcdc70788807e00e8b70c00008b542414538b8a
-  ctx@0x69dd25: 885e55885e5cc70688807e008bc65e5bc390908b4424108b
-  ctx@0x69dd7a: 884e55885e5cc70688807e0089465874100fbf5002895614
-  ctx@0x69ddcb: f133db8a465cc70688807e003ac3741c8b46583bc3741550
-PASS install-immediate pattern (c7) near 6/6 occurrences
-PASS no .data static pointer to 0x7e8088 (count=0)
+A2. this 相对偏移完整写入集合（升序）
+偏移	首写指令	首写值	INI 路径二次覆盖	语义
++0x00	410822	0x7e2000	否	vptr0, AbstractTypeClass
++0x04	410829	0x7e1fe4	否	vptr1
++0x08	410830	0x7e1fdc	否	vptr2
++0x0c	410837	0x7e1fd4	否	vptr3
++0x24..+0x3c	410817/4108b5/4108b7	先 0 后 INI/arg1 来源 25 字节	是：410a60 0x410a7f (0x526810) 与 0x410afb (UIName) 再写 0x24 起点 32 字节	Name/Section 缓冲
++0x3d..+0x5c	41081a	首字节 0；4108b5/movsb 不覆盖 +0x3d	是：410a60 0x410afb 用 UIName 写 32 字节 [0x3d,0x5d)	UIName 缓冲
++0x60	4108ee	0x887734	是：410a60 0x410b52/0x410b69 依 UIName 首字节改写为 0x734e60 返回值或 0x887734	默认串指针
++0x64..+0x94	41081e/4108eb/4108ed	先 [0x64]=0 后 49 字节来自 [this+0x24] 回拷	是：410a60 0x410aa0 用 Name 写 49 字节 [0x64,0x95)	Name 缓冲
+锚点核验（卡面正控）：410822 字节 c7450000207e00 -> [this]=0x7e2000；410829 -> 0x7e1fe4；410830 -> 0x7e1fdc；410837 -> 0x7e1fd4；410817 c60300 -> [ebx]=[this+0x24]=0；41081a c6453d00 -> [this+0x3d]=0；41081e c6456400 -> [this+0x64]=0；4108ee c7456034778800 -> [this+0x60]=0x887734。八项全部与 TSV 实测字节一致。
+SELFTEST-OK  anchor-vptr0 | 0x410822 bytes=c7450000207e00
+SELFTEST-OK  anchor-this60 | 0x4108ee bytes=c7456034778800
+SELFTEST-OK  anchor-byte24 | 0x410817 bytes=c60300
+A2 小结：构造器直接写 4 个 vptr + 3 个清零字节 + 25 字节 [0x24,0x3d) + 49 字节 [0x64,0x95) + [0x60]，合计覆盖 4*4+3+25+49+4 = 93 字节；INI 装载器 0x410a60 只对 [0x24 起)、[0x3d 起)、[0x64 起)、[0x60] 二次覆盖。
 
-===== SECTION 4: IMPLEMENTER ADDRESS OCCURRENCES AND VTABLE COL =====
-VT 0x7e8088 col=0x7fffb8 pTD=0x8202b8 name=.?AVShapeButtonClass@@
-PASS VT 0x7e8088 COL resolves to .?AVShapeButtonClass@@
-0x5565f0 total-dword-occurrences=21
-  va=0x7e4c24 COL=0x7fcbf8 vt=0x7e4c04 slot=+0x20 class=.?AVCarryoverClass@@
-  va=0x7e4fa4 COL=0x7fd150 vt=0x7e4f84 slot=+0x20 class=.?AVCheckListClass@@
-  va=0x7e5074 COL=0x7fd1a8 vt=0x7e5054 slot=+0x20 class=.?AVColorListClass@@
-  va=0x7e52ac COL=0x7fd308 vt=0x7e528c slot=+0x20 class=.?AVControlClass@@
-  va=0x7e5e5c COL=0x7ffaa8 vt=0x7e5e3c slot=+0x20 class=.?AVDial8Class@@
-  va=0x7e60ac COL=0x7ffc78 vt=0x7e608c slot=+0x20 class=.?AVTacticalClass@DisplayClass@@
-  va=0x7e80a8 COL=0x7fffb8 vt=0x7e8088 slot=+0x20 class=.?AVShapeButtonClass@@
-  va=0x7e8138 COL=0x800010 vt=0x7e8118 slot=+0x20 class=.?AVToggleClass@@
-  va=0x7e81c4 COL=0x7fff60 vt=0x7e81a4 slot=+0x20 class=.?AVEditClass@@
-  va=0x7e92dc COL=0x800ab0 vt=0x7e92bc slot=+0x20 class=.?AVGadgetClass@@
-  va=0x7e9364 COL=0x800ae0 vt=0x7e9344 slot=+0x20 class=.?AVLinkClass@@
-  va=0x7e93a4 COL=0x800b38 vt=0x7e9384 slot=+0x20 class=.?AVGaugeClass@@
-  va=0x7e9450 COL=0x800b90 vt=0x7e9430 slot=+0x20 class=.?AVTriColorGaugeClass@@
-  va=0x7ed12c COL=0x805218 vt=0x7ed10c slot=+0x20 class=.?AVListClass@@
-  va=0x7ed23c COL=0x805308 vt=0x7ed21c slot=+0x20 class=.?AVSliderClass@@
-  va=0x7f02dc COL=0x808378 vt=0x7f02bc slot=+0x20 class=.?AVRTacticalClass@RadarClass@@
-  va=0x7f2f64 COL=0x809510 vt=0x7f2f44 slot=+0x20 class=.?AVSBGadgetClass@SidebarClass@@
-  va=0x7f2fec COL=0x809568 vt=0x7f2fcc slot=+0x20 class=.?AVSelectClass@StripClass@SidebarClass@@
-  va=0x7f3ec0 COL=0x80b478 vt=0x7f3ea0 slot=+0x20 class=.?AVStaticButtonClass@@
-  va=0x7f55fc COL=0x80c638 vt=0x7f55dc slot=+0x20 class=.?AVTextButtonClass@@
-  va=0x7f5b64 COL=0x80cb98 vt=0x7f5b44 slot=+0x20 class=.?AVTextLabelClass@@
-PASS 0x5565f0 has 1 occurrence(s) in VT 0x7e8088
-0x4e1480 total-dword-occurrences=16
-  va=0x7e52b0 COL=0x7fd308 vt=0x7e528c slot=+0x24 class=.?AVControlClass@@
-  va=0x7e5e60 COL=0x7ffaa8 vt=0x7e5e3c slot=+0x24 class=.?AVDial8Class@@
-  va=0x7e60b0 COL=0x7ffc78 vt=0x7e608c slot=+0x24 class=.?AVTacticalClass@DisplayClass@@
-  va=0x7e80ac COL=0x7fffb8 vt=0x7e8088 slot=+0x24 class=.?AVShapeButtonClass@@
-  va=0x7e813c COL=0x800010 vt=0x7e8118 slot=+0x24 class=.?AVToggleClass@@
-  va=0x7e81c8 COL=0x7fff60 vt=0x7e81a4 slot=+0x24 class=.?AVEditClass@@
-  va=0x7e92e0 COL=0x800ab0 vt=0x7e92bc slot=+0x24 class=.?AVGadgetClass@@
-  va=0x7e93a8 COL=0x800b38 vt=0x7e9384 slot=+0x24 class=.?AVGaugeClass@@
-  va=0x7e9454 COL=0x800b90 vt=0x7e9430 slot=+0x24 class=.?AVTriColorGaugeClass@@
-  va=0x7ed240 COL=0x805308 vt=0x7ed21c slot=+0x24 class=.?AVSliderClass@@
-  va=0x7f02e0 COL=0x808378 vt=0x7f02bc slot=+0x24 class=.?AVRTacticalClass@RadarClass@@
-  va=0x7f2f68 COL=0x809510 vt=0x7f2f44 slot=+0x24 class=.?AVSBGadgetClass@SidebarClass@@
-  va=0x7f2ff0 COL=0x809568 vt=0x7f2fcc slot=+0x24 class=.?AVSelectClass@StripClass@SidebarClass@@
-  va=0x7f3ec4 COL=0x80b478 vt=0x7f3ea0 slot=+0x24 class=.?AVStaticButtonClass@@
-  va=0x7f5600 COL=0x80c638 vt=0x7f55dc slot=+0x24 class=.?AVTextButtonClass@@
-  va=0x7f5b68 COL=0x80cb98 vt=0x7f5b44 slot=+0x24 class=.?AVTextLabelClass@@
-PASS 0x4e1480 has 1 occurrence(s) in VT 0x7e8088
-0x4e1570 total-dword-occurrences=20
-  va=0x7e4fb0 COL=0x7fd150 vt=0x7e4f84 slot=+0x2c class=.?AVCheckListClass@@
-  va=0x7e5080 COL=0x7fd1a8 vt=0x7e5054 slot=+0x2c class=.?AVColorListClass@@
-  va=0x7e52b8 COL=0x7fd308 vt=0x7e528c slot=+0x2c class=.?AVControlClass@@
-  va=0x7e5e68 COL=0x7ffaa8 vt=0x7e5e3c slot=+0x2c class=.?AVDial8Class@@
-  va=0x7e60b8 COL=0x7ffc78 vt=0x7e608c slot=+0x2c class=.?AVTacticalClass@DisplayClass@@
-  va=0x7e7ff8 COL=0x7fff20 vt=0x7e7fcc slot=+0x2c class=.?AVDropListClass@@
-  va=0x7e80b4 COL=0x7fffb8 vt=0x7e8088 slot=+0x2c class=.?AVShapeButtonClass@@
-  va=0x7e8144 COL=0x800010 vt=0x7e8118 slot=+0x2c class=.?AVToggleClass@@
-  va=0x7e81d0 COL=0x7fff60 vt=0x7e81a4 slot=+0x2c class=.?AVEditClass@@
-  va=0x7e92e8 COL=0x800ab0 vt=0x7e92bc slot=+0x2c class=.?AVGadgetClass@@
-  va=0x7e93b0 COL=0x800b38 vt=0x7e9384 slot=+0x2c class=.?AVGaugeClass@@
-  va=0x7e945c COL=0x800b90 vt=0x7e9430 slot=+0x2c class=.?AVTriColorGaugeClass@@
-  va=0x7ed138 COL=0x805218 vt=0x7ed10c slot=+0x2c class=.?AVListClass@@
-  va=0x7ed248 COL=0x805308 vt=0x7ed21c slot=+0x2c class=.?AVSliderClass@@
-  va=0x7f02e8 COL=0x808378 vt=0x7f02bc slot=+0x2c class=.?AVRTacticalClass@RadarClass@@
-  va=0x7f2f70 COL=0x809510 vt=0x7f2f44 slot=+0x2c class=.?AVSBGadgetClass@SidebarClass@@
-  va=0x7f2ff8 COL=0x809568 vt=0x7f2fcc slot=+0x2c class=.?AVSelectClass@StripClass@SidebarClass@@
-  va=0x7f3ecc COL=0x80b478 vt=0x7f3ea0 slot=+0x2c class=.?AVStaticButtonClass@@
-  va=0x7f5608 COL=0x80c638 vt=0x7f55dc slot=+0x2c class=.?AVTextButtonClass@@
-  va=0x7f5b70 COL=0x80cb98 vt=0x7f5b44 slot=+0x2c class=.?AVTextLabelClass@@
-PASS 0x4e1570 has 1 occurrence(s) in VT 0x7e8088
-0x4e14c0 total-dword-occurrences=20
-  va=0x7e4fb4 COL=0x7fd150 vt=0x7e4f84 slot=+0x30 class=.?AVCheckListClass@@
-  va=0x7e5084 COL=0x7fd1a8 vt=0x7e5054 slot=+0x30 class=.?AVColorListClass@@
-  va=0x7e52bc COL=0x7fd308 vt=0x7e528c slot=+0x30 class=.?AVControlClass@@
-  va=0x7e5e6c COL=0x7ffaa8 vt=0x7e5e3c slot=+0x30 class=.?AVDial8Class@@
-  va=0x7e60bc COL=0x7ffc78 vt=0x7e608c slot=+0x30 class=.?AVTacticalClass@DisplayClass@@
-  va=0x7e7ffc COL=0x7fff20 vt=0x7e7fcc slot=+0x30 class=.?AVDropListClass@@
-  va=0x7e80b8 COL=0x7fffb8 vt=0x7e8088 slot=+0x30 class=.?AVShapeButtonClass@@
-  va=0x7e8148 COL=0x800010 vt=0x7e8118 slot=+0x30 class=.?AVToggleClass@@
-  va=0x7e81d4 COL=0x7fff60 vt=0x7e81a4 slot=+0x30 class=.?AVEditClass@@
-  va=0x7e92ec COL=0x800ab0 vt=0x7e92bc slot=+0x30 class=.?AVGadgetClass@@
-  va=0x7e93b4 COL=0x800b38 vt=0x7e9384 slot=+0x30 class=.?AVGaugeClass@@
-  va=0x7e9460 COL=0x800b90 vt=0x7e9430 slot=+0x30 class=.?AVTriColorGaugeClass@@
-  va=0x7ed13c COL=0x805218 vt=0x7ed10c slot=+0x30 class=.?AVListClass@@
-  va=0x7ed24c COL=0x805308 vt=0x7ed21c slot=+0x30 class=.?AVSliderClass@@
-  va=0x7f02ec COL=0x808378 vt=0x7f02bc slot=+0x30 class=.?AVRTacticalClass@RadarClass@@
-  va=0x7f2f74 COL=0x809510 vt=0x7f2f44 slot=+0x30 class=.?AVSBGadgetClass@SidebarClass@@
-  va=0x7f2ffc COL=0x809568 vt=0x7f2fcc slot=+0x30 class=.?AVSelectClass@StripClass@SidebarClass@@
-  va=0x7f3ed0 COL=0x80b478 vt=0x7f3ea0 slot=+0x30 class=.?AVStaticButtonClass@@
-  va=0x7f560c COL=0x80c638 vt=0x7f55dc slot=+0x30 class=.?AVTextButtonClass@@
-  va=0x7f5b74 COL=0x80cb98 vt=0x7f5b44 slot=+0x30 class=.?AVTextLabelClass@@
-PASS 0x4e14c0 has 1 occurrence(s) in VT 0x7e8088
-0x4e1920 total-dword-occurrences=20
-  va=0x7e4fb8 COL=0x7fd150 vt=0x7e4f84 slot=+0x34 class=.?AVCheckListClass@@
-  va=0x7e5088 COL=0x7fd1a8 vt=0x7e5054 slot=+0x34 class=.?AVColorListClass@@
-  va=0x7e52c0 COL=0x7fd308 vt=0x7e528c slot=+0x34 class=.?AVControlClass@@
-  va=0x7e5e70 COL=0x7ffaa8 vt=0x7e5e3c slot=+0x34 class=.?AVDial8Class@@
-  va=0x7e60c0 COL=0x7ffc78 vt=0x7e608c slot=+0x34 class=.?AVTacticalClass@DisplayClass@@
-  va=0x7e8000 COL=0x7fff20 vt=0x7e7fcc slot=+0x34 class=.?AVDropListClass@@
-  va=0x7e80bc COL=0x7fffb8 vt=0x7e8088 slot=+0x34 class=.?AVShapeButtonClass@@
-  va=0x7e814c COL=0x800010 vt=0x7e8118 slot=+0x34 class=.?AVToggleClass@@
-  va=0x7e81d8 COL=0x7fff60 vt=0x7e81a4 slot=+0x34 class=.?AVEditClass@@
-  va=0x7e92f0 COL=0x800ab0 vt=0x7e92bc slot=+0x34 class=.?AVGadgetClass@@
-  va=0x7e93b8 COL=0x800b38 vt=0x7e9384 slot=+0x34 class=.?AVGaugeClass@@
-  va=0x7e9464 COL=0x800b90 vt=0x7e9430 slot=+0x34 class=.?AVTriColorGaugeClass@@
-  va=0x7ed140 COL=0x805218 vt=0x7ed10c slot=+0x34 class=.?AVListClass@@
-  va=0x7ed250 COL=0x805308 vt=0x7ed21c slot=+0x34 class=.?AVSliderClass@@
-  va=0x7f02f0 COL=0x808378 vt=0x7f02bc slot=+0x34 class=.?AVRTacticalClass@RadarClass@@
-  va=0x7f2f78 COL=0x809510 vt=0x7f2f44 slot=+0x34 class=.?AVSBGadgetClass@SidebarClass@@
-  va=0x7f3000 COL=0x809568 vt=0x7f2fcc slot=+0x34 class=.?AVSelectClass@StripClass@SidebarClass@@
-  va=0x7f3ed4 COL=0x80b478 vt=0x7f3ea0 slot=+0x34 class=.?AVStaticButtonClass@@
-  va=0x7f5610 COL=0x80c638 vt=0x7f55dc slot=+0x34 class=.?AVTextButtonClass@@
-  va=0x7f5b78 COL=0x80cb98 vt=0x7f5b44 slot=+0x34 class=.?AVTextLabelClass@@
-PASS 0x4e1920 has 1 occurrence(s) in VT 0x7e8088
+A3. 四条 INI 拷入路径与 rep movsd 语义
+0x817828 = "%08X" (实测字节 2530385800000000)
+0x817830 = "D:\ra2mdpost\AbsType.cpp" (实测字节 443a5c7261326d64706f73745c416273547970652e6370700000000055494e61)
+0x817808 = ".?AVAbstractTypeClass@@" (RTTI type descriptor 名, 偏移 +8 处)
+路径 1 / 41084b call 0x7c8ef4：arg1==0 时。栈状态 S=41083e 处 esp；410840 push ebp(this)，410841 lea eax,[esp+0x14]=S+0x10，410845 push 0x817828(%08X)，41084a push eax，call 7c8ef4 三参数 cdecl；把格式化串写入栈临时 S+0x10。410850 lea ecx,[esp+0x1c] 恒非 0，故 41085b 的字节清零分支不可达。
+路径 2 / 41086d call 0x7c91d0：接路径 1。410861 lea edx,[esp+0x10]=S+0xc；410865 push 0x18；410867 lea eax,[esp+0x24]（此指令在三 push 之前，此时 esp=S，故 eax=S+0x24）；41086b push edx→esp=S-4；41086c push eax→esp=S-8；call 0x7c91d0 时 [esp+0x10]=S、[esp+0x14]=S-4，故 callee 实参 dest=[esp+0x10]=S，src=[esp+0x14]=S-4，len=0x18（0x7c91d0 实测 7c91d0 mov ecx,[esp+0xc] / 7c91dd mov esi,[esp+0x14] / 7c91e7 mov edi,[esp+0x10]）。源=S-4 处的局部串，目的=S。410872 add esp,0xc 后 410875 [esp+0x38]=0。
+路径 3 / 410895 call 0x7c91d0：arg1!=0 时，eax 自 41080e 起一直保存 arg1 未被修改。41088d push 0x18→esp=S-4；41088f lea edx,[esp+0x24]=S+0x20；410893 push eax(arg1)→esp=S-8；410894 push edx→esp=S-c；call 0x7c91d0 时 dest=[esp+0x10]=S，src=[esp+0x14]=S-8(=arg1)，len=0x18；41089e add esp,0xc 后 41089a lea eax,[esp+0x2c]=S+0x2c（与 ebx=this+0x24 不是同一对象，比较恒非等）；4108a3 [esp+0x38]=0。
+路径 4 / 4108ca call 0x7c91d0：公共尾，把对象里的串取回栈。4108b8 test ebx (this+0x24 恒非 0) 必跳 4108c2；4108c2 push 0x30→esp=S-4；4108c4 lea ecx,[esp+0x24]=S+0x20；4108c8 push ebx(this+0x24)→esp=S-8；4108c9 push ecx→esp=S-c；call 0x7c91d0 时 dest=[esp+0x10]=S，src=[esp+0x14]=S-8(=ebx=this+0x24)，len=0x30；4108cf add esp,0xc 后 4108d2 [esp+0x50]=0。源=[this+0x24]，目的=栈 S。
+栈帧核对：S = 410840 时 esp（push ebp 之前）。410840 push ebp 后 esp=S-4；410845 push 0x817828 后 esp=S-8；41084a push eax(lea 于 410841 得 S+0x10) 后 esp=S-c；41084b call 0x7c8ef4 的三参数 (dest=S+0x10, fmt=0x817828, value=this) 与 7c8ef4 中 [ebp+8]/[ebp+0xc] 的读取吻合。路径 2 的 410867 lea eax,[esp+0x24] 发生在两次 push 之前，故 eax=S+0x24；路径 4 的 4108c4 lea ecx,[esp+0x24] 发生在一次 push 之后，故 ecx=S+0x20。
+rep movsd 计数换算：410882 mov ecx,6 -> 6*4 = 24 = 0x18 字节，加随后 4108b7 movsb 1 字节 => 共 25 字节，edi=ebx=this+0x24，目标区间 [this+0x24, this+0x3d)，末字节 [this+0x3d] 未被覆盖（41081a 已置 0）。4108e2 mov ecx,0xc -> 12*4 = 48 = 0x30 字节，加 4108ed movsb 1 字节 => 共 49 字节，edi=ebp+0x64，目标区间 [this+0x64, this+0x95)，末字节 [this+0x94]。
+SELFTEST-OK  str-817828 | 0x817828=%08X
+SELFTEST-OK  str-817830 | 0x817830=D:\ra2mdpost\AbsType.cpp
+SELFTEST-OK  rep6-bytes | 25 bytes -> [this+0x24,this+0x3d)
+SELFTEST-OK  rep12-bytes | 49 bytes -> [this+0x64,this+0x95)
+A3 小结：两个字符串只用于 arg1==0 的格式化源(%08X)与断言/诊断源(D:\ra2mdpost\AbsType.cpp)；四个 call 全是 0x7c91d0 限长串拷贝，两个 rep movsd 分别搬 25 与 49 字节进对象的 0x24 与 0x64 两个缓冲。
 
-===== SECTION 5: 0x6d04f0 ARGUMENT CHAIN =====
-0x6d05c3  84c0                 test al, al
-0x6d05c5  0f8482000000         je 0x6d064d
-0x6d05cb  57                   push edi
-0x6d05cc  bfc0c1b000           mov edi, 0xb0c1c0
-0x6d05d1  8b16                 mov edx, dword ptr [esi]
-0x6d05d3  57                   push edi
-0x6d05d4  8bce                 mov ecx, esi
-0x6d05d6  ff5234               call dword ptr [edx + 0x34]
-0x6d05d9  83c760               add edi, 0x60
-0x6d05dc  81ff20cbb000         cmp edi, 0xb0cb20
-0x6d05e2  7ced                 jl 0x6d05d1
-0x6d05e4  8b06                 mov eax, dword ptr [esi]
-0x6d05e6  68b0ccb000           push 0xb0ccb0
-0x6d05eb  8bce                 mov ecx, esi
-0x6d05ed  ff5034               call dword ptr [eax + 0x34]
-0x6d05f0  bf78cbb000           mov edi, 0xb0cb78
-0x6d05f5  8b07                 mov eax, dword ptr [edi]
-0x6d05f7  85c0                 test eax, eax
-0x6d05f9  7c23                 jl 0x6d061e
-0x6d05fb  83f819               cmp eax, 0x19
-0x6d05fe  7d1e                 jge 0x6d061e
-0x6d0600  8d0440               lea eax, [eax + eax*2]
-0x6d0603  c1e005               shl eax, 5
-0x6d0606  05c0c1b000           add eax, 0xb0c1c0
-0x6d060b  85c0                 test eax, eax
-0x6d060d  740f                 je 0x6d061e
-0x6d060f  8b4824               mov ecx, dword ptr [eax + 0x24]
-0x6d0612  51                   push ecx
-0x6d0613  8b0d68738800         mov ecx, dword ptr [0x887368]
-0x6d0619  e812410500           call 0x724730
-0x6d061e  83c704               add edi, 4
-0x6d0621  81ffdccbb000         cmp edi, 0xb0cbdc
-0x6d0627  7ccc                 jl 0x6d05f5
-0x6d0629  8b0d68738800         mov ecx, dword ptr [0x887368]
-0x6d062f  68f0000000           push 0xf0
-0x6d0634  e8f7400500           call 0x724730
-0x6d0639  8b06                 mov eax, dword ptr [esi]
-0x6d063b  5f                   pop edi
-0x6d063c  6a02                 push 2
-0x6d063e  8bce                 mov ecx, esi
-0x6d0640  ff5038               call dword ptr [eax + 0x38]
-0x6d0643  8ac3                 mov al, bl
-0x6d0645  5e                   pop esi
-0x6d0646  5b                   pop ebx
-0x6d0647  83c41c               add esp, 0x1c
-0x6d064a  c20400               ret 4
-PASS 0x6d05cc mov edi,0xb0c1c0 / 0x6d05d3 push edi / 0x6d05d6 call [edx+0x34] / 0x6d05d9 add edi,0x60
-PASS stack argument to 0x4f4450 is slot address 0xb0c1c0+k*0x60 (edi loop)
+A4. 0x4108f5..0x410945 的注册表与 0x46ce10 容器对照
+0xa8e968 : 容器虚表指针（41091c mov eax,[0xa8e968]；410924 mov ecx,0xa8e968；410929 call [eax+8] 为 insert_at(index=ecx, value=0)；4109c0 析构 4109e8 mov edx,[0xa8e968] 后 4109f3 call [edx+0x10] 为 find/erase）
+0xa8e96c : 数组基址（41093f mov ecx,[0xa8e96c]；410945 mov [ecx+eax*4],ebp 写入 this；410a10..410a1a 析构搬移 [ecx+eax*4]）
+0xa8e970 : 容量 capacity（4108f5 mov eax,[0xa8e970]；4108fa 与 0xa8e978 比较）
+0xa8e975 : 增长允许标志 byte（410902 mov cl,[0xa8e975]；410908 test；41090a jne 0x410910）
+0xa8e978 : 当前计数 count（4108fa 比较；410930 读取；410938 inc；410939 写回；4109fb/410a08/410a1e 析构侧读取）
+0xa8e97c : 增长步长/一次扩容元素数（410910 mov ecx,[0xa8e97c]；410918 jle；41091a add ecx,eax 得目标索引，再以 value=0 调用 insert 扩容）
+以上六个全局全部落在 .data 的 BSS 尾部：.data VA 0x812000, VirtualSize 0x367be4, PointerToRawData 0x412000, SizeOfRawData 0x6c000, raw 末尾 VA = 0x87e000；0xa8e968 > 0x87e000，故 N.rd/N.u32 返回 None，写入值为 NOT_STATICALLY_READABLE（原因：raw 边界之外/BSS，不是 0）。
+0x410923 call dword ptr [eax+8] 的虚表来源即 0xa8e968 处保存的指针；其 RTTI 静态不可读（指针本身在 BSS），但同一虚表在 4109c0 被 [edx+0x10] 调用并配合 count 搬移，语义为 vector 式容器。
+对照 0x46ce10：0x46cee1 mov eax,[0xa83d00] 容量；0x46cee6 mov ecx,[0xa83d08] 计数；0x46cef0 mov cl,[0xa83d05] 增长标志；0x46cefe mov ecx,[0xa83d0c] 增长步长；0x46cf08 mov edx,[0xa83cf8] 虚表指针，0x46cf18 call [edx+8]；0x46cf2e mov ecx,[0xa83cfc] 数组基址，0x46cf34 mov [ecx+eax*4],esi。0x46ce5a 与 0x46ce65 读取同一对全局做重名查重。
+判定：不是同一张表。证据为两组全局地址完全不同：0xa8e968/0xa8e96c/0xa8e970/0xa8e975/0xa8e978/0xa8e97c 对 0xa83cf8/0xa83cfc/0xa83d00/0xa83d05/0xa83d08/0xa83d0c；虽结构布局同构（vt/data/cap/flag/count/step），0x46ce10 在 0x46cec6 之后把对象 vptr 改写为 0x7e4a28/0x7e4a0c/0x7e4a04/0x7e49fc（另一 RTTI 家族），并 new(0x3a0) 分配，和 410800 登记的 AbstractTypeClass 家族对象不同。
+RTTI vt=007e2000 COL=007fb210 TD=0x817808 CD=0x7fb200 name=.?AVAbstractTypeClass@@ CD[8]=0x9
+RTTI vt=007e1fe4 COL=007fb1a8 TD=0x817808 CD=0x7fb200 name=.?AVAbstractTypeClass@@ CD[8]=0x9
+RTTI vt=007e1fdc COL=007fb190 TD=0x817808 CD=0x7fb200 name=.?AVAbstractTypeClass@@ CD[8]=0x9
+RTTI vt=007e1fd4 COL=007fb178 TD=0x817808 CD=0x7fb200 name=.?AVAbstractTypeClass@@ CD[8]=0x9
+SELFTEST-OK  rtti-name | AbstractTypeClass RTTI
+SELFTEST-OK  data-bss-unreadable | 0xa8e968 > raw end 0x87e000
+SELFTEST-OK  tables-distinct | two distinct global table families
+A4 小结：构造器把 this 追加进以 0xa8e968 为虚表、0xa8e96c 为数组、0xa8e970 为容量、0xa8e975 为标志、0xa8e978 为计数、0xa8e97c 为步长的全局 vector；它与 0x46ce10 用的 0xa83cf8/0xa83cfc/0xa83d00/0xa83d05/0xa83d08/0xa83d0c 是两张不同的表。
 
-===== SECTION 6: +0x1c ACCESS SITES ACROSS 35 VIRTUALS =====
-vt+0x10 fn=0x556700 ins=0x55670e call dword ptr [edx + 0x1c] rw=R
-vt+0x3c fn=0x4e1460 ins=0x4e1465 mov byte ptr [ecx + 0x1c], al rw=W
-vt+0x40 fn=0x4e1450 ins=0x4e1456 mov byte ptr [ecx + 0x1c], 1 rw=W
-vt+0x40 fn=0x4e1450 ins=0x4e1465 mov byte ptr [ecx + 0x1c], al rw=W
-vt+0x48 fn=0x4e1960 ins=0x4e1960 mov byte ptr [ecx + 0x1c], 1 rw=W
-vt+0x5c fn=0x4e1a00 ins=0x4e1a04 mov al, byte ptr [ecx + 0x1c] rw=R
-vt+0x60 fn=0x4886a0 ins=0x4886a0 mov al, byte ptr [ecx + 0x1c] rw=R
-PASS 35-virtual scan found 7 +0x1c access site(s)
-PASS readers of +0x1c exist: 3 site(s) (e.g. 0x4e1a00, 0x4886a0)
+A5. 同族函数定界与语义
+0x410960 .. ret 4 @0x4109b3 (nops 4109b4..4109bf, 下一函数 0x4109c0)：另一构造器变体。410968 call 0x4101c0(this, arg) 调基类构造/拷贝；无条件重写 4 个 vptr；读取 [esi+0x3d] _FLAG，为 1 时 410992 push 0x7f / 410994 push 0x817830(AbsType.cpp) / 41099b call 0x734e60，结果入 [esi+0x60]；为 0 时 [esi+0x60]=0x887734。ret 4，返回 this。
+0x4109c0 .. ret @0x410a31 (nops 410a32..410a3f, 下一函数 0x410a40)：从全局表注销。写 4 个 vptr；4109e8 edx=[0xa8e968]，4109f3 call [edx+0x10] 在容器中定位 this；命中且索引 < count 时 410a05..410a26 的循环把后续 [ecx+eax*4] 逐项前移一位并 410a08 递减 0xa8e978；最后 410a2a call 0x4101f0 调基类析构。无参 ret。
+0x410a40 .. ret 4 @0x410a56 (nops 410a57..410a5f, 下一函数 0x410a60)：名称比较帮助函数。ecx+0x24 与栈上参数一起传给 0x7c8d20（串比较），neg/sbb/inc 归一为 0/1，ret 4 返回布尔相等。
+0x410a60 .. ret 4 @0x410b88 (nops 410b89..410b8f, 下一函数 0x410b90)：INI 装载器候选。esi=[esp+0x444]=arg1(CCINIClass*)，ebx=this，ebp=this+0x24。410a74 call 0x526b00；410a7f push ebp + 410a7c call 0x526810 从 INI 读入 [this+0x24]，返回 0 则 410b7d 直接 return 0；410a98 push 0x817854(Name) / 410aa0 call 0x528a10 读 Name 写入 [this+0x64]，经 0x7c91d0 限长 0x30 后 410add rep movsd ecx=0xc + 410adf movsb 拷 49 字节到 [this+0x64, this+0x95)；410af5 push 0x81784c(UIName) / 410afb call 0x528a10 读 UIName 写入 [this+0x3d]，经 0x7c91d0 限长 0x1f 后 410b3a rep movsd ecx=8 拷 32 字节到 [this+0x3d, this+0x5d)；若 [this+0x3d] 首字节非 0 则 410b44 push 0xd7 / 410b49 push 0x817830(AbsType.cpp) / 410b52 call 0x734e60 把结果写 [ebx+0x60]，否则 [ebx+0x60]=0x887734；ret 4 返回 1。
+0x410b90 .. ret 4 @0x410bd4 (nops 410bd5..410bdf, 下一函数 0x410be0)：保存侧帮助函数。以 0x5257c0 处理 [this+0x24]，0x528660 分别以 0x817854(Name) 写 this+0x64、以 0x81784c(UIName) 写 this+0x3d（仅当 [this+0x3d] 非 0）。
+字符串实测：0x817854 = "Name"；0x81784c = "UIName"；0x817828 = "%08X"；0x817830 = "D:\ra2mdpost\AbsType.cpp"；0x817808 = ".?AVAbstractTypeClass@@"。
+卡面所写 0x4178xx 系列：TSV 在 0x410780..0x410bff 区间内对 0x4178xx 无十字引用（实测引用集合为空）；0x417800 属 .text，内容 00008b861801000085c08a86d4030000（代码字节而非字符串）。同段实际被引用的 8178xx 字符串就是上列 5 个，另有 0x81b1d8 / 0x889f64 出现在 0x46ce10。
+SELFTEST-OK  str-Name | 0x817854=Name
+SELFTEST-OK  str-UIName | 0x81784c=UIName
+SELFTEST-OK  text-417800-is-code | 0x417800 in .text
+A5 小结：410960/4109c0/410a40/410a60/410b90 五个同族函数分别对应变体构造、全局表注销、名称比较、INI 装载、INI 保存；装载器读 Name 写 [0x64,0x95)、读 UIName 写 [0x3d,0x5d)，并据 UIName 非空决定 [0x60] 来源。
 
-TOTAL PASS=20 FAIL=0
+A6. 全部 call 0x410800 站点与 ecx 来源分类
+TSV 实测 call 站点数 = 17，jmp 站点数 = 0。
+站点列表：0x41e359, 0x46cb68, 0x46ceb5, 0x5113fa, 0x5f709c, 0x6916b8, 0x691a50, 0x691c7c, 0x6a4559, 0x6ce5bb, 0x6e5b6c, 0x6e7e8a, 0x6f06ea, 0x7216ca, 0x726c89, 0x75cecb, 0x771c7a
+站点	ecx 来源（实测 TSV 指令）	分类
+0x41e359	mov esi,ecx @41e356	包装构造器透传 this
+0x46cb68	mov esi,ecx @46cb65	包装构造器透传 this
+0x46ceb5	mov ecx,esi @46ceb2; esi=0x7c8e17(0x3a0) @46ce9c	堆上 new(0x3a0)
+0x5113fa	mov esi,ecx @5113f7	包装构造器透传 this
+0x5f709c	mov ebp,ecx @5f7099	包装构造器透传 this
+0x6916b8	mov esi,ecx @6916b5	包装构造器透传 this
+0x691a50	mov ecx,esi @691a4d; esi=0x7c8e17(0x234) @691a37	堆上 new(0x234)
+0x691c7c	mov ecx,esi @691c7a; esi=0x7c8e17(0x234) @691c6c	堆上 new(0x234)
+0x6a4559	mov esi,ecx @6a4556	包装构造器透传 this
+0x6ce5bb	mov ebp,ecx @6ce5b8	包装构造器透传 this
+0x6e5b6c	mov ebp,ecx @6e5b69	包装构造器透传 this
+0x6e7e8a	mov esi,ecx @6e7e87	包装构造器透传 this
+0x6f06ea	mov esi,ecx @6f06e7	包装构造器透传 this
+0x7216ca	mov esi,ecx @7216c7	包装构造器透传 this
+0x726c89	mov esi,ecx @726c86	包装构造器透传 this
+0x75cecb	mov ebp,ecx @75cec8	包装构造器透传 this
+0x771c7a	mov esi,ecx @771c77	包装构造器透传 this
+没有任何站点使用 lea ecx,[esp+K] 或 mov ecx,[全局]；17 个全部是 call 且 ecx 在站点前已从 esi/ebp 装入。
+分类统计：堆上对象 3 处 (0x46ceb5, 0x691a50, 0x691c7c，紧邻 0x7c8e17 即 operator new)；包装构造器透传外层 this 14 处。这 14 处的被包装函数均以 mov eax,[esp+4]; push regs; mov esi/ebp,ecx; push eax; call 0x410800 开头，是派生类构造器向外层 this 转发。TSV 中未检出这些包装器的直接 call 站点（它们经虚表/导出被调用），所以无法静态断言外层 this 是栈对象还是堆对象；不能把 14 处一律标为栈上临时对象。
+SELFTEST-OK  site-count-17 | call sites=17 (card positive control 17)
+SELFTEST-OK  no-jmp-site | jmp sites=0 (expected none)
+SELFTEST-OK  bogus-ecx-global | no mov ecx,[global] immediately before sites
+A6 小结：call 0x410800 共 17 处（与正控一致），jmp 0 处；3 处明确堆分配，14 处为派生类构造器透传 this，栈/堆归属在静态层面不可判定。
+
+SELFTEST-OK  misaligned-string | 0x817829='08X' (not Name)
+SELFTEST-OK  bss-string-unreadable | 0x887734 NOT_STATICALLY_READABLE (raw end 0x87e000)
+SELFTEST-OK  tsv-line-count | parsed 1392706 TSV rows
+
+SELFTEST PASS=19 FAIL=0 POSCTL=15 NEGCTL=4
+SHA256 TSV=da76349f4ad49ef0f986827b68cb2a424a36790592e4f470665ec76a8128e163 (first 1MiB)
+SHA256 EXE=6f5f236607942151b68f63355440072c674bc95ca9bff167005bf8c88680aa5f (first 1MiB)
+LINES cardA.txt=240
