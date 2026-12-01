@@ -1,0 +1,176 @@
+================================================================================
+R274-B FINAL REPORT: gamemd.exe .detour reference census + XYR.dll host-memory analysis
+Role: exec / family hy4 / provider magpie-anthropic / model work/cn:hy4flash-free
+================================================================================
+Input hashes:
+  gamemd.exe  sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  size 4825360
+  XYR.dll     sha256 60b48f9093505e43a26211a0d3b6214cda82de0d531e5b14a0191045e98ed03e  size 333312
+
+All numbers below are measured from the two files on disk. Scripts: _r274/B_final2.py,
+_r274/B_census.py, _r274/B_final.py. Raw disassembly: _r274/B_sites_disasm.txt,
+_r274/B_gpa_disasm.txt. Raw evidence: _r274/B_FINAL_EVIDENCE.txt.
+
+--------------------------------------------------------------------------------
+EVIDENCE 1: gamemd.exe full-image dword census (RVA, section, aligned/byteexact)
+--------------------------------------------------------------------------------
+Method: for every section raw range [PointerToRawData, +SizeOfRawData), scan 4-byte
+values; "aligned" restricts to RVA multiple of 4; "byteexact" scans every byte offset.
+Hits always fall inside the import machinery in .detour / .rdata, never in .text.
+
+Target                                      aligned  byteexact  hits
+0xb93000 detour manifest VA/RVA                  0         0      none
+0x793758 xyr FT slot RVA                         1         1      RVA 0x7955d0 .detour
+0x40b93758 xyr FT slot VA                        0         0      none
+0x793d68 xyr.dll name RVA                        1         1      RVA 0x7955cc .detour
+0x40b93d68 xyr.dll name VA                       0         0      none
+0x793148 xyr OFT RVA                             1         1      RVA 0x7955c0 .detour
+0x40b93148 xyr OFT VA                            0         0      none
+0x7955c0 DD[1]                                   0         0      none
+0x80f0e0 orig import table shadow                0         0      none
+0x3e10d0 KERNEL32 IAT                            2         2      RVA 0x40f0f0 .rdata
+                                                                  RVA 0x7955e4 .detour
+
+Observations:
+  - All three detour-internal RVAs for xyr (OFT 0x793148, name 0x793d68, FT 0x793758)
+    occur exactly once, in the import descriptor table at .detour RVA 0x7955c0/0xcc/0xd0
+    (the descriptor added by the detour injector). Zero occurrences anywhere else.
+  - VA-form values (0x40b93148 / 0x40b93d68 / 0x40b93758) = 0. No code embeds a VA.
+  - 0x7955c0 as a dword = 0 (it is itself the descriptor field, not a referenced value).
+  - 0x80f0e0 as a literal dword = 0 (the original table pointer is only reachable via
+    the PE loader's data directory, not as a stored dword).
+  - KERNEL32 IAT 0x3e10d0 = 2 hits: original IAT in .rdata (0x40f0f0) and the copy
+    in the new descriptor's FT in .detour (0x7955e4). That is the only detour/.rdata
+    overlap and is consistent with "copy the original import table, add xyr.dll".
+
+--------------------------------------------------------------------------------
+EVIDENCE 2: .text 4-byte-aligned imm32 range scan
+--------------------------------------------------------------------------------
+Scope: .text RVA 0x1000..0x3e138d (VA 0x401000..0x7e038d), step 4, bytes XX XX 00 00.
+
+Pattern                                    count  offsets
+detour range 0x00b93000..0x00b95718          0     []
+negative control 0x00c00000..0x00c02718      0     []
+negative control 0x00a00000..0x00a02718      0     []
+
+No 0x00b9xxxx imm32 appears anywhere in executable code. Both impossible-range
+controls are also 0, confirming the scan itself is functioning.
+
+--------------------------------------------------------------------------------
+EVIDENCE 3: XYR.dll 13 VirtualProtect / VirtualAlloc sites
+--------------------------------------------------------------------------------
+All 13 are ff 15 indirect calls through the DLL's own IAT:
+  11x call dword ptr [0x1003f098] -> KERNEL32.dll!VirtualProtect
+   2x call dword ptr [0x1003f0b4] -> KERNEL32.dll!VirtualAlloc
+IAT map also confirmed: 0x1003f0b8 = VirtualFree, 0x1003f0c0 = GetModuleHandleW,
+0x1003f0c4 = GetProcAddress, 0x1003f0c8 = LoadLibraryExW, 0x1003f138 = GetModuleHandleExW.
+
+Site-by-site (push sequence = cdecl arg4..arg1, last push before call is lpAddress/dwSize):
+  0x10024c57  VP  before: lea eax,[ebp-0xc]; push eax; push 0x20; push 0x10000; mov ecx,[ebp-4]; push ecx
+  0x10024e0e  VP  before: lea eax,[ebp-8]; push eax; push 0x40; push 0x10000; mov ecx,[ebp-4]; push ecx
+  0x100251dc  VP  before: lea edx,[ebp-0x38]; push edx; push 0x40; mov eax,[ebp-0x14]; push eax; mov ecx,[ebp-0xc]; push ecx
+  0x100252a9  VP  args from [edx+0x14], [ebp-4]+0x10, [ebp-4]+0xc (all stack/struct pointers)
+  0x100256ef  VP  args from [ebp-0x2d4]+0x10, +0xc (pointers derived from ebp)
+  0x10026063  VP  push ecx; push 0x40; mov eax,[ebp-4]+4; push eax; mov edx,[ebp-4]+0x10; push edx
+  0x10026085  VP  push eax; push 0x40; mov edx,[ebp-4]+8; push edx; mov ecx,[ebp-4]+0x14; push ecx
+  0x100260ea  VP  push ecx; push 0x40; mov edx,[ebp-4]+0xc; push edx; mov ecx,[ebp-4]+0x18; push ecx
+  0x1002612a  VP  push [ebp-0xc]; push [ebp-4]+0xc; push [ebp-4]+0x18
+  0x10026156  VP  push [ebp-0x10]; push [ebp-4]+8; push [ebp-4]+0x14
+  0x10026172  VP  push [ebp-0x18]; push [ebp-4]+4; push [ebp-4]+0x10
+  0x10024319  VA  push 0x40; push 0x3000; push 0x10000; mov edx,[ebp-4]; push edx
+  0x100243e4  VA  push 0x40; push 0x3000; push 0x10000; mov edx,[ebp-4]; push edx
+
+Argument provenance summary:
+  - Zero push-immediate values land in 0x10000000..0x10056000 at any of the 13 sites.
+  - lpAddress (last push before the call) is always a register loaded from a stack slot
+    or a struct field: ecx/edx from [ebp-N] or [ebp-4]+offset. None is a literal host
+    address (0x400000..0xb95718) and none is an immediate pointing anywhere.
+  - The only immediate constants are sizes/flags: 0x20, 0x40 (page-protect size),
+    0x10000 (MEM_COMMIT), 0x3000 (MEM_RESERVE|MEM_COMMIT), 0x40 (PAGE_EXECUTE_READWRITE).
+  - Therefore the address operand is data-dependent, not statically fixed to the host.
+    Static analysis cannot prove the address is in game memory; it also cannot prove
+    it is in XYR's own image. What IS statically provable: XYR never embeds any gamemd
+    address (0x400000..0xb95718) as an immediate in any of these 13 call sequences.
+
+--------------------------------------------------------------------------------
+EVIDENCE 4: XYR.dll GetProcAddress sites (module handle + function name)
+--------------------------------------------------------------------------------
+IAT 0x1003f0c4 = GetProcAddress. cdecl: push name; push hModule; call [0x1003f0c4].
+
+Site        Module handle source                             Functions requested
+0x1002a6bf  LoadLibraryExW("combase.dll") [0x1003f0c8]      RoInitialize        (CRT API-set)
+0x1002a794  LoadLibraryExW("combase.dll") [0x1003f0c8]      RoUninitialize      (CRT API-set)
+0x1002baed  GetModuleHandleExW("mscoree.dll") [0x1003f138]  CorExitProcess      (CRT API-set)
+0x10030060  GetModuleHandleW("kernel32.dll") [0x1003f0c0]   FlsAlloc, FlsFree, FlsGetValue,
+            hModule in edi                                  FlsSetValue, InitializeCriticalSectionEx,
+                                                            CreateEventExW, CreateSemaphoreExW,
+                                                            SetThreadStackGuarantee, and more
+                                                            (all CRT API-set / kernel32 compatibility)
+0x100365db  GetModuleHandleW("kernel32.dll") [0x1003f0c0]   CreateFile2         (CRT API-set)
+0x1003879e  LoadLibraryExW("USER32.DLL") [0x1003f0c8]       MessageBoxW         (CRT API-set)
+0x100387ba  hModule from edi (USER32.DLL resolved at 0x10038786)  GetActiveWindow  (not CRT API-set)
+0x100387ce  hModule from edi (USER32.DLL)                   GetLastActivePopup, GetUserObjectInformationW,
+                                                            GetProcessWindowStation (not CRT API-set)
+
+Census of CRT API-set name strings in XYR.dll .rdata: each of RoInitialize,
+RoUninitialize, CorExitProcess, FlsAlloc, FlsFree, FlsGetValue, FlsSetValue,
+InitializeCriticalSectionEx, CreateEventExW, CreateSemaphoreExW,
+SetThreadStackGuarantee, CreateFile2, MessageBoxW appears exactly once.
+
+Every module loaded/handled here is a SYSTEM DLL (combase.dll, mscoree.dll,
+kernel32.dll, USER32.DLL). Zero GetProcAddress calls use a module handle obtained
+from gamemd.exe's image, and zero requests reference any gamemd export/function.
+These are the standard VC runtime API-set fallbacks for downlevel OS compatibility.
+The one handle that is not immediately preceded by a GetModuleHandle/LoadLibrary
+call (0x100387ba/0x100387ce) is edi, which was assigned at 0x1003878c from
+LoadLibraryExW("USER32.DLL") a few instructions earlier.
+
+--------------------------------------------------------------------------------
+CONCLUSIONS (two questions, each with measured numbers)
+--------------------------------------------------------------------------------
+Q1: Does gamemd.exe code statically reference .detour?
+A1: NO. Measured: 0 occurrences of 0xb93000 anywhere in the image (aligned or
+    byte-exact); 0 occurrences of VA forms 0x40b93148/0x40b93d68/0x40b93758;
+    0 hits for imm32 values in 0x00b93000..0x00b95718 in .text (both negative
+    controls also 0). The only references to detour-internal offsets are the
+    three import-descriptor fields inside .detour itself (0x793148 at 0x7955c0,
+    0x793d68 at 0x7955cc, 0x793758 at 0x7955d0), each count=1. No instruction
+    or code pointer in gamemd's executable sections touches .detour. The PE
+    loader reads .detour as an import table; gamemd's own code never does.
+
+Q2: Is XYR statically proven to rewrite host gamemd memory?
+A2: NO. Measured: all 13 memory API calls go through XYR's own IAT
+    (11x [0x1003f098] VirtualProtect, 2x [0x1003f0b4] VirtualAlloc); zero push
+    immediates in 0x10000000..0x10056000 or in 0x400000..0xb95718 at any site;
+    lpAddress always comes from stack/struct-derived registers (ecx/edx from
+    [ebp-N] or [ebp-4]+off), never a literal host address. All 8 inspected
+    GetProcAddress sites resolve CRT/OS-compat functions from combase.dll,
+    mscoree.dll, kernel32.dll, USER32.DLL; none from a gamemd handle. Static
+    evidence supports "XYR manages its own memory and loads OS/CRT APIs", not
+    "XYR patches gamemd". Detection of host rewriting would require a NEW
+    observation that is absent from all static data: (a) gamemd code containing
+    a literal .detour address (count=0), or (b) an XYR GetProcAddress call whose
+    hModule is gamemd's module handle (0x400000) followed by VirtualProtect with
+    a computed gamemd code address (0 occurrences), or (c) dynamic evidence of
+    writes into 0x400000..0x7e038d. With the current static evidence the two
+    hypotheses "only loaded" vs "rewrites host" cannot be distinguished; the
+    burden of proof for host rewriting is unmet.
+
+Discriminating observation (as requested): the single static check that would
+separate the hypotheses is a GetProcAddress from gamemd's HMODULE followed by a
+VirtualProtect whose lpAddress computes into 0x401000..0x7e038d. Measured: 0
+GetProcAddress sites use a gamemd handle, 0 VirtualProtect sites embed a gamemd
+address immediate. Until such a site is found (or a dynamic write is observed),
+XYR remains statically "loaded, no proven host interaction".
+
+--------------------------------------------------------------------------------
+Caveats / limits of this analysis
+--------------------------------------------------------------------------------
+- The 13 VirtualProtect/VirtualAlloc address parameters are data-dependent;
+  static analysis alone cannot determine their runtime values. The claim is
+  "no static proof of host rewriting", not "proof that no rewriting happens".
+- Only the 8 listed GetProcAddress sites were in the dispatch card; the DLL may
+  contain additional indirect resolution paths not enumerated here.
+- No dynamic execution, injection, or memory sampling was performed (per task
+  boundary: those require win-main node).
+- All output is plain text; no Markdown backticks used, per card discipline.
+================================================================================

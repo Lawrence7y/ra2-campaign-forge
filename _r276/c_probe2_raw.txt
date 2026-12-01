@@ -1,0 +1,98 @@
+== A: nested MZ / PE scan inside .detour raw [0x497000,0x49a000) ==
+MZ occurrences in .detour raw: 1 [('0x497040', '0x40', '0x108')]
+PE\0\0 occurrences in .detour raw: []
+.detour base bytes 0..0x20: 4000000044747200c0250000c0250000e0f04000400100000000000000000000
+is .detour base an MZ/DOS header? False
+e_lfanew field at .detour base+0x3c = 0x0
+bytes at .detour+0x108: e9625e4dbb635f4d1642544de8605f4d
+  dword@+0x108 = 0x4d5e62e9
+search whole file for a DOS header whose e_lfanew == 0x108:
+  MZ at 0x497040 e_lfanew=0x108
+  total e_lfanew==0x108 candidates: 1
+
+== B: what is at .detour offset 0x25c0 (import table) and 0x108 ==
+import table starts at .detour+0x25c0, 17*20=0x154 bytes, end offset 0x2714
+.detour vsize 0x2718 ; vsize - (0x25c0+0x154) = 0x4
+bytes immediately after import table (.detour+0x2714): 00000000000000000000000000000000
+first dwords of .detour payload region (after desc 0x40):
+  .detour+0x040 = 0x00905a4d
+  .detour+0x044 = 0x00000003
+  .detour+0x048 = 0x00000004
+  .detour+0x04c = 0x0000ffff
+  .detour+0x050 = 0x000000b8
+  .detour+0x054 = 0x00000000
+  .detour+0x058 = 0x00000040
+  .detour+0x05c = 0x00000000
+  .detour+0x060 = 0x00000000
+  .detour+0x064 = 0x00000000
+  .detour+0x068 = 0x00000000
+  .detour+0x06c = 0x00000000
+  .detour+0x070 = 0x00000000
+  .detour+0x074 = 0x00000000
+  .detour+0x078 = 0x00000000
+  .detour+0x07c = 0x00000108
+
+== C2 recheck: shift alignment arr[i] vs act[i+1] ==
+  arr[ 0] vs act[ 1] KERNEL32.dll  OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 1] vs act[ 2] USER32.dll    OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 2] vs act[ 3] GDI32.dll     OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 3] vs act[ 4] ADVAPI32.dll  OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 4] vs act[ 5] SHELL32.dll   OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 5] vs act[ 6] ole32.dll     OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 6] vs act[ 7] OLEAUT32.dll  OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 7] vs act[ 8] WINMM.dll     OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 8] vs act[ 9] WSOCK32.dll   OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[ 9] vs act[10] DDRAW.dll     OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[10] vs act[11] DSOUND.dll    OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[11] vs act[12] VERSION.dll   OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[12] vs act[13] COMCTL32.dll  OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[13] vs act[14] IMM32.dll     OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[14] vs act[15] binkw32.dll   OFT False TDS True FWD True Name:False FT True -> all5=False
+  arr[i]==act[i+1] on all 5 fields for i=0..14: False
+  act[0] (xyr.dll) OFT=0x00793148 FT=0x00793758 Name=0x00793d68
+  xyr.dll FirstThunk 0x793758 inside .detour: True
+  count of act FT values inside .detour: ['0x793758']
+  count of act FT in .rdata(IAT 0x3e1000..0x3e1608): 15
+
+== C5 extra hypotheses for 0x727444 ==
+PE OptionalHeader.CheckSum = 0x0 ; equals V? False
+LE bytes: 44747200 -> ascii b'Dtr\x00'
+b'Dtr' occurrences in file: 1 ['0x497004']
+b'Dtr\0' occurrences: 1
+upper 3 bytes ascii 'Dtr' means: value = 0x00 <<24 | 'r'<<16 | 't'<<8 | 'D'
+section combos:
+  .rdata   va     0x007e1000 diff +760764
+  .data    va     0x00812000 diff +961468
+  .rsrc    rva    0x0077a000 diff +338876
+  .detour  rva    0x00793000 diff +441276
+derived sums vs V:
+  .text.va+vsize     0x007e038d diff +757577 
+  .text.rva+vsize    0x003e038d diff -3436727 
+  .text.rva+rsz      0x003e1000 diff -3433540 
+  .rdata.va+vsize    0x00811074 diff +957488 
+  .rdata.rva+vsize   0x00411074 diff -3236816 
+  .rdata.rva+rsz     0x00412000 diff -3232836 
+  .data.va+vsize     0x00b79be4 diff +4532128 
+  .data.rva+vsize    0x00779be4 diff +337824 
+  .data.rva+rsz      0x0047e000 diff -2790468 
+  .rsrc.va+vsize     0x00b92128 diff +4631780 
+  .rsrc.rva+vsize    0x00792128 diff +437476 
+  .rsrc.rva+rsz      0x00793000 diff +441276 
+  .detour.va+vsize   0x00b95718 diff +4645588 
+  .detour.rva+vsize  0x00795718 diff +451284 
+  .detour.rva+rsz    0x00796000 diff +453564 
+  sum_vsize_all      0x00791825 diff +435169 
+  sum_rsz_all        0x00499000 diff -2679876 
+  SizeOfImage        0x00796000 diff +453564 
+  SizeOfHeaders      0x00001000 diff -7496772 
+  file_size          0x0049a110 diff -2675508 
+  DD1.rva+size       0x00795714 diff +451280 
+.data dwords pointing into .text: 13067 (min 0x004012a9 max 0x007e0204) ; into .rdata: 1464
+V=0x727444 within [tmin,tmax]? True
+
+symbols.json exists: True
+symbols.json size 531890 contains bytes 44747200: 0
+  token 727444     count 0
+  token 0x727444   count 0
+  token 7500868    count 0
+  symbols.json numeric/str hits for V or 727444: [] total 0

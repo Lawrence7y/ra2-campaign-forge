@@ -1,0 +1,216 @@
+R276-C 跨家族只读复核（家族=deepseek，角色=audit）
+项目根 /home/t628/projects/ra2-campaign-forge
+目标 ra2bench/gamemd.exe
+sha256（自查）= 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+文件长度（自查）= 4825360 = 0x49a110
+ImageBase = 0x400000  SizeOfImage = 0x796000
+脚本：_r276/c_audit.py / _r276/c_probe2.py / _r276/c_probe3.py / _r276/c_probe4.py
+原始输出：_r276/c_audit_raw.txt / c_probe2_raw.txt / c_probe3_raw.txt / c_probe4_raw.txt
+
+自查段表（pefile 实读，未采信卡面数字）：
+.text   RVA 00001000  VA 00401000  vsize 003df38d  raw 00001000  rsz 003e0000
+.rdata  RVA 003e1000  VA 007e1000  vsize 00030074  raw 003e1000  rsz 00031000
+.data   RVA 00412000  VA 00812000  vsize 00367be4  raw 00412000  rsz 0006c000
+.rsrc   RVA 0077a000  VA 00b7a000  vsize 00018128  raw 0047e000  rsz 00019000
+.detour RVA 00793000  VA 00b93000  vsize 00002718  raw 00497000  rsz 00003000
+（以上为 pefile 实读值，与卡面口径一致。）
+
+自查描述符（按文件偏移 0x497000 直读，16 个 dword）：
+[00]=00000040 [04]=00727444 [08]=000025c0 [0c]=000025c0
+[10]=0040f0e0 [14]=00000140 [18]=00000000 [1c]=00000000
+[20]=003e1000 [24]=00000608 [28]=00793000 [2c]=00000108
+[30]=00000000 [34]=00000000 [38]=00000000 [3c]=00000000
+原始字节：4000000044747200c0250000c0250000e0f0400040010000000000000000000000103e0008060000003079000801000000000000000000000000000000000000
+
+
+=== C1 ===
+结论：成立。
+
+实测数字：
+- desc[0x10]=0x0040f0e0，desc[0x14]=0x00000140。
+- 按 RVA 解读：RVA 0x40f0e0 + ImageBase 0x400000 = VA 0x0080f0e0，落在 .rdata 的 VA 区间
+  0x7e1000..0x811074 之内（成立）。该 RVA 对应文件偏移 0x40f0e0，在 .rdata 的 raw 内
+  （0x3e1000..0x412000），可读。
+- 对照：若按 VA 解读，0x40f0e0 落在 .text 的 VA 区间 0x401000..0x7e038d 内，取出的字节为
+  4e083be97d028bcd33c085c97e108b5604…，不成任何结构；按 RVA 解读则恰好解析出 15 条可读 DLL
+  名 + 1 条全零终止项。RVA 口径由此确认。
+- 0x140 = 320，320 / 20 = 16.0，16 x 20 = 320，长度口径成立。
+- 16 条记录（OFT / TimeDateStamp / ForwarderChain / Name / FirstThunk，均 .rdata RVA）：
+  [ 0] OFT=0040f2f0 TDS=00000000 FWD=00000000 Name=0040ff8e FT=003e10d0  "KERNEL32.dll"
+  [ 1] OFT=0040f5b4 TDS=00000000 FWD=00000000 Name=004105f6 FT=003e1394  "USER32.dll"
+  [ 2] OFT=0040f278 TDS=00000000 FWD=00000000 Name=00410764 FT=003e1058  "GDI32.dll"
+  [ 3] OFT=0040f220 TDS=00000000 FWD=00000000 Name=0041080a FT=003e1000  "ADVAPI32.dll"
+  [ 4] OFT=0040f5ac TDS=00000000 FWD=00000000 Name=0041082a FT=003e138c  "SHELL32.dll"
+  [ 5] OFT=0040f7e8 TDS=00000000 FWD=00000000 Name=0041094c FT=003e15c8  "ole32.dll"
+  [ 6] OFT=0040f57c TDS=00000000 FWD=00000000 Name=00410956 FT=003e135c  "OLEAUT32.dll"
+  [ 7] OFT=0040f748 TDS=00000000 FWD=00000000 Name=004109b4 FT=003e1528  "WINMM.dll"
+  [ 8] OFT=0040f760 TDS=00000000 FWD=00000000 Name=004109be FT=003e1540  "WSOCK32.dll"
+  [ 9] OFT=0040f268 TDS=00000000 FWD=00000000 Name=004109de FT=003e1048  "DDRAW.dll"
+  [10] OFT=0040f270 TDS=00000000 FWD=00000000 Name=004109e8 FT=003e1050  "DSOUND.dll"
+  [11] OFT=0040f738 TDS=00000000 FWD=00000000 Name=00410a36 FT=003e1518  "VERSION.dll"
+  [12] OFT=0040f248 TDS=00000000 FWD=00000000 Name=00410ac8 FT=003e1028  "COMCTL32.dll"
+  [13] OFT=0040f2d4 TDS=00000000 FWD=00000000 Name=00410b54 FT=003e10b4  "IMM32.dll"
+  [14] OFT=0040f7b0 TDS=00000000 FWD=00000000 Name=00410c58 FT=003e1590  "binkw32.dll"
+  [15] OFT=00000000 TDS=00000000 FWD=00000000 Name=00000000 FT=00000000  （全零终止项）
+- 统计：OFT 非零 15 条，Name 非零 15 条，全零项下标 = [15]，其后 20 字节不是全零
+  （f6074100 6e074100 7c074100 90074100 a0074100），故终止项确以单条全零记录结束。
+
+
+=== C2 ===
+结论：部分成立。逐条 FirstThunk 在“按 DLL 名对齐”口径下 15/15 相等，但“逐条（按序号）相同”
+    不成立；活动表 16 条命名记录 + 终止项、且多一条 xyr.dll 这两点成立。
+
+实测数字：
+- DD[1]：RVA 0x007955c0，VA 0x00b955c0，Size 0x154 = 340 = 17 x 20。
+- 活动表（pefile DIRECTORY_ENTRY_IMPORT）：命名记录 16 条，表内第 16 号记录为全零终止项
+  （17 条记录位置），与 Size/20 = 17 吻合。
+  序号 名称            FirstThunk
+  0  xyr.dll       00793758
+  1  KERNEL32.dll  003e10d0
+  2  USER32.dll    003e1394
+  3  GDI32.dll     003e1058
+  4  ADVAPI32.dll  003e1000
+  5  SHELL32.dll   003e138c
+  6  ole32.dll     003e15c8
+  7  OLEAUT32.dll  003e135c
+  8  WINMM.dll     003e1528
+  9  WSOCK32.dll   003e1540
+  10 DDRAW.dll     003e1048
+  11 DSOUND.dll    003e1050
+  12 VERSION.dll   003e1518
+  13 COMCTL32.dll  003e1028
+  14 IMM32.dll     003e10b4
+  15 binkw32.dll   003e1590
+- 数组侧命名 15 条；活动表 16 条。
+- 名称集合差：只在活动表 = [xyr.dll]；只在数组 = []（空）。集合相等 = False。
+- 按名对齐的 FirstThunk：共同名 15 个，FirstThunk 不一致项 = []（0 处不一致）→ 15/15 相等。
+- 按序号对齐：arr[0..14] 对 act[1..15]，结果为 FirstThunk 全等、TimeDateStamp 全等、
+  ForwarderChain 全等，但 OriginalFirstThunk 与 Name 两个字段全不等（各 15/15 不等）。
+  原因：数组的 OFT 字段是 .rdata 内的 RVA（如 0x40f2f0），活动的 OFT 是 .detour 内的 RVA
+  （如 0x793148）；数组的 Name 字段指向 .rdata 内另一份字符串副本（如 0x40ff8e），
+  活动的 Name 指向 .detour 内字符串（如 0x793d70）。故该数组并不是活动导入描述符的逐字节副本，
+  而是把 FirstThunk 指向活动 IAT 的另一套“影子”描述符。
+- xyr.dll 的 FirstThunk = 0x793758 落在 .detour 内（rva 区间 0x793000..0x795718）；
+  活动表 16 条中 FirstThunk 落在 .detour 的只有这 1 条，其余 15 条全部落在
+  IAT 区间 0x3e1000..0x3e1608 内。
+
+
+=== C3 ===
+结论：成立。
+
+实测数字：
+- desc[0x20] = 0x003e1000，desc[0x24] = 0x00000608。
+- DD[12] = IMAGE_DIRECTORY_ENTRY_IAT，RVA = 0x003e1000，Size = 0x608。两项均逐值相等。
+- 全 16 项数据目录中，以 0x3e1000 作 RVA 命中的只有 DD[12]；以 0x608 作 Size 命中的也只有 DD[12]。
+- 附：DD[6] DEBUG = RVA 0x3e1610 / Size 0x1c，紧接 IAT 末端 0x3e1608，不重叠。
+
+
+=== C4 ===
+结论：部分成立。四项中 3 项成立，第 4 项（0x108 是“.detour 载荷存根 DOS 头里的 e_lfanew”）
+    数值成立但锚点描述错误，需降级改写。
+
+实测数字：
+- DD[1] RVA = 0x007955c0，Size = 0x00000154；0x154 = 340，340 / 20 = 17.0，17 x 20 = 340（成立）。
+- 0x7955c0 - 0x793000（.detour RVA，实测）= 0x25c0；desc[0x08] = 0x25c0，且 desc[0x0c] = 0x25c0
+  与之相同（成立）。
+- 表起始 VA 0xb955c0 落在 .detour 的 VA 区间 [0xb93000, 0xb95718) 内（成立）；表末端
+  0xb955c0 + 0x154 = 0xb95714 <= 0xb95718，未越界；余量 .detour vsize 0x2718 - (0x25c0+0x154) = 0x4。
+  表在 .detour raw 内的文件偏移 = 0x497000 + 0x25c0 = 0x4995c0，可读。
+- 前两条记录 Name 字段实测（Name 为 .detour RVA，直接按文件偏移取字符串）：
+  rec[0] OFT=00793148 TDS=00000000 FWD=00000000 Name=00793d68 FT=00793758 -> "xyr.dll"
+  rec[1] OFT=00793150 TDS=00000000 FWD=00000000 Name=00793d70 FT=003e10d0 -> "KERNEL32.dll"
+  （成立，顺序即 xyr.dll 在前、KERNEL32.dll 在后。）
+- desc[0x28] = 0x00793000 与 .detour RVA 实测值 0x00793000 相等（成立）。
+- desc[0x2c] = 0x00000108。但 .detour 段首不是 DOS 头：.detour 首 4 字节为 0x00000040，
+  段首 +0x3c 处的 dword 实测为 0x00000000，不是 0x108。真正的 DOS 头在 .detour+0x40
+  （文件 0x497040，RVA 0x793040，签名 b'MZ'），其 +0x3c 处 e_lfanew 实测 = 0x108，且全文件仅此
+  一处 e_lfanew == 0x108（.detour raw 内 MZ 出现 1 次、PE\0\0 出现 0 次）。
+  即 desc[0x2c] 是“位于 .detour+0x40 的嵌套 MZ 头”的 e_lfanew，不是 .detour 段首的。
+  该 e_lfanew 指向 .detour+0x148 = 文件 0x497148，首 dword 为 0x80000001（Characteristics 形态），
+  其后是指向 0x793d7e/0x793d90/0x793da0… 的 .detour RVA 指针数组，与导入 Name 字符串区吻合；
+  0x793148 又恰是活动表 rec[0] 的 OriginalFirstThunk。链条自洽。
+  额外发现：desc[0x00] = 0x00000040 正好等于嵌套 MZ 相对描述符起点的偏移，
+  故描述符字段 [0x00]=嵌套MZ偏移、[0x2c]=该嵌套MZ的e_lfanew 构成一对。
+
+
+=== C5 ===
+结论：部分成立。五条排除项全部复测成立；额外解释 (a) 与 (b) 均被证伪；(b) 的“节字段组合”
+    口径也排除。0x727444 仍未定性，新增一条弱线索（3 可打印字符 + NUL 的 ASCII 标签形态），
+    但该形态在文件内有 8134 处，不具备判别力，不得据此定性。
+
+五条排除项复测（均成立）：
+1) 4 字节小端 44 74 72 00 在整镜像内出现次数 = 1，位置 0x497004（即描述符自身）。大端 00 72 74 44
+   出现 0 次。成立。
+2) 不是文件大小：0x727444 = 7500868 > 文件 0x49a110 = 4825360。成立。
+3) 按 RVA 解读：VA 0xb27444，落在 .data 的 VA 区间 0x812000..0xb79be4 内；但 .data 的
+   rva 0x727444 > .data raw 末端对应 rva 0x47e000，落在虚拟尾，raw 不可读。成立。
+4) 按 VA 解读：0x727444 落在 .text 区间 0x401000..0x7e038d 内（成立），对应文件偏移 0x327444，
+   字节 000068707f810053e871280a0083c4083bc3741650e89f270a0083c40485c074，是函数中段的
+   指令流，VA % 16 = 4，非 16 字节对齐，无可识别结构。成立。
+5) 校验和排除，自查数值（不是引用主会话）：
+   整文件      len 4825360 crc32 ee9dcb5b adler32 fbaed97c sum8 1bd0383c xor8 00000094 xor32 ace066be
+   前置0x497000 len 4812800 crc32 751e9f0b adler32 5fcb6a28 sum8 1bc5c97e xor8 00000050 xor32 729f58e5
+   .text raw   len 4063232 crc32 fea7c766 adler32 dacb34e6 sum8 1880c547 xor8 0000005b xor32 08bc9c73
+   .rdata raw  len  200704 crc32 4af8b3cf adler32 c90f54e0 sum8 00c64945 xor8 0000009f xor32 a1af22b3
+   .data raw   len  442368 crc32 b3f6e293 adler32 210b39a7 sum8 024017e6 xor8 000000fa xor32 c5243229
+   以上 5 区 x 5 种算法共 25 个取值，无一等于 0x727444。成立。
+
+额外解释 (a) —— 不成立（被证伪）：
+- 在 .data raw（442368 字节，偏移 0x412000..0x47e000）按 4 字节对齐扫描 dword == 0x727444，
+  命中 0 处；非对齐字节串扫描同样 0 处。
+- 即 .data 内不存在以 0x727444 为起始的 8 个 dword（更不存在 8 个都落在 .text/.rdata 的结构）。
+- 参照量：.data 内共有 13067 个 dword 指向 .text（最小 0x4012a9、最大 0x7e0204）、
+  1464 个 dword 指向 .rdata；0x727444 虽落在 [0x4012a9, 0x7e0204] 区间内，但没有任何 .data
+  位置存放该值，故“它是 .data 里某结构/数组的 VA 起点”不成立。
+
+额外解释 (b) —— 不成立（被证伪）：
+- 与 5 节的 rva/va/vsize/raw/rsz 全字段、各节 va+vsize / rva+vsize / rva+rsz，以及
+  ImageBase / SizeOfImage / SizeOfHeaders / 文件长度 / DD[1].rva+size 逐一比对，精确匹配 0 项。
+  最接近的四项与差值：
+    .rsrc.rva         0x0077a000  差 +338876
+    .detour.rva       0x00793000  差 +441276
+    .rsrc.rva+rsz     0x00793000  差 +441276
+    SizeOfImage       0x00796000  差 +453564
+  最近者仍差 338876（0x52bbc），不是任何节字段或其两两之和/差。
+
+新增弱线索（不足以定性，仅备查）：
+- 0x727444 的小端字节为 44 74 72 00 = 可打印 ASCII "Dtr" 后接一个 NUL，整体是 4 字节对齐。
+  符合 C 语言 3 字符魔数的存储形态。
+- 但全文“4 字节对齐且恰好为 3 可打印字符 + NUL”的 dword 共 8134 处，分布
+  .text 1657 / .rdata 2178 / .data 3946 / .rsrc 120 / .detour 233。该形态普遍存在，
+  单凭此形态不能判定 0x727444 是魔数标签。
+- symbols.json（out/reverse/symbols.json，531890 字节）内不含该 4 字节、不含 "727444"、
+  不含 0x727444、不含十进制 7500868；JSON 结构化遍历同样 0 命中。
+- 其他已排查：PE CheckSum = 0x0（不等于该值）；不是 0x608 / 0x140 / 0x154 等同族字段的变形；
+  V/20 = 375043.4、V/16 = 468804.25、V/4096 = 1831.27 均非整数；作为 Unix 时间戳仅 86.8 天，不合理。
+
+
+=== 被证伪或需降级的部分 ===
+1) C4 第 4 项必须降级改写：0x108 不是“.detour 段首载荷存根 DOS 头”的 e_lfanew。
+   .detour 段首不是 DOS 头（首 dword = 0x40，段首 +0x3c = 0）。e_lfanew 0x108 属于位于
+   .detour+0x40 的嵌套 MZ 头（文件 0x497040，RVA 0x793040）。数值 0x108 与
+   desc[0x2c] 相等这一点成立，但“哪一个 DOS 头”必须更名为“嵌套于 .detour+0x40 的 DOS 头”。
+   同时应补记 desc[0x00] = 0x40 = 该嵌套 MZ 相对描述符起点的偏移，这是主会话漏记的字段语义。
+2) C2 “逐条相同”需降级为“按 DLL 名对齐后逐条相同”。按序号对比时数组 arr[i] 对活动表
+   act[i+1]，FirstThunk 全等但 OriginalFirstThunk 与 Name 两个字段 15/15 全不等。
+   数组是另一套影子描述符（OFT 用 .rdata RVA、Name 指向 .rdata 字符串副本），
+   不是活动导入描述符的等值副本。若主会话原意为“逐序号严格相同”，则该表述被证伪。
+3) C5 的额外解释 (a) 与 (b) 双双不成立：.data 内 0 处存放 0x727444，(b) 无任何节字段
+   或字段两两组合命中。0x727444 仍属未解项，不得升格为“已定性”。
+4) 口径说明：段表按 pefile 实读复算，五节 RVA/vsize/raw/rsz 与卡面完全一致，无口径分歧。
+   .data raw 仅 0x6c000，其 vsize 0x367be4 的虚拟尾（rva 0x47e000..0x77a000 段）不可读，
+   C5 第 3 条排除项正依赖此点。
+
+未解项清单（建议主会话继续，但本轮不复核之外越界）：
+- desc[0x04] = 0x727444 语义未定；建议方向为“3 字符 ASCII 标签 + NUL 的编译期常量”，
+  但需在 .detour 载荷（嵌套 PE，e_lfanew 0x108 起）里定位其消费者，本轮只读静态未发现引用。
+- desc[0x18] / [0x1c] / [0x30] / [0x34] / [0x38] / [0x3c] 六个 dword 恒为 0，是否为预留字段未定。
+
+
+最小可复算命令（不含反引号环境依赖，直接复制到项目根执行）：
+  python3 _r276/c_audit.py
+  python3 _r276/c_probe2.py
+  python3 _r276/c_probe3.py
+  python3 _r276/c_probe4.py
+单条一次性取证（C1/C2/C3/C4 全部数字）：
+  python3 -c "import pefile,struct;d=open('ra2bench/gamemd.exe','rb').read();p=pefile.PE('ra2bench/gamemd.exe');print([ (hex(x.VirtualAddress),hex(x.Size)) for x in p.OPTIONAL_HEADER.DATA_DIRECTORY[:13]]);print([hex(struct.unpack_from('<I',d,0x497000+4*k)[0]) for k in range(16)]);print([(e.dll.decode(),hex(e.struct.FirstThunk)) for e in p.DIRECTORY_ENTRY_IMPORT])"

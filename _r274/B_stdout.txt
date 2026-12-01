@@ -1,0 +1,225 @@
+===== R274-B EVIDENCE =====
+gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 size 4825360
+XYR.dll    sha256 60b48f9093505e43a26211a0d3b6214cda82de0d531e5b14a0191045e98ed03e size 333312
+gamemd ImageBase 0x400000 XYR ImageBase 0x10000000
+
+=== SECTION TABLES ===
+--- gamemd.exe ---
+  .text    RVA 0x001000..0x3e038d VA 0x00401000..0x007e038d vsz 0x3df38d rsz 0x3e0000 rawoff 0x001000 ch 0x60000020
+  .rdata   RVA 0x3e1000..0x411074 VA 0x007e1000..0x00811074 vsz 0x030074 rsz 0x031000 rawoff 0x3e1000 ch 0x40000040
+  .data    RVA 0x412000..0x779be4 VA 0x00812000..0x00b79be4 vsz 0x367be4 rsz 0x06c000 rawoff 0x412000 ch 0xc0000040
+  .rsrc    RVA 0x77a000..0x792128 VA 0x00b7a000..0x00b92128 vsz 0x018128 rsz 0x019000 rawoff 0x47e000 ch 0x40000040
+  .detour  RVA 0x793000..0x795718 VA 0x00b93000..0x00b95718 vsz 0x002718 rsz 0x003000 rawoff 0x497000 ch 0xc0000040
+--- XYR.dll ---
+  .text    RVA 0x001000..0x03e618 VA 0x10001000..0x1003e618 vsz 0x03d618 rsz 0x03d800 rawoff 0x000400 ch 0x60000020
+  .rdata   RVA 0x03f000..0x04b832 VA 0x1003f000..0x1004b832 vsz 0x00c832 rsz 0x00ca00 rawoff 0x03dc00 ch 0x40000040
+  .data    RVA 0x04c000..0x0519ec VA 0x1004c000..0x100519ec vsz 0x0059ec rsz 0x003800 rawoff 0x04a600 ch 0xc0000040
+  .tls     RVA 0x052000..0x052002 VA 0x10052000..0x10052002 vsz 0x000002 rsz 0x000200 rawoff 0x04de00 ch 0xc0000040
+  .rsrc    RVA 0x053000..0x0531e0 VA 0x10053000..0x100531e0 vsz 0x0001e0 rsz 0x000200 rawoff 0x04e000 ch 0x40000040
+  .reloc   RVA 0x054000..0x0572f4 VA 0x10054000..0x100572f4 vsz 0x0032f4 rsz 0x003400 rawoff 0x04e200 ch 0x42000040
+
+=== EVIDENCE 1: gamemd.exe full-image 4-byte-aligned dword census ===
+scope: for each section, raw bytes [PointerToRawData, +SizeOfRawData) in 4-byte-aligned steps from section RVA.
+  0xb93000 detour_manifest VA/RVA          count=0
+  0x793758 xyr FT slot RVA                 count=1
+      RVA 0x7955d0  section .detour
+  0x40b93758 xyr FT slot VA                count=0
+  0x793d68 xyr.dll name RVA                count=1
+      RVA 0x7955cc  section .detour
+  0x40b93d68 xyr.dll name VA               count=0
+  0x793148 xyr OFT RVA                     count=1
+      RVA 0x7955c0  section .detour
+  0x40b93148 xyr OFT VA                    count=0
+  0x7955c0 DD[1]                           count=0
+  0x80f0e0 orig import-table shadow        count=0
+  0x3e10d0 KERNEL32 IAT                    count=2
+      RVA 0x40f0f0  section .rdata
+      RVA 0x7955e4  section .detour
+
+=== EVIDENCE 2: .text 4-byte-aligned imm32 range scan ===
+scope: .text RVA 0x1000..0x3e138d (VA 0x401000..0x7e038d), 4-byte-aligned steps, bytes form XX XX 00 00 (high 16 bits == 0).
+  detour VA/RVA range 0x00b93000..0x00b95718         count=0
+  negative control 0x00c00000..0x00c02718            count=0
+  negative control 0x00a00000..0x00a02718            count=0
+
+=== EVIDENCE 3: XYR.dll VirtualProtect/VirtualAlloc site analysis ===
+  IAT slot 0x1003f098 -> KERNEL32.dll!VirtualProtect
+  IAT slot 0x1003f0b4 -> KERNEL32.dll!VirtualAlloc
+  IAT slot 0x1003f0b8 -> KERNEL32.dll!VirtualFree
+  IAT slot 0x1003f0c0 -> KERNEL32.dll!GetModuleHandleW
+  IAT slot 0x1003f0c4 -> KERNEL32.dll!GetProcAddress
+
+--- per-site argument provenance (scan 48 bytes backwards for push/mov reg,imm) ---
+  site 0x10024c57 VirtualProtect
+      0x10024c3c mov edx, dword ptr [ecx + 4]
+      0x10024c3f mov dword ptr [ebp - 4], edx
+      0x10024c48 lea eax, [ebp - 0xc]
+      0x10024c4b push eax
+      0x10024c4c push 0x20
+      0x10024c4e push 0x10000
+      0x10024c53 mov ecx, dword ptr [ebp - 4]
+      0x10024c56 push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x10024e0e VirtualProtect
+      0x10024df3 mov edx, dword ptr [ecx + 4]
+      0x10024df6 mov dword ptr [ebp - 4], edx
+      0x10024dff lea eax, [ebp - 8]
+      0x10024e02 push eax
+      0x10024e03 push 0x40
+      0x10024e05 push 0x10000
+      0x10024e0a mov ecx, dword ptr [ebp - 4]
+      0x10024e0d push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x100251dc VirtualProtect
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x100252a9 VirtualProtect
+      0x10025293 mov eax, dword ptr [edx + 0x14]
+      0x10025296 push eax
+      0x10025297 mov ecx, dword ptr [ebp - 4]
+      0x1002529a mov edx, dword ptr [ecx + 0x10]
+      0x100252a1 push eax
+      0x100252a2 mov ecx, dword ptr [ebp - 4]
+      0x100252a5 mov edx, dword ptr [ecx + 0xc]
+      0x100252a8 push edx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x100256ef VirtualProtect
+      0x100256c5 add byte ptr [ebp - 0x2fb7b], cl
+      0x100256ce lea ebp, [edi*8 + 0x518bffff]
+      0x100256d7 mov eax, dword ptr [ebp - 0x2d4]
+      0x100256dd mov ecx, dword ptr [eax + 0x10]
+      0x100256e4 push edx
+      0x100256e5 mov eax, dword ptr [ebp - 0x2d4]
+      0x100256eb mov ecx, dword ptr [eax + 0xc]
+      0x100256ee push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x10026063 VirtualProtect
+      0x10026052 push ecx
+      0x10026053 push 0x40
+      0x10026055 mov edx, dword ptr [ebp - 4]
+      0x10026058 mov eax, dword ptr [edx + 4]
+      0x1002605b push eax
+      0x1002605c mov ecx, dword ptr [ebp - 4]
+      0x1002605f mov edx, dword ptr [ecx + 0x10]
+      0x10026062 push edx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x10026085 VirtualProtect
+      0x10026074 push eax
+      0x10026075 push 0x40
+      0x10026077 mov ecx, dword ptr [ebp - 4]
+      0x1002607a mov edx, dword ptr [ecx + 8]
+      0x1002607d push edx
+      0x1002607e mov eax, dword ptr [ebp - 4]
+      0x10026081 mov ecx, dword ptr [eax + 0x14]
+      0x10026084 push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x100260ea VirtualProtect
+      0x100260d9 push ecx
+      0x100260da push 0x40
+      0x100260dc mov edx, dword ptr [ebp - 4]
+      0x100260df mov eax, dword ptr [edx + 0xc]
+      0x100260e2 push eax
+      0x100260e3 mov ecx, dword ptr [ebp - 4]
+      0x100260e6 mov edx, dword ptr [ecx + 0x18]
+      0x100260e9 push edx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x1002612a VirtualProtect
+      0x10026118 mov eax, dword ptr [ebp - 0xc]
+      0x1002611b push eax
+      0x1002611c mov ecx, dword ptr [ebp - 4]
+      0x1002611f mov edx, dword ptr [ecx + 0xc]
+      0x10026122 push edx
+      0x10026123 mov eax, dword ptr [ebp - 4]
+      0x10026126 mov ecx, dword ptr [eax + 0x18]
+      0x10026129 push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x10026156 VirtualProtect
+      0x10026144 mov eax, dword ptr [ebp - 0x10]
+      0x10026147 push eax
+      0x10026148 mov ecx, dword ptr [ebp - 4]
+      0x1002614b mov edx, dword ptr [ecx + 8]
+      0x1002614e push edx
+      0x1002614f mov eax, dword ptr [ebp - 4]
+      0x10026152 mov ecx, dword ptr [eax + 0x14]
+      0x10026155 push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x10026172 VirtualProtect
+      0x10026160 mov eax, dword ptr [ebp - 0x18]
+      0x10026163 push eax
+      0x10026164 mov ecx, dword ptr [ebp - 4]
+      0x10026167 mov edx, dword ptr [ecx + 4]
+      0x1002616a push edx
+      0x1002616b mov eax, dword ptr [ebp - 4]
+      0x1002616e mov ecx, dword ptr [eax + 0x10]
+      0x10026171 push ecx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x10024319 VirtualAlloc  
+      0x100242ea push ecx
+      0x10024309 push 0x40
+      0x1002430b push 0x3000
+      0x10024310 push 0x10000
+      0x10024315 mov edx, dword ptr [ebp - 4]
+      0x10024318 push edx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+  site 0x100243e4 VirtualAlloc  
+      0x100243b5 push ecx
+      0x100243d4 push 0x40
+      0x100243d6 push 0x3000
+      0x100243db push 0x10000
+      0x100243e0 mov edx, dword ptr [ebp - 4]
+      0x100243e3 push edx
+      push-immediate values inside module image 0x10000000..0x10056000: NONE
+
+=== EVIDENCE 4: XYR.dll GetProcAddress sites ===
+  site 0x1002a6bf
+      candidate function name pushed at 0x1002a6a5: VA 0x10041604 -> RoInitialize
+      module-handle-related instructions nearby: ['0x1002a68b push esi', '0x1002a6bc push eax']
+  site 0x1002a794
+      candidate function name pushed at 0x1002a77a: VA 0x1004162c -> RoUninitialize
+      module-handle-related instructions nearby: ['0x1002a756 mov dword ptr [esi + 0x3b4], eax', '0x1002a765 mov dword ptr [esi + 0x3b4], eax', '0x1002a791 push eax']
+  site 0x1002baed
+      candidate function name pushed at 0x1002bae3: VA 0x10041658 -> CorExitProcess
+      module-handle-related instructions nearby: ['0x1002bab4 push dword ptr [esi]', '0x1002bad1 push eax']
+  site 0x10030060
+      candidate function name pushed at 0x10030066: VA 0x10041794 -> FlsAlloc
+      candidate function name pushed at 0x10030074: VA 0x100417a0 -> FlsFree
+      module-handle-related instructions nearby: ['0x10030032 push esi', '0x10030037 call eax', '0x1003003f mov dword ptr [0x1004c6a4], esi', '0x10030051 push esi', '0x10030052 push edi', '0x1003005e mov esi, dword ptr [0x1003f0c4]']
+  site 0x100365db
+      candidate function name pushed at 0x100365c8: VA 0x100451e4 -> CreateFile2
+      module-handle-related instructions nearby: ['0x100365d8 push eax']
+  site 0x1003879e
+      candidate function name pushed at 0x10038796: VA 0x100456fc -> MessageBoxW
+      candidate function name pushed at 0x100387ad: VA 0x10045708 -> GetActiveWindow
+      module-handle-related instructions nearby: ['0x1003875e push esi', '0x1003876a mov edi, eax', '0x1003877f push esi', '0x10038780 push esi', '0x1003878c mov edi, eax', '0x1003879b push edi']
+  site 0x100387ba
+      candidate function name pushed at 0x10038796: VA 0x100456fc -> MessageBoxW
+      candidate function name pushed at 0x100387ad: VA 0x10045708 -> GetActiveWindow
+      candidate function name pushed at 0x100387c1: VA 0x10045718 -> GetLastActivePopup
+      candidate function name pushed at 0x100387d5: VA 0x1004572c -> GetUserObjectInformationW
+      module-handle-related instructions nearby: ['0x1003878c mov edi, eax', '0x1003879b push edi', '0x100387aa push eax', '0x100387ab call ebx', '0x100387b2 push edi', '0x100387b3 mov dword ptr [0x10050848], eax']
+  site 0x100387ce
+      candidate function name pushed at 0x10038796: VA 0x100456fc -> MessageBoxW
+      candidate function name pushed at 0x100387ad: VA 0x10045708 -> GetActiveWindow
+      candidate function name pushed at 0x100387c1: VA 0x10045718 -> GetLastActivePopup
+      candidate function name pushed at 0x100387d5: VA 0x1004572c -> GetUserObjectInformationW
+      module-handle-related instructions nearby: ['0x100387b2 push edi', '0x100387b3 mov dword ptr [0x10050848], eax', '0x100387be push eax', '0x100387bf call ebx', '0x100387c6 push edi', '0x100387c7 mov dword ptr [0x1005084c], eax']
+
+--- CRT API-set name occurrences in XYR.dll ---
+  CorExitProcess               1 occurrence(s): 0x10041658
+  CreateEventExW               1 occurrence(s): 0x100417dc
+  CreateFile2                  1 occurrence(s): 0x100451e4
+  CreateSemaphoreExW           1 occurrence(s): 0x100417ec
+  FlsAlloc                     1 occurrence(s): 0x10041794
+  FlsFree                      1 occurrence(s): 0x100417a0
+  FlsGetValue                  1 occurrence(s): 0x100417a8
+  FlsSetValue                  1 occurrence(s): 0x100417b4
+  GetProcAddress               1 occurrence(s): 0x1004b378
+  InitializeCriticalSectionEx  1 occurrence(s): 0x100417c0
+  MessageBoxW                  1 occurrence(s): 0x100456fc
+  RoInitialize                 1 occurrence(s): 0x10041604
+  RoUninitialize               1 occurrence(s): 0x1004162c
+  SetThreadStackGuarantee      1 occurrence(s): 0x10041800
+
+OUTPUT FILES:
+   /home/t628/projects/ra2-campaign-forge/_r274/B_ evidence.txt 11853 bytes
+   /home/t628/projects/ra2-campaign-forge/_r274/B_ B_sites_disasm.txt 22398 bytes
+   /home/t628/projects/ra2-campaign-forge/_r274/B_ B_gpa_disasm.txt 14245 bytes

@@ -1,0 +1,114 @@
+R276 · gamemd.exe 静态取证报告
+目标 ra2bench/gamemd.exe  sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  4825360 字节
+口径（全轮唯一）：.text VA 0x401000 vsize 0x3df38d raw 0x1000；.rdata VA 0x7e1000 vsize 0x30074 raw 0x3e1000；.data VA 0x812000 vsize 0x367be4 raw 0x412000；.rsrc VA 0xb7a000 vsize 0x18128 raw 0x47e000；.detour VA 0xb93000 vsize 0x2718 raw 0x497000；ImageBase 0x400000；SizeOfImage 0x796000。
+.detour 的 64 字节描述符在**文件偏移** 0x497000（不是 VA），必须按文件偏移直读。
+
+====================================================================
+开局问题
+====================================================================
+R275 遗留两项：①单 COL 家族的装表位移语义未给；②.detour 描述符 [0x10]/[0x14] 与 [0x20]/[0x24] 两块宿主区间语义未定。
+本轮先把"两块区间是什么"作为唯一问题，判别观察是：若它们是 RVA，则 0x40f0e0 必须落在某个段的 raw-backed 区且 0x140 能整除出定长记录、0x3e1000/0x608 必须与 PE 可选头数据目录的某一项逐位相等；若它们是 VA 或文件偏移，则不成立。单 COL 那条则用"COL+4 与 MSVC RTTI 基类描述符 mdisp"的比对来判别。
+
+====================================================================
+A · .detour 描述符全解（R273/R274/R275 的"语义未定"本轮闭合）
+====================================================================
+16 dword = 0x40 / 0x727444 / 0x25c0 / 0x25c0 / 0x40f0e0 / 0x140 / 0 / 0 / 0x3e1000 / 0x608 / 0x793000 / 0x108 / 0 / 0 / 0 / 0
+
+A1 [+0x10]/[+0x14] = 0x40f0e0 / 0x140 是 **RVA + 长度**，目标 VA 0x80f0e0（.rdata，fileoff 0x40f0e0，raw 可读）。0x140 = 320 = 16 x 20，该处正是一个 IMAGE_IMPORT_DESCRIPTOR 数组：
+  记录 (OriginalFirstThunk, TimeDateStamp, ForwarderChain, Name, FirstThunk) 逐条为
+  [0] 0x40f2f0 0 0 0x40ff8e 0x3e10d0  "KERNEL32.dll"
+  [1] 0x40f5b4 0 0 0x4105f6 0x3e1394  "USER32.dll"
+  [2] 0x40f278 0 0 0x410764 0x3e1058  "GDI32.dll"
+  [3] 0x40f220 0 0 0x41080a 0x3e1000  "ADVAPI32.dll"
+  [4] 0x40f5ac 0 0 0x41082a 0x3e138c  "SHELL32.dll"
+  [5] 0x40f7e8 0 0 0x41094c 0x3e15c8  "ole32.dll"
+  [6] 0x40f57c 0 0 0x410956 0x3e135c  "OLEAUT32.dll"
+  [7] 0x40f748 0 0 0x4109b4 0x3e1528  "WINMM.dll"
+  [8] 0x40f760 0 0 0x4109be 0x3e1540  "WSOCK32.dll"
+  [9] 0x40f268 0 0 0x4109de 0x3e1048  "DDRAW.dll"
+  [10] 0x40f270 0 0 0x4109e8 0x3e1050  "DSOUND.dll"
+  [11] 0x40f738 0 0 0x410a36 0x3e1518  "VERSION.dll"
+  [12] 0x40f248 0 0 0x410ac8 0x3e1028  "COMCTL32.dll"
+  [13] 0x40f2d4 0 0 0x410b54 0x3e10b4  "IMM32.dll"
+  [14] 0x40f7b0 0 0 0x410c58 0x3e1590  "binkw32.dll"
+  [15] 0 0 0 0 0（终止项）
+  与 pefile 解析的活动导入描述符逐条比对：按 DLL 名对齐后 FirstThunk **15/15 相等**；活动表 16 条命名记录 = 本数组 15 条 + xyr.dll 一条。逐条数字见 _r276/lead_descsem.txt T1，独立复算见 _r276/c_audit_raw.txt C1（结论：成立）。
+  于是这块区间不是"补丁源"也不是"校验和来源"，而是**注入器带进来的那张原始导入描述符表副本**（未经 xyr.dll 追加的版本）。
+
+A2 [+0x20]/[+0x24] = 0x3e1000 / 0x608 与 PE 可选头 **DD[12] IMAGE_DIRECTORY_ENTRY_IAT 的 RVA 与 Size 逐位相等**（实测 RVA=0x3e1000、Size=0x608）。这 0x608 = 386 dword 的内容：按 RVA 解读，339 条是 Hint/Name RVA（逐条能读出发 2 字节 hint + 如 RegQueryInfoKeyA 之类的函数名，339/339 通过）、32 条是 ordinal 高位标记、15 条是 0（各 DLL 的 IAT 结束槽）。⇒ 这块就是**宿主 IAT**，注入器把它作为"要被重写的槽位表"带进载荷。审计 C3 成立。
+
+A3 [+0x08] = [+0x0c] = 0x25c0：.detour 内**新导入描述符表**的偏移。DD[1] 的 RVA 0x7955c0 减 .detour 的 RVA 0x793000 = 0x25c0；DD[1] Size 0x154 = 340 = 17 x 20（16 条命名 + 1 条终止项）。该处 16 条记录读出的 DLL 名依次为 xyr.dll / KERNEL32.dll / USER32.dll / GDI32.dll / ADVAPI32.dll / SHELL32.dll / ole32.dll / OLEAUT32.dll / WINMM.dll / WSOCK32.dll / DDRAW.dll / DSOUND.dll / VERSION.dll / COMCTL32.dll / IMM32.dll / binkw32.dll，与 pefile 的活动表完全同集（多出的正是 xyr.dll）。
+  结构闭合校验：0x25c0 + 0x154 + 4 = 0x2718 = .detour 的 vsize，**恰好到节尾**。
+
+A4 [+0x28] = 0x793000 = .detour 自身的 RVA；[+0x2c] = 0x108 = 嵌套 MZ 头（.detour+0x40，fileoff 0x497040）的 e_lfanew；[+0x00] = 0x40 = 该嵌套 MZ 相对描述符起点的偏移。**订正**：R275 写"e_lfanew 0x108 处为存根自身 DOS 头"，措辞不准——.detour 段首不是 DOS 头（首 dword 0x40、段首+0x3c 为 0），MZ 头在 .detour+0x40。审计 C4 因此判"部分成立"，本轮已在措辞上改为"嵌套于 .detour+0x40 的 DOS 头"。
+
+A5 [+0x04] = 0x727444 **仍未定性**，但排除项全部复测成立（主会话与审计 #926 各自独立算出）：整镜像小端 4 字节出现 1 次（即描述符自身）；不是文件大小（0x727444 > 0x49a110）；按 VA 解读落在 .text 中段指令流且 VA%16=4；按 RVA 解读落在 .data 的**零填充尾**（.data RVA 0x412000..0x779be4，raw 只覆盖到 0x47e000）；不是 crc32/adler32/sum/xor 对整文件/前 0x497000/.text/.rdata/.data/IAT 块/描述符块的任一取值；不等于任何节字段或其两两之和差（最近者 .rsrc.rva 差 0x52bbc）。本轮新增一条**相容但无直接证据**的解释：0x727444 + 0x2718 = 0x729b5c < .data 尾 0x779be4，即它可以是"把 0x2718 字节载荷拷进 .data 零填充尾的目标 RVA"，但载荷内没有任何 dword 指向该区间（仅 [+0x04] 自身），故只能记为候选，不能进结论。
+
+A6 载荷内自相对 dword **372 条的构成本轮定量闭合**：取值落在 [0x793000, 0x795718) 的 dword 共 373 条，减去 .detour+0x28 那条自基址 = 372。分解为
+  · 339 条 = 宿主 IAT 里 **RVA 值型 ILT 槽**（注入器新描述符表的 OriginalFirstThunk 数组逐个元素），逐 DLL 全部命中（KERNEL32 162、USER32 96、GDI32 22、ADVAPI32 9、SHELL32 1、ole32 15、WINMM 5、DDRAW 1、VERSION 3、IMM32 6、binkw32 13）；
+  · 33 条 = 新描述符表自身的 dword（每条记录的 OriginalFirstThunk / Name / FirstThunk 三个字段里落在 .detour 内的那些），与 ILT 里 **33 条 ordinal 型槽**数相等但位置无关。
+  339 + 33 = 372，无剩余、无缺口。反控：以 ImageBase 为基扫描得 0 命中；以 .text RVA 0x1000 为基得 7 条（全在描述符区，非指针）；.detour 内另有 3 条落在 [0x727444,0x737444) 的 dword 经查是 ASCII 串"segs"/"ngs "类碎片，不是指针。
+  ⇒ R275 的"372 条自相对 dword 是否构成完整表"本轮答：不是"一张表"，是**新导入表的三类引用**（ILT 元素 + 描述符表字段）的并集，构成上完整可分解。
+
+====================================================================
+B · COL+4 的语义 = MSVC RTTI 的 mdisp（子对象偏移），不是"对象内装表位移"的自定义
+====================================================================
+B1 底层结构（本轮实测定型）：COL 布局 = dword[0]=0（签名槽，R275 已证）、dword[4]=**mdisp**、dword[8]=0（pdisp 相关槽）、dword[0xc]=type_descriptor、dword[0x10]=CHD。CHD = dword[4]=attr（0/1/5 三种）、dword[8]=基类数 n、dword[0xc]=基类描述符数组。BCD 20 字节 = (td, numContainedBases, **mdisp**, pdisp, vdisp)。实测 5302 条 BCD：vdisp 全部为 0、pdisp 全部为 0xffffffff，mdisp 非零 1498 条（取值 4/8/12/24/36/40/44/172/240/248/1728/21784…，全为 4 的倍数）。CHD 共 955 个，1216 个 COL 引用它们，其中 261 次是共享引用。
+
+B2 COL+4 落在**自己 CHD 的 mdisp 集合**里：1214 / 1216；不落 2 条 = bad_cast 与 _com_error，它们的 CHD 基类数为 0（偏移字段里放的是自指针，是该类 RTTI 的特例）。反控：COL+4 整体加 4 后命中降到 158/262（非零偏移子集），对随机另一个 CHD 的 mdisp 集合命中 74/262 ⇒ 判据有区分力。
+
+B3 其中 954 条的 COL+4 == 0，且该 CHD 里 mdisp=0 的那条 BCD 带的 td 正是本 COL 的 td（954/954）⇒ 这 954 个 COL 是**主视图**（对象偏移 0 的那张 vtable 的描述符）。剩下 260 条的 COL+4 != 0，其 CHD 在该 mdisp 处的 BCD 带的是**另一个类**的 td，按 mdisp 归属统计：INoticeSink 81、INoticeSource 78、IRTTITypeInfo 78、ILocomotion 12、IPiggyback 6、IFlyControl 1、ILinkStream 1、IConnectionPointContainer 1、IPublicHouse 1、IHouse 1 ⇒ 这 260 个是**接口子对象的次视图**。
+
+B4 独立验证（不依赖 RTTI 名字）：这 260 张次视图 vtable 的虚函数个数按归属接口分桶后是**每个接口一个定值**——INoticeSink 全 1、INoticeSource 全 1、IRTTITypeInfo 全 6、ILocomotion 全 50、IPiggyback 全 8、IFlyControl 9、ILinkStream 5、IConnectionPointContainer 5、IPublicHouse 9、IHouse 15，260/260 无例外。这条与 B3 的接口归属互相独立，构成第二条证据线。
+
+B5 每个 CHD 的偏移集合是 CHD mdisp 集合的子集：954 / 955（唯一例外还是 bad_cast/_com_error 那组）。每个 CHD 恰有 1 个 offset-0 的 COL：954 个 CHD 成立，另 1 个为 0 个。
+
+B6 逐字节案例（AircraftClass，5 张视图 1728/12/8/4/0，CHD 0x7fb4b0 n=18）：三处构造函数各装 5 张，位移逐个等于 COL+4——
+  0x413d87 [esi+0]←0x7e22a4(0) / 0x413d8d [ebp+0]←0x7e2288(4) / 0x413d94 [esi+8]←0x7e2280(8) / 0x413d9b [esi+12]←0x7e2278(12) / 0x413da2 [esi+1728]←0x7e2250(1728)
+  0x41408a [edi+0]←0x7e22a4(0) / 0x414090 [edi+8]←0x7e2280(8) / 0x414097 [edi+12]←0x7e2278(12) / 0x41409e [esi+0]←0x7e2288(4，该处 esi 前有 lea；ebp 亦同) / 0x4140a4 [edi+1728]←0x7e2250(1728)
+  0x41b4e1 [esi+0]←0x7e22a4(0) / 0x41b4e7 [ebx+0]←0x7e2288(4) / 0x41b4ed [esi+8]←0x7e2280(8) / 0x41b4f4 [esi+12]←0x7e2278(12) / 0x41b4fb [esi+1728]←0x7e2250(1728)
+  这 5 张视图的虚函数个数 341 / 9 / 1 / 1 / 6（offset 0 是主 vtable，其余是接口视图）⇒ 装表位移 = 视图的子对象偏移，语义闭环。
+
+====================================================================
+C · 装表位移律的重测（含一轮自抓的测量缺陷）
+====================================================================
+C1 **测量缺陷**：R275 的 store 解析正则只接受十六进制位移（"dword ptr [reg + 0x..]"），而 capstone 对 <0xa 的位移打印**十进制**（"dword ptr [eax + 4]"）。于是所有位移为 0..9 的装表站点被静默丢弃。实测丢弃 **773** 条（位移只可能是 4 或 8：4 有 383、8 有 390）。修正后 mov-imm 装表 4951 → **5724** 条，esp 基址 1112 → 1188 条。R275 的 4951 与 254 组因此偏低，本轮给出修正表。
+
+C2 修正后的律（根寄存器 key：把 lea/mov/add/sub 追到根寄存器并累加增量；criteria EQUAL = 每条 disp+bias == COL+4，CONSIST = 组内 delta 一致）：
+
+  域                key            组数    EQUAL     违例    CONSIST   违例
+  multi-COL         root-reg       284     284       0       284       0
+  multi-COL         raw-reg        209     208       1       208       1
+  single-COL        root-reg       529     391       138     437       92
+  single-COL        raw-reg        539     384       155     426       113
+
+  对照旧（丢弃十进制位移的）解析：multi-COL root-reg 252 组 EQUAL 252 / 违例 0；single-COL root-reg 526 组 EQUAL 391 / 违例 135。R275 发表的"254 组 0 违例"落在旧解析的 CONSIST 口径上，可复现但偏低 32 组。
+
+C3 单 COL 域的 138 组违例本轮给出语义：单 COL 家族意味着该类只有**一个** COL（COL+4 恒为 0，即只有主视图），而同一张 vtable 会被装进**非 0 位移**——这两种情况在字节上不可分：(a) 该模板类作为**成员内嵌**在宿主对象的某个偏移；(b) 该 vtable 被装进另一个对象的子对象。证据：138 组里 121 组（87.7%）的类名是模板容器（?$DynamicVectorClass@ / ?$VectorClass@ / ?$TypeList@ / ?$List@ / ?$VectorClass@V?$TPoint3D@H@@ 等），典型站点位移 32/36/56/1644/1668/6020；反控是"该函数内是否另有主视图装表"这一判据**不具区分力**（违例组 71/119 有、满足组 90/404 有），故不采纳为判别式，如实记为"未取得更强判别式"。这条同时说明：**单 COL 家族上的 EQUAL 不成立不是律错，而是域不适配**——律的适用域是"多视图类"，单视图类无法用它验证。
+
+C4 多 COL 域 284 组 0 违例且强口径（组含家族全部成员）无违例；raw-reg key 唯一的 1 组违例是 TerrainClass/VoxelAnimClass 那类"先把 eax/edi 指向 esi+4 再写 [reg+0]"，根寄存器解析后归零。
+
+====================================================================
+D · symbols.json 与 census 的 12 条分歧（本轮新发现，需进台账限制项）
+====================================================================
+D1 symbols.json 有 954 条带 vtable_va 的记录；census 主视图 vtable 954 张、次视图 260 张。集合关系：symbols 的 954 个 vtable_va **全部**在 census 的 1214 张里（S ⊆ census 成立），但与"主视图 954 张"既不相等也不互含：|S − 主视图| = 12、|主视图 − S| = 12。
+
+D2 那 12 条落在**次视图**上的 symbols 记录全部是 Locomotion 家族：Drive/DropPod/Fly/Hover/Locomotion/Jumpjet/Mech/Rocket/Ship/Teleport/Tunnel/WalkLocomotionClass，其 symbols 的 col_va 取的是该 CHD 里 offset 为 4 或 24 的次视图 COL；缺失的 12 张主视图 vtable 是 0x7e7f7c / 0x7e8344 / 0x7e8ac0 / 0x7eadc8 / 0x7eaec0 / 0x7ece34 / 0x7edc38 / 0x7f0be8 / 0x7f2e58 / 0x7f50cc / 0x7f5af0 / 0x7f6ac4（同一批类的另一张视图）。
+  注意这 12 条与 R275 说的"88 条 col_va != dword[vt-4]"**不是同一个集合**：88 条的 COL+4 分布是 {0:82, 4:6}，即 82 条的主视图 dword[vt-4] 的偏移是 0、symbols col_va 取的是该 CHD 里 offset 为 12/24/1728/21784/44/4 的视图。两者分别刻画"symbols 的 col_va 取哪个视图"与"哪张 vtable 被登记"。
+
+D3 symbols 的 col_va 精确语义（本轮定量）：954 条里 **860 条**的 col_va 是其 CHD 里**唯一的 offset-0 COL**（即真正的主视图 COL）；其余 **94 条**指向非零偏移视图（12:76、24:6、1728:1、21784:3、4:1、44:1 分布与 R275 一致）。⇒ R275 的"col_va 恒等于家族最小地址的主视图 COL，954/954"这句需**降级**：成立的是 860/954；剩下 94 条是"该 CHD 里地址最小的 COL"这一描述在此处不等价于"主视图 COL"（因为主视图 COL 未必是家族里地址最小的那个）。这条订正必须进台账，否则后续拿 col_va 当 COL 用会在 94 类上取错偏移（比 R275 说的 88 类更宽）。
+
+====================================================================
+E · 子代理与复算
+====================================================================
+#923 hy4flash-free/exec，卡 R276-A，23 轮，产物 _r276/a_singlecol.txt（41439 B）：独立复算 census 1216/1214/954 一致；对单 COL 违例给出 H3/H5 分类（88 组口径）与其自己的"CHD 成员名命中 6/421 vs 反控 28/135"判别力检验。其"135 组"与"88 组"的口径差异经主会话复算定位为：组的统计口径（EQUAL vs CONSIST）与 store 解析器（是否接受十进制位移）两处不同，主会话已给出修正表（见 C）。
+#924 hy4flash-free/exec，卡 R276-B，17 轮，产物 _r276/b_detour.txt（18530 B）：独立 dump 两块区间、判定 0x3e1000 只能是文件偏移（口径(b) 未映射）、.text 0x40f0e0 是函数 0x40f0a0+0x40 的 mid-instruction、339 个 .text dword 与 call/jmp 目标集交集仅 2/339（判"弱信号，不具强判别力"）、0x140 字节块在载荷内 find = -1。其结论"支持 H4 记账字段"被主会话的 A1/A2/A3 直接取代——主会话找到的是 RVA 口径下 0x80f0e0 处完整的导入描述符数组，B 卡未试 RVA 口径（只在 VA / 文件偏移两口径上搜索）。
+#926 deepseek/audit，卡 R276-C，50 轮配额内交付（耗时约 5 分钟），产物 _r276/c_audit.txt（14968 B）+ c_audit.py / c_probe2-4.py：C1 成立、C2 部分成立（要求按 DLL 名对齐而不是按序号）、C3 成立、C4 部分成立（订正 0x108 属嵌套 MZ 而非段首 DOS 头，并补出 [0x00]=0x40 的语义）、C5 部分成立（五条排除项全复测成立，(a)(b) 两个额外解释均被证伪）。主会话对审计的 5 条结论逐条复算，**全部一致**，其中 C2/C4 的两条降级已写入 A1/A4。
+
+====================================================================
+未取得 / 下一轮
+====================================================================
+1. 0x727444 仍未定性（"载荷拷贝目标 RVA"是唯一相容解释但零直接引用）。要定案需在 xyr.dll / xwis.dll 侧找到读该字段的代码，属 win-main 动态域或外部 DLL 静态分析。
+2. 单 COL 域的 138 组违例缺"内嵌成员 vs 其它对象子对象"的判别式（"同函数内有主视图装表"这一条已实测不具判别力）。
+3. 260 张次视图 vtable 的 COL 归属本轮已由 RTTI mdisp + 接口 vfunc 计数双线闭合，但它们的**构造器装表站点**尚未逐一清点（AircraftClass 已给 3 处样例）。
+4. symbols.json 的 94 条非主视图 col_va 是生成侧的取法问题（source 字段指向的生成器口径），非二进制事实。

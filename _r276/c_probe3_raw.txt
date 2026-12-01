@@ -1,0 +1,69 @@
+== C4 chain: nested MZ at .detour+0x40, e_lfanew 0x108 ==
+nested MZ file off 0x497040 = .detour+0x40 = RVA 0x793040
+MZ sig bytes: b'MZ'  e_lfanew=0x108
+e_lfanew target file off 0x497148 = .detour+0x148 = RVA 0x793148
+bytes at target: 01000080000000007e3d7900903d7900a03d7900b63d7900c83d7900d63d7900
+dwords at target: ['0x80000001', '0x00000000', '0x00793d7e', '0x00793d90', '0x00793da0', '0x00793db6', '0x00793dc8', '0x00793dd6']
+desc[0x2c]=0x00000108 vs nested e_lfanew 0x108  match=True
+desc[0x00]=0x40 equals offset of nested MZ from descriptor (.detour+0x40)? True
+
+descriptor field layout (raw 0x497000, 16 dwords):
+  [00] = 0x00000040         64  bytes 40000000  ascii '@...'
+  [04] = 0x00727444    7500868  bytes 44747200  ascii 'Dtr.'
+  [08] = 0x000025c0       9664  bytes c0250000  ascii '.%..'
+  [0c] = 0x000025c0       9664  bytes c0250000  ascii '.%..'
+  [10] = 0x0040f0e0    4255968  bytes e0f04000  ascii '..@.'
+  [14] = 0x00000140        320  bytes 40010000  ascii '@...'
+  [18] = 0x00000000          0  bytes 00000000  ascii '....'
+  [1c] = 0x00000000          0  bytes 00000000  ascii '....'
+  [20] = 0x003e1000    4067328  bytes 00103e00  ascii '..>.'
+  [24] = 0x00000608       1544  bytes 08060000  ascii '....'
+  [28] = 0x00793000    7942144  bytes 00307900  ascii '.0y.'
+  [2c] = 0x00000108        264  bytes 08010000  ascii '....'
+  [30] = 0x00000000          0  bytes 00000000  ascii '....'
+  [34] = 0x00000000          0  bytes 00000000  ascii '....'
+  [38] = 0x00000000          0  bytes 00000000  ascii '....'
+  [3c] = 0x00000000          0  bytes 00000000  ascii '....'
+
+== C5 pairwise combo search: any a+b / a-b / |a-b| == 0x727444 ? ==
+field count 73 ; pairwise hits == V: [('desc04', '+', 'desc18'), ('desc04', '-', 'desc18'), ('desc04', '|d|', 'desc18'), ('desc04', '+', 'desc1c'), ('desc04', '-', 'desc1c'), ('desc04', '|d|', 'desc1c'), ('desc04', '+', 'desc30'), ('desc04', '-', 'desc30'), ('desc04', '|d|', 'desc30'), ('desc04', '+', 'desc34'), ('desc04', '-', 'desc34'), ('desc04', '|d|', 'desc34'), ('desc04', '+', 'desc38'), ('desc04', '-', 'desc38'), ('desc04', '|d|', 'desc38'), ('desc04', '+', 'desc3c'), ('desc04', '-', 'desc3c'), ('desc04', '|d|', 'desc3c')]
+single-field hits == V: ['desc04']
+
+== C5: ASCII/tag structural test ==
+bytes [0x04..0x07] = 44747200 = ascii b'Dtr\x00' ; as LE dword 0x00727444
+printable prefix len: 0 ; printable chars: 3 of 4
+is 3 printable + NUL: True
+whole-file occurrence of that exact 4 bytes: 1
+C idiom check: 'Dtr\x00' == 0x00727444
+
+context dwords around descriptor in .detour raw (0x496ff0..0x497040):
+  raw 0x496ff0 = 0x00000000
+  raw 0x496ff4 = 0x00000000
+  raw 0x496ff8 = 0x00000000
+  raw 0x496ffc = 0x00000000
+  raw 0x497000 = 0x00000040
+  raw 0x497004 = 0x00727444
+  raw 0x497008 = 0x000025c0
+  raw 0x49700c = 0x000025c0
+  raw 0x497010 = 0x0040f0e0
+  raw 0x497014 = 0x00000140
+  raw 0x497018 = 0x00000000
+  raw 0x49701c = 0x00000000
+  raw 0x497020 = 0x003e1000
+  raw 0x497024 = 0x00000608
+  raw 0x497028 = 0x00793000
+  raw 0x49702c = 0x00000108
+  raw 0x497030 = 0x00000000
+  raw 0x497034 = 0x00000000
+  raw 0x497038 = 0x00000000
+  raw 0x49703c = 0x00000000
+
+== C5: does anything point AT 0x727444 or reference it? ==
+exact LE dword occurrences in file: 1
+as VA 0x727444 -> in .text (0x401000..0x7e038d): True
+.text at VA 0x727444 = file off 0x327444 ; 32 bytes: 000068707f810053e871280a0083c4083bc3741650e89f270a0083c40485c074
+aligned to 16-byte boundary in .text: False (VA%16=0x4)
+as RVA 0x727444 -> VA 0xb27444 in .data virtual tail (rva 0x727444 > .data raw end rva 0x47e000): unreadable=True
+
+nearest alignment hints: V/20=375043.4 V/16=468804.25 V/4096=1831.2666015625
+V as seconds since epoch: 7500868 = days 86.81560185185185
