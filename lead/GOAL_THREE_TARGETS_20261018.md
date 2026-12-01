@@ -51475,3 +51475,73 @@ H2 否定三项独立计数：全 .text 可续扫描（1 394 120 条指令、66 
 
 
 **L · 收口期自抓并订正的错（V642 -> V643）.** 本节初稿写「0x41b6a0 有 2 处间接虚调用（[esi] 主表槽 97、[edi] 槽 81）」，其中「槽 81 → 0x417bd0」是**误标**：0x41b6f1 的 `ff 50 2c` = `call [eax+0x2c]`，而 eax 来自 0x41b6dc 的 `mov edi,eax`（eax 是 0x41b6d3 的 call 返回值），**不是本对象**。根因是一级污点只分「本对象 / 其他」两档，没有把「本对象 vptr」单独成一档。改为三级污点后（T_BASE 基址 / T_VPTR `mov r,[基址-1728]` / FOREIGN），本对象主表虚调用为 **2 条**：0x41b6de `ff 92 84 01 00 00`（[edx+0x184]，0x184/4 = 槽 97 → 0x5b3040，edx 由 0x41b6d8 `mov edx,[ebx-0x6c0]` 取得）与 0x41b802（[edx+0x3f8]，槽 254 → 0x70e140）；0x41b6f1 记为跨对象。**子代理卡 A 独立得同一结论（槽 97、槽 254）**，是本轮跨家族之外的执行侧交叉验证。本对象字段数相应由 9 订正为 8（经 [ebx+4] 的二级解引用 +0xdfc 不计入本对象）。FACT_INDEX 因此升 V643（sha 9fd7add8…、514150 B、col4 5037 B、ITEMS 540 / UNIQ 430），facts_floors MASTER 重钉 2d703f9d…、gate_runner LEDGER 同步 V643。
+
+## §1378 · R281 RTTI 接口视图命名律（mdisp→接口名：159 唯一 + 101 由 numContainedBases 仲裁，合计 260/260）+ 共享桩归属 0x410580=INoticeSink / 0x410590=INoticeSource（75/75 与 78/78）+ mdisp 8↔12 双射 78/78 + 否证 mdisp=240/248 有独立虚表（COL 0 枚、BCD 命中 0/12）+ 统一位移律 acc==M−mdisp(W) 305/305 与槽号守恒 305/305
+
+**A · 开局问题与判别观察.** R280 未取得项①问 0x410580（`32 c0 c2 08 00` = `xor al,al; ret 8`，槽内 75 次）与 0x410590（`c2 04 00` = `ret 4`，78 次）这对共享桩的接口名。判别路径：RTTI 的 BCD 数组自带 mdisp，若「同类内同位移的 BCD 条目唯一」且该位移在类内只有一张视图，则接口名可由字节唯一确定，不需要外部符号表。
+
+**B · 命名律（260/260）.** 逐张次视图取宿主 CHD，在 BCD 中找 mdisp 等于该视图位移的条目：**159 张唯一命中、101 张并列、0 张无命中**。并列全部是「派生接口与其基类 IUnknown 同位移」（`IRTTITypeInfo`+`IUnknown`@4、`IFlyControl`+`IUnknown`@1728 等）。**仲裁律：全 2615 条 BCD 中名为 IUnknown 的 290 条 numContainedBases 恒 0（290/290），同位移另一条目恒 >0 ⇒ 101/101 唯一仲裁，0 例外。**
+
+**C · 共享桩归属直证.** mdisp=8 共 78 张：75 张槽 0 = 0x410580 且 BCD 名 `INoticeSink`；另 3 张自实现（AircraftClass 0x41bc30 / InfantryClass 0x522a60 / UnitClass 0x746100，均 `83 ec xx` 开头读本对象 0x6a5/0x6b8/0x6bc）。mdisp=12 的 78 张**全部**槽 0 = 0x410590 且名 `INoticeSource`。目标合计 305 次出现（75+78+3×1… 实为 0x410580 共 75、0x410590 共 78）⇒ 二桩分别是两接口唯一虚函数的共享空实现，3 处 override 说明接口可被个别类真实实现。目标出现次数：0x410580 = 75、0x410590 = 78、0x6d1770 = 3、0x41bc30/0x522a60/0x746100 各 1。
+
+**D · mdisp 8↔12 双射.** 78 个类同时具备 mdisp=8 与 mdisp=12 两张视图；只有 8 无 12 的 **0** 个、只有 12 无 8 的 **0** 个（具备次视图的类共 94，其余 16 类只有 24/36/40/44/21784 中的部分位移）。
+
+**E · INoticeSink 的双位移解释（负结果的正面解释）.** INoticeSink 同时在 mdisp=8（78 张）与 mdisp=21784（MouseClass 0x7e195c / TabClass 0x7edfac / ScrollClass 0x7f108c）。三处 BCD 的 pTypeDescriptor 同为 **0x816b50**（同一 TypeDescriptor、名字串字节相同）⇒ 同一接口，位移差异纯由类布局决定。三张 21784 视图槽 0 同指 0x6d1770（`mov eax,[esp+4]; cmp eax,0x11c7; jne …`，收 id 参数的真函数）。该三类的 BCD 中**无** INoticeSource ⇒ 接口集合随类不同。
+
+**F · 否证 mdisp=240/248 有独立虚表（闭合 R280 待办②）.** 全 1216 枚 COL 位移直方图 `{0:954, 4:91, 8:78, 12:78, 24:6, 36:1, 40:1, 44:1, 1728:1, 21784:3}`；**mdisp==240 共 0 枚、mdisp==248 共 0 枚**，`FlasherClass`(td 0x817ad8) 与 `StageClass`(td 0x817ab8) 名下 COL 各 **0 枚**。反向在 954 个 CHD 中得 **12 条** mdisp∈{240,248} 的 BCD（Aircraft/Building/Foot/Infantry/Techno/Unit 各 2），能在 COL 集合找到对应 (宿主,位移) 的 **0/12**。⇒ 二者是**无独立虚表的数据基类子对象**。附带补记直方图另两个值 0x80f048 / 0x80f088 各 1 枚（ATL 模板类），此前未记。
+
+**G · 槽数不等律（闭合 R280 待办③）.** 94 个多视图类**全部**槽数不全相同（各视图槽数相等的类 0 个）。305 条 thunk 槽号越出目标视图槽数 **0/305**；反控槽号 +1 命中由 305 → **0**。前缀对齐同槽指针相等率 **0/1172** ⇒ 视图间非指针前缀对齐，槽号守恒只在 thunk 目标反查维度成立（精确化 R280 表述）。
+
+**H · 统一位移律（本轮新律）.** 305 条次视图 thunk 沿 jmp 链走到非 thunk 终点，设终点落在同类视图 W 的槽 j：**累计立即数 acc == M − mdisp(W) 成立 305/305**，且 **j == i 成立 305/305**。反控：imm ±4 各得 0、槽号 ±1 各得 0、W 换同类随机他视图位移得 **0/305**。据此 R280 律 T（单跳形式 305/305）可弱化为不依赖单跳的一般式：**thunk 累计位移 = 起点视图位移 − 终点视图位移**，与中间跨几张视图无关。R280 记的 HouseClass mdisp=40 槽 3/4「违例」精确说法：acc=4、终点落 **mdisp=36** 视图 0x7ea834 槽 3/4（0x4f6e60 / 0x4f6950），40−36=4 满足统一律；仅在「终点须为主视图」的更弱旧表述下才成例外。字节 `0x510ab0 83 6c 24 04 04 e9 a6 63 fe ff` / `0x510ac0 83 6c 24 04 04 e9 86 5e ff ff`。
+
+**I · 自抓缺陷 3 条.** ① `83 6c 24 dd ii` 的 imm8 在偏移 **4**（长度 **5**），首版读偏移 3、长度 6，把 DriveLocomotionClass 等 6 类 mdisp=24 的 18 条 thunk 误读为 imm=4，造假违例 27 条；修正后统一律 276/305 → **305/305**。② 链遍历器漏加首条 thunk 的立即数（acc 从 0 起），使统一律假得 0/305 而「imm+4」反控假得 275 —— 正反控同时错可互相掩护，须靠断言自测揪出。③ 曾误设「虚表在 COL+4」；实际 `vt−4 == COL` 对 1214 张成立、另有 2 枚 COL 无对应虚表，用 COL+4 当虚表会读到 COL 自身字段。
+
+**J · 子代理（实际轮次与交付物）.** #940 hy4flash-free/exec（卡 R281-A-BCD240，80 轮配额）**26 轮 / 190 s 交付** `_r281/cardA.txt` + `cardA.py`：mdisp 直方图与主会话逐值相同、240/248 各 0 枚、BCD 命中 12 条、匹配 0/12。主会话用独立脚本 `_r281_m7.py` 复算，逐项一致（含反控：同一代码路径对 `IRTTITypeInfo@4` 得 78/78、`INoticeSink@8` 78/78、`INoticeSink@21784` 3/3，正向率 241/241）。#941 hy4flash-free/exec（卡 R281-B-SLOTLAW，80 轮配额）**26 轮 / 322 s 交付** `_r281/cardB.txt` + `cardB.py`：多视图类 94/94 槽数不等、305/305 同槽、越界 0、反控 305→0。主会话用 `_r281_m8.py` 复算，除首版解码器缺陷导致 a=284 外，修正后同为 305/305。并发峰值 2 ≤ MAX_SUBAGENTS=4。**两卡结论均由主会话独立脚本复算，未直接采信。**
+
+**K · 复算入口.** `_r281_m1.py`（命名律）、`_r281_m2/m3/m4.py`（仲裁律）、`_r281_m5/m6.py`（双位移）、`_r281_m7.py`（卡 A 复算）、`_r281_m8/m9/m13.py`（槽号律）、`_r281_m10/m11/m14.py`（链与统一律）、`_r281_m15.py`（**22 项正反控自测全 PASS**）。
+## §1379 · R282 vptr 装载位移律 V2（含基址偏置折算 1112/1112）+ 数组长度律 954/954 + 「含接口 ⇔ 必违线性链」四格穷举 + 0x5518 为真实对象位移
+
+**A · 律 V2（本轮主律）.** .text 中 `mov dword ptr [reg+disp], <虚表VA>`（C7 /0、mod≠3）命中 5731 处；四类互斥穷举：disp==COL.mdisp 3888（mdisp 0 的 2822 / 非 0 的 1066）、disp≠0 且 mdisp==0 的 1456、绝对基址 341、disp==0 且 mdisp≠0 的 46，第五类 **0**。对 mdisp≠0 的 1112 处，把基址回溯到同函数内 `lea reg,[obj+K]` 折算 D=disp+K 后 **D==mdisp 1112/1112、违例 0**，其中 46 处需折算（正控 46/46；样本 0x413d34 lea ebp,[esi+4] → 0x413d8d 存 mdisp=4 视图）。反控：D+4 → 0/1112；不折算 → 1066/1112；mdisp+4 → 0/1112。
+
+**B · 装载覆盖.** mdisp 8 / 12 / 21784 / 1728 四个接口位移族分别为 78/78、78/78、3/3、1/1 全部有装载点且位移与 mdisp 相等；（8→+8、12→+0xc、21784→+0x5518、1728→+0x6c0）。1212/1214 张虚表有装载点。
+
+**C · 数组长度律.** 954/954 CHD 满足「BCD 数组长度 == 槽 0 numContainedBases + 1」，违例 0；反控 长度==ncb、长度==ncb+2、ncb==N−i 三式各得 0。
+
+**D · 四格穷举.** 含接口×违线性链 99、含接口×线性链 92、无接口×线性链 763、无接口×违链 **0**；含接口的 191 类里 99 非单链（51.8%），无接口的 763 类 100% 单链。
+
+**E · 0x5518 为真实位移.** .text 恰 8 条指令使用该位移（6 存 2 lea），存储目标 0x40d29b/0x5bda68/0x5be0b4 → 0x7e195c、0x5be9bd → 0x7e1fbc、0x5be9cd → 0x7edfac、0x6922cb → 0x7f108c；lea 0x6cfe30/0x6d0239。正控 0x6a5 得 6 条、负控 0x5f5f5f 得 0。
+
+**F · 构造器 0x410170 两处死存储.** 先装 [obj+8]←0x7e1fbc、[obj+0xc]←0x7e1fb4，再被 [obj+0/4/8/0xc]←0x7e1f50/0x7e1f34/0x7e1f2c/0x7e1f24 全部覆盖；返回时只剩 4 个 AbstractClass 视图。全镜像同址连续双写 50 对。
+
+**G · 0x6d1770.** 三张 21784 视图槽 0，体长 0x7f B 无间接调用；比较 0x11c7 / 0x11c8；命中分支 0x6d17ac / 0x6d17ea 返回真，**不匹配 fall-through 0x6d17ef 返回假**。
+
+**H · 桩分布.** 0x410580 75 次、0x410590 78 次（均在 .rdata，.text 0 次）；0x4105a0 1 次（0x7e1f70 = 虚表 0x7e1f50 的 0-based 槽 8）；0x4c9150（xor eax,eax;ret）在 0x7e1f2c 的 33 槽里 5 次。
+
+**I · 自抓缺陷 4 条.** push 被当写删掉偏置 → 11 条假违例；函数起点探测回落为存储自身 → 46 条偏置全丢、律 V2 假得 1066/1112；无重叠 64 KB 分块建边界位图 → 1024 处误标（审计的「5731 中 2 处越界」告警由此否定）；X86_OP_IMM 常量写错 → 取空表。
+
+**J · 子代理.** #943 hy4flash-free/exec 卡 R282-A-SLOTSRC 交付 `_r282/cardA.txt`+`cardA.py`（8 项自测 PASS）；#944 hy4flash-free/exec 卡 R282-B-OFF5518 交付 `_r282/cardB.txt`+`cardB.py`；#945 deepseek/audit 卡 R282-C-AUDIT **26 轮 / 13.73 min**（OVERTIME）交付 `_r282/audit.txt`+`audit.py`+`audit_raw.txt`，抓出 3 处实质错误 + 1 条边界告警。两执行卡的结论各被主会话否证一条（装表写者静态可定；0x6d1770 默认返回假），审计的 3 条订正由 `_r282/m25_verify_audit.py` 6/6 复算采纳，1 条告警经 `_r282/m26_boundary.py` 复算不成立、未采纳。并发峰值 3 = MAX_SUBAGENTS=3。
+
+**K · 复算入口.** `_r282/m21_final.py`（26 项自测）、`m24_law_v2b.py`（律 V2 + 三项反控）、`m17_xtab.py`（四格）、`m19_install.py`（装载覆盖）、`m20_fix5518.py`（0x5518）、`m25_verify_audit.py`（审计订正 6 项）、`m26_boundary.py`（边界位图）。
+
+## §1380 · R283 视图连装块律 COINSTALL（530 块：全集合律 530/530、严格升序 390、DEGENERATE 134 全 mdisp=0、真实顺序违例 6 中 5 条为 lea 派生基址）+ 三处 1728 装载前置判定（0/0/6 条 cmp，两处无条件）+ BCD→COL 覆盖 2589/2615 + 否证 0x5518 == GScreen 起点 + 8 + 1728 视图全镜像唯一 COL
+
+- **产出与复算入口**：`_r283/m15_full.py`（skipdata 全量扫描 + 块律 530/390/134/6）、`m14_anchor.py`（5731 锚定 100% 与覆盖差 1167）、`m10_coverage.py`（2589/2615 与 mdisp 直方图）、`m9_fast.py`（CHD 去重 2615 基线）、`m11_refine.py`、`m4_entries.py`、`m7_verify.py`、`m8_blocks.py`、`m12_classify.py`、`m13_overlap.py`。卡面 `_cards/R283-A-IFLYCTL.md` / `R283-B-OFF5518SRC.md`，子代理产物 `_r283/cardA.txt|py`、`_r283/cardB.txt|py`。
+- **事实项**：(1) 530 个 COINSTALL 块，全集合律 530/530；(2) 严格升序 390、DEGENERATE 134（全部 mdisp=0 同址重装主视图，52 种组合）、真实位移序违例 6；(3) 6 条违例中 5 条 mdisp=4 存储由 lea 派生基址写出，Overlay/Smudge/Terrain 与 R279 G 三违例独立重合；(4) BCD→COL 覆盖 2589/2615=99.01%，26 缺口 = 12（240/248）+14（ATL 模板 @0x4），反控 mdisp+4 → 2263；(5) mdisp>0x1000 全镜像只有 0x5518（3 条），mdisp==0x5510 为 0 条 ⇒ 否证 GScreen 起点假说；(6) mdisp=0x6c0 的 COL 全镜像 1 张（0x7fb310 AircraftClass）；(7) 三处 1728 装载字节全同 `c7 86/87 c0 06 00 00 50 22 7e 00`，所属函数 0x413d20 / 0x414080 / 0x41b430，装载前 cmp/test 0/0/6，仅第三处由 `test esi,esi; je 0x41b505` 保护；(8) 存储口径三档 5731 / 5729 / 5388，不启 skipdata 只得 4564 漏 1167（79.6%）。
+- **纪律**：块切分必须按 ret 边界；CHD 必须先按地址去重再统计 BCD 槽；COL 判据是「槽内 dword 值本身为合法 COL，故虚表 VA = 该槽地址 + 4」，COL+4 是 mdisp 不是虚表；全量扫描必须 skipdata=True 且先按 `.` 前缀/mnemonic 跳过合成数据；基址归一必须折叠 `lea r,[b+K]`。
+- **未取得**：0x41b430 的调用者与 esi 何时为 0；21784 的上游字段布局；134 个 DEGENERATE 是否死存储；0x6cfe6e 倒序与子对象构造次序关系。动态项留 win-main。
+
+## §1381 · R284 视图安装顺序的编译器调度归因（380 块 / 升序 374 / 非升序 6；5 条为 +4 槽经 lea 物化基址后置，1 条为 TabClass 接口视图重指）+ 0x41b430 确为 AircraftClass mdisp=0 视图虚表第 5 槽（推翻卡 R284-X 的 T4）+ INoticeSink 接口虚表全镜像唯一 COL 0x7fafc0
+
+**口径.** COL 1216、可解视图虚表 1214、distinct pCHD 955（非零 954）、C7 视图虚表站点 5731、归属 1916 函数；块 = 同函数 + 同根（折叠 `lea r,[b+K]` 链）+ 同类名 + 相邻站点距 ≤0x40，块内 ≥2 条。与 R283 的 530 块不同口径（R283 未按根分组），两数不构成矛盾。
+
+**结果.** 380 块中升序 374、非升序 6。非升序六条：0x414080 AircraftClass[0,8,0xc,4,0x6c0]、0x517d90 InfantryClass[0,8,0xc,4]、0x71b7b0 TerrainClass[0,8,0xc,4]、0x5fc380 OverlayClass[0,8,4,0xc]、0x6b4a50 SmudgeClass[0,8,4,0xc]、0x6cfe20 TabClass[0x5518,0]。前五条的 mdisp=4 存储全部排在 mdisp=8 之后，且基址全部由紧邻 `lea reg,[root+4]` 物化（0x41409e←0x414087、0x517db1←0x517d9a、0x71b7d0←0x71b7b9、0x5fc3a6←0x5fc39b、0x6b4a73←0x6b4a68，字节均 `8d 7? 04`）。删去这五条后各自剩余序列升序 5/5；全镜像直接位移 `[reg+4]` 寻址的块 220 个、非升序 0 个 ⇒「+4 后置」只在基址被 lea 物化时出现，且非充分（7 块有 lea 派生 +4 存储仍升序）。据此 R283 的「严格升序块律」应改述为 **调度条件律**：对象模型层只保证主链（mdisp=0→8→0xc→…）升序，+4 槽的位置由编译器是否物化其基址决定。
+
+**TabClass 重指.** 0x6cfe20：0x6cfe3c 装 0x7e1fbc（COL 0x7fafc0，`INoticeSink`，mdisp=0）到 [edi]（edi=lea 0x6cfe30 → obj+0x5518）；0x6cfe6e 用 0x7edfac（COL 0x805e48，TabClass，mdisp=0x5518）覆盖同槽；0x6cfe86 写主视图 0x7edfb4。同形对另见 0x5be9b0..0x5be9da（0x5be9bd 装 0x7e1fbc、0x5be9cd 重指 0x7edfac，中间 0x5be9c7 写主视图）⇒ 该类「同址双写」的第一条不是死存储而是基类接口虚表被派生视图覆盖。
+
+**推翻卡 X T4.** 0x41b430 作为 dword 值出现在 0x7e22b8，属视图虚表 0x7e22a4（pCOL 0x7fb4c0，`AircraftClass`，mdisp=0，358 槽）第 5 槽，341 槽落 .text，故 0x41b430 是该视图的虚函数槽、可经 `call [eax+0x10]` 型间接派发到达。卡 R284-X 的 T4 判据把「槽值本身是否为合法 COL VA」用在函数指针槽上，必然得 0；该项作废，其余 T1/T2/T3/T5/T6 与主会话一致。
+
+**INoticeSink 唯一 COL.** pTD 为 `INoticeSink` 的 COL 全镜像 1 个（0x7fafc0，mdisp=0，虚表 VA 0x7fafc4）；六个 0x5518 存储装的是各派生类自身在该位移的视图虚表（Mouse 0x7e195c@COL 0x7fa9b8、Tab 0x7edfac@COL 0x805e48、Scroll 0x7f108c@COL 0x809008，三者 mdisp 均 0x5518），不共享接口虚表。装 0x7e1fbc 的站点 5 处：0x410174、0x4101c2、0x5be9bd、0x6cfe3c、0x6e8008。
+
+**未取得.** ①「+4 后置」的编译期动因（「必为 push 作为 call 实参」已被否证：0x5fc39e、0x6b4a6b 有 push，0x414087/0x517d9a/0x71b7b9 三处无）；② 0x7e1fbc 五处装载中哪几处随后被重指；③ 0x5518 子对象大小与 0x5520/0x552c/0x5534/0x5538/0x5540/0x5544-0x5546 字段语义。
+
+**复算.** `_r284/m1_vt5518.py`、`_r284/m3_repoint2.py`、`_r284/m4_sink.py`、`_r284/m5_global.py`、`_r284/m6_split.py`、`_r284/m7_perroot.py`；子代理 `_r284/cardX.txt`、`_r284/cardY.txt`。
