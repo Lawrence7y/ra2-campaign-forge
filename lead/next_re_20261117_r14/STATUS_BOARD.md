@@ -1,50 +1,3 @@
-## R271（2026-12-01）· 构造表 3944 项 = C 运行库 _initterm 静态构造器数组；链条闭合到 PE 入口点 0x7cd80f
-
-开局问题：R270 遗留「252 个单元槽块的消费函数未定位」。本轮上推一层问「3944 项构造表本身由谁消费」，候选 H1 循环遍历整表并 call / H2 逐个直接 call / H3 死数据。
-
-主结果（按取得顺序）：
-- 遍历器 0x7cbed3 字节 56 8b 74 24 08 3b 74 24 0c 73 0d 8b 06 85 c0 74 02 ff d0 83 c6 04 eb ed 5e c3，语义为 MSVC _initterm：按 4 字节步长遍历 [begin,end)、跳过空项、逐项 call eax。
-- 静态初始化函数 0x7cbdaf 字节 a1 b8 be 87 00 / 85 c0 / 74 02 / ff d0 / 68 bc 5d 81 00 / 68 a8 5d 81 00 / e8 0a 01 00 00 / 68 a4 5d 81 00 / 68 00 20 81 00 / e8 fb 00 00 00 / 83 c4 10 / c3：先 _initterm(0x815da8,0x815dbc)（4 个析构指针 0x7c979c / 0x7cb33d / 0x7d386a / 0x7d9fac），再 _initterm(0x812000,0x815da4)（3944 个构造函数）。
-- PE 入口点 0x7cd80f；0x7cd8b4 的 E8 相对调用指向 0x7cbdaf，由字节级 site+5+rel 求得，不依赖反汇编器。
-- 边界算术 (0x815da4 − 0x812000)/4 = 3945 = 1 哨兵 + 3944 项，与 R270 表长逐位吻合；末项 0x7bc950+4 = 0x7bc954 < 0x815da4。
-- H2 三项独立否定：可续全 .text 扫描（1 394 120 指令、66 个无效字节各跳 1 字节）中立即数/绝对 disp 等于任一入口地址站点 0；objdump 1 392 528 行文本中入口地址 0 次；全映像两口径 0x7cbdaf 指针持有者 0。
-- H3 否定：表区地址引用全映像 8 处，只有 0x7cbdce 的 push 0x812000 真正指向表首，表首值全映像仅出现 1 次。
-- 副结果：表外 24 处 dword 指向 17 个构造项（54 178 182 185 199 201 202 204 210 217 223 1910 2215 2570 2729 2993 3869），其中 .rdata 0x7e10d0..0x7e1354（162 指针含 5）、0x7e1394..0x7e1510（96 含 2）、0x80f2f0..0x80f574、0x80f5b4..0x80f730 为 C++ 虚表块；与 252 单元、18 单 ret 项均零交集。
-- 写侧闭合：4536 个单元槽全部在 252 单元构造函数自身体内被写（每槽 1 写站点），唯一例外槽 0x8b4098 另有外部写站点 0x4e44ae（单元 1123 第 4 槽）；槽区间 0x87e190..0xb78120 全 ≥ 0x87e000（BSS），运行期由这批构造函数填充。
-- 读侧散点：外部读站点 2201 / 327 槽 / 83 单元（共 252）；单函数读 ≥3 单元者仅 1 个（0x42c290）；读侧集中 pos 11/13/14/15（445/371/424/416）而写侧 18 位置各 252 次均匀；83/252 覆盖率与表驱动遍历应有的 252/252 不符。
-
-负控：N1 双工具都得 0（非单工具假 0）；N2 指令数 1 394 120 vs objdump 文本 1 392 528 量级一致；N3 边界算术独立吻合非拟合；N4 换成表后区恰有 2 条 push 指向，判据不过松；N5 E8 位移字节算得与 capstone 一致。
-
-自抓错 4 条：①m2/m3/m5/m6 假「可续」(块内失败即推进 64KB)，写槽覆盖仅 3191/4536，m7 跳 1 字节后 4536/4536；②单元首版重叠窗口 COVER 仅 252，步进 13 后 3276；③首版漏 push 立即数（只查绝对 disp 与 mov/lea 立即数），补后才找到 0x7cbdce；④prologue 回溯固定 0x40000 切片得 0xb62af0 跑飞，改按 PointerToRawData 现算后得 0x7cbd7a / 0x7cbdaf。
-
-未取得：(a) 0x87beb8 守卫变量只有 0x7cbdb0 一处读、无写者，静态不能定其运行期值；(b) 0x7cbdaf / 0x7cbd7a 在 .text 无指针持有者，只能经入口点 E8 进入，是否另有计算入口未排除；(c) 252 单元业务语义仍未绑定（本轮证了「谁写槽、有无遍历消费」，未证「谁读槽做决策」）；(d) 17 虚表项与 252 单元的业务关系缺证据；(e) BSS 运行期值需 win-main 动态采样。
-
-子代理：#903 hy4 免费 / exec / 进程退出未交付 REPORT.md（仅 run.py 与 run2.log；其「单元」误取为单函数内 13 条指令，主会话否决，不采信其数字）；#904 hy4 免费 / exec / 交付完整（REPORT.md 76 行 + leftovers.tsv + rets.tsv + out.txt），Q1 不成立与 Q2 不能区分两结论经主会话复算采纳；#905 deepseek / audit / 见本轮记录。并发峰值 2，派单时 MAX_SUBAGENTS 实测 3~4，全程未超额。
-
-自抓错补第 5 条：我一度在错误起点反汇编的窗口里读到 mov dword ptr [0x8b408c],eax，据此怀疑 m7 站点表漏检；改从已知正确序言连续反汇编后核对，m7 同时收录 0x4e44a4（写 0x8b408c）与 0x4e44ae（写 0x8b4098），且 0x4e43ba 起 0x2000 字节窗口内 64 条绝对 .data 操作数漏检 0 条，m7 覆盖率结论不变（4536/4536）。
-
-## R275（2026-12-01）· 虚表总体从字节重建：COL 1216 / vtable 1214 / 类名 954；COL 配对律（col_va = 家族最小地址主视图 COL，954/954）与装表位移律（多 COL 家族 254 组 0 违例）
-
-**问题与判别观察.** out/reverse/symbols.json 的 954 条 vtable_va / col_va 可不可信。已知 vfuncs 与字节 954/954 相等，但 col_va 只有 866/954 满足 dword[vt-4]==col_va。三条候选：H1 是同类的第二个 COL（多重继承）、H2 是别的类的 col_va（配对整体错位）、H3 dword[vt-4] 不是 COL。判别：H1 要求 td 相同；H2 要求 88 个 dword[vt-4] 与 954 个 col_va 有非空交集；H3 要求 88 个 dword[vt-4] 不满足 COL 自洽。
-
-**A · census 从字节重建（两套独立实现同值）.** COL 判据 = 4 字节对齐 c 满足 dword[c]==0 且 dword[c+0xc] 指向 td 且 dword[td]==0x7f9594 且 td+8 为编译期名；vtable = 4 字节对齐 V 满足 dword[V] 落 .text 且 dword[V-4] 是某 COL。实测 **COL 1216 / vtable 1214 / 类名 954**，每类 vtable 数直方图 **1:860, 2:10, 3:6, 4:76, 5:1, 7:1**。1216−1214=2 的两个 COL 后面无 code 指针。反控：td 常量换 0x7f9598 ⇒ **0 命中**；去 dword[c]==0 ⇒ COL 2221 / vtable 仍 1214；去 COL/td 判据只留「dword 落 .text」⇒ 候选 28032、保留 **4.33%**。
-
-**B · symbols.json 是 census 真子集.** 954 个 vtable_va 差集 **0/954**；vfuncs 与 dword[vt+4*i] 逐项相等 **954/954**，vt 平移 4 字节反控 **0**。census 多出 **260** 张次级虚表**全部**被 .text 32 位立即数引用（260/260、1113 站点）；随机 260 个 .rdata / .data / .text 地址命中率均 **0/260**。
-
-**C · COL 配对律（订正既有读法）.** dword[vt-4]==col_va 者 **866**、不等 **88**。88 条的 col_va 与 dword[vt-4] 的 td **88/88 相同**、pCHD **88/88 相同**、dword[vt-4] 与 954 个 col_va 集合交集 **0/88**（否证 H2）、自身 COL 自洽 **88/88**（否证 H3）。**954/954 的 col_va 恒等于该家族地址最小的 COL**；88 条 col_va 偏移字段 **{12:76, 24:6, 21784:3, 1728:1, 4:1, 44:1}**，其 dword[vt-4] 偏移字段 **{0:82, 4:6}**；88 条家族 vtable 数 **{2:4,3:6,4:76,5:1,7:1}** 而 866 条匹配项 **{1:860,2:6}**。⇒ symbols.json 的 col_va 是**主视图 COL**，不是「与该 vtable 相邻的 COL」；用它当「该 vtable 的 COL」会在这 88 类上取错偏移。
-
-**D · 装表位移律（本轮主律）.** COL 的 +4 偏移字段 == 构造器装表位移。字节直证：AbstractClass 0x410198 `c7 00 50 1f 7e 00` [eax]←0x7e1f50(off 0)、0x41019e `c7 40 04 34 1f 7e 00` [eax+4]←0x7e1f34(4)、0x4101a5 `c7 40 08 2c 1f 7e 00` [eax+8]←0x7e1f2c(8)、0x4101ac `c7 40 0c 24 1f 7e 00` [eax+0xc]←0x7e1f24(12)；BuildingClass 0x43b71f/725/72c/733 ← 0x7e3ebc(0)/0x7e3ea0(4)/0x7e3e98(8)/0x7e3e90(12)；InfantryClass 0x517acc [esi]←0x7eb058(0)、0x517ad2 [eax]←0x7eb03c(4，eax=esi+4)、0x517ad8 [esi+8]←0x7eb034(8)、0x517adf [esi+0xc]←0x7eb02c(12)。量化：全 .text **1 392 706** 条（disasm_lite 64KB 分块 skipdata）命中 vtable 装表 **4951** 条（esp 基址 1112 条栈传参、域外）；按 (页号, 根基址寄存器, 类名) 归组、组内 ≥2 条且家族 ≥2 张 ⇒ **254 组全部满足 disp+根基址增量 == COL 偏移字段，违例 0**；强口径（组含家族全部成员）**6 组 0 违例**。
-
-**E · 自抓错 3 条.** ①只按 (页号,寄存器) 归组 ⇒ 726 组中 44 组伪违例（多类共用同页同寄存器）；②不解析寄存器别名 ⇒ 189 组 3 违例（TerrainClass / VoxelAnimClass / WaveClass，均为 `lea edi,[esi+4]` 类预偏置），解析后 254/254；③WaveClass 0x75ea45 `c7 07 d8 6b 7f 00` 用 [edi] 存 0x7f6bd8，0x75ea15 是 `lea edi,[esi+4]`，位移 0+4 == COL 偏移 4。
-
-**F · .detour 64 字节描述符（补 R273/R274）.** 16 dword = **0x40 / 0x727444 / 0x25c0 / 0x25c0 / 0x40f0e0 / 0x140 / 0 / 0 / 0x3e1000 / 0x608 / 0x793000 / 0x108 / 0 / 0 / 0 / 0**；0x727444 全镜像 1 处（fileoff 0x497004）、.text 0 处；载荷 0x497040 起 `4d 5a 90 00`、e_lfanew 0x108 处 `01 00 00 80`（非 PE 签名，是存根自身 DOS 头）；载荷内指向 [0x793000,+0x2718) 的 dword **372** 个（自相对指针以 .detour 自身 RVA 为基）；载荷 ASCII 串 358 条含 xyr.dll(0x497d68) / KERNEL32.dll / VirtualProtect / CreateProcessA / OpenMutexA。0x40f0e0 作为 dword 全镜像 1 次（即 [rec+0x10]），0x793000 作为 dword 2 次（PE 头 DD[1] 与 [rec+0x28]）。
-
-**落盘.** FACT_INDEX 升 V637（F58 列 2 追加 R275 组、列 4 追加 limitations，其余 61 行逐单元格相同；474761 B / 36f9c169… / CR 0 / 63 行 5 列）；facts_floors 重钉 EXPECT_CUR / CUR_SHA256 / TOTAL_BYTES / MASTER_SHA256=d7046ec1…；gate_runner LEDGER 同步；C16_FLOORS 补钉新节 319（306 → **307 节**，C16_FLOORS_SHA256 71df71ef… → **d3e8375b…**，正控「旧表重算 sha == 旧钉值」先 PASS 再写）；facts_floors exit 0（D0..D10 全 PASS）、gate_runner G1/G2/G3 全 ok（G3e 307 节同值）；check_disc exit 0 FAIL 0（C20 三方台账路径 ok = V637）。四件套：R14_COMMON §2.319（CR 1081）、LEAD_LOCK RL（CR 137）、LEDGER §1372（CR 337）、STATUS_BOARD R275（本段，CR 0）。
-
-**未取得.** ①census / 位移律无运行期验证；②260 张次级虚表无 symbols.json 记录，COL 归属只能直接读 dword[vt-4]；③位移律只在多 COL 家族域内成立，单 COL 家族 537 组里 402 成 / 135 败（多为同一模板类作为成员内嵌在宿主对象不同偏移），**单 COL 家族位移语义未给**；④.detour 描述符 [rec+0x10]/[rec+0x14]（宿主 0x40f0e0 起 0x140 B）与 [rec+0x20]/[rec+0x24]（.rdata 0x3e1000 起 0x608 B）两块区间语义未定，宿主侧无反向引用；⑤载荷 372 个自相对 dword 是否构成完整表未证；⑥生成侧谁写 .detour 仍无证据（0x727444 写点 0 处）。
-
-**子代理（含实际轮次与交付物）.** #919 hy4flash-free/exec **23 轮 / 4.1 分 / 未超时**（88 条 COL 三重否证，交付 a_REPORT.txt + a_col88*.py/txt；主会话复算 td/pCHD 88/88 与交集 0/88 一致）；#920 hy4flash-free/exec **36 轮 / 3.98 分 / 未超时**（.detour 生成侧 H1/H2/H3，交付 b_detour_gen.py + b_detour_gen_out.txt 4710 行 + b_REPORT.txt；主会话复算 0x727444 全镜像 1 处、MZ 四项一致）；#921 deepseek/audit **50 轮配额 / 17.87 分 / error_max_turns 未交付报告**（其进程内 c_census.py 读数与主结果一致，不计为审计）；#922 deepseek/audit **25 轮配额 / 3.5 分 / error_max_turns 未交付报告**（其 d_a12.py / d_a4.py 读数与主结果一致、d_a2rev.py 的 466/954 经复算为名称归一化 artefact，见 EVIDENCE 末节）。并发峰值 2 ≤ MAX_SUBAGENTS（实测 3~4）。
-
 ## R276（2026-12-01）· .detour 描述符全解（原始导入描述符数组 / DD[12] IAT / 新导入表 / 372 条自相对 dword = 339 ILT 槽 + 33 描述符字段）+ COL+4 = RTTI mdisp（主视图 954 / 次视图 260）+ 装表位移律修正（十进制位移丢失 773 条）+ symbols.json col_va 降级 860/954
 
 **开局问题.** R275 遗留：单 COL 家族装表位移语义未给、.detour 描述符两块宿主区间语义未定。判别观察：若 0x40f0e0/0x140 与 0x3e1000/0x608 是 RVA，则前者必须落在 raw-backed 区且能整除出定长记录、后者必须与 PE 数据目录某项逐位相等。
@@ -196,13 +149,87 @@
 ### R284 (2026-12-01)
 - 基准状态：R14_COMMON §2.328 (CR=1081) | 台账 §1381 (CR=337) | LEAD_LOCK RL (CR=137) | 看板 248 行 (CR=0) | 归档 CR=2952
 - 开局问题：R283 的 6 条「真实位移序违例」是否对象模型层违例？判别观察：被后置那条存储的基址是直接 `[root+K]` 还是经 `lea reg,[root+K]` 物化。答案：**5/6 为后者 ⇒ 编译器调度，非对象模型违例**，R283 的「严格升序块律」改述为调度条件律
-- 口径 reconcile：COL 1216 / 视图虚表 1214 / distinct pCHD **955**（非零 **954**，R281-R283 的 954 是排除 NULL CHD 口径，两数非矛盾）/ C7 视图虚表站点 5731 / 函数 1916
-- 块律（同函数 + 同根折叠 lea 链 + 同类名 + 相邻 ≤0x40 + ≥2 条）：**380 块，升序 374、非升序 6**（R283 的 530 未按根分组，不同统计口径）
+- 口径 reconcile：COL 1216 / 视图虚表 1214 / distinct pCHD **955**（非零 **954**；pCHD==0 的 COL 是 **2 个**：0x80f060 bad_cast、0x80f0a0 _com_error 共用 0 值）/ C7 视图虚表站点 5731（**341 条为 `c7 05 disp32` 绝对寻址、基址形式仅 5390**；0x535a60、0x556510 两条线性失步但按对齐合法）/ 函数 1916
+- 块律（同函数 + 同根折叠 lea 链 + 同类名 + ≥2 条）：**380 块，升序 374、非升序 6**；加相邻距 ≤0x40 阈值则为 **350 块（344/6）**（阈值 0x10→270/0x20→321/0x30→345/0x80→367/0x100→378，非升序恒 6）；380 是该 entry 模型**下界**（覆盖 3732/5731 = 65.1%）。R283 的 530 未按根分组，不同统计口径
 - 六条非升序：0x414080 Aircraft[0,8,0xc,4,0x6c0]、0x517d90 Infantry[0,8,0xc,4]、0x71b7b0 Terrain[0,8,0xc,4]、0x5fc380 Overlay[0,8,4,0xc]、0x6b4a50 Smudge[0,8,4,0xc]、0x6cfe20 Tab[0x5518,0]
 - 前五条共形：+4 存储全排在 +8 之后且基址全由紧邻 lea 物化（0x41409e←0x414087、0x517db1←0x517d9a、0x71b7d0←0x71b7b9、0x5fc3a6←0x5fc39b、0x6b4a73←0x6b4a68）；删去后剩余序升序 5/5；全镜像「直接位移 [reg+4]」块 220 个、非升序 **0**；7 个块 lea 派生 +4 仍升序（必要非充分）
+- 入口定界校正：0x5be9a4 为 3 字节 `c2 04 00`，func_entry 曾误报入口 0x5be9a5，真实入口 **0x5be9b0**
 - TabClass 重指（新事实）：0x6cfe20 内 0x6cfe3c 装 0x7e1fbc（INoticeSink mdisp=0）→ 0x6cfe6e 用 0x7edfac（TabClass mdisp=0x5518）覆盖同槽 → 0x6cfe86 写主视图；同形对另见 0x5be9b0..0x5be9da（0x5be9bd/0x5be9cd）
 - 推翻子代理结论：0x41b430 出现于 0x7e22b8 = 视图虚表 0x7e22a4（pCOL 0x7fb4c0 AircraftClass mdisp=0，358 槽、341 落 .text）**第 5 槽** ⇒ 卡 R284-X 的 T4「非视图虚表槽」判据错误、该项作废（其余 T1/T2/T3/T5/T6 一致）
 - 全镜像 pTD 为 INoticeSink 的 COL **仅 1 个**（0x7fafc0 mdisp=0，虚表 0x7fafc4）；六个 0x5518 存储装的是各派生类自身该位移视图虚表（Mouse 0x7e195c@0x7fa9b8、Tab 0x7edfac@0x805e48、Scroll 0x7f108c@0x809008 均 mdisp=0x5518）；装 0x7e1fbc 站点 5 处：0x410174/0x4101c2/0x5be9bd/0x6cfe3c/0x6e8008
-- 子代理：#950 hy4flash-free/exec 卡 R284-X-CALLSITE（80 轮配额）实测 **17 轮 / 2.98 min**，交付 `_r284/cardX.txt`+`cardX.py`；#951 hy4flash-free/exec 卡 R284-Y-DEGEN（80 轮配额）实测 **47 轮 / 22.85 min（OVERTIME）**，交付 `_r284/cardY.txt`+`cardY.py`（复现 530/390/134/6、A 类相邻块 **0** ⇒ 134 个 DEGENERATE 均不可判死存储、C 类 119/E 类 7/B 类 8、C 类 41 块 call 目标为同类构造器）；并发峰值 3 ≤ MAX_SUBAGENTS=3
+- 子代理：#950 hy4flash-free/exec 卡 R284-X-CALLSITE（80 轮配额）实测 **17 轮 / 2.98 min**，交付 `_r284/cardX.txt`+`cardX.py`；#951 hy4flash-free/exec 卡 R284-Y-DEGEN（80 轮配额）实测 **47 轮 / 22.85 min（OVERTIME）**，交付 `_r284/cardY.txt`+`cardY.py`（复现 530/390/134/6、A 类相邻块 **0** ⇒ 134 个 DEGENERATE 均不可判死存储、C 类 119/E 类 7/B 类 8、C 类 41 块 call 目标为同类构造器）；并发峰值 3 ≤ MAX_SUBAGENTS=3；#952 deepseek/audit 卡 R284-AUDIT（50 轮配额）实测 **33 轮 / 18.88 min（OVERTIME）**，逐条 PASS 并抓出 3 处口径错（pCHD==0 实为 2 个 COL、5731 含 341 条绝对寻址与 2 条失步、380 块口径不含 0x40 且仅覆盖 3732/5731），主会话已逐条复算确认并据此订正三件套
 - 未取得：①五处「+4 后置」的编译期动因（「必为 push 传参」已否证）；②0x7e1fbc 五处装载中哪几处随后被重指；③0x5518 子对象大小与 0x5520/0x552c/0x5534/0x5538/0x5540/0x5544-0x5546 字段语义
 - 下轮待办：R285 继续 gamemd.exe 静态本体取证：(1)【最高优先】0x5518 子对象边界与字段语义——从 0x6cfe20 的 0x552c/0x5534/0x5538/0x5540/0x5544-0x5546 写序列与 0xa8ed84 全局取值判断该区是否就是 INoticeSink 视图对象（判据：视图虚表写在 +0x5518 且无其他字段被视图读）；(2)0x7e1fbc 五处装载的后续重指判定（每处看其后 ≤0x80 字节内是否有同址异 imm 写）；(3)五处「+4 后置」是否与某些路径上该指针被 push 作为 call 实参的寄存器压力有关（对比同类 7 个 lea 派生但仍升序的块）；(4)次优先门禁：C11 十二个永不 FAIL id 现态复测、C7 三死分支。纪律：块切分必须按根折叠 lea 链且按 ret 与基址重写切分；CHD 统计须同时报 955 与 954；COL 判据为槽内 dword 是合法 COL VA、虚表 VA=槽地址+4，函数指针槽不适用该判据。动态项留 win-main。禁投：具名池、无名池、direct-only(D2)、D4结构性无、静态④、动态④、证据指针791行、D-48攻②-b、元审计。
+
+## R285（2026-12-01）· 0x5518 INoticeSink 视图对象注册链闭合：setter 0x637060 + 双读者 0x6379ec/0x637a80 分发 0x11c7/0x11c8 + 槽 0 处理函数 0x6d1770 三元互证；+0x551c 定为 0x10 字节嵌入成员
+- 基准状态：R14_COMMON §2.329 (CR=1081) | 台账 §1382 (CR=337) | LEAD_LOCK RI (CR=137) | 看板 210 行 (CR=0) | 归档 CR=2952
+- 开局问题：+0x5518 是真实子对象还是对象主体里的普通 POD 字段？判别观察：该位移的地址是否被当有身份指针做 null 保护后传出
+- 答案：**是真实子对象**。构造器尾部 `0x6d0233..0x6d0241` 为 `neg/sbb` 生成掩码 → `and` → `call 0x637060`，即 `*(void**)0xac4b80 = this ? &this->view : NULL`。`and` 掩码只在当指针用时才必要
+- 函数定界：`0x6cfe20..0x6d024d`，389 条指令 / 1070 字节 / 单 ret。判据改为序言-尾声镜像（`push ecx/ebx/ebp/esi` + `mov esi,ecx` + `push edi` ↔ `pop edi/esi/ebp/ebx/ecx`）+ `[esp+0x10]` 保存/恢复对；**否证**「向前找最近 c3/c2/cc」口径（`0xcb` 大量出现在立即数字节中，致假入口 0x6d0231 等）
+- 注册池：`0xac4b80` 全镜像 3 处访问 = 1 写 `0x637060`（`mov [0xac4b80],ecx; ret`，全 .text 唯一 E8 调用点 `0x6d0241`）+ 2 读
+- 消费者闭环：`0x6379ec`/`0x637a80` 对称地 `mov ecx,[0xac4b80]; test|cmp; je; mov edx,[ecx]; push 0; push 0x11c7|0x11c8; call dword ptr [edx]`；`0x7edfac` 槽 0 = `0x6d1770`，该函数 `mov eax,[esp+4]; cmp eax,0x11c7` 且 `ret 8`（stdcall 2 参数）⇒ 与 `push 0/push id/call [edx]` 严格对应。**通知 ID + 槽 0 处理函数 + sink 指针三元互证，INoticeSink 语义非命名推断**
+- 对照：`0x7e1fbc`（INoticeSink 接口视图）槽 0 = `0x4c9150` = `xor eax,eax; ret`（空实现返回 0）
+- `+0x551c` 成员：`lea ecx,[esi+0x551c]` → `call 0x4a2350`；后者 leaf 零初始化 `[eax+0]/+4/+8/+9/+0xa/+0xc` 后 ret，最后触碰 `+0xc` 的 dword ⇒ 成员 = `[0x551c,0x552c)`，**`+0x552c` 是其后的第一个独立字段**（与 `[esi+0x552c]` 写入相接无空隙）
+- `+0x551c` 取址唯一性：全 .text 仅 3 处独立操作数且**全部是 `lea ecx`**（`0x6cfe36`/`0x6d0997`/`0x6d0bbe`，后两处分配调 `0x4a2600`/`0x4a2370`），零标量读写
+- 位移碰撞警告：`[reg+0x5528]` 9 处、`[reg+0x553c]` 8 处属函数 `0x4f528b`/`0x50303c` 等，**与 TabClass 无关**；`0x5518..0x5546` 是多类共用位移段，按位移聚合的统计必须同时绑定类名或函数
+- `0xa8ed84` 定性：全 .text 读 982 / 写 10 / 位运算比较 15；982 次 GPR 读取的真实内存解引用 **0** 次；含 `test byte ptr [0xa8ed84],3`、`test ...,0x7ff`、`cmp ...,8`、`mov ...,0` ⇒ **位域计时/帧计数全局**，构造器存其快照（`+0x552c` 第一份、`+0x5538` 第二份、基类 `+8` 第三份）
+- R284 独立复核：`0x41b430` 在虚表 `0x7e22a4` 恰出现 1 次，位于 0-based 槽 5（`0x7e22b8`），槽 4 = `0x410450`；**订正**`0x7e22a8+4*4 == 0x7e22a4+5*4` 是同一 dword，不构成独立反控
+- 子代理：#954 hy4flash-free/exec 卡 R285-A-SUBOBJ（80 轮配额）实测 **20 轮 / 6.1 min（OVERTIME）**，交付 `_r285/cardA.txt`+`cardA.py`（19 组 lea+call 成员构造模式、`[reg+0x551c]` 独立操作数 0）；#955 hy4flash-free/exec 卡 R285-B-PTRFIELD（80 轮配额）实测 **35 轮 / 6.43 min（OVERTIME）**，交付 `_r285/cardB.txt`+`cardB.py`（0xa8ed84 1007 条 detail 确认 + 虚表槽复核）；并发峰值 2 ≤ MAX_SUBAGENTS=3
+- 否证 3 条 + 主会话自抓 5 条：A 的 T1/T2 入口 NOT_FOUND（线性反汇编未对齐）；A 的「+0x5520 在 +0x551c 成员内部且独立」自相矛盾（`0x551c+4 == 0x5520` 正是该成员第 2 dword）；B 初版 T2 把 `lea` 计入解引用（lea 不做内存读）并据 0.2% 命中率判 H2，主会话复算 0 次解引用改判 H1（B 终版已自行订正）；自抓：`0xac4b84` 误当第二注册槽（实为 `[reg*4+0xac4b84]` 索引数组）、`0x7e22a8` 反控是恒等式
+- 自测：`_r285/m12_verify.py` **39 项全 PASS**（A 函数身份 6 / B 装表序列 6 / C 注册链 6 / D 双读者 6 / E 处理函数 6 / F 反控 5 / G 复核 4）
+- 未取得：① `0x11c7`/`0x11c8` 的进入/退出方向语义；② `0x6d1770` 的 `0x11c7` 分支调用的 `0x723ea0` 未解；③ `+0x552c`/`+0x5538` 双份快照的动因
+- 下轮待办：R286 继续 gamemd.exe 静态本体取证：(1)【最高优先】`0xac4cf4` 标志的两个写入点（`0x6379ce` 置 1、`0x637a64` 清 0）与两个读者所在的 `0x6379c0`/`0x637a10` 函数定界，据此定出 `0x11c7`/`0x11c8` 的进入/退出方向；(2) 解 `0x723ea0`（`0x6d1770` 的 `0x11c7` 分支唯一调用）；(3) 判定 `+0x552c` 与 `+0x5538` 是否分别对应主/次视图（判据：两字段的读者函数中 `[obj+0x5518]` 是否被取址）
+- 门禁收口：本轮新增 2.329 使 C16b「未钉节数」达 3 > 上限 2（R283 的 2.327、R284 的 2.328 已占满两个名额），触发 **Lead 显式重钉 C16_FLOORS**：补 327:4921、328:4046、329:2946（规则 = 实测字节下取整的一半，与 325/326 同法），条目 314 -> 317，C16_FLOORS_SHA256 `7c44bbd8` -> `07d4c0c2`；重钉后 check_disc exit 0（31 项 live check）、gate_runner G1/G2/G3 全 ok、facts_floors D0..D10 全 PASS
+
+## R286（2026-12-01）· TabClass 命令槽基础设施闭包（25 槽 + 11 名字表 + 25 dword 映射表）与分发器 0x6d0680；0x11c7=进入 / 0x11c8=退出 定案
+- 基准状态：R14_COMMON §2.330 (CR=1081) | 台账 §1383 (CR=337) | LEAD_LOCK RJ (CR=137) | 看板 (CR=0) | 归档 CR=2952
+- 开局问题：TabClass 的 INoticeSink 处理函数 0x6d1770 在 id 0x11c7 时读 0xb0cc1c 索引 0xb0cb78 得小整数当槽号，这张表到底是什么、0x11c7/0x11c8 哪个方向是进入？判别观察：两分支各自要求 `[slot+0x2d]` 处于何值，以及被调函数对该字节置位还是清位
+- 答案：**0x11c7 = 进入**（要求 `[slot+0x2d]==0`，`0x723ea0` 置 1）；**0x11c8 = 退出**（要求 `!=0`，`0x723eb0` 清 0）。两者均 `mov eax,[ecx]; mov byte [ecx+0x2d],<1|0>; jmp dword ptr [eax+0x48]`，是带状态位翻转的尾转发
+- 分发器定界：`0x6d0680..0x6d09b3`，**229 条指令**，恰以 `ret 8` 收尾；prologue `push ebx/ebp/esi/mov esi,ecx/push edi`。`0x6d0680` 作为 dword 全镜像唯一出现于 `.rdata 0x7edfdc` = 虚表 `0x7edfe0` 槽 0 ⇒ TabClass 虚函数入口
+- 三口径同为 25：槽数组 `0xb0c1c0..0xb0cb20 = 0x960 = 25 × 0x60`（元素构造器 `0x69dcf0` 装虚表 `0x7e8088`，循环 `0x6cfba0` `mov edi,0x19; add esi,0x60`）；映射表 `0xb0cb78..0xb0cbdc = 0x64 = 25 dword`；id 区间 `0x80d6..0x80ee` = 25 个
+- 命令名字表：`0x8427d0` 11 项（Team01/Team02/Team03/TypeSelect/Deploy/AttackMove/Guard/Beacon/Stop/PlanningMode/Cheer），结束 `0x8427fc`，哨兵 `0x8427cc = 0xffffffff`（查找失败返回值）
+- 构造期绑定（11 条站点逐个实测，每条前有 `mov edi,0x8427d0` + `mov esi,<该名字串>`，站点本身 `a3` 绝对寻址 `mov [全局],eax`）：Team01→0xb0cc20@0x6d012b、Team02→0xb0cc28@0x6d0180、Team03→0xb0cd28@0x6d01d5、TypeSelect→0xb0cb38@0x6d022e、Deploy→0xb0cb20@0x6cffd7、AttackMove→0xb0cd24@0x6cfed8、Guard→0xb0cb68@0x6d002c、Beacon→0xb0cb3c@0x6cff2d、Stop→0xb0cb6c@0x6d00d6、PlanningMode→0xb0cc1c@0x6d0081、Cheer→0xb0c1b8@0x6cff82；11 个全局互异
+- 分发器分支：8 处 `cmp eax,dword ptr [0xb0cbXX]` + 3 处 `mov ecx,dword ptr [0xb0cbXX]`（含无关的 0xb0fc58），覆盖 10 个全局；**Team02（0xb0cc28）写而不读**。处理函数 `0x731a30/0x730f30/0x730af0/0x730d60/0x730ea0/0x732950`（6 直连）+ PlanningMode 按 `[slot+0x2d]` 二选一 `0x731a50/0x731a70` + Team 区间 5 条子分支 `0x730a10/0x731060/0x730990/0x7313a0/0x7311c0`
+- id `0x80ef` 是空洞：区间门 `0x6d070d jl / 0x6d0718 jge →0x6d083d`，其后仅精确比 `0x80f0`（0x6d083d）/`0x80f1`（0x6d08ee），均不命中 ⇒ 落公共尾 `0x6d0995`。**不是第 26 个命令**。第二段 `0xc0d6..0xc0ef`（`and ah,0x3f; sub eax,0xd6`）同形
+- 映射方向静态可定：setter `0x6cfd20` = `mov [ecx*4+0xb0cb78],edx; ret`；解析器 `0x6cfd40` = 取值 → `cmp eax,0x19/jge` 越界 → `lea eax,[eax+eax*2]; shl eax,5; add eax,0xb0c1c0` 否则 NULL；装载器 `0x6746..` 先用 -1 填满 25 项，再 `0x528a10` 读 ini（缓冲 0x200），按字面量 `0x817f70 = ","` 切词（`0x7c9cc2`），命中时 `0x6746eb mov edx,esi`（槽号）+ `0x6746ed mov ecx,eax`（名字下标）+ `0x6746ef call 0x6cfd20` ⇒ **map[名字下标]=槽号**
+- `0xac4cf4` 通知标志：原始命中 16 处，锚定后**真站点仍 16（假命中 0）**= 12 读 + 4 写；写点 `0x637074`（`xor eax,eax` 批量清零）、`0x6370c7`（`xor ebx,ebx` 清零）、`0x6379ce`（门控置 1）、`0x637a64`（门控清零）。`0x6379c0`/`0x637a10` 是**幂等 token 门**（已置位/未置位各走早退分支，重复调用无副作用）
+- `0x5544/0x5545/0x5546` 生命周期：`0x5544` 13 站点（5 写 8 读）= 命令 UI 已装 guard（构造清 `0x6cfe74`、进入置 1 `0x6d1639`、拆除清 0 `0x6d16eb`）；`0x5545` 10 站点（9 写 1 读）= 待重绘令牌（唯一读点 `0x6d0a6c`）；`0x5546` 3 写 0 读；`0x5547` **0 站点**
+- 子代理：#959 hy4flash-free/exec 卡 R286-A-DISPATCH（80 轮配额）实测 **26 轮 / 2.08 min**，交付 `_r286/cardA.py`+`cardA.txt`；#958 hy4flash-free/exec 卡 R286-B-LIFECYCLE（80 轮配额）实测 **28 轮 / 11.33 min（OVERTIME）**，交付 `_r286/cardB.py`+`cardB.txt`；并发峰值 2 ≤ MAX_SUBAGENTS=3
+- 否证 5 条：卡 A「入口 0x6d0702」（该地址是体中段，实为 `0x6d0680`）；卡 A「槽表条目语义 NOT_DETERMINED」（BSS 无文件背书 ≠ 语义不可定，写者参数顺序即语义）；卡 A「Team 区间仅 3 条子分支」（实 5 条，`0x7310d0` 属公共尾段）；卡 B「两门函数以 ret 8 收尾」（实为 `c3`）；主会话自抓 4 条（未锚定的全局普查把 21 处全判假命中、线性区间端点取 `0x6d09b5` 多 2 字节拆散 `ret 8`、沿用卡 A 入口漏 prologue、原始字节命中数当真站点数）
+- 自测：`_r286/m50_final.py` **22 项全 PASS**、`_r286/m30_verify.py` **38 项全 PASS**、`_r286/m32_loader_verify.py` **8 项全 PASS**；`_r286/m19_sweep.py` 全 .text 64KB 分块 detail+skipdata 操作数分类（1 394 248 条指令，无 OOM）、`_r286/m41_2d.py`（`[reg+0x2d]` 109 站点）
+- 未取得：① Team 区间 5 条子分支的入参语义；② `0x80ef` 空洞来历（保留值或历史残留）；③ Team02 写而不读的用途（是否仅供 ini 回写）；④ `[vtbl+0x48]` 尾转发的实现者
+- 下轮待办：R287 继续 gamemd.exe 静态本体取证：(1)【最高优先】6 个直连处理函数 `0x731a30/0x730f30/0x730af0/0x730d60/0x730ea0/0x732950` 的函数体与它们对命令槽 `[slot+K]` 的读写集合，据此把 25 个槽字段语义钉到具体命令；(2) Team 区间 5 条子分支 `0x730a10/0x731060/0x730990/0x7313a0/0x7311c0` 的入参来源与 `0xb0cc20..0xb0cd28` 四个全局的关系；(3) `0x80ef` 与 `0xc0ef` 两个空洞是否在别处（非本分发器）被使用；(4) 次优先：C11 十二个永不 FAIL id 现态复测、C7 三死分支
+- 门禁收口：新增 2.330 一节后 C16 显式重钉 `330: 4407`（实测 8814 B 下取整一半），条目 317 -> 318，`C16_FLOORS_SHA256` 07d4c0c2… -> 63334c30…；重钉前在 `R17_LEAD_BASELINE/check_disc.py.before_r286_C16_20261201_132150.bak` 留独占备份并用旧规范化串复算验证旧 sha 自洽。重钉后 `check_disc` **exit 0**（31 项 live check、C16 318 节全钉 unpinned 0）、`_r161/gate_runner.py` G1/G2/G3 全 ok、`_r160/facts_floors.py` D0..D10 全 PASS（台账仍 V644：items 567 / uniq 457 / total 521557 / master 8b772d9a…）；五闸不变量全 True（R14_COMMON CR=1081、LEDGER CR=337、LEAD_LOCK CR=137、看板 CR=0 **248 行**、归档 CR=2952）
+
+## R287（2026-12-01）· 订正 TabClass 主视图虚表基址为 0x7edfb4（否证 R286 的 0x7edfe0 槽 0）+ 命令槽元素类定案为 ShapeButtonClass + 槽 0x48/0x2c 跨类共享实现律 17⊆20 + 25 槽构造链与两处运行期遍历循环
+- 基准状态：R14_COMMON §2.330 (CR=1081) | 台账 §1383 (CR=337) | LEAD_LOCK RJ (CR=137) | 看板 (CR=0) | 归档 CR=2952
+- 开局问题：R286 记「0x6d0680 全镜像唯一出现于 .rdata 0x7edfdc = 虚表 0x7edfe0 槽 0」，但 0x7edfdc 比 0x7edfe0 低 4 字节，槽号会算成 −1。到底哪张虚表的哪个槽装了分发器？判别观察：(i) 类构造器把哪个立即数写进 [this]；(ii) 该立即数前一个 dword 是否为 MSVC COL 且 offset 与该视图相符；(iii) 该立即数作为 dword 在全镜像的出现次数
+- 答案（订正）：**主视图虚表基址 = 0x7edfb4**，0x7edfdc = 基址 + 0x28 = **零基槽 10**。证据三条：① 两构造器 0x5be9c7 / 0x6cfe86 均 `c706b4df7e00` 写 [this]=0x7edfb4，同函数内 +0x5518 写 0x7edfac（0x5be9cd `c78618550000acdf7e00`；0x6cfe6e `c707acdf7e00`，edi 来自 0x6cfe30 `lea edi,[esi+0x5518]`）；② 0x7edfb0 = COL 0x805ea0（offset 0、pTD 0x816c58 = .?AVTabClass@@、pCHD 0x805e90 numBase 10、末位 .?AVINoticeSink@@ mdisp 0x5518），0x7edfa8 = COL 0x805e48（offset 0x5518、同 pTD 同 pCHD）；③ 0x7edfb4 起 55 dword 全落 .text 止于 0x7ee090 = 0，**0x7edfe0 全镜像 0 命中**（若为基址则 0x7edfdc 在其之前，槽号 −1，自相矛盾）
+- 反控：0x7edfb4 / 0x7edfb8 / 0x7edfe0 三候选分别给出槽 10 / 9 / −1，互不相同（基址偏移敏感）；槽 0 值 0x4f4240（0x7edfb4）vs 0x4f43f0（0x7edfe0）
+- 主视图槽表：槽 10 0x6d0680（分发器）、11 0x4f43f0、12 0x4f4410、13 0x4f4450、14 0x4f42f0、16 0x6d0a20、18 0x4c9150（`33c0c3` 纯 xor eax,eax; ret 桩）。分发器内间接调用折算：0x6d06ba/0x6d08e6/0x6d095e 的 `ff5038` → 0x4f42f0（`a124738800` = mov eax,[0x887324]）；0x6d0883 `ff5234` → 0x4f4450；0x6d08c8 `ff5230` → 0x4f4410
+- 命令槽元素类定案：0x7e8088 前导 COL 0x7fffb8（offset 0、pTD 0x8202b8 = .?AVShapeButtonClass@@、pCHD 0x7fffa8 numBase 5：ShapeButtonClass/ToggleClass/ControlClass/GadgetClass/LinkClass，mdisp 全 0），35 个代码槽止于 0x7e8114 = 0x800010 ⇒ 25 个「命令槽」元素是 Gadget 派生 UI 控件实例；同类槽 0x38 实现者 0x488690 与 TabClass 主视图 0x4f42f0 不同（两类互非同族）
+- 跨类共享实现律（新事实 17 ⊆ 20）：0x4e1960（`c6411c01c3` = mov byte [ecx+0x1c],1; ret）在 .rdata 出现 17 次，17/17 全在「虚表 + 0x48」；0x4e1570（0x2c 槽实现者，循环 + ret 4 尾转 [eax+0x6c]）出现 20 次，20/20 全在「虚表 + 0x2c」；且 17 个前者的虚表全部包含于 20 个后者的集合
+- thunk 真实落点：0x723ea0 / 0x723eb0 = 9 字节 `8b01 c6412d 01|00 ff6048`，仅 imm8 相差；ecx = 槽地址 ⇒ [ecx]=0x7e8088 ⇒ 尾转发 [eax+0x48] 必落 0x4e1960，即进入/退出时**同时**置 [slot+0x1c]=1，与 +0x2d 并行两个状态字节
+- 槽数组构造链：0x6cfba0 `bec0c1b000`(mov esi,0xb0c1c0) / `bf19000000`(25) / `call 0x69dcf0` / `83c660`(add esi,0x60) / `4f`(dec edi)；0xb0c1c0 + 25×0x60 = 0xb0cb20（恰为 Deploy 命令全局）。元素构造器 0x69dcf0：先 `call 0x723e60`（装 0x7e8118 ToggleClass、ret 0x14、清 +0x2c/+0x2d/+0x30）→ 清零 +0x34/+0x38/+0x3c/+0x40/+0x44/+0x48/+0x4c/+0x55/+0x5c → 从 [0x87f6c4] 拷入 +0x50 → 0x69dd23 `c70688807e00` 覆写 [esi]=0x7e8088。全镜像 0x7e8088 出现 6 次全为装表指令，数据段 0 处静态指针
+- 两处 25 槽运行期遍历循环：0x6d04d1..0x6d04ea（call [eax+0x20] + call [eax+0x34]，cmp esi,0xb0cb20，jl）与 0x6d05cc..0x6d05e2（mov edi,0xb0c1c0、call [edx+0x34]、83c760、81ff20cbb000、7ced），上界常量与构造区间一致
+- 子代理：#961 hy4flash-free/exec 卡 R287-A-HANDLERS（80 轮配额）实测 **15 轮 / 5.42 min**，交付 `_r287/cardA.py`+`cardA.txt`（10/10 PASS，8 个 handler 体内 0 处命令槽相对访问）；#962 hy4flash-free/exec 卡 R287-B-TEAM（80 轮配额）实测 **11 轮 / 3.20 min**，交付 `_r287/cardB.py`+`cardB.txt`（17/17 PASS，edi = eax − [0xb0cc20] + 1 ∈ 1..3；0x730990 纯谓词 al=1@0x7309f7 / al=0@0x7309fe）；#963 deepseek/recheck 跨家族只读卡 R287-AUDIT（50 轮配额）实测 **29 轮 / 5.13 min**，交付 `_r287/audit/auditA.py`+`auditA.txt`（23/23 PASS，主张 1/2 均 CONFIRMED，补报「R286 槽 0 应为槽 10」）；并发峰值 3 ≤ MAX_SUBAGENTS=4
+- 否证 5 条：R286「0x7edfe0 槽 0」；卡 A 的「handler 入口 ecx = 命令槽基址」前提（ecx 恒为 TabClass this，槽地址只在 eax 中算出）；主会话 m50 首版自身 6 条错判（第 5 字节判据却比整串、槽数上限 80 越过 COL、函数定界把前向 jmp 当终结、rd 多读 1 字节、Σ 集合方向写反、0x4c9150 误当 ret 桩实为 xor eax,eax; ret）；审计员报的 0x6d04dc call [eax+0x34]（实为 0x6d04de）；卡 A 对 0x730af0 末指令形态的描述（末指令是 jmp，控制流仍终结于 ret）
+- 自测：`_r287/m52_final.py` **35 项全 PASS**、`_r287/m80_final2.py` **23 项全 PASS**、`_r287/m82_auditrecheck.py` **7 项全 PASS**、`_r287/m61_slotverify.py` **15 项全 PASS**、`_r287/m11_shared.py`（0x4e1960 17 处 / 0x4e1570 20 处逐条虚表归属与类名）、`_r287/m22_img.py`（全镜像 dword 站点扫描）
+- 未取得：① 0x80ef / 0xc0ef 两个 id 空洞来历；② Team02（0xb0cc28）写而不读的用途；③ 槽 0x18 实现者所写 +0x1c 的语义与读者；④ [slot+0x2d] 与 [slot+0x1c] 两状态字节的依赖次序；⑤ 两处 25 槽遍历循环的宿主函数定界与业务名
+- 下轮待办：R288 继续 gamemd.exe 静态本体取证：(1)【最高优先】两处 25 槽遍历循环 0x6d04d1 / 0x6d05d1 的宿主函数定界（入口/出口/指令数）及其调用的槽实现者（0x20/0x30/0x34）逐个定界，据此把「槽元素 = UI 控件」钉到绘制/输入回调；(2) 定出 [slot+0x1c] 的全部读者（0x4e1960 是唯一写者则读者必在 else 分支），判它与 +0x2d 的先后依赖；(3) 6 个直连 handler 的实际入参（eax/edx/栈）语义，因为 ecx 恒为 TabClass this，故 handler 拿到的命令槽必从别的寄存器或全局取；(4) 次优先：C11 永不 FAIL id 现态复测、C7 三死分支
+- 门禁收口：新增 2.331 后 C16 显式重钉 `331: 4377`（实测 8755 B 下取整一半），条目 318 -> 319，`C16_FLOORS_SHA256` `63334c30…` -> `690efae6…`；重钉前在 `R17_LEAD_BASELINE/check_disc.py.before_r287_C16_20261201_135332.bak` 留独占备份并用旧规范化串复算验证旧 sha 自洽。另按看板上限规则把最早两段（R271、R275）搬入 `BOARD_ARCHIVE.md`（归档 CR 仍 2952）。重钉后 `check_disc` **exit 0**（31 项 live check、C16 319 节全钉 unpinned 0、min margin 0）、`_r161/gate_runner.py` G1/G2/G3 全 ok（G3e 由表重算 319 节得同一 sha）、`_r160/facts_floors.py` D0..D10 全 PASS（台账仍 V644：items 567 / uniq 457 / total 521557 / master 8b772d9a…）；五闸不变量全 True（R14_COMMON CR=1081、LEDGER CR=337、LEAD_LOCK CR=137、看板 CR=0 **219 行**、归档 CR=2952）
+### R278 命令槽状态字节族 + 20 张 Gadget 派生 UI 控件虚表共享块（+0x2c/+0x34/+0x5c 三槽 20/20 全同）
+- 开局问题：0x6d04a0 / 0x6d04d0 / 0x6d04f0 三个遍历函数把命令槽交给槽虚槽 +0x20 / +0x34 后，槽对象 +0x1c 这个「进入即置 1」的字节被谁读？判别观察：若宿主全走 TabClass 虚表转发且 ecx 恒为 this，+0x1c 读者必在同族实现者体内，可在 25 槽元素类 35 个虚函数体内一次列全 [reg+0x1c] 站点
+- 宿主定界（含自证否证）：0x6d04a0..0x6d04c5 单 ret 17 条；0x6d04d0..0x6d04ee 单 ret 14 条；**0x6d04f0 有四道 ret 4**（0x6d053a / 0x6d05c0 / 0x6d064a / 0x6d0679），尾部 0x6d067c..0x6d067f = 90909090 后紧接 0x6d0680 分发器。其 25 槽循环 0x6d05cc 落在首 ret 之后 ⇒「首个 ret 即止」定界被否证，真实函数体延至 0x6d067c（审计员 P1 提出，m20 复算）
+- 槽数组几何三口径：0xb0cb20 − 0xb0c1c0 = 0x960 = 25 × 0x60；基址立即数 bec0c1b000（0x6d04a4 / 0x6d04d4）与 bfc0c1b000（0x6d05cc）；上界 0xb0cb20 三处；步长 0x60 三处
+- 槽虚调真实入口（否证 R287 外推）：TabClass vt+0x34 = 0x4f4450 内 `8bce`(mov ecx,esi) 把命令槽设为 this 再 `ff5224`(call [edx+0x24])，结果存全局 0xa8ef54 —— ecx 不是 TabClass this
+- +0x1c 读者定案：0x4e1a00（vt+0x5c）在 0x4e1a04 `8a411c` 读，为 0 时循环 `ff5004` 沿 [vt+4] 前行取首个置位节点；0x4886a0（vt+0x60）`8a411cc3` 纯取回。写者四处：0x4e1960 `c6411c01c3`（vt+0x48）、0x4e1450（vt+0x40，置 +0x1e=0）、0x4e1460（vt+0x3c，置 +0x1e=1）、0x4e131f `88581c`。35 虚槽内共 8 处命中；正控 +0x2d 2 处；负控 +0x1f / +0x2e / +0x3f 均 0，+0x1d 唯一命中经复核为真指令 0x4e1970 `8a411d`
+- 20 张共享实现块虚表（RTTI 链 dw(vt−4)→COL，COL+0xc→pTD，pTD+8→TD 名，COL+0x10→pCHD，pCHD+8→numBase，先以 0x7e8088→.?AVShapeButtonClass@@/numBase 5 定标）：0x7e4f84 CheckList(5)、0x7e5054 ColorList(5)、0x7e528c Control(3)、0x7e5e3c Dial8(4)、0x7e608c Tactical@Display(3)、0x7e7fcc DropList(5)、0x7e8088 ShapeButton(5)、0x7e8118 Toggle(4)、0x7e81a4 Edit(4)、0x7e92bc Gadget(2)、0x7e9384 Gauge(4)、0x7e9430 TriColorGauge(5)、0x7ed10c List(4)、0x7ed21c Slider(5)、0x7f02bc RTactical@Radar(3)、0x7f2f44 SBGadget@Sidebar(3)、0x7f2fcc Select@Strip@Sidebar(4)、0x7f3ea0 StaticButton(3)、0x7f55dc TextButton(5)、0x7f5b44 TextLabel(3)。20 名互异零未解析，且 **+0x2c / +0x34 / +0x5c 三槽 20/20 全同** 为 0x4e1570 / 0x4e1920 / 0x4e1a00
+- 三槽语义（均为链遍历递归例程、均 ret 4）：0x4e1570 = `81e7ff000000`(and edi,0xff) 后循环 `ff506c`(call [eax+0x6c] 下发 byte 键) + `ff5204`(call [edx+4] 链前行) 直至空；0x4e1920 = 循环 `ff5044`(call [eax+0x44] 取 [this+0x24]) + `3bc7`(cmp eax,edi) 命中即返回否则链前行；0x48e610 = `8b4124c3`(vt+0x44 getter)
+- +0x20 是标志位容器非计数：0x4e19c0 `80cc01`(or ah,1) 置 bit8 后 `8935903e8b00` 写焦点全局 0x8b3e90；0x4e19db `80e4fe`(and ah,0xfe) 清 bit8 后 `c705903e8b0000000000` 清该全局 ⇒ bit8 = 焦点安装
+- 子代理：R288-A-SLOTIMPL（hy4flash-free/exec 80 轮配额）实测 **15 轮**，`_r278/cardA.py`+`cardA.txt` 20/20 PASS；R288-B-SLOTSTATE（hy4flash-free/exec 80 轮配额）实测 **13 轮**，`_r278/cardB.py`+`cardB.txt` 13/13 PASS 并否证卡面「0x7e8088+0x48 未定义」（实测 0x4e1960）；R288-C-AUDIT（deepseek-v4.1-flash/audit 50 轮配额）实测 **31 轮**，`_r278/audit/auditC.py`+`auditC.txt` 4 CONFIRMED / 1 REFUTED；并发峰值 3 ≤ MAX_SUBAGENTS=4
+- 否证 5 条：本会话首版 0x6d04f0 单出口定界；卡 B 的「0x7e8088+0x48 未定义」；主会话 m18 自身 4 条断言错误（`8b742408` 偏移写错、13 字节串写成 14、rd 长度与期望不符、负控措辞把「地址 0 次出现」写成「内容为 0」）；m20 首版 body() 未在首 ret 截断致跨函数误捕；R287 遗留的 ecx=TabClass this 外推
+- 自测：`_r278/m21_final.py` **52 项全 PASS**（SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476）；`_r278/m20_recheck.py` 13+3 项；`_r278/m18_verify.py` 46 项（首版暴露主会话 4 条断言错误）；`_r278/m11_col6.py` RTTI 链定标；`_r278/m16_state.py` 35 槽字段普查；`_r278/m2_1c.py` +0x1c 站点扫描
+- 未取得：① 0x4e1a00 上层 82 处 call [reg+0x5c] 的消费者与返回节点语义（焦点链 / Z 序链 / 父容器链）；② 25 个命令槽实例三状态字节的运行期取值（静态不可得）；③ 0x6d04f0 四道 ret 4 各自对应判据分支的业务名；④ 0x4e131f 所属祖先构造器在 Gadget 派生链中的段位
+- 下轮待办：R279 继续 gamemd.exe 静态本体取证：(1)【最高优先】定 0x4e1a00 返回节点的语义 —— 统计 82 处 call [reg+0x5c] 站点所在函数，看返回值被喂给谁（若喂给 SetFocus / Draw 则定焦点链或 Z 序）；(2) 定 0x6d04f0 四道 ret 4（0x6d053a / 0x6d05c0 / 0x6d064a / 0x6d0679）各自的判据分支与业务名；(3) 定 0x4e131f 所在祖先构造器（vt=0x7e92bc）在 Gadget 派生链中的段位；(4) 次优先：C11 永不 FAIL id 现态复测、C7 三死分支找自然真实行。禁投项与元审计红线不变
+- 门禁：check_disc 前置态 exit 0（31 项 live check、C16 319 节 pinned 319 / unpinned 0 / min margin 0、C16d pin 690efae681236f98、C19 fact 376295ff/521557、C20 三路一致）；本轮仅追加正文不动既有节字节

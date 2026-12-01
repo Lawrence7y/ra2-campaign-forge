@@ -1,0 +1,116 @@
+== R288-B-SLOTSTATE ==
+exe=ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+image_base=00400000 text=[00401000,007E038D) rdata=[007E1000,00811074)
+
+[T1] direct E8 rel32 call sites in .text
+  target 00723EA0 : 10 direct call(s)
+    site=0048823D entry=00481A00 [nearest ebp prologue] ecx<= 00488231 mov ecx, esi
+    site=004B74A7 entry=004B6C30 [nearest ebp prologue] ecx<= 004B74A3 mov ecx, dword ptr [esp + 0x6c]
+    site=006A6543 entry=0069F670 [nearest ebp prologue] ecx<= 006A653D add ecx, 0xb07c48
+    site=006A692B entry=0069F670 [nearest ebp prologue] ecx<= 006A6925 add ecx, 0xb07c48
+    site=006A74BC entry=006A74A0 [after ret+pad : mov eax,[esp+..] leaf entry] ecx<= 006A74B0 add ecx, 0xb07c48
+    site=006A7614 entry=006A7590 [after ret+pad : push-reg prologue] ecx<= 006A760E add ecx, 0xb07c48
+    site=006A799B entry=0069F670 [nearest ebp prologue] ecx<= 006A7995 add ecx, 0xb07c48
+    site=006A7EE9 entry=0069F670 [nearest ebp prologue] ecx<= 006A7EE3 add ecx, 0xb07c48
+    site=006AAB91 entry=0069F670 [nearest ebp prologue] ecx<= 006AAB8B add ecx, 0xb07c48
+    site=006D17A7 entry=006D1770 [after ret+pad : mov eax,[esp+..] leaf entry] ecx<= 006D1796 add ecx, 0xb0c1c0
+  target 00723EB0 : 9 direct call(s)
+    site=00488224 entry=00481A00 [nearest ebp prologue] ecx<= 004881ED mov ecx, dword ptr [0x887640]
+    site=006A64E3 entry=0069F670 [nearest ebp prologue] ecx<= 006A64DD add ecx, 0xb07c48
+    site=006A68CB entry=0069F670 [nearest ebp prologue] ecx<= 006A68C5 add ecx, 0xb07c48
+    site=006A75B4 entry=006A7590 [after ret+pad : push-reg prologue] ecx<= 006A75AE add ecx, 0xb07c48
+    site=006A793A entry=0069F670 [nearest ebp prologue] ecx<= 006A7934 add ecx, 0xb07c48
+    site=006A7ADC entry=0069F670 [nearest ebp prologue] ecx<= 006A7AD7 mov ecx, 0xb07df8
+    site=006A7AF9 entry=0069F670 [nearest ebp prologue] ecx<= 006A7AF4 mov ecx, 0xb0b3a0
+    site=006AAB58 entry=0069F670 [nearest ebp prologue] ecx<= 006AAB52 add ecx, 0xb07c48
+    site=006D17E5 entry=006BB9A0 [nearest ebp prologue] ecx<= 006D17D4 add ecx, 0xb0c1c0
+PASS T1: .text has 10 direct calls to 723ea0 and 9 to 723eb0 (not zero; indirect-only claim rejected)
+  4e1960 occurrences in .rdata=17 ; vtable+0x48 bases=17
+  4e1570 occurrences in .rdata=20 ; vtable+0x2c bases=20
+  17 +0x48 bases: 007E528C 007E5E3C 007E608C 007E7FCC 007E8088 007E8118 007E81A4 007E92BC 007E9384 007E9430 007ED21C 007F02BC 007F2F44 007F2FCC 007F3EA0 007F55DC 007F5B44
+PASS T1-supp: 17 +0x48 vtables subset of 20 +0x2c vtables (matches known facts)
+
+[T2/T3] full disassembly of 0x4E1570 (control-flow bounded)
+    004E1570  56                   push esi
+    004E1571  8bf1                 mov esi, ecx
+    004E1573  85f6                 test esi, esi
+    004E1575  7421                 je 0x4e1598
+    004E1577  57                   push edi
+    004E1578  8b7c240c             mov edi, dword ptr [esp + 0xc]
+    004E157C  81e7ff000000         and edi, 0xff
+    004E1582  8b06                 mov eax, dword ptr [esi]
+    004E1584  57                   push edi
+    004E1585  8bce                 mov ecx, esi
+    004E1587  ff506c               call dword ptr [eax + 0x6c]
+    004E158A  8b16                 mov edx, dword ptr [esi]
+    004E158C  8bce                 mov ecx, esi
+    004E158E  ff5204               call dword ptr [edx + 4]
+    004E1591  8bf0                 mov esi, eax
+    004E1593  85f6                 test esi, esi
+    004E1595  75eb                 jne 0x4e1582
+    004E1597  5f                   pop edi
+    004E1598  5e                   pop esi
+    004E1599  c20400               ret 4
+PASS T2: 4e1570 terminates at 004E1599 with ret 4
+  field writes: +0x2c=0 +0x2d=0 +0x1c=0 ; [reg+0x1c] reads=0
+  conditions: 004E1573 test esi, esi; 004E1593 test esi, esi
+  branches  : 004E1575 je 0x4e1598; 004E1595 jne 0x4e1582
+  body bytes: 568bf185f67421578b7c240c81e7ff0000008b06578bceff506c8b168bceff52048bf085f675eb5f5ec2
+PASS T2: 4e1570 writes NONE of +0x2c/+0x2d/+0x1c; no branch-side attribution exists
+PASS T3: 4e1570 does NOT read [reg+0x1c] (no 8a 41 1c / 8b 41 1c byte pattern)
+PASS T3: 4e1570 calls virtual [eax+0x6c] at 4e1587 and [edx+4] at 4e158e in a loop
+
+[T4] full disassembly of 0x69DCF0
+    0069DCF0  53                   push ebx
+    0069DCF1  33db                 xor ebx, ebx
+    0069DCF3  56                   push esi
+    0069DCF4  53                   push ebx
+    0069DCF5  53                   push ebx
+    0069DCF6  53                   push ebx
+    0069DCF7  53                   push ebx
+    0069DCF8  8bf1                 mov esi, ecx
+    0069DCFA  53                   push ebx
+    0069DCFB  e860610800           call 0x723e60
+    0069DD00  885e34               mov byte ptr [esi + 0x34], bl
+    0069DD03  895e38               mov dword ptr [esi + 0x38], ebx
+    0069DD06  895e3c               mov dword ptr [esi + 0x3c], ebx
+    0069DD09  885e40               mov byte ptr [esi + 0x40], bl
+    0069DD0C  895e44               mov dword ptr [esi + 0x44], ebx
+    0069DD0F  895e48               mov dword ptr [esi + 0x48], ebx
+    0069DD12  885e4c               mov byte ptr [esi + 0x4c], bl
+    0069DD15  a1c4f68700           mov eax, dword ptr [0x87f6c4]
+    0069DD1A  894650               mov dword ptr [esi + 0x50], eax
+    0069DD1D  885e55               mov byte ptr [esi + 0x55], bl
+    0069DD20  885e5c               mov byte ptr [esi + 0x5c], bl
+    0069DD23  c70688807e00         mov dword ptr [esi], 0x7e8088
+    0069DD29  8bc6                 mov eax, esi
+    0069DD2B  5e                   pop esi
+    0069DD2C  5b                   pop ebx
+    0069DD2D  c3                   ret 
+  constructor calls base at 0069DCFB call 0x723e60
+  base 0x723E60 field writes:
+    00723E8F  88462c               mov byte ptr [esi + 0x2c], al
+    00723E92  88462d               mov byte ptr [esi + 0x2d], al
+    00723E95  894630               mov dword ptr [esi + 0x30], eax
+  ancestor 0x4E12F0 field write:
+    004E130C  8a54241c             mov dl, byte ptr [esp + 0x1c]
+    004E131F  88581c               mov byte ptr [eax + 0x1c], bl
+PASS T4: 69dcf0 body itself writes none of the four fields; all via call 723e60 at 69dcfb
+PASS T4: vtable pointer set to 7e8088 by 69dd23 c70688807e00
+PASS T4: measured initial values +0x2c=0 (723e8f), +0x2d=0 (723e92), +0x1c=0 (4e131f), +0x30=0 (723e95)
+  measured: +2c=00 +2d=00 +1c=00 +30=00 (chain 69dcfb->723e87 xor eax,eax / 4e1310 xor ebx,ebx)
+
+[T5] control-vtable extraction with identical offset logic
+  vtable 007EDFB4 declared vfunc_count=55
+    +2C @007EDFE0 bytes=f0434f00 value=004F43F0 expect=004F43F0
+PASS T5: 007EDFB4 +2C == 004F43F0
+    +34 @007EDFE8 bytes=50444f00 value=004F4450 expect=004F4450
+PASS T5: 007EDFB4 +34 == 004F4450
+  vtable 007E8088 declared vfunc_count=35
+    +2C @007E80B4 bytes=70154e00 value=004E1570 expect=004E1570
+PASS T5: 007E8088 +2C == 004E1570
+    0x7e8088 +0x48 @007E80D0 bytes=60194e00 value=004E1960
+    0x4e1960 occurs at .rdata 007E80D0 ; 007E80D0-0x48=007E8088 (member of 17-vtable +0x48 set)
+PASS T5-CORRECTION: card expectation +0x48 undefined is contradicted by bytes; measured 7e8088+0x48=4e1960, extractor offset consistent
+
+TOTAL PASS=13 FAIL=0

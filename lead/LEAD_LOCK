@@ -11569,13 +11569,13 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 
 ## RL · R284 视图安装顺序归因 + 0x41b430 槽位确证
 
-**A · 口径.** COL 1216 / 视图虚表 1214 / distinct pCHD 955（非零 954）/ C7 视图虚表站点 5731 / 归属函数 1916。块律口径：同函数 + 同根（折叠 lea 链）+ 同类名 + 相邻站点距 ≤0x40 + 块内 ≥2 条，得 **380 块**（R283 的 530 未按根分组，两者不同统计不构成矛盾）。
+**A · 口径.** COL 1216 / 视图虚表 1214 / distinct pCHD 955（非零 954；pCHD==0 为 2 个 COL） / C7 视图虚表站点 5731（341 条绝对寻址 `c7 05 disp32`、基址形式 5390；0x535a60 与 0x556510 两条线性失步但按对齐合法）/ 归属函数 1916。块律：同函数 + 同根（折叠 lea 链）+ 同类名 + 块内 ≥2 条 = **380 块（升序 374 / 非升序 6）**；加相邻距 ≤0x40 阈值则 **350 块（344/6）**；380 是该 entry 模型下界（覆盖 3732/5731 = 65.1%）。R283 的 530 未按根分组，属不同统计。
 
 **B · 结果.** 升序 **374**、非升序 **6**。六条非升序：0x414080 AircraftClass[0,8,0xc,4,0x6c0]、0x517d90 InfantryClass[0,8,0xc,4]、0x71b7b0 TerrainClass[0,8,0xc,4]、0x5fc380 OverlayClass[0,8,4,0xc]、0x6b4a50 SmudgeClass[0,8,4,0xc]、0x6cfe20 TabClass[0x5518,0]。前五条共形：mdisp=4 存储排在 mdisp=8 之后，基址全部由紧邻 `lea reg,[root+4]` 物化（0x41409e←0x414087、0x517db1←0x517d9a、0x71b7d0←0x71b7b9、0x5fc3a6←0x5fc39b、0x6b4a73←0x6b4a68）。
 
 **C · 律的改述.** 删去这五条后剩余序列升序 5/5；全镜像直接位移 `[reg+4]` 的块 220 个、非升序 **0** 个；且有 7 个块的 +4 存储虽 lea 派生但仍升序（必要非充分）。⇒ R283「严格升序块律」应改述为**调度条件律**：对象模型层只保证主链升序，+4 槽是否后置取决于编译器是否物化其基址。原律不是对象模型不变量。
 
-**D · TabClass 重指（新事实）.** 0x6cfe20 内 0x6cfe3c 装 0x7e1fbc（`INoticeSink` mdisp=0）→ 0x6cfe6e 用 0x7edfac（TabClass mdisp=0x5518）覆盖同槽 → 0x6cfe86 写主视图。同形对另见 0x5be9b0..0x5be9da。⇒ 「同址双写」的第一条是基类接口虚表被派生视图覆盖，不是死存储；子代理卡 Y 独立测得 134 个 DEGENERATE 中相邻（A 类）块 **0** 个，与此互证。
+**D · TabClass 重指（新事实）.** 入口校正：0x5be9a4 为 3 字节 `c2 04 00`，func_entry 曾误报入口 0x5be9a5，真实入口 **0x5be9b0**。0x6cfe20 内 0x6cfe3c 装 0x7e1fbc（`INoticeSink` mdisp=0）→ 0x6cfe6e 用 0x7edfac（TabClass mdisp=0x5518）覆盖同槽 → 0x6cfe86 写主视图。同形对另见 0x5be9b0..0x5be9da。⇒ 「同址双写」的第一条是基类接口虚表被派生视图覆盖，不是死存储；子代理卡 Y 独立测得 134 个 DEGENERATE 中相邻（A 类）块 **0** 个，与此互证。
 
 **E · 推翻子代理结论.** 0x41b430 出现于 0x7e22b8 = 视图虚表 0x7e22a4（pCOL 0x7fb4c0 `AircraftClass` mdisp=0，358 槽、341 槽落 .text）第 5 槽，故它是该视图的虚函数槽。卡 R284-X 的 T4「非视图虚表槽、无静态可达调用者」判据错误（把「槽值本身须是合法 COL VA」用于函数指针槽），该项作废。
 
@@ -11584,3 +11584,73 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 **G · 子代理.** #950 卡 R284-X-CALLSITE（80 轮）实测 17 轮 / 2.98 min；#951 卡 R284-Y-DEGEN（80 轮）实测 47 轮 / 22.85 min（OVERTIME）；#952 卡 R284-AUDIT（deepseek，50 轮）见本轮记录。并发峰值 3 ≤ MAX_SUBAGENTS=3。
 
 **H · 未取得.** ① 五处「+4 后置」的编译期动因（「必为 push 传参」已否证）；② 0x7e1fbc 五处装载中哪几处随后被重指；③ 0x5518 子对象大小与 0x5520/0x552c/0x5534/0x5538/0x5540/0x5544-0x5546 字段语义。
+
+**RI · R285.**
+
+**A · 交付.** 0x5518 INoticeSink 视图对象注册链闭合：构造器 `0x6cfe20..0x6d024d` 尾部以 `neg/sbb/and` 选 `this ? &this->view : NULL` 存入全局 `0xac4b80`（setter `0x637060`）；两个读者 `0x6379ec`/`0x637a80` 对称分发 `slot0(0x11c7)` 与 `slot0(0x11c8)`；`0x7edfac` 槽 0 = `0x6d1770` 以 `cmp eax,0x11c7` + `ret 8` 对应。三处互证，INoticeSink 语义成立。+0x551c 为 `[0x551c,0x552c)` 的 0x10 字节嵌入成员，+0x552c 是其后的首个独立字段。0xa8ed84 定性为位域计时全局（982 读 / 10 写 / 真实解引用 0）。
+
+**B · 否证.** 子代理 A 的入口回溯判据（`0xcb` 立即数字节致假入口）、子代理 B 初版把 `lea` 当解引用并判 H2、主会话的 `0xac4b84` 第二注册槽假说与 `0x7e22a8` 反控假说。
+
+**C · 子代理.** #954 hy4flash-free/exec 卡 R285-A-SUBOBJ（80 轮配额）实测 20 轮 / 6.1 min（OVERTIME）；#955 hy4flash-free/exec 卡 R285-B-PTRFIELD（80 轮配额）实测 35 轮 / 6.43 min（OVERTIME）；并发峰值 2 ≤ MAX_SUBAGENTS=3；两卡结论均经主会话脚本复算，A 的 T1/T2 与 B 的 T2 被否证、其余采纳。
+
+**D · 未取得.** ① `0x11c7`/`0x11c8` 的进入/退出方向语义；② `0x6d1770` 的 `0x723ea0` 调用目标；③ `+0x552c`/`+0x5538` 双份快照的动因。
+
+**E · 复算.** `_r285/m12_verify.py` 39 项正反控全 PASS；`_r285/m7_whole.py`、`_r285/m14_a8ed84.py`、`_r285/m16_member.py`、`_r285/m13_globalcensus.py`、`_r285/m3_scan_fix.py`。
+
+**RJ · R286.**
+
+**A · 交付.** TabClass 命令槽基础设施闭包：槽数组 `0xb0c1c0..0xb0cb20`（25 × 0x60，构造器 `0x69dcf0` 装 `0x7e8088`，循环 `0x6cfba0` `mov edi,0x19; add esi,0x60`）；映射表 `0xb0cb78..0xb0cbdc`（25 dword）；名字表 `0x8427d0`（11 项，结束 `0x8427fc`，哨兵 `0x8427cc=-1`）；id 区间 `0x80d6..0x80ee`（25 个）。三口径同为 25。
+
+**B · 分发器.** `0x6d0680..0x6d09b3`（229 指令，`ret 8`）；`0x6d0680` 唯一 dword 引用在 `.rdata 0x7edfdc`（虚表槽 0）⇒ TabClass 虚函数。11 条命令名到 11 个全局的构造期绑定（`0x6d012b/0x6d0180/0x6d01d5/0x6d022e/0x6cffd7/0x6cfed8/0x6d002c/0x6cff2d/0x6d00d6/0x6d0081/0x6cff82`）逐个实测；Team02（`0xb0cc28`）写而不读。分支处理函数：`0x731a30/0x730f30/0x730af0/0x730d60/0x730ea0/0x732950` + PlanningMode 二选一 `0x731a50/0x731a70` + Team 区间 5 条 `0x730a10/0x731060/0x730990/0x7313a0/0x7311c0`。id `0x80ef` 是空洞，落公共尾 `0x6d0995`。
+
+**C · 方向语义（R285 待办①闭合）.** 0x11c7 = 进入：`[slot+0x2d]==0` 时 `0x723ea0` 置 1；0x11c8 = 退出：`[slot+0x2d]!=0` 时 `0x723eb0` 清 0；两者均 `jmp dword ptr [eax+0x48]` 尾转发。
+
+**D · 映射方向静态可定.** setter `0x6cfd20` `mov [ecx*4+0xb0cb78],edx`；装载器 `0x6746eb mov edx,esi`（槽号）+ `0x6746ed mov ecx,eax`（名字下标）+ `call 0x6cfd20` ⇒ map[名字下标]=槽号；解析器 `0x6cfd40` 越界返 NULL；装载器以 -1 预填 25 项，按 `,`（`0x817f70`）切 ini 串（`0x528a10`，0x200 缓冲）。
+
+**E · 其它.** `0xac4cf4` 16 真站点（12 读 4 写）；`0x6379c0`/`0x637a10` 幂等 token 门（尾声为 `ret` 非 `ret 8`）。`0x5544` = 命令 UI 已装 guard（13 站点 5 写 8 读）；`0x5545` = 待重绘令牌（10 站点 9 写 1 读）；`0x5546` 3 写；`0x5547` 0 站点。
+
+**F · 否证.** 卡 A 的入口 `0x6d0702`、槽表语义 NOT_DETERMINED、Team 区间仅 3 子分支；卡 B 的「ret 8」；主会话自抓 4 条（未锚定普查致 21 处全假、区间端点 `0x6d09b5` 拆散 `ret 8`、沿用卡 A 入口漏 prologue、原始命中数当真站点数）。
+
+**G · 子代理.** #959 hy4flash-free/exec 卡 R286-A-DISPATCH（80 轮配额）实测 26 轮 / 2.08 min；#958 hy4flash-free/exec 卡 R286-B-LIFECYCLE（80 轮配额）实测 28 轮 / 11.33 min（OVERTIME）；并发峰值 2 ≤ MAX_SUBAGENTS=3。
+
+**H · 未取得.** ① Team 区间 5 子分支入参语义；② `0x80ef` 空洞来历；③ Team02 写而不读的用途；④ `[vtbl+0x48]` 尾转发实现者。
+
+**I · 复算.** `_r286/m50_final.py` 22 项、`_r286/m30_verify.py` 38 项、`_r286/m32_loader_verify.py` 8 项全 PASS；`_r286/m19_sweep.py`（1 394 248 指令分块分类）、`_r286/m41_2d.py`（109 站点）。
+
+**J · 门禁.** C16 重钉 `330: 4407`（实测 8814 B 的一半下取整），条目 317 -> 318，`C16_FLOORS_SHA256` 07d4c0c2 -> 63334c30；重钉前留独占备份并复算旧 sha 自洽。重钉后 check_disc exit 0（31 项 live check、318 节全钉 unpinned 0）、gate_runner G1/G2/G3 ok、facts_floors D0..D10 PASS；五闸不变量全 True（看板 248 行）。
+
+**RK · R287.**
+
+**A · 订正.** TabClass 主视图虚表基址 `0x7edfb4`（非 R286 记的 `0x7edfe0`），`0x7edfdc = 基址+0x28` = 零基槽 10。证据：`0x5be9c7`/`0x6cfe86` 均 `c706b4df7e00`；`0x7edfb0` = COL `0x805ea0`（offset 0、pTD `.?AVTabClass@@`、pCHD numBase 10）；`0x7edfb4` 起 55 槽全 `.text` 止于 `0x7ee090=0`；`0x7edfe0` 全镜像 0 命中。反控 `0x7edfb4/0x7edfb8/0x7edfe0` → 槽 10/9/−1。
+
+**B · 命令槽元素类.** `0x7e8088` 前导 COL `0x7fffb8`，pTD `.?AVShapeButtonClass@@`，numBase 5（ShapeButtonClass/ToggleClass/ControlClass/GadgetClass/LinkClass，mdisp 全 0），35 个代码槽止于 `0x7e8114=0x800010` ⇒ 槽元素是 Gadget 派生 UI 控件。
+
+**C · 共享实现律.** `0x4e1960`（`c6411c01c3`）17 处全在「虚表+0x48」；`0x4e1570` 20 处全在「虚表+0x2c」；17⊆20。`0x723ea0/0x723eb0` 9 字节 thunk 尾转发 `[eax+0x48]`，`ecx`=槽地址 ⇒ 落 `0x4e1960` 置 `[slot+0x1c]=1`。
+
+**D · 构造与遍历.** `0x6cfba0` 25 次 × `0x60` 调 `0x69dcf0`（先 `call 0x723e60` 装 `0x7e8118`，末尾 `0x69dd23` 覆写 `0x7e8088`）；`0xb0c1c0+0x960=0xb0cb20`。两处 25 槽遍历循环 `0x6d04d1..0x6d04ea`、`0x6d05cc..0x6d05e2`（上界常量 `0xb0cb20`、步长 `0x60`）。
+
+**E · 子代理.** #961 hy4flash-free/exec 卡 R287-A-HANDLERS（80 轮配额）15 轮 / 5.42 min；#962 hy4flash-free/exec 卡 R287-B-TEAM（80 轮配额）11 轮 / 3.20 min；#963 deepseek/recheck 卡 R287-AUDIT（50 轮配额）29 轮 / 5.13 min。并发峰值 3 ≤ MAX_SUBAGENTS=4。三卡结论均由主会话复算（`_r287/m52_final.py` 35 项、`m80_final2.py` 23 项、`m82_auditrecheck.py` 7 项、`m61_slotverify.py` 15 项全 PASS）。
+
+**F · 否证.** R286「`0x7edfe0` 槽 0」；卡 A 的「handler 入口 ecx = 命令槽基址」前提；主会话 m50 首版自身 6 条错判；审计员 `0x6d04dc` 实为 `0x6d04de`；卡 A 对 `0x730af0` 末指令形态的描述（末指令是 `jmp`，控制流仍终结于 `ret`）。
+
+**G · 未取得.** ① `0x80ef`/`0xc0ef` 空洞来历；② Team02 写而不读的用途；③ `+0x1c` 语义与读者；④ `+0x2d`/`+0x1c` 依赖次序；⑤ 两处遍历循环宿主函数定界。
+
+**H · 门禁.** C16 重钉 `331: 4377`（实测 8755 B 的一半下取整），条目 318 -> 319，`C16_FLOORS_SHA256` 63334c30 -> 690efae6；重钉前留独占备份并用旧规范化串复算旧 sha 自洽。看板最早两段（R271、R275）搬入归档，归档 CR 仍 2952。重钉后 check_disc exit 0（31 项 live check、319 节全钉 unpinned 0）、gate_runner G1/G2/G3 ok（G3e 319 节同 sha）、facts_floors D0..D10 PASS；五闸不变量全 True（看板 219 行）。
+
+**RL · R278.**
+
+**A · 主攻.** 命令槽对象状态字节族与 20 张 Gadget 派生 UI 控件虚表的共享实现块取证完成。20 张虚表（CheckList/ColorList/Control/Dial8/Tactical@Display/DropList/ShapeButton/Toggle/Edit/Gadget/Gauge/TriColorGauge/List/Slider/RTactical@Radar/SBGadget@Sidebar/Select@Strip@Sidebar/StaticButton/TextButton/TextLabel）的 +0x2c / +0x34 / +0x5c 三槽 20/20 全同为 0x4e1570 / 0x4e1920 / 0x4e1a00，三者均为链遍历递归例程。RTTI 链路 dw(vt−4)→COL，COL+0xc→pTD，pTD+8→TD 名，COL+0x10→pCHD，pCHD+8→numBase，先用 0x7e8088→.?AVShapeButtonClass@@/numBase 5 定标后套用。
+
+**B · +0x1c 读者定案.** 0x4e1a00（vt+0x5c）在 0x4e1a04 读 [ecx+0x1c]，为 0 时循环 call [eax+4] 沿链前行取首个置位节点；0x4886a0（vt+0x60）纯取回。写者四处：0x4e1960（vt+0x48）、0x4e1450（vt+0x40，置 +0x1e=0）、0x4e1460（vt+0x3c，置 +0x1e=1）、0x4e131f。35 虚槽内共 8 处命中，正控 +0x2d 2 处，负控 +0x1f/+0x2e/+0x3f 全 0。
+
+**C · 槽虚调真实入口.** TabClass vt+0x34=0x4f4450 内 `8bce`(mov ecx,esi) 把命令槽设为 this 再 call [edx+0x24]，结果存全局 0xa8ef54 —— 否证 R287 遗留的「ecx 恒为 TabClass this」外推。
+
+**D · 0x6d04f0 四出口订正.** 该函数有 0x6d053a / 0x6d05c0 / 0x6d064a / 0x6d0679 四道 ret 4，尾部 0x6d067c..0x6d067f=90909090 后紧接 0x6d0680 分发器。其 25 槽遍历循环 0x6d05cc 落在首 ret 之后，故「首个 ret 即止」的单出口定界被否证（审计员 P1 提出，主会话 m20 复算）。
+
+**E · +0x20 标志位.** 0x4e19c0 `80cc01`(or ah,1) 置 bit8 并写焦点全局 0x8b3e90；0x4e19db `80e4fe`(and ah,0xfe) 清 bit8 并清该全局。+0x20 是标志容器而非计数。
+
+**F · 子代理.** R288-A-SLOTIMPL（hy4flash-free/exec，80 轮配额）15 轮，20/20 PASS；R288-B-SLOTSTATE（hy4flash-free/exec，80 轮配额）13 轮，13/13 PASS 并否证卡面假设「0x7e8088+0x48 未定义」；R288-C-AUDIT（deepseek-v4.1-flash/audit，50 轮配额）31 轮，4 CONFIRMED / 1 REFUTED（P1 边界订正有效，P3 对 0x4e1450/0x4e1460「只差前缀」的否证有效）。并发峰值 3 ≤ MAX_SUBAGENTS=4。三卡结论均由主会话复算（m21 52 项、m20 16 项、m18 46 项）。
+
+**G · 否证.** ① 本会话首版 0x6d04f0 单出口定界；② 卡 B 的「0x7e8088+0x48 未定义」；③ 主会话 m18 自身 4 条断言错误（偏移字节数写错、13 字节串写成 14、rd 长度与期望不符、负控措辞歧义）；④ m20 首版 body() 未在首 ret 截断致跨函数误捕；⑤ R287 遗留的 ecx=TabClass this 外推。
+
+**H · 未取得.** ① 0x4e1a00 上层 82 处 call [reg+0x5c] 的消费者与返回节点语义（焦点链/Z 序/父容器链）；② 25 个命令槽实例三状态字节的运行期取值；③ 0x6d04f0 四道 ret 4 各自对应判据分支的业务名；④ 0x4e131f 所属祖先构造器在 Gadget 派生链中的段位。

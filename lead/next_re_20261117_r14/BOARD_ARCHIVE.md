@@ -12823,3 +12823,49 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 
 **子代理.** #899 hy4 免费 / exec / **29 轮 / 6.18 分 / 无 OVERTIME**（_r270/work_A/REPORT.md、common.py、full.py、FULL.txt 2000 行）；#900 hy4 免费 / exec / **49 轮 / 10.28 分 / [OVERTIME 10.28' vs 预算 8.0']**（_r270/work_B/REPORT.md、reproduce.py、reproduce_out.txt、Q4_SITES.txt）；#901 deepseek / audit / **22 轮 / 7.87 分 / 无 OVERTIME**（_r270/work_C/AUDIT_REPORT.md 408 行，八条判定经主会话复算，A4 驳回、A2 疑点排除）。并发峰值 2，全程 ≤ MAX_SUBAGENTS。
 
+## R271（2026-12-01）· 构造表 3944 项 = C 运行库 _initterm 静态构造器数组；链条闭合到 PE 入口点 0x7cd80f
+
+开局问题：R270 遗留「252 个单元槽块的消费函数未定位」。本轮上推一层问「3944 项构造表本身由谁消费」，候选 H1 循环遍历整表并 call / H2 逐个直接 call / H3 死数据。
+
+主结果（按取得顺序）：
+- 遍历器 0x7cbed3 字节 56 8b 74 24 08 3b 74 24 0c 73 0d 8b 06 85 c0 74 02 ff d0 83 c6 04 eb ed 5e c3，语义为 MSVC _initterm：按 4 字节步长遍历 [begin,end)、跳过空项、逐项 call eax。
+- 静态初始化函数 0x7cbdaf 字节 a1 b8 be 87 00 / 85 c0 / 74 02 / ff d0 / 68 bc 5d 81 00 / 68 a8 5d 81 00 / e8 0a 01 00 00 / 68 a4 5d 81 00 / 68 00 20 81 00 / e8 fb 00 00 00 / 83 c4 10 / c3：先 _initterm(0x815da8,0x815dbc)（4 个析构指针 0x7c979c / 0x7cb33d / 0x7d386a / 0x7d9fac），再 _initterm(0x812000,0x815da4)（3944 个构造函数）。
+- PE 入口点 0x7cd80f；0x7cd8b4 的 E8 相对调用指向 0x7cbdaf，由字节级 site+5+rel 求得，不依赖反汇编器。
+- 边界算术 (0x815da4 − 0x812000)/4 = 3945 = 1 哨兵 + 3944 项，与 R270 表长逐位吻合；末项 0x7bc950+4 = 0x7bc954 < 0x815da4。
+- H2 三项独立否定：可续全 .text 扫描（1 394 120 指令、66 个无效字节各跳 1 字节）中立即数/绝对 disp 等于任一入口地址站点 0；objdump 1 392 528 行文本中入口地址 0 次；全映像两口径 0x7cbdaf 指针持有者 0。
+- H3 否定：表区地址引用全映像 8 处，只有 0x7cbdce 的 push 0x812000 真正指向表首，表首值全映像仅出现 1 次。
+- 副结果：表外 24 处 dword 指向 17 个构造项（54 178 182 185 199 201 202 204 210 217 223 1910 2215 2570 2729 2993 3869），其中 .rdata 0x7e10d0..0x7e1354（162 指针含 5）、0x7e1394..0x7e1510（96 含 2）、0x80f2f0..0x80f574、0x80f5b4..0x80f730 为 C++ 虚表块；与 252 单元、18 单 ret 项均零交集。
+- 写侧闭合：4536 个单元槽全部在 252 单元构造函数自身体内被写（每槽 1 写站点），唯一例外槽 0x8b4098 另有外部写站点 0x4e44ae（单元 1123 第 4 槽）；槽区间 0x87e190..0xb78120 全 ≥ 0x87e000（BSS），运行期由这批构造函数填充。
+- 读侧散点：外部读站点 2201 / 327 槽 / 83 单元（共 252）；单函数读 ≥3 单元者仅 1 个（0x42c290）；读侧集中 pos 11/13/14/15（445/371/424/416）而写侧 18 位置各 252 次均匀；83/252 覆盖率与表驱动遍历应有的 252/252 不符。
+
+负控：N1 双工具都得 0（非单工具假 0）；N2 指令数 1 394 120 vs objdump 文本 1 392 528 量级一致；N3 边界算术独立吻合非拟合；N4 换成表后区恰有 2 条 push 指向，判据不过松；N5 E8 位移字节算得与 capstone 一致。
+
+自抓错 4 条：①m2/m3/m5/m6 假「可续」(块内失败即推进 64KB)，写槽覆盖仅 3191/4536，m7 跳 1 字节后 4536/4536；②单元首版重叠窗口 COVER 仅 252，步进 13 后 3276；③首版漏 push 立即数（只查绝对 disp 与 mov/lea 立即数），补后才找到 0x7cbdce；④prologue 回溯固定 0x40000 切片得 0xb62af0 跑飞，改按 PointerToRawData 现算后得 0x7cbd7a / 0x7cbdaf。
+
+未取得：(a) 0x87beb8 守卫变量只有 0x7cbdb0 一处读、无写者，静态不能定其运行期值；(b) 0x7cbdaf / 0x7cbd7a 在 .text 无指针持有者，只能经入口点 E8 进入，是否另有计算入口未排除；(c) 252 单元业务语义仍未绑定（本轮证了「谁写槽、有无遍历消费」，未证「谁读槽做决策」）；(d) 17 虚表项与 252 单元的业务关系缺证据；(e) BSS 运行期值需 win-main 动态采样。
+
+子代理：#903 hy4 免费 / exec / 进程退出未交付 REPORT.md（仅 run.py 与 run2.log；其「单元」误取为单函数内 13 条指令，主会话否决，不采信其数字）；#904 hy4 免费 / exec / 交付完整（REPORT.md 76 行 + leftovers.tsv + rets.tsv + out.txt），Q1 不成立与 Q2 不能区分两结论经主会话复算采纳；#905 deepseek / audit / 见本轮记录。并发峰值 2，派单时 MAX_SUBAGENTS 实测 3~4，全程未超额。
+
+自抓错补第 5 条：我一度在错误起点反汇编的窗口里读到 mov dword ptr [0x8b408c],eax，据此怀疑 m7 站点表漏检；改从已知正确序言连续反汇编后核对，m7 同时收录 0x4e44a4（写 0x8b408c）与 0x4e44ae（写 0x8b4098），且 0x4e43ba 起 0x2000 字节窗口内 64 条绝对 .data 操作数漏检 0 条，m7 覆盖率结论不变（4536/4536）。
+
+## R275（2026-12-01）· 虚表总体从字节重建：COL 1216 / vtable 1214 / 类名 954；COL 配对律（col_va = 家族最小地址主视图 COL，954/954）与装表位移律（多 COL 家族 254 组 0 违例）
+
+**问题与判别观察.** out/reverse/symbols.json 的 954 条 vtable_va / col_va 可不可信。已知 vfuncs 与字节 954/954 相等，但 col_va 只有 866/954 满足 dword[vt-4]==col_va。三条候选：H1 是同类的第二个 COL（多重继承）、H2 是别的类的 col_va（配对整体错位）、H3 dword[vt-4] 不是 COL。判别：H1 要求 td 相同；H2 要求 88 个 dword[vt-4] 与 954 个 col_va 有非空交集；H3 要求 88 个 dword[vt-4] 不满足 COL 自洽。
+
+**A · census 从字节重建（两套独立实现同值）.** COL 判据 = 4 字节对齐 c 满足 dword[c]==0 且 dword[c+0xc] 指向 td 且 dword[td]==0x7f9594 且 td+8 为编译期名；vtable = 4 字节对齐 V 满足 dword[V] 落 .text 且 dword[V-4] 是某 COL。实测 **COL 1216 / vtable 1214 / 类名 954**，每类 vtable 数直方图 **1:860, 2:10, 3:6, 4:76, 5:1, 7:1**。1216−1214=2 的两个 COL 后面无 code 指针。反控：td 常量换 0x7f9598 ⇒ **0 命中**；去 dword[c]==0 ⇒ COL 2221 / vtable 仍 1214；去 COL/td 判据只留「dword 落 .text」⇒ 候选 28032、保留 **4.33%**。
+
+**B · symbols.json 是 census 真子集.** 954 个 vtable_va 差集 **0/954**；vfuncs 与 dword[vt+4*i] 逐项相等 **954/954**，vt 平移 4 字节反控 **0**。census 多出 **260** 张次级虚表**全部**被 .text 32 位立即数引用（260/260、1113 站点）；随机 260 个 .rdata / .data / .text 地址命中率均 **0/260**。
+
+**C · COL 配对律（订正既有读法）.** dword[vt-4]==col_va 者 **866**、不等 **88**。88 条的 col_va 与 dword[vt-4] 的 td **88/88 相同**、pCHD **88/88 相同**、dword[vt-4] 与 954 个 col_va 集合交集 **0/88**（否证 H2）、自身 COL 自洽 **88/88**（否证 H3）。**954/954 的 col_va 恒等于该家族地址最小的 COL**；88 条 col_va 偏移字段 **{12:76, 24:6, 21784:3, 1728:1, 4:1, 44:1}**，其 dword[vt-4] 偏移字段 **{0:82, 4:6}**；88 条家族 vtable 数 **{2:4,3:6,4:76,5:1,7:1}** 而 866 条匹配项 **{1:860,2:6}**。⇒ symbols.json 的 col_va 是**主视图 COL**，不是「与该 vtable 相邻的 COL」；用它当「该 vtable 的 COL」会在这 88 类上取错偏移。
+
+**D · 装表位移律（本轮主律）.** COL 的 +4 偏移字段 == 构造器装表位移。字节直证：AbstractClass 0x410198 `c7 00 50 1f 7e 00` [eax]←0x7e1f50(off 0)、0x41019e `c7 40 04 34 1f 7e 00` [eax+4]←0x7e1f34(4)、0x4101a5 `c7 40 08 2c 1f 7e 00` [eax+8]←0x7e1f2c(8)、0x4101ac `c7 40 0c 24 1f 7e 00` [eax+0xc]←0x7e1f24(12)；BuildingClass 0x43b71f/725/72c/733 ← 0x7e3ebc(0)/0x7e3ea0(4)/0x7e3e98(8)/0x7e3e90(12)；InfantryClass 0x517acc [esi]←0x7eb058(0)、0x517ad2 [eax]←0x7eb03c(4，eax=esi+4)、0x517ad8 [esi+8]←0x7eb034(8)、0x517adf [esi+0xc]←0x7eb02c(12)。量化：全 .text **1 392 706** 条（disasm_lite 64KB 分块 skipdata）命中 vtable 装表 **4951** 条（esp 基址 1112 条栈传参、域外）；按 (页号, 根基址寄存器, 类名) 归组、组内 ≥2 条且家族 ≥2 张 ⇒ **254 组全部满足 disp+根基址增量 == COL 偏移字段，违例 0**；强口径（组含家族全部成员）**6 组 0 违例**。
+
+**E · 自抓错 3 条.** ①只按 (页号,寄存器) 归组 ⇒ 726 组中 44 组伪违例（多类共用同页同寄存器）；②不解析寄存器别名 ⇒ 189 组 3 违例（TerrainClass / VoxelAnimClass / WaveClass，均为 `lea edi,[esi+4]` 类预偏置），解析后 254/254；③WaveClass 0x75ea45 `c7 07 d8 6b 7f 00` 用 [edi] 存 0x7f6bd8，0x75ea15 是 `lea edi,[esi+4]`，位移 0+4 == COL 偏移 4。
+
+**F · .detour 64 字节描述符（补 R273/R274）.** 16 dword = **0x40 / 0x727444 / 0x25c0 / 0x25c0 / 0x40f0e0 / 0x140 / 0 / 0 / 0x3e1000 / 0x608 / 0x793000 / 0x108 / 0 / 0 / 0 / 0**；0x727444 全镜像 1 处（fileoff 0x497004）、.text 0 处；载荷 0x497040 起 `4d 5a 90 00`、e_lfanew 0x108 处 `01 00 00 80`（非 PE 签名，是存根自身 DOS 头）；载荷内指向 [0x793000,+0x2718) 的 dword **372** 个（自相对指针以 .detour 自身 RVA 为基）；载荷 ASCII 串 358 条含 xyr.dll(0x497d68) / KERNEL32.dll / VirtualProtect / CreateProcessA / OpenMutexA。0x40f0e0 作为 dword 全镜像 1 次（即 [rec+0x10]），0x793000 作为 dword 2 次（PE 头 DD[1] 与 [rec+0x28]）。
+
+**落盘.** FACT_INDEX 升 V637（F58 列 2 追加 R275 组、列 4 追加 limitations，其余 61 行逐单元格相同；474761 B / 36f9c169… / CR 0 / 63 行 5 列）；facts_floors 重钉 EXPECT_CUR / CUR_SHA256 / TOTAL_BYTES / MASTER_SHA256=d7046ec1…；gate_runner LEDGER 同步；C16_FLOORS 补钉新节 319（306 → **307 节**，C16_FLOORS_SHA256 71df71ef… → **d3e8375b…**，正控「旧表重算 sha == 旧钉值」先 PASS 再写）；facts_floors exit 0（D0..D10 全 PASS）、gate_runner G1/G2/G3 全 ok（G3e 307 节同值）；check_disc exit 0 FAIL 0（C20 三方台账路径 ok = V637）。四件套：R14_COMMON §2.319（CR 1081）、LEAD_LOCK RL（CR 137）、LEDGER §1372（CR 337）、STATUS_BOARD R275（本段，CR 0）。
+
+**未取得.** ①census / 位移律无运行期验证；②260 张次级虚表无 symbols.json 记录，COL 归属只能直接读 dword[vt-4]；③位移律只在多 COL 家族域内成立，单 COL 家族 537 组里 402 成 / 135 败（多为同一模板类作为成员内嵌在宿主对象不同偏移），**单 COL 家族位移语义未给**；④.detour 描述符 [rec+0x10]/[rec+0x14]（宿主 0x40f0e0 起 0x140 B）与 [rec+0x20]/[rec+0x24]（.rdata 0x3e1000 起 0x608 B）两块区间语义未定，宿主侧无反向引用；⑤载荷 372 个自相对 dword 是否构成完整表未证；⑥生成侧谁写 .detour 仍无证据（0x727444 写点 0 处）。
+
+**子代理（含实际轮次与交付物）.** #919 hy4flash-free/exec **23 轮 / 4.1 分 / 未超时**（88 条 COL 三重否证，交付 a_REPORT.txt + a_col88*.py/txt；主会话复算 td/pCHD 88/88 与交集 0/88 一致）；#920 hy4flash-free/exec **36 轮 / 3.98 分 / 未超时**（.detour 生成侧 H1/H2/H3，交付 b_detour_gen.py + b_detour_gen_out.txt 4710 行 + b_REPORT.txt；主会话复算 0x727444 全镜像 1 处、MZ 四项一致）；#921 deepseek/audit **50 轮配额 / 17.87 分 / error_max_turns 未交付报告**（其进程内 c_census.py 读数与主结果一致，不计为审计）；#922 deepseek/audit **25 轮配额 / 3.5 分 / error_max_turns 未交付报告**（其 d_a12.py / d_a4.py 读数与主结果一致、d_a2rev.py 的 466/954 经复算为名称归一化 artefact，见 EVIDENCE 末节）。并发峰值 2 ≤ MAX_SUBAGENTS（实测 3~4）。
