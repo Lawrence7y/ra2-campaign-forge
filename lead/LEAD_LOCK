@@ -11654,3 +11654,45 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 **G · 否证.** ① 本会话首版 0x6d04f0 单出口定界；② 卡 B 的「0x7e8088+0x48 未定义」；③ 主会话 m18 自身 4 条断言错误（偏移字节数写错、13 字节串写成 14、rd 长度与期望不符、负控措辞歧义）；④ m20 首版 body() 未在首 ret 截断致跨函数误捕；⑤ R287 遗留的 ecx=TabClass this 外推。
 
 **H · 未取得.** ① 0x4e1a00 上层 82 处 call [reg+0x5c] 的消费者与返回节点语义（焦点链/Z 序/父容器链）；② 25 个命令槽实例三状态字节的运行期取值；③ 0x6d04f0 四道 ret 4 各自对应判据分支的业务名；④ 0x4e131f 所属祖先构造器在 Gadget 派生链中的段位。
+
+**RM · R279.**
+
+**A · 归属定案.** 0x6d04f0 是槽 54 的**覆写**，槽 54 由 SidebarClass 引入：沿 RTTI 基类链取 0 号主视图虚表长度得 GScreenClass 22 / MapClass 30 / DisplayClass 50 / RadarClass 54 / PowerClass 54 / **SidebarClass 55（槽 54 = 0x6a7d70）** / TabClass 55 / ScrollClass 55 / MouseClass 55。长度谱在 SidebarClass 层由 54 跳到 55。三表的槽 53 亦同值 0x6d02b0。
+
+**B · RTTI 链.** 基类数组元素是 BaseClassDescriptor 的**绝对 VA**（按相对偏移解三类各 0 个合法名，反控成立）。MouseClass(12) = Mouse/Scroll/Tab/Sidebar/Power/Radar/Display/Map/GScreen/UIGameMap/UIUnknown/INoticeSink；TabClass(10) = Tab/Sidebar/Power/Radar/Display/Map/GScreen/UIGameMap/UIUnknown/INoticeSink；ScrollClass(11) = Scroll/Tab/Sidebar/... ⇒ SidebarClass 为三者共同基类。
+
+**C · 包装关系.** 0x6d04f0 在 0x6d04fc `e86f78fdff` 直调 0x6a7d70，且 0x6a7d70 全 .text 的 E8 调用者仅此一处。首参 `8b442404` → `50` → E8 直传。0x6a7d70 两出口 0x6a7fc0 / 0x6a807c 均 c20400，返回 `8ac3`，bl = `0f95c3`(setne) ⇒ al = 状态是否变化。
+
+**D · 四出口判据链.** 判据一 al（0x6d0505 je 0x6d0672）、判据二 [this+0x53a5]（0x6d0519 je 0x6d05c3）、判据三 [this+0x5544]（0x6d0521 je 0x6d053d、0x6d05c5 je 0x6d064d）。动作：0x6d053a 仅回写 al；0x6d05c0 → call 0x6d1200 + 槽 +0x38 push 2；0x6d064a → 25 槽 +0x34 循环 + 25 项映射循环 + push 0xf0；0x6d0679 → push 0xf1。体 124 条 / 396 字节，尾 0x6d067c..0x6d067f = 90909090。
+
+**E · Tip 串表.** 0x842838 起 13 串 = Tip:ThumbClosed / ThumbOpen / TypeSelect / Team03 / Team02 / Team01 / Stop / PlanningMode / Guard / Deploy / Cheer / Beacon / AttackMove；11 项与 R286 命令名一一同名，另 2 项为拇指窗开合。0x6d058f `c744242038288400` 存该地址为记录字段；push 0xf0 / 0xf1 为 [0x887368] 容器哨兵元素。
+
+**F · 无静态依赖.** 0x6d05d1..0x6d05e2 循环体 7 条指令，不写 0xb0cb78..0xb0cbdc 亦不写 [槽+0x24] ⇒ 不能静态改变 0x6d05f5..0x6d0627 的输入。
+
+**G · 否证（4 条）.** ① R278「call [reg+0x5c] 82 处」→ 实测 166（1 392 706 条指令 / 343 位移桶；正控 0x60=234、0x2c=1109，负控 0x5d=0）；② R278「三共享槽均 ret 4」→ 0x4e1a00 两出口皆 c3；③ R278「0x4e1a00 返回首个置位节点」→ 实为 BOOL（33c0 c3 / b801000000 c3），消费者 0x4f4357 ff525c → 0x4f435a 85c0 → 0x4f435c 7409；④ 主会话本轮自身把 0x4f4463 当独立函数（实为 0x4f4450 内 jne 目标），由 m07 自证撤回。
+
+**H · 0xa8ef54.** 7 处引用 = 2 写（0x4f443c 登记本对象、0x4f446a 存 call [edx+0x24] 返回值）+ 5 读（0x4f434b / 0x4f437a / 0x4f43f9 / 0x4f4425 / 0x4f4547）。
+
+**I · 复算.** `_r279/m20_final.py` 70 项全 PASS；m01 19 项、m05 11 项、m07 8 项、m09 5 项、m10 4 项、m03（1214 张虚表枚举）、n_util.py（ImageBase 修正的 PE/反汇编公共库）。子代理 R279-A / R279-B / R279-C 三卡结论均由主会话复算。
+
+**J · 未取得.** ① 0x724730 / 0x724580 所属类的 C++ 名与 [0x887368] 全局的构造点；② [this+0x5544] 的语义（候选：命令 UI 已装 guard）与 [this+0x53a5] 的业务名；③ 0x6a7d70 中 [this+0x539c] 索引的数组元素类型与容量（用 0x6a7f56 的除法常量 0x51eb851f 反推的步长未定）；④ 0x6d04f0 的四出口在实机上的触发占比（动态项，留 win-main）。
+
+## RN · R280 [this+0x539c] 4 元组选中项索引（0..3）+ 0x1544+4x0xf94=0x5394 几何闭合 + [this+0x5544] 命令 UI 面板已安装状态位与 0xb0ccb0/0xb0cc40 二选一选择器 + [0x887368] = CCToolTip 实例（0x7f74c4 / numBase 2 / 6 槽）+ RTTI COL 字段序订正（TD@+0xc、CHD@+0x10）+ 否证 0x723ea0 的 87 条指令定界假象
+
+**A · 0x539c.** 0 基索引域 0..3。0x6a7d30..0x6a7d53 计数器循环 cmp esi,4 / jl 体内 0x6a7d3c cmp esi,[ebp+0x539c]；0x6a7ea7 mov edi,0xb07c48 + 0x6a7ec6 add edi,0x60 + 0x6a7ecf cmp edi,0xb07dc8 定出 4 x 0x60 的全局数组；0x6a7ef4..0x6a7f01 与 0x6a8022..0x6a8031 两处同一乘数链 lea ebp,[esi+eax*4+0x1544] 指向对象内并行数组。全 .text 45 站点 = 9 写 / 32 读 / 1 lea / 3 x87；负控 0x539b、0x539d 各 0。
+
+**B · 几何.** 0x1544 + 4 x 0xf94 = 0x5394 ⇒ 对象内 4 元组数组占 [0x1544,0x5394)，步长 0xf94 = 997 x 4；0x5394/0x5398/0x539c 顺次为数组后第 1/2/3 个 dword，0x539c 不与数组重叠。
+
+**C · 0x5544.** byte 状态位，13 站点 = 5 写 + 8 读。装 0x6d1610（0x6d161b jne 0x6d1655 幂等门 → push 0xb0cc40 调 [vt+0x34] → push 0xf1 调 0x724730 → 0x6d1639 置 1 → call 0x6d1200 → 置 [0x5545]=1 → push 0 调 [vt+0x38]）；拆 0x6d1660（0x6d166e je 0x6d1769 幂等门 → 25 槽各调 [vt+0x34] → push 0xb0ccb0 调 [vt+0x34] → 25 项映射表逐项 push [槽+0x24] 调 0x724730 → push 0xf0 → 0x6d16eb 清 0 → push 0xb0cc40 调 [vt+0x30]）。选择器：0x6d0dd7 mov ecx,0xb0ccb0 / 0x6d0dde mov ecx,0xb0cc40 按 al 二选一后调 0x69deb0。
+
+**D · 两个面板对象.** 0xb0cc40 / 0xb0ccb0 各由 0x6cfc40 / 0x6cfc00 mov ecx,<addr> + call 0x69dcf0 构造，push 0x6cfc60 / 0x6cfc20 后 call 0x7c978a 注册析构；立即数 19 / 13 站点。0x69dcf0 先 call 0x723e60 装 0x7e8118 再 0x69dd23 覆写 0x7e8088。0x6d1200 先循环 0xb0c1c0..0xb0cb20（0x60）再 push 0xb0ccb0。
+
+**E · 0x887368.** 虚表 0x7f74c4、RTTI .?AVCCToolTip@@、numBase 2、0 基槽数 6（槽 6/7 为 0；槽 0 = 0x7784a0 析构型）。构造 0x77778d push 0x268 / 0x777792 call 0x7c8e17 / 0x7777a3 call 0x724000 / 0x7777a8 mov [esi+0x264],7 / 0x7777b2 mov [esi],0x7f74c4 / 0x7777b8 mov [0x887368],esi；销毁 0x7777f3..0x777803 经槽 0 后清零。全镜像 74 引用 = 3 写 + 71 读（mov ecx 52 / mov esi 1 / mov eax 1 / 字节型 1 处模式误匹配）。
+
+**F · RTTI 字段序订正.** COL+0x0c = TypeDescriptor、COL+0x10 = ClassDescriptor。双标定：COL 0x805ea0（TabClass）→ TD 0x816c58 / CHD 0x805e90 numBase 10；COL 0x7fffb8（ShapeButtonClass）→ TD 0x8202b8 / CHD 0x7fffa8 numBase 5。两例 COL+8 均为 0，故旧写法「CHD 在 COL+8」取不到 numBase；本机前轮脚本按 +0xc/+0x10 取，历史数字不受影响。
+
+**G · 否证 5 条.** ① 卡 A C1「写 7 / 读 38」自相矛盾（合计 49 > 45），实测 9 / 32；② 卡 B C4 暗示 mov eax 读非零，实测 0 处；③ 跨家族审计 P3 接受「0x723ea0 = 87 条、末 0x723f6a ret 0xc」，实测 0x723ea0 仅 9 字节（8b01 c6412d01 ff6048），7 个 0x90 后 0x723eb0 为同形镜像，0x723ec0 为第三函数，87 条是跨 3 函数的定界假象；④ 审计 P2「0x539c 是数组后第二个 dword」应为第三个；⑤ 卡 B C5 五处 [0x887368] 调用落 0x7f74c4 某槽不成立，目标为直接地址 0x724730 / 0x724580。
+
+**H · 复算与子代理.** `_r280_lead/m20_final.py` 101 项全 PASS（SHA256 391f65d3883f0a0e）；`s09_fieldscan.py` [0x5380,0x5560) 90 位移桶 / 1392600 条指令。#973 hy4flash-free/exec 34 轮 15.8 min（OVERTIME，11 PASS/4 FAIL）；#974 hy4flash-free/exec 33 轮 3.63 min（23 PASS/1 FAIL）；#975 deepseek-v4.1-flash/audit 2 轮 32.6 min（OVERTIME，CONFIRMED 7/REFUTED 0，自带 ERRATUM 2 条）；并发峰值 3 <= MAX_SUBAGENTS=4。
+
+**I · 未取得.** ① 0x539c 索引的 4 元组记录的业务含义（候选：4 个播放器槽位 / 4 个缩略图窗口）与 [record+0x38] x 0x3c 的二级表语义；② 0x724730 / 0x724580 操作的内嵌子对象 +0x24c 布局；③ push 0xf0 / 0xf1 哨兵在 CCToolTip 内部的消费端；④ 0x5545 / 0x5546 与 0x5544 的依赖次序；⑤ 0x6d04f0 四出口在实机上的触发占比（动态项，留 win-main）。
