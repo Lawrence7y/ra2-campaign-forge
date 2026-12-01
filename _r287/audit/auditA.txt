@@ -1,0 +1,441 @@
+====================================================================================
+R287-AUDIT · 跨家族只读复核 (recheck / family=deepseek)   —— 独立复算，不照抄主会话
+====================================================================================
+binary  : ra2bench/gamemd.exe
+sha256  : 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase 00400000   SizeOfImage 00796000   .text VA 0x401000
+  .text    VA 00401000..007e038d  raw 001000..3e1000  (文件背书至 007e1000，其后为 BSS 零填充)
+  .rdata   VA 007e1000..00811074  raw 3e1000..412000  (文件背书至 00812000，其后为 BSS 零填充)
+  .data    VA 00812000..00b79be4  raw 412000..47e000  (文件背书至 0087e000，其后为 BSS 零填充)
+  .rsrc    VA 00b7a000..00b92128  raw 47e000..497000  (文件背书至 00b93000，其后为 BSS 零填充)
+  .detour  VA 00b93000..00b95718  raw 497000..49a000  (文件背书至 00b96000，其后为 BSS 零填充)
+
+====================================================================================
+T1 · 两个 TabClass 构造器体内全部 [esi]/[esi+K] 写入
+====================================================================================
+
+--- A) 函数 0x5be9b0..0x5be9db（完整函数体，ret 4 结尾；入口 mov esi,ecx 后 call 基类 0x6a4f20）---
+  005be9b0  mov       eax, dword ptr [esp + 4]             bytes=8b442404
+  005be9b4  push      esi                                  bytes=56
+  005be9b5  mov       esi, ecx                             bytes=8bf1
+  005be9b7  push      eax                                  bytes=50
+  005be9b8  call      0x6a4f20                             bytes=e863650e00
+  005be9bd  mov       dword ptr [esi + 0x5518], 0x7e1fbc   bytes=c78618550000bc1f7e00
+  005be9c7  mov       dword ptr [esi], 0x7edfb4            bytes=c706b4df7e00
+  005be9cd  mov       dword ptr [esi + 0x5518], 0x7edfac   bytes=c78618550000acdf7e00
+  005be9d7  mov       eax, esi                             bytes=8bc6
+  005be9d9  pop       esi                                  bytes=5e
+
+--- B) 函数 0x6cfe20..0x6d024d（mov esi,ecx @0x6cfe24; call 基类 0x6a4e60; lea edi,[esi+0x5518] @0x6cfe30）---
+  说明: 0x6cfe30 起 edi 恒等于 esi+0x5518，故写 [edi] 等价于写 [esi+0x5518]
+  006cfe2b  call      0x6a4e60                             bytes=e83050fdff
+  006cfe30  lea       edi, [esi + 0x5518]                  bytes=8dbe18550000
+  006cfe36  lea       ecx, [esi + 0x551c]                  bytes=8d8e1c550000
+  006cfe3c  mov       dword ptr [edi], 0x7e1fbc            bytes=c707bc1f7e00
+  006cfe42  call      0x4a2350                             bytes=e80925ddff
+  006cfe4e  mov       dword ptr [esi + 0x552c], eax        bytes=89862c550000
+  006cfe54  mov       dword ptr [esi + 0x5534], edx        bytes=899634550000
+  006cfe60  mov       dword ptr [esi + 0x5540], edx        bytes=899640550000
+  006cfe66  mov       dword ptr [esi + 0x5538], ecx        bytes=898e38550000
+  006cfe6e  mov       dword ptr [edi], 0x7edfac            bytes=c707acdf7e00
+  006cfe74  mov       byte ptr [esi + 0x5544], al          bytes=888644550000
+  006cfe7a  mov       byte ptr [esi + 0x5545], al          bytes=888645550000
+  006cfe80  mov       byte ptr [esi + 0x5546], al          bytes=888646550000
+  006cfe86  mov       dword ptr [esi], 0x7edfb4            bytes=c706b4df7e00
+  006cfe93  mov       eax, dword ptr [edi]                 bytes=8b07
+  006cfe9e  cmp       bl, byte ptr [esi]                   bytes=3a1e
+  006cfeab  cmp       bl, byte ptr [esi + 1]               bytes=3a5e01
+  006cfee4  mov       eax, dword ptr [edi]                 bytes=8b07
+  006cfeef  cmp       bl, byte ptr [esi]                   bytes=3a1e
+  006cfefc  cmp       bl, byte ptr [esi + 1]               bytes=3a5e01
+
+  写出 A/B 两函数体内全部 vtable 立即数写入（穷举，无遗漏）:
+   005be9b0 函数:
+     005be9bd  dword ptr [esi + 0x5518], 0x7e1fbc   bytes=c78618550000bc1f7e00  => 007e1fbc = +0x5518 的 INoticeSink 纯虚/初始 vtbl(1 槽)
+     005be9c7  dword ptr [esi], 0x7edfb4            bytes=c706b4df7e00        => 007edfb4 = 主视图虚表 (this+0)
+     005be9cd  dword ptr [esi + 0x5518], 0x7edfac   bytes=c78618550000acdf7e00  => 007edfac = +0x5518 次视图虚表 (INoticeSink 子对象)
+   006cfe20 函数:
+     006cfe3c  dword ptr [edi], 0x7e1fbc            bytes=c707bc1f7e00        => 007e1fbc = +0x5518 的 INoticeSink 纯虚/初始 vtbl(1 槽)
+     006cfe6e  dword ptr [edi], 0x7edfac            bytes=c707acdf7e00        => 007edfac = +0x5518 次视图虚表 (INoticeSink 子对象)
+     006cfe86  dword ptr [esi], 0x7edfb4            bytes=c706b4df7e00        => 007edfb4 = 主视图虚表 (this+0)
+
+--- 判定 ---
+  主视图虚表 = 0x7edfb4：A 的 0x5be9c7 `mov dword ptr [esi],0x7edfb4` (c706b4df7e00)
+                          B 的 0x6cfe86 `mov dword ptr [esi],0x7edfb4` (c706b4df7e00)  —— 两处独立同值
+  +0x5518 次视图虚表 = 0x7edfac：A 的 0x5be9cd `mov dword ptr [esi+0x5518],0x7edfac` (c78618550000acdf7e00)
+                                  B 的 0x6cfe6e `mov dword ptr [edi],0x7edfac`  (c707acdf7e00), edi=esi+0x5518
+  两函数体内 0x7edfe0 / 0x7edfb8 立即数出现次数 = 0 / 0（窗口内字节穷举）
+  [PASS] T1-a 主视图基址 = 0x7edfb4（两构造器独立写入）
+       证据: 0x5be9c7 c706b4df7e00 / 0x6cfe86 c706b4df7e00
+
+--- 0x7edfb4 起连续 dword：第一个非 .text 值的地址与值，及其后一个 dword ---
+  连续 .text 指针数 = 55  (55*4=0xdc，末槽 @007ee08c)
+  第一个非 .text：地址 007ee090  值 00000000  sec=.rdata
+  其后一个 dword：地址 007ee094  值 404e0000
+  槽表[0..11]: [00]004f4240 [01]0040d230 [02]0040d240 [03]005656d0 [04]005be9e0 [05]006d0260 [06]004f42b0 [07]006a5030 [08]006d03a0 [09]004f4320 [10]006d0680 [11]004f43f0
+  槽0 = 004f4240 ；槽10（0x7edfb4+0x28 = 007edfdc）= 006d0680
+  [PASS] T1-b 0x7edfdc = 0x7edfb4 + 0x28 = 槽 10 = 0x6d0680
+       证据: 0x7edfdc -> 006d0680
+  [PASS] T1-c 55 槽 @0x7edfb4 全落 .text
+       证据: 槽0=004f4240；55 槽后 0x7ee090=00000000
+
+====================================================================================
+T2 · 四个 dword 全镜像纯字节扫描（struct.pack("<I") + bytes.find）
+====================================================================================
+  dword 007edfe0 : count=0
+  dword 007edfdc : count=0
+  dword 007edfb4 : count=2
+     fileoff 1be9c9  VA 005be9c9  sec .text   bytes=b4df7e00
+     fileoff 2cfe88  VA 006cfe88  sec .text   bytes=b4df7e00
+  dword 007edfac : count=2
+     fileoff 1be9d3  VA 005be9d3  sec .text   bytes=acdf7e00
+     fileoff 2cfe70  VA 006cfe70  sec .text   bytes=acdf7e00
+  dword 007edfb8 : count=0
+  dword 006d0680 : count=1
+     fileoff 3edfdc  VA 007edfdc  sec .rdata  bytes=80066d00
+  [PASS] T2-a 0x7edfe0 全镜像出现 0 次
+       证据: count=0（"基址=0x7edfe0"无任何字节支撑）
+  [PASS] T2-b 0x7edfdc 全镜像出现 0 次（仅作为 0x6d0680 的值存在于表中）
+       证据: count=0：0x7edfdc 是槽地址而非被引用的立即数
+  [PASS] T2-c 0x7edfb4 出现 2 次，均为装表指令立即数
+       证据: VA 0x5be9c9 / 0x6cfe88，bytes b4df7e00，属 c706b4df7e00
+  [PASS] T2-d 0x7edfac 出现 2 次，均为装表指令立即数
+       证据: VA 0x5be9d3 / 0x6cfe70
+  [PASS] T2-e 0x7edfb8 出现 0 次（排除"基址=0x7edfb8"）
+       证据: count=0
+
+====================================================================================
+T3 · 0x7edfb4 与 0x7edfac 各自前一个 dword 指向的 COL 结构
+====================================================================================
+  0x7edfb0（0x7edfb4 前一个 dword）= 00805ea0
+  0x7edfa8（0x7edfac 前一个 dword）= 00805e48
+
+### COL @ 0x7edfb4 = TabClass 主视图（this+0）
+  vtable                = 007edfb4  sec=.rdata
+  COL (vt-4)            = 00805ea0  sec=.rdata
+  COL.signature         = 00000000
+  COL.offset            = 0x0 (0)
+  COL.cdOffset          = 00000000
+  COL.pTypeDescriptor   = 00816c58  TDname(pTD+8)=.?AVTabClass@@
+  COL.pClassHierarchy   = 00805e90  sig=00000000 attr=00000001 numBase=10 pBaseArray=00805e60
+   base[0] BCD=007faaa8 TD=00816c58 .?AVTabClass@@           ncb= 9 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c70
+   base[1] BCD=007faa90 TD=00816c38 .?AVSidebarClass@@       ncb= 7 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c58
+   base[2] BCD=007faa78 TD=00816c18 .?AVPowerClass@@         ncb= 6 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c38
+   base[3] BCD=007faa60 TD=00816bf8 .?AVRadarClass@@         ncb= 5 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c18
+   base[4] BCD=007faa48 TD=00816bd8 .?AVDisplayClass@@       ncb= 4 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816bf8
+   base[5] BCD=007faa30 TD=00816bc0 .?AVMapClass@@           ncb= 3 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816bd8
+   base[6] BCD=007faa18 TD=00816ba0 .?AVGScreenClass@@       ncb= 2 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816bc0
+   base[7] BCD=007faa00 TD=00816b88 .?AUIGameMap@@           ncb= 1 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816ba0
+   base[8] BCD=007fa9e8 TD=00816b70 .?AUIUnknown@@           ncb= 0 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816b88
+   base[9] BCD=007fa9d0 TD=00816b50 .?AVINoticeSink@@        ncb= 0 mdisp= 21784(0x5518) pdisp=    -1 vdisp=0 attributes=00000009 chd=00816b70
+
+### COL @ 0x7edfac = TabClass +0x5518 次视图（INoticeSink 子对象）
+  vtable                = 007edfac  sec=.rdata
+  COL (vt-4)            = 00805e48  sec=.rdata
+  COL.signature         = 00000000
+  COL.offset            = 0x5518 (21784)
+  COL.cdOffset          = 00000000
+  COL.pTypeDescriptor   = 00816c58  TDname(pTD+8)=.?AVTabClass@@
+  COL.pClassHierarchy   = 00805e90  sig=00000000 attr=00000001 numBase=10 pBaseArray=00805e60
+   base[0] BCD=007faaa8 TD=00816c58 .?AVTabClass@@           ncb= 9 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c70
+   base[1] BCD=007faa90 TD=00816c38 .?AVSidebarClass@@       ncb= 7 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c58
+   base[2] BCD=007faa78 TD=00816c18 .?AVPowerClass@@         ncb= 6 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c38
+   base[3] BCD=007faa60 TD=00816bf8 .?AVRadarClass@@         ncb= 5 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816c18
+   base[4] BCD=007faa48 TD=00816bd8 .?AVDisplayClass@@       ncb= 4 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816bf8
+   base[5] BCD=007faa30 TD=00816bc0 .?AVMapClass@@           ncb= 3 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816bd8
+   base[6] BCD=007faa18 TD=00816ba0 .?AVGScreenClass@@       ncb= 2 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816bc0
+   base[7] BCD=007faa00 TD=00816b88 .?AUIGameMap@@           ncb= 1 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816ba0
+   base[8] BCD=007fa9e8 TD=00816b70 .?AUIUnknown@@           ncb= 0 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=00816b88
+   base[9] BCD=007fa9d0 TD=00816b50 .?AVINoticeSink@@        ncb= 0 mdisp= 21784(0x5518) pdisp=    -1 vdisp=0 attributes=00000009 chd=00816b70
+
+  交叉比对:
+   same pTypeDescriptor ? True  (00816c58, name=.?AVTabClass@@)
+   same pClassHierarchyDescriptor ? True  (00805e90)
+   两 COL 唯一差异 = COL.offset：0x0 vs 0x5518
+  [PASS] T3-a 0x7edfb4 前导 COL pTD 的类名 = .?AVTabClass@@
+       证据: TD(pTD+8)='.?AVTabClass@@'
+  [PASS] T3-b 0x7edfb4 前导 COL offset = 0（主视图）
+       证据: COL.offset=0
+  [PASS] T3-c 0x7edfac 前导 COL offset = 0x5518
+       证据: COL.offset=0x5518
+  [PASS] T3-d 两个 COL 指向同一个 TypeDescriptor 与同一个 ClassHierarchyDescriptor
+       证据: pTD=00816c58 pCHD=00805e90
+  [PASS] T3-e pCHD numBase=10 且末位基类 INoticeSink.mdisp=0x5518
+       证据: base[9]=.?AVINoticeSink@@ mdisp=21784(0x5518) attributes=00000009
+
+====================================================================================
+T4 · 0x7e8088（命令槽元素虚表）前一个 dword 指向的 COL
+====================================================================================
+  0x7e8084（0x7e8088 前一个 dword）= 007fffb8
+
+### COL @ 0x7e8088 = 槽元素类
+  vtable                = 007e8088  sec=.rdata
+  COL (vt-4)            = 007fffb8  sec=.rdata
+  COL.signature         = 00000000
+  COL.offset            = 0x0 (0)
+  COL.cdOffset          = 00000000
+  COL.pTypeDescriptor   = 008202b8  TDname(pTD+8)=.?AVShapeButtonClass@@
+  COL.pClassHierarchy   = 007fffa8  sig=00000000 attr=00000000 numBase=5 pBaseArray=007fff90
+   base[0] BCD=007fff78 TD=008202b8 .?AVShapeButtonClass@@   ncb= 4 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=007fff78
+   base[1] BCD=007fffd0 TD=008202d8 .?AVToggleClass@@        ncb= 3 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=007fffd0
+   base[2] BCD=007fd0e0 TD=0081d0f0 .?AVControlClass@@       ncb= 2 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=0081d110
+   base[3] BCD=007fd0c8 TD=0081d0d0 .?AVGadgetClass@@        ncb= 1 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=0081d0f0
+   base[4] BCD=007fcba8 TD=0081b790 .?AVLinkClass@@          ncb= 0 mdisp=     0(0x0) pdisp=    -1 vdisp=0 attributes=00000000 chd=0081b7a8
+
+  0x7e8088 起连续 .text 指针个数 N = 35
+  第 N+1 个 dword：地址 007e8114  值 00800010  sec=.rdata
+  [PASS] T4-a 前导 COL = 0x7fffb8 且 pTD 类名 = .?AVShapeButtonClass@@
+       证据: COL=007fffb8 TD='.?AVShapeButtonClass@@'
+  [PASS] T4-b pCHD numBase = 5
+       证据: numBase=5
+  [PASS] T4-c 五基类依次 ShapeButtonClass/ToggleClass/ControlClass/GadgetClass/LinkClass，mdisp 全 0
+       证据: [('.?AVShapeButtonClass@@', 0), ('.?AVToggleClass@@', 0), ('.?AVControlClass@@', 0), ('.?AVGadgetClass@@', 0), ('.?AVLinkClass@@', 0)]
+  [PASS] T4-d N=35 且第 36 个 dword 已离开 .text
+       证据: N=35, [007e8114]=00800010
+
+====================================================================================
+T5 · 主张 2 的反向检验（找反证）
+====================================================================================
+
+--- (a) 槽数组 0xb0c1c0 与元素跨度 0x60 是否有构造器背书 ---
+  0xb0c1c0 sec=.data  fileoff=None  BSS(仅 VirtualSize、无文件字节)=True
+  0xb0cb20 sec=.data  BSS=True ; 0xb0cb78 sec=.data  BSS=True
+  => 数组位于 .data 的零填充尾部(BSS)，镜像内无静态初值；只可能由运行期构造器循环建立
+
+  站点1: 静态初始化函数 0x6cfba0（整数组批量构造）
+     006cfba0  push      esi                              bytes=56
+     006cfba1  push      edi                              bytes=57
+     006cfba2  mov       esi, 0xb0c1c0                    bytes=bec0c1b000
+     006cfba7  mov       edi, 0x19                        bytes=bf19000000
+     006cfbac  mov       ecx, esi                         bytes=8bce
+     006cfbae  call      0x69dcf0                         bytes=e83de1fcff
+     006cfbb3  add       esi, 0x60                        bytes=83c660
+     006cfbb6  dec       edi                              bytes=4f
+     006cfbb7  jne       0x6cfbac                         bytes=75f3
+     006cfbb9  push      0x6cfbd0                         bytes=68d0fb6c00
+     006cfbbe  call      0x7c978a                         bytes=e8c79b0f00
+     006cfbc3  add       esp, 4                           bytes=83c404
+     006cfbc6  pop       edi                              bytes=5f
+     006cfbc7  pop       esi                              bytes=5e
+     006cfbc8  ret                                        bytes=c3
+     006cfbc9  nop                                        bytes=90
+     006cfbca  nop                                        bytes=90
+     006cfbcb  nop                                        bytes=90
+     006cfbcc  nop                                        bytes=90
+     006cfbcd  nop                                        bytes=90
+     006cfbce  nop                                        bytes=90
+     006cfbcf  nop                                        bytes=90
+     0x19=25=元素个数；add esi,0x60 => 元素跨度 96；0xb0c1c0+25*0x60 = 00b0cb20
+
+  站点2: 索引->元素指针换算 0x6cfd40（独立背书跨度 0x60：3<<5 = 96）
+     006cfd40  mov       eax, dword ptr [ecx*4 + 0xb0cb78] bytes=8b048d78cbb000
+     006cfd47  test      eax, eax                         bytes=85c0
+     006cfd49  jl        0x6cfd5c                         bytes=7c11
+     006cfd4b  cmp       eax, 0x19                        bytes=83f819
+     006cfd4e  jge       0x6cfd5c                         bytes=7d0c
+     006cfd50  lea       eax, [eax + eax*2]               bytes=8d0440
+     006cfd53  shl       eax, 5                           bytes=c1e005
+     006cfd56  add       eax, 0xb0c1c0                    bytes=05c0c1b000
+     006cfd5b  ret                                        bytes=c3
+     006cfd5c  xor       eax, eax                         bytes=33c0
+     006cfd5e  ret                                        bytes=c3
+
+  站点3: 三处遍历循环（步长 0x60，上界常量 0xb0cb20）
+     006d04a0  push      esi                              bytes=56
+     006d04a1  push      edi                              bytes=57
+     006d04a2  mov       edi, ecx                         bytes=8bf9
+     006d04a4  mov       esi, 0xb0c1c0                    bytes=bec0c1b000
+     006d04a9  mov       eax, dword ptr [esi]             bytes=8b06
+     006d04ab  mov       ecx, esi                         bytes=8bce
+     006d04ad  call      dword ptr [eax + 0x20]           bytes=ff5020
+     006d04b0  mov       edx, dword ptr [edi]             bytes=8b17
+     006d04b2  push      esi                              bytes=56
+     006d04b3  mov       ecx, edi                         bytes=8bcf
+     006d04b5  call      dword ptr [edx + 0x30]           bytes=ff5230
+     --
+     006d04d0  push      esi                              bytes=56
+     006d04d1  push      edi                              bytes=57
+     006d04d2  mov       edi, ecx                         bytes=8bf9
+     006d04d4  mov       esi, 0xb0c1c0                    bytes=bec0c1b000
+     006d04d9  mov       eax, dword ptr [edi]             bytes=8b07
+     006d04db  push      esi                              bytes=56
+     006d04dc  mov       ecx, edi                         bytes=8bcf
+     006d04de  call      dword ptr [eax + 0x34]           bytes=ff5034
+     006d04e1  add       esi, 0x60                        bytes=83c660
+     006d04e4  cmp       esi, 0xb0cb20                    bytes=81fe20cbb000
+     --
+     006d05cc  mov       edi, 0xb0c1c0                    bytes=bfc0c1b000
+     006d05d1  mov       edx, dword ptr [esi]             bytes=8b16
+     006d05d3  push      edi                              bytes=57
+     006d05d4  mov       ecx, esi                         bytes=8bce
+     006d05d6  call      dword ptr [edx + 0x34]           bytes=ff5234
+     006d05d9  add       edi, 0x60                        bytes=83c760
+     006d05dc  cmp       edi, 0xb0cb20                    bytes=81ff20cbb000
+     006d05e2  jl        0x6d05d1                         bytes=7ced
+     006d05e4  mov       eax, dword ptr [esi]             bytes=8b06
+     --
+  [PASS] T5(a) 基址 0xb0c1c0 + 25 元素 + 跨度 0x60 有构造器背书
+       证据: 0x6cfba0: mov esi,0xb0c1c0 / mov edi,0x19 / call 0x69dcf0 / add esi,0x60 / dec edi / jne；0x6cfd50-56: lea eax,[eax+eax*2]; shl eax,5; add eax,0xb0c1c0 => stride 96
+
+--- (b) 该构造器装入的虚表立即数是否就是 0x7e8088 ---
+  0x6cfba0 循环体 call 0x69dcf0（thiscall, ecx=esi=元素地址）
+     0069dcf0  push      ebx                              bytes=53
+     0069dcf1  xor       ebx, ebx                         bytes=33db
+     0069dcf3  push      esi                              bytes=56
+     0069dcf4  push      ebx                              bytes=53
+     0069dcf5  push      ebx                              bytes=53
+     0069dcf6  push      ebx                              bytes=53
+     0069dcf7  push      ebx                              bytes=53
+     0069dcf8  mov       esi, ecx                         bytes=8bf1
+     0069dcfa  push      ebx                              bytes=53
+     0069dcfb  call      0x723e60                         bytes=e860610800
+     0069dd00  mov       byte ptr [esi + 0x34], bl        bytes=885e34
+     0069dd03  mov       dword ptr [esi + 0x38], ebx      bytes=895e38
+     0069dd06  mov       dword ptr [esi + 0x3c], ebx      bytes=895e3c
+     0069dd09  mov       byte ptr [esi + 0x40], bl        bytes=885e40
+     0069dd0c  mov       dword ptr [esi + 0x44], ebx      bytes=895e44
+     0069dd0f  mov       dword ptr [esi + 0x48], ebx      bytes=895e48
+     0069dd12  mov       byte ptr [esi + 0x4c], bl        bytes=885e4c
+     0069dd15  mov       eax, dword ptr [0x87f6c4]        bytes=a1c4f68700
+     0069dd1a  mov       dword ptr [esi + 0x50], eax      bytes=894650
+     0069dd1d  mov       byte ptr [esi + 0x55], bl        bytes=885e55
+     0069dd20  mov       byte ptr [esi + 0x5c], bl        bytes=885e5c
+     0069dd23  mov       dword ptr [esi], 0x7e8088        bytes=c70688807e00
+     0069dd29  mov       eax, esi                         bytes=8bc6
+     0069dd2b  pop       esi                              bytes=5e
+     0069dd2c  pop       ebx                              bytes=5b
+     0069dd2d  ret                                        bytes=c3
+  关键: 0x69dd23 `mov dword ptr [esi],0x7e8088`  bytes=c70688807e00  —— 写 this+0
+  [PASS] T5(b) 元素构造器装入的虚表立即数 == 0x7e8088
+       证据: 0x69dd23 c70688807e00
+
+--- (c) 0x7e8088 全镜像 dword 站点（文件偏移 + VA + 段 + 是否装表指令）---
+  count = 6
+   fileoff 0b54ab VA 004b54ab sec .text  -> 装表指令 004b54a9  mov       dword ptr [esi], 0x7e8088  c70688807e00
+   fileoff 157462 VA 00557462 sec .text  -> 装表指令 00557460  mov       dword ptr [esi], 0x7e8088  c70688807e00
+   fileoff 1574e0 VA 005574e0 sec .text  -> 装表指令 005574de  mov       dword ptr [edi], 0x7e8088  c70788807e00
+   fileoff 29dd25 VA 0069dd25 sec .text  -> 装表指令 0069dd23  mov       dword ptr [esi], 0x7e8088  c70688807e00
+   fileoff 29dd7a VA 0069dd7a sec .text  -> 装表指令 0069dd78  mov       dword ptr [esi], 0x7e8088  c70688807e00
+   fileoff 29ddcb VA 0069ddcb sec .text  -> 装表指令 0069ddc9  mov       dword ptr [esi], 0x7e8088  c70688807e00
+  [PASS] T5(c) 6 处命中全部是 mov [reg],0x7e8088 装表指令；.data/.rdata 无静态 vtable 指针
+       证据: 6/6 装表；0 处数据段静态指针，与 (a) BSS 结论互证
+
+--- (d) 独立旁证：元素虚槽的实际使用形态 ---
+     006d04a4  mov       esi, 0xb0c1c0                    bytes=bec0c1b000
+     006d04a9  mov       eax, dword ptr [esi]             bytes=8b06
+     006d04ab  mov       ecx, esi                         bytes=8bce
+     006d04ad  call      dword ptr [eax + 0x20]           bytes=ff5020
+     006d04b0  mov       edx, dword ptr [edi]             bytes=8b17
+     006d04b2  push      esi                              bytes=56
+     006d04b3  mov       ecx, edi                         bytes=8bcf
+     006d04b5  call      dword ptr [edx + 0x30]           bytes=ff5230
+     --
+     006d04d4  mov       esi, 0xb0c1c0                    bytes=bec0c1b000
+     006d04d9  mov       eax, dword ptr [edi]             bytes=8b07
+     006d04db  push      esi                              bytes=56
+     006d04dc  mov       ecx, edi                         bytes=8bcf
+     006d04de  call      dword ptr [eax + 0x34]           bytes=ff5034
+     006d04e1  add       esi, 0x60                        bytes=83c660
+     006d04e4  cmp       esi, 0xb0cb20                    bytes=81fe20cbb000
+     --
+     006d05cc  mov       edi, 0xb0c1c0                    bytes=bfc0c1b000
+     006d05d1  mov       edx, dword ptr [esi]             bytes=8b16
+     006d05d3  push      edi                              bytes=57
+     006d05d4  mov       ecx, esi                         bytes=8bce
+     006d05d6  call      dword ptr [edx + 0x34]           bytes=ff5234
+     006d05d9  add       edi, 0x60                        bytes=83c760
+     006d05dc  cmp       edi, 0xb0cb20                    bytes=81ff20cbb000
+     --
+  以 thiscall(ecx=元素自身) 调 [vt+0x20]/[vt+0x30]/[vt+0x34]/[vt+0x38]，并把元素当作参数 push 给宿主；
+  0x6d060f 还读 [element+0x24] 作参数 —— 这是 Gadget 家族控件的绘制/输入槽位形态，
+  与"抽象命令状态结构"不相容（后者不会以实例自身作 this 调虚槽并参与 UI 遍历）
+
+--- (e) 主张2 的覆盖度反查：是否所有 25 个元素都由该 ctor 建？ ---
+  0x69dcf0 写 [esi+0x34..0x5c] 各字段（0x5c < 0x60）=> 对象体完全落在 0x60 跨度内，无越界；
+  0x6cfba0 循环 25 次 x 0x60 恰好覆盖 0xb0c1c0..0xb0cb20，与 3 处遍历循环上界常量一致。
+  [PASS] T5(e) 25 元素 x 0x60 恰好覆盖 [0xb0c1c0,0xb0cb20)
+       证据: 0xb0cb20
+
+====================================================================================
+反控 · 把基址换成 0x7edfb8 重算槽号，结果必须不同
+====================================================================================
+  base=007edfb4  0x7edfdc-base=0x28       slot(0x7edfdc)=10                           槽0值=004f4240
+  base=007edfb8  0x7edfdc-base=0x24       slot(0x7edfdc)=9                            槽0值=0040d230
+  base=007edfe0  0x7edfdc-base=0x-4       slot(0x7edfdc)=负 -1（基址在 0x7edfdc 之后，自相矛盾）   槽0值=004f43f0
+  base=007edfac  0x7edfdc-base=0x30       slot(0x7edfdc)=12                           槽0值=006d1770
+  [PASS] 反控: 基址偏移敏感（0x7edfb8 给 9，0x7edfb4 给 10，0x7edfe0 给 -1）
+       证据: slot 10 / 9 / -1 三者互异
+
+====================================================================================
+S · 补充：排除替代基址 0x7edfdc（主会话未要求，但为否定 R286 旧陈述所必需）
+====================================================================================
+  判据: X 是虚表基址 <=> [X-4] 是指向 .rdata COL 的指针 (COL 可解析出 pTD=.?AV*)
+  对 X=0x7edfdc: [0x7edfd8] = 004f4320，位于 .text —— 是代码地址而非 .rdata 指针，
+    故 0x7edfdc 不可能是虚表基址；它只是 0x7edfb4 表内的槽内容（值 0x006d0680）。
+  对照 X=0x7edfb4: [0x7edfb0] = 00805ea0，位于 .rdata，可完整解析 COL（offset=0, pTD=.?AVTabClass@@）=> 成立。
+  对照 X=0x7edfac: [0x7edfa8] = 00805e48，位于 .rdata，COL.offset=0x5518 => 成立（+0x5518 次视图）。
+  [PASS] S: 0x7edfdc 不是虚表基址（[X-4] 是代码地址，非 .rdata 的 COL 指针）
+       证据: [0x7edfd8]=004f4320 落 .text；而 [0x7edfb0]=00805ea0 落 .rdata 可解析 COL
+
+====================================================================================
+T6 · 结论
+====================================================================================
+  主张1 = CONFIRMED    主视图虚表基址是 0x7edfb4，不是 0x7edfe0；0x7edfdc = 基址+0x28 = 槽 10。
+    决定性证据：0x5be9c7 c706b4df7e00（A 写 [this]）与 0x6cfe86 c706b4df7e00（B 写 [this]）；
+                0x7edfb0=0x805ea0 -> COL.offset=0 / pTD=.?AVTabClass@@ / pCHD.numBase=10；
+                0x7edfb4..0x7ee08c 共 55 槽全落 .text，0x7ee090=0 终止；
+                0x7edfe0 全镜像 count=0，且 0x7edfdc<0x7edfe0（作为"槽0"自相矛盾）。
+    对 R286 的订正：0x6d0680 是 TabClass 主视图 0x7edfb4 的【槽 10】，不是"虚表 0x7edfe0 的槽 0"。
+  主张2 = CONFIRMED    0x7e8088 前导 COL=0x7fffb8, pTD=.?AVShapeButtonClass@@, numBase=5；
+                       五基类 ShapeButtonClass/ToggleClass/ControlClass/GadgetClass/LinkClass，mdisp 全 0；
+                       槽数组 0xb0c1c0 位于 BSS，由 0x6cfba0 循环 25 次 x 0x60 调 0x69dcf0 构造，
+                       该 ctor 的 0x69dd23 c70688807e00 写 [this]=0x7e8088；
+                       0x7e8088 全镜像 6 处命中 100% 为装表指令，数据段 0 处静态指针。
+    => 25 个"命令槽"元素确实是 ShapeButtonClass（Gadget 派生）UI 控件实例，不是抽象命令状态结构。
+  与主会话是否相反：否。两项主张均独立成立；本轮新增的订正是槽号 10（而非 0）与基址 0x7edfb4（而非 0x7edfe0）。
+
+  可复算最小命令（全部已在本机实测通过，-"->"后为实测输出）:
+    # 1) 基址存在性: 0x7edfb4 应出现 2 次(两构造器), 0x7edfe0 应出现 0 次
+    python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(d.count(struct.pack('<I',0x7edfb4)),d.count(struct.pack('<I',0x7edfe0)))"
+      -> 2 0
+    # 2) 槽 10: 0x7edfdc 的 dword 值
+    python3 -c "import struct,pefile;P='ra2bench/gamemd.exe';d=open(P,'rb').read();s=[x for x in pefile.PE(P,fast_load=True).sections if x.Name.startswith(b'.rdata')][0];print(hex(struct.unpack_from('<I',d,s.PointerToRawData+0x7edfdc-(0x400000+s.VirtualAddress))[0]))"
+      -> 0x6d0680
+    # 3) RTTI: COL(vt-4) 布局 [sig][offset][cdOffset][pTD][pCHD]; TD 名为 pTD+8 处的 INLINE char[]
+    #    CHD 布局 [sig][attributes][numBase][pBaseArray]  => numBase 在 pCHD+0x8
+    python3 - <<'PY'      # 用 heredoc 形式，避免 -c 的缩进/转义问题
+    import struct,pefile
+    P='ra2bench/gamemd.exe'; d=open(P,'rb').read(); pe=pefile.PE(P,fast_load=True)
+    S=[(x.VirtualAddress+0x400000,x.PointerToRawData,x.SizeOfRawData) for x in pe.sections]
+    v2o=lambda v:[r+v-a for a,r,z in S if a<=v<a+z][0]
+    d32=lambda v:struct.unpack_from('<I',d,v2o(v))[0]
+    for vt in (0x7edfb4,0x7edfac,0x7e8088):
+        col=d32(vt-4); ptd=d32(col+0xc); chd=d32(col+0x10)
+        nm=d[v2o(ptd+8):d.find(b'\\x00',v2o(ptd+8))].decode()
+        print('vt=%08x COL=%08x off=%#x pTD=%08x %-24s pCHD=%08x numBase=%d'%(vt,col,d32(col+4),ptd,nm,chd,d32(chd+8)))
+    PY
+      -> vt=007edfb4 COL=00805ea0 off=0x0    pTD=00816c58 .?AVTabClass@@          pCHD=00805e90 numBase=10
+      -> vt=007edfac COL=00805e48 off=0x5518 pTD=00816c58 .?AVTabClass@@          pCHD=00805e90 numBase=10
+      -> vt=007e8088 COL=007fffb8 off=0x0    pTD=008202b8 .?AVShapeButtonClass@@  pCHD=007fffa8 numBase=5
+    # 4) 数组 25 元素 / 跨度 0x60 / 元素构造器装表
+    #    (objdump 对 -b binary 会打 .data 段标签，这是 objdump 的显示怪癖；以 --adjust-vma 后的地址为准)
+    i686-w64-mingw32-objdump -D -b binary -m i386 --adjust-vma=0x400000 \\
+      --start-address=0x6cfba0 --stop-address=0x6cfbc8 ra2bench/gamemd.exe
+      -> be c0c1b000 mov $0xb0c1c0,%esi ; bf 19000000 mov $0x19,%edi ; 83 c6 60 add $0x60,%esi ; 75 f3 jne
+    i686-w64-mingw32-objdump -D -b binary -m i386 --adjust-vma=0x400000 \\
+      --start-address=0x69dd20 --stop-address=0x69dd30 ra2bench/gamemd.exe
+      -> 69dd23: c7 06 88 80 7e 00   movl $0x7e8088,(%esi)
+    # 5) 两构造器装表
+    i686-w64-mingw32-objdump -D -b binary -m i386 --adjust-vma=0x400000 \\
+      --start-address=0x5be9b0 --stop-address=0x5be9dc ra2bench/gamemd.exe
+      -> 5be9c7: c7 06 b4 df 7e 00  movl $0x7edfb4,(%esi)                  [主视图]
+      -> 5be9cd: c7 86 18 55 00 00 ac df 7e 00  movl $0x7edfac,0x5518(%esi) [次视图]
+    i686-w64-mingw32-objdump -D -b binary -m i386 --adjust-vma=0x400000 \\
+      --start-address=0x6cfe20 --stop-address=0x6cfe90 ra2bench/gamemd.exe
+      -> 6cfe6e: c7 07 ac df 7e 00  movl $0x7edfac,(%edi)   [edi=esi+0x5518, 见 0x6cfe30 lea]
+      -> 6cfe86: c7 06 b4 df 7e 00  movl $0x7edfb4,(%esi)   [主视图]
+  复核边界（诚实声明）:
+   - 本复核为纯静态，未运行 gamemd.exe；"命令槽"语义名沿用调度卡，未独立证实其业务用途。
+   - 主张2 的"UI 按钮"判定基于 RTTI 类身份 + 虚槽调用形态 + BSS/ctor 组装，不依赖运行期对象内容；不含动态采样背书。
+
+  END OF REPORT  (R287-AUDIT / recheck / deepseek)

@@ -1,0 +1,41 @@
+PASS 0x4e1a20 mov eax,[esp+4]; mov edx,[esp+8]; mov [ecx+0xc],eax; mov [ecx+0x10],edx; ret 8 ['eax, dword ptr [esp + 4]', 'edx, dword ptr [esp + 8]', 'dword ptr [ecx + 0xc], eax', 'dword ptr [ecx + 0x10], edx', '8']
+PASS 0x4e1a40 同形，写 [ecx+0x14] / [ecx+0x18]（宽/高对）                      ['eax, dword ptr [esp + 4]', 'dword ptr [ecx + 0x14], eax', 'dword ptr [ecx + 0x18], edx', '8']
+PASS 两函数互不为同地址，且 0x4e1a20 的 +(0x18-0xc)=0xc 与 0x4e1a40 的 +(0x18-0x14)=4 说明字段对相邻 
+PASS 0x4e13f0: [ecx+0xc] then [ecx+0x14] with jae  => left/x vs width 
+PASS 0x4e13f0: [ecx+0x10] then [ecx+0x18] with jb   => top/y vs height 
+PASS 0x4e1414 sub edx,esi and 0x4e1424 sub edx,esi => test = point - origin 
+PASS layout: x = [0xb0b4f4] + [0xb0b4fc]*col  (0x6abf82 imul ecx,edi / 0x6abf8c / 0x6abf91) 
+PASS layout: y = [0xb0b4f8] + 1 + [0xb0b500]*row (0x6abf6e / 0x6abf73 / 0x6abf79 / 0x6abf7e) 
+PASS layout: inner bound is exactly 2 (0x6abfa4 cmp edi,2) and stride 0x38 (0x6abfa1) 
+PASS layout: outer bound N = edx from 0x6abf51..0x6abf5b (imul 0x51eb851f / sar 4 / add 0x1f) 
+PASS layout: positions handed to [vt+0x64] then [vt+0x48] (0x6abf96 / 0x6abf9d) 
+PASS fill canary: 0x6a8247 push ebx / 0x6a8248 push esi then 0x6a827d push ebp / 0x6a827e push edi 
+PASS fill: 0x6a8271 stores to [esp+0xc] with 2 pushes live => esp0+4 == the argument slot 
+PASS fill: 0x6a82e2 reads [esp+0x14] with 4 pushes live => esp0+4, the SAME slot 
+PASS fill: that slot was zeroed at 0x6a8271 from eax (0x6a826d xor eax,eax) => row term is 0 here 
+PASS fill: inner bound is a literal 2 (0x6a82f7 cmp esi,2) => exactly 2 cells per call 
+PASS fill: table index = 0xb07e80 + 0x38*(60*r + v) (0x6a8287..0x6a8299 chain) 
+PASS fill writes only indices 60r+v (max 181) of the 240-element table; capacity = 0xf0 last fill addr 0xb0a618 < table end 0xb0b300
+PASS gap 240-182 = 58 untouched cells per record row are the render-only columns 
+PASS rect defaults read from .text initialisers: x=0 y=0 w=0x280 h=0x190 
+PASS [0x886f90]=0x280 [0x886f94]=0x9e [0x886f9c]=0x112 (branch A, rect 640x400) 
+PASS anchor = (0x296, 0xe3) = (662, 227)                              
+PASS anchor_x - rect_w == 0x16+0x0 => strip sits just right of the display rect 
+PASS anchor_y - [0x886f94] == 0x45 => 0x45 是条带头高                      
+PASS 0x4c == 0x45 + 7 => 条带头 0x45 加 7 像素间隔                            
+PASS branch A N(e=0x1a) == 3 and N(e=0x12) == 3                       
+PASS branch B [0x886f9c] = 0 + 0x20 + (H-0x20) - 0x9e = 0xf2 (the 0x20 cancels) 
+PASS branch B N == 2                                                  
+PASS both branches keep the last row inside the display rect: A 375<=400, B 325<=400 
+PASS branch A: N=3 IS the geometric max (a 4th row would end at 425 > 400) 
+PASS branch B: N=2 is ONE SHORT of the geometric max 3 (a 3rd row would end at 375 <= 400) 
+PASS bounds differ by 0x20 px (< one 0x32 row) yet N differs by 1 => integer truncation at boundary 
+PASS truncation check: 172//50 == 3 and 140//50 == 2                  
+PASS cells: x in {0x296, 0x2d5}, y in {0xe4, 0x116}                   
+PASS layout rows 0..N-1 stay inside the display rect                  
+PASS negative: treating the anchor as a 0x3f step base would put row3 at y=464 > rect_h=400 
+PASS anchor writers are outside the 0x6a54f5..0x6a553b loop (0x6a5293 / 0x6a50d6 / 0x6a5118) 
+PASS loop body stores [esi-4] and [esi] only (record-relative), 0 absolute stores 
+PASS 0x6a5502 offset: (0x1568-0x1544)-4+... => esi-4 == rec+0x20, esi == rec+0x24 
+--- PASS=39 FAIL=0
+--- SHA256: a02f91f823476103

@@ -1,0 +1,424 @@
+==============================================================================
+R287-A-HANDLERS · cardA 实测证据
+binary=ra2bench/gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PE imagebase=0x400000 sections=.text,.rdata,.data,.rsrc,.detour
+==============================================================================
+
+### 正控 CONTROL+
+0x731af0 first 3 insns bytes = 51a1c8eca80056
+[PASS] C+ 0x731af0 入口前3条指令字节 :: 51a1c8eca80056
+0x6d0730 bytes=e8bb130600 call target=0x731af0
+[PASS] C+ 0x6d0730 call 目标=0x731af0 :: 0x731af0
+
+### T1 函数体定界（线性反汇编到首个终结指令）
+entry      command                        lastVA     ninstr terminator     bytes[:8]     
+0x731af0   AttackMove default           0x731b4d         30 ret            51a1c8eca8005685
+0x731a30   Beacon                       0x731a45          7 ret            a138b5a80085c075
+0x730f30   Cheer                        0x730fdb         46 ret            a138b5a80083ec70
+0x730af0   Deploy                       0x730d5c        203 ret            83ec08a1c8eca800
+0x730d60   Guard                        0x730d78         15 ret            5153555657e8366d
+0x730ea0   Stop                         0x730f20         51 ret            a1c8eca800535556
+0x731a50   PlanningMode(flag!=0)        0x731a6b         11 ret            a138b5a8005385c0
+0x731a70   PlanningMode(flag==0)        0x731a8b         11 ret            538ad9e8985ff0ff
+[PASS] T1 八函数均以 ret/ret N 终结
+[PASS] T1 八函数指令数均 <= 203
+
+### T2 槽相对内存操作数（K = [ecx+K]，ecx 可追溯到入口 ecx 且 0<=K<0x60）
+
+FN 0x731af0 (AttackMove default): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00731b08 ecx_origin=IMM  (00731b08  b984558400            mov      ecx, 0x845584)
+     00731b0d ecx_origin=CALL_CLOBBER  (00731b0d  e84e330000            call     0x734e60)
+     00731b18 ecx_origin=IMM  (00731b18  b903000000            mov      ecx, 3)
+     00731b21 ecx_origin=LOAD_FROM_NONSLOT  (00731b21  8b8a54600100          mov      ecx, dword ptr [edx + 0x16054])
+     00731b39 ecx_origin=IMM  (00731b39  b960bca800            mov      ecx, 0xa8bc60)
+     00731b3e ecx_origin=CALL_CLOBBER  (00731b3e  e85d20eaff            call     0x5d3ba0)
+     00731b4c ecx_origin=STACK  (00731b4c  59                    pop      ecx)
+
+FN 0x731a30 (Beacon): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00731a3b ecx_origin=IMM  (00731a3b  b9e8f78700            mov      ecx, 0x87f7e8)
+     00731a40 ecx_origin=CALL_CLOBBER  (00731a40  e81bafd7ff            call     0x4ac960)
+
+FN 0x730f30 (Cheer): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00730f4b ecx_origin=LOAD_FROM_NONSLOT  (00730f4b  8b8880050000          mov      ecx, dword ptr [eax + 0x580])
+     00730f56 ecx_origin=OTHER  (00730f56  03ca                  add      ecx, edx)
+     00730f6c ecx_origin=CALL_CLOBBER  (00730f6c  e84f57d9ff            call     0x4c66c0)
+     00730f7d ecx_origin=LOAD_FROM_NONSLOT  (00730f7d  8b0dd002a800          mov      ecx, dword ptr [0xa802d0])
+     00730f94 ecx_origin=IMM  (00730f94  b91b000000            mov      ecx, 0x1b)
+     00730f99 ecx_origin=OTHER  (00730f99  f3a5                  rep movsd dword ptr es:[edi], dword ptr [esi])
+     00730f9e ecx_origin=CALL_CLOBBER  (00730f9e  ff1530157e00          call     dword ptr [0x7e1530])
+     00730fa4 ecx_origin=LOAD_FROM_NONSLOT  (00730fa4  8b0dd002a800          mov      ecx, dword ptr [0xa802d0])
+
+FN 0x730af0 (Deploy): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00730b0e ecx_origin=LOAD_FROM_NONSLOT  (00730b0e  8b08                  mov      ecx, dword ptr [eax])
+     00730b1c ecx_origin=CALL_CLOBBER  (00730b1c  ff502c                call     dword ptr [eax + 0x2c])
+     00730b26 ecx_origin=LOAD_FROM_NONSLOT  (00730b26  8bce                  mov      ecx, esi)
+     00730b28 ecx_origin=CALL_CLOBBER  (00730b28  ff9208040000          call     dword ptr [edx + 0x408])
+     00730b32 ecx_origin=LOAD_FROM_NONSLOT  (00730b32  8b8e1c020000          mov      ecx, dword ptr [esi + 0x21c])
+     00730b38 ecx_origin=CALL_CLOBBER  (00730b38  e8b3abddff            call     0x50b6f0)
+     00730b46 ecx_origin=LOAD_FROM_NONSLOT  (00730b46  8b08                  mov      ecx, dword ptr [eax])
+     00730b5e ecx_origin=CALL_CLOBBER  (00730b5e  ff9274030000          call     dword ptr [edx + 0x374])
+     00730b8f ecx_origin=LOAD_FROM_NONSLOT  (00730b8f  8b0dbceca800          mov      ecx, dword ptr [0xa8ecbc])
+     00730ba0 ecx_origin=CALL_CLOBBER  (00730ba0  ff522c                call     dword ptr [edx + 0x2c])
+     00730ba8 ecx_origin=LOAD_FROM_NONSLOT  (00730ba8  8bce                  mov      ecx, esi)
+     00730baa ecx_origin=CALL_CLOBBER  (00730baa  e83119dfff            call     0x5224e0)
+     00730bb3 ecx_origin=LOAD_FROM_NONSLOT  (00730bb3  8bce                  mov      ecx, esi)
+     00730bb5 ecx_origin=CALL_CLOBBER  (00730bb5  e85619dfff            call     0x522510)
+     00730bde ecx_origin=LOAD_FROM_NONSLOT  (00730bde  8bce                  mov      ecx, esi)
+     00730be0 ecx_origin=CALL_CLOBBER  (00730be0  ff502c                call     dword ptr [eax + 0x2c])
+     00730be8 ecx_origin=LOAD_FROM_NONSLOT  (00730be8  8b8ec4060000          mov      ecx, dword ptr [esi + 0x6c4])
+     00730bfa ecx_origin=CALL_CLOBBER  (00730bfa  e891610100            call     0x746d90)
+     00730c36 ecx_origin=LOAD_FROM_NONSLOT  (00730c36  8bce                  mov      ecx, esi)
+     00730c38 ecx_origin=CALL_CLOBBER  (00730c38  ff90a0000000          call     dword ptr [eax + 0xa0])
+     00730c44 ecx_origin=LOAD_FROM_NONSLOT  (00730c44  8bce                  mov      ecx, esi)
+     00730c46 ecx_origin=CALL_CLOBBER  (00730c46  ff929c000000          call     dword ptr [edx + 0x9c])
+     00730c60 ecx_origin=LOAD_FROM_NONSLOT  (00730c60  8bce                  mov      ecx, esi)
+     00730c62 ecx_origin=CALL_CLOBBER  (00730c62  ff9010030000          call     dword ptr [eax + 0x310])
+     00730c72 ecx_origin=LOAD_FROM_NONSLOT  (00730c72  8bce                  mov      ecx, esi)
+     00730c74 ecx_origin=CALL_CLOBBER  (00730c74  ff9214030000          call     dword ptr [edx + 0x314])
+     00730c92 ecx_origin=LOAD_FROM_NONSLOT  (00730c92  8bce                  mov      ecx, esi)
+     00730c94 ecx_origin=CALL_CLOBBER  (00730c94  ff502c                call     dword ptr [eax + 0x2c])
+     00730c9e ecx_origin=LOAD_FROM_NONSLOT  (00730c9e  8bce                  mov      ecx, esi)
+     00730ca8 ecx_origin=CALL_CLOBBER  (00730ca8  ff522c                call     dword ptr [edx + 0x2c])
+     00730cba ecx_origin=OTHER  (00730cba  8bcf                  mov      ecx, edi)
+     00730cbc ecx_origin=CALL_CLOBBER  (00730cbc  e81f18dfff            call     0x5224e0)
+     00730cd5 ecx_origin=OTHER  (00730cd5  8bcf                  mov      ecx, edi)
+     00730cd7 ecx_origin=CALL_CLOBBER  (00730cd7  e83418dfff            call     0x522510)
+     00730cea ecx_origin=LOAD_FROM_NONSLOT  (00730cea  8a88130e0000          mov      cl, byte ptr [eax + 0xe13])
+     00730d04 ecx_origin=OTHER  (00730d04  8bcd                  mov      ecx, ebp)
+     00730d06 ecx_origin=CALL_CLOBBER  (00730d06  e885600100            call     0x746d90)
+     00730d13 ecx_origin=LOAD_FROM_NONSLOT  (00730d13  8bce                  mov      ecx, esi)
+     00730d15 ecx_origin=CALL_CLOBBER  (00730d15  ff9274030000          call     dword ptr [edx + 0x374])
+     00730d4a ecx_origin=LOAD_FROM_NONSLOT  (00730d4a  8b882c070000          mov      ecx, dword ptr [eax + 0x72c])
+     00730d50 ecx_origin=CALL_CLOBBER  (00730d50  e8cbfb0100            call     0x750920)
+
+FN 0x730d60 (Guard): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00730d65 ecx_origin=CALL_CLOBBER  (00730d65  e8366df0ff            call     0x637aa0)
+     00730d77 ecx_origin=STACK  (00730d77  59                    pop      ecx)
+
+FN 0x730ea0 (Stop): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00730ecb ecx_origin=LOAD_FROM_NONSLOT  (00730ecb  8bce                  mov      ecx, esi)
+     00730ecd ecx_origin=CALL_CLOBBER  (00730ecd  ff92a0000000          call     dword ptr [edx + 0xa0])
+     00730ed9 ecx_origin=LOAD_FROM_NONSLOT  (00730ed9  8bce                  mov      ecx, esi)
+     00730edb ecx_origin=CALL_CLOBBER  (00730edb  ff909c000000          call     dword ptr [eax + 0x9c])
+     00730ee9 ecx_origin=LOAD_FROM_NONSLOT  (00730ee9  8bce                  mov      ecx, esi)
+     00730eeb ecx_origin=CALL_CLOBBER  (00730eeb  ff9274030000          call     dword ptr [edx + 0x374])
+     00730f11 ecx_origin=LOAD_FROM_NONSLOT  (00730f11  8b8820070000          mov      ecx, dword ptr [eax + 0x720])
+     00730f17 ecx_origin=CALL_CLOBBER  (00730f17  e804fa0100            call     0x750920)
+
+FN 0x731a50 (PlanningMode(flag!=0)): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00731a5c ecx_origin=CALL_CLOBBER  (00731a5c  e85f5ff0ff            call     0x6379c0)
+     00731a63 ecx_origin=ENTRY_ECX  (00731a63  8acb                  mov      cl, bl)
+     00731a65 ecx_origin=CALL_CLOBBER  (00731a65  e8b686f0ff            call     0x63a120)
+
+FN 0x731a70 (PlanningMode(flag==0)): slot-relative count=0
+   (none)
+   ecx 来源日志:
+     00731a73 ecx_origin=CALL_CLOBBER  (00731a73  e8985ff0ff            call     0x637a10)
+     00731a83 ecx_origin=ENTRY_ECX  (00731a83  8acb                  mov      cl, bl)
+     00731a85 ecx_origin=CALL_CLOBBER  (00731a85  e89686f0ff            call     0x63a120)
+[PASS] T2 八函数均无槽相对读写 :: write_K=[] read_K=[]
+
+### T2-附录 八函数全部真实内存访问（含来源；LEA 仅算地址，不算读写）
+
+FN 0x731af0 (AttackMove default):
+   00731af1  a1c8eca800            mov      eax, dword ptr [0xa8ecc8] base=-   (origin=ABS               ) idx=-    disp=0xa8ecc8 acc=R slot=False
+   00731b12  8b154c3da800          mov      edx, dword ptr [0xa83d4c] base=-   (origin=ABS               ) idx=-    disp=0xa83d4c acc=R slot=False
+   00731b21  8b8a54600100          mov      ecx, dword ptr [edx + 0x16054] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x16054 acc=R slot=False
+   00731b44  c60558feb00001        mov      byte ptr [0xb0fe58], 1 base=-   (origin=ABS               ) idx=-    disp=0xb0fe58 acc=W slot=False
+   real memory operands = 4
+
+FN 0x731a30 (Beacon):
+   00731a30  a138b5a800            mov      eax, dword ptr [0xa8b538] base=-   (origin=ABS               ) idx=-    disp=0xa8b538 acc=R slot=False
+   real memory operands = 1
+
+FN 0x730f30 (Cheer):
+   00730f30  a138b5a800            mov      eax, dword ptr [0xa8b538] base=-   (origin=ABS               ) idx=-    disp=0xa8b538 acc=R slot=False
+   00730f40  a1e0718800            mov      eax, dword ptr [0x8871e0] base=-   (origin=ABS               ) idx=-    disp=0x8871e0 acc=R slot=False
+   00730f45  8b155c558400          mov      edx, dword ptr [0x84555c] base=-   (origin=ABS               ) idx=-    disp=0x84555c acc=R slot=False
+   00730f4b  8b8880050000          mov      ecx, dword ptr [eax + 0x580] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x580 acc=R slot=False
+   00730f51  a184eda800            mov      eax, dword ptr [0xa8ed84] base=-   (origin=ABS               ) idx=-    disp=0xa8ed84 acc=R slot=False
+   00730f5c  8b154c3da800          mov      edx, dword ptr [0xa83d4c] base=-   (origin=ABS               ) idx=-    disp=0xa83d4c acc=R slot=False
+   00730f68  8b4230                mov      eax, dword ptr [edx + 0x30] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x30 acc=R slot=False
+   00730f71  813dc802a80080000000  cmp      dword ptr [0xa802c8], 0x80 base=-   (origin=ABS               ) idx=-    disp=0xa802c8 acc=R slot=False
+   00730f7d  8b0dd002a800          mov      ecx, dword ptr [0xa802d0] base=-   (origin=ABS               ) idx=-    disp=0xa802d0 acc=R slot=False
+   00730f99  f3a5                  rep movsd dword ptr es:[edi], dword ptr [esi] base=edi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730f99  f3a5                  rep movsd dword ptr es:[edi], dword ptr [esi] base=esi (origin=CALL_CLOBBER      ) idx=-    disp=0x0 acc=R slot=False
+   00730f9b  66a5                  movsw    word ptr es:[edi], word ptr [esi] base=edi (origin=OTHER             ) idx=-    disp=0x0 acc=W slot=False
+   00730f9b  66a5                  movsw    word ptr es:[edi], word ptr [esi] base=esi (origin=OTHER             ) idx=-    disp=0x0 acc=R slot=False
+   00730f9d  a4                    movsb    byte ptr es:[edi], byte ptr [esi] base=edi (origin=OTHER             ) idx=-    disp=0x0 acc=W slot=False
+   00730f9d  a4                    movsb    byte ptr es:[edi], byte ptr [esi] base=esi (origin=OTHER             ) idx=-    disp=0x0 acc=R slot=False
+   00730f9e  ff1530157e00          call     dword ptr [0x7e1530] base=-   (origin=ABS               ) idx=-    disp=0x7e1530 acc=R slot=False
+   00730fa4  8b0dd002a800          mov      ecx, dword ptr [0xa802d0] base=-   (origin=ABS               ) idx=-    disp=0xa802d0 acc=R slot=False
+   00730fac  89048d543aa800        mov      dword ptr [ecx*4 + 0xa83a54], eax base=-   (origin=ABS               ) idx=ecx  disp=0xa83a54 acc=W slot=False
+   00730fb3  8b15d002a800          mov      edx, dword ptr [0xa802d0] base=-   (origin=ABS               ) idx=-    disp=0xa802d0 acc=R slot=False
+   00730fb9  a1c802a800            mov      eax, dword ptr [0xa802c8] base=-   (origin=ABS               ) idx=-    disp=0xa802c8 acc=R slot=False
+   00730fc3  8915d002a800          mov      dword ptr [0xa802d0], edx base=-   (origin=ABS               ) idx=-    disp=0xa802d0 acc=W slot=False
+   00730fc9  a3c802a800            mov      dword ptr [0xa802c8], eax base=-   (origin=ABS               ) idx=-    disp=0xa802c8 acc=W slot=False
+   00730fce  a184eda800            mov      eax, dword ptr [0xa8ed84] base=-   (origin=ABS               ) idx=-    disp=0xa8ed84 acc=R slot=False
+   00730fd3  a35c558400            mov      dword ptr [0x84555c], eax base=-   (origin=ABS               ) idx=-    disp=0x84555c acc=W slot=False
+   real memory operands = 24
+
+FN 0x730af0 (Deploy):
+   00730af3  a1c8eca800            mov      eax, dword ptr [0xa8ecc8] base=-   (origin=ABS               ) idx=-    disp=0xa8ecc8 acc=R slot=False
+   00730afe  c644241300            mov      byte ptr [esp + 0x13], 0 base=esp (origin=OTHER             ) idx=-    disp=0x13 acc=W slot=False
+   00730b09  a1bceca800            mov      eax, dword ptr [0xa8ecbc] base=-   (origin=ABS               ) idx=-    disp=0xa8ecbc acc=R slot=False
+   00730b0e  8b08                  mov      ecx, dword ptr [eax] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730b1a  8b06                  mov      eax, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730b1c  ff502c                call     dword ptr [eax + 0x2c] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x2c acc=R slot=False
+   00730b24  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730b28  ff9208040000          call     dword ptr [edx + 0x408] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x408 acc=R slot=False
+   00730b32  8b8e1c020000          mov      ecx, dword ptr [esi + 0x21c] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x21c acc=R slot=False
+   00730b41  a1bceca800            mov      eax, dword ptr [0xa8ecbc] base=-   (origin=ABS               ) idx=-    disp=0xa8ecbc acc=R slot=False
+   00730b46  8b08                  mov      ecx, dword ptr [eax] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730b50  f6411401              test     byte ptr [ecx + 0x14], 1 base=ecx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x14 acc=R slot=False
+   00730b5a  8b11                  mov      edx, dword ptr [ecx] base=ecx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730b5e  ff9274030000          call     dword ptr [edx + 0x374] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x374 acc=R slot=False
+   00730b71  8b2dc8eca800          mov      ebp, dword ptr [0xa8ecc8] base=-   (origin=ABS               ) idx=-    disp=0xa8ecc8 acc=R slot=False
+   00730b7b  c644241100            mov      byte ptr [esp + 0x11], 0 base=esp (origin=OTHER             ) idx=-    disp=0x11 acc=W slot=False
+   00730b80  c644241200            mov      byte ptr [esp + 0x12], 0 base=esp (origin=OTHER             ) idx=-    disp=0x12 acc=W slot=False
+   00730b85  896c2414              mov      dword ptr [esp + 0x14], ebp base=esp (origin=OTHER             ) idx=-    disp=0x14 acc=W slot=False
+   00730b8f  8b0dbceca800          mov      ecx, dword ptr [0xa8ecbc] base=-   (origin=ABS               ) idx=-    disp=0xa8ecbc acc=R slot=False
+   00730b95  8b34b9                mov      esi, dword ptr [ecx + edi*4] base=ecx (origin=LOAD_FROM_NONSLOT ) idx=edi  disp=0x0 acc=R slot=False
+   00730b9c  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730ba0  ff522c                call     dword ptr [edx + 0x2c] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x2c acc=R slot=False
+   00730bbe  8a442412              mov      al, byte ptr [esp + 0x12] base=esp (origin=OTHER             ) idx=-    disp=0x12 acc=R slot=False
+   00730bc2  c644241101            mov      byte ptr [esp + 0x11], 1 base=esp (origin=OTHER             ) idx=-    disp=0x11 acc=W slot=False
+   00730bcd  8a442411              mov      al, byte ptr [esp + 0x11] base=esp (origin=OTHER             ) idx=-    disp=0x11 acc=R slot=False
+   00730bd1  c644241201            mov      byte ptr [esp + 0x12], 1 base=esp (origin=OTHER             ) idx=-    disp=0x12 acc=W slot=False
+   00730bdc  8b06                  mov      eax, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730be0  ff502c                call     dword ptr [eax + 0x2c] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x2c acc=R slot=False
+   00730be8  8b8ec4060000          mov      ecx, dword ptr [esi + 0x6c4] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x6c4 acc=R slot=False
+   00730bee  8a81130e0000          mov      al, byte ptr [ecx + 0xe13] base=ecx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0xe13 acc=R slot=False
+   00730c03  8a442412              mov      al, byte ptr [esp + 0x12] base=esp (origin=OTHER             ) idx=-    disp=0x12 acc=R slot=False
+   00730c07  c644241101            mov      byte ptr [esp + 0x11], 1 base=esp (origin=OTHER             ) idx=-    disp=0x11 acc=W slot=False
+   00730c23  8b15bceca800          mov      edx, dword ptr [0xa8ecbc] base=-   (origin=ABS               ) idx=-    disp=0xa8ecbc acc=R slot=False
+   00730c29  8b349a                mov      esi, dword ptr [edx + ebx*4] base=edx (origin=LOAD_FROM_NONSLOT ) idx=ebx  disp=0x0 acc=R slot=False
+   00730c34  8b06                  mov      eax, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730c38  ff90a0000000          call     dword ptr [eax + 0xa0] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0xa0 acc=R slot=False
+   00730c42  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730c46  ff929c000000          call     dword ptr [edx + 0x9c] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x9c acc=R slot=False
+   00730c54  f6461401              test     byte ptr [esi + 0x14], 1 base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x14 acc=R slot=False
+   00730c5e  8b06                  mov      eax, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730c62  ff9010030000          call     dword ptr [eax + 0x310] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x310 acc=R slot=False
+   00730c70  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730c74  ff9214030000          call     dword ptr [edx + 0x314] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x314 acc=R slot=False
+   00730c82  8a8698020000          mov      al, byte ptr [esi + 0x298] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x298 acc=R slot=False
+   00730c90  8b06                  mov      eax, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730c94  ff502c                call     dword ptr [eax + 0x2c] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x2c acc=R slot=False
+   00730c99  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730ca8  ff522c                call     dword ptr [edx + 0x2c] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x2c acc=R slot=False
+   00730cc5  8a442411              mov      al, byte ptr [esp + 0x11] base=esp (origin=OTHER             ) idx=-    disp=0x11 acc=R slot=False
+   00730ccd  8a442412              mov      al, byte ptr [esp + 0x12] base=esp (origin=OTHER             ) idx=-    disp=0x12 acc=R slot=False
+   00730ce4  8b85c4060000          mov      eax, dword ptr [ebp + 0x6c4] base=ebp (origin=OTHER             ) idx=-    disp=0x6c4 acc=R slot=False
+   00730cea  8a88130e0000          mov      cl, byte ptr [eax + 0xe13] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0xe13 acc=R slot=False
+   00730cf4  8a442411              mov      al, byte ptr [esp + 0x11] base=esp (origin=OTHER             ) idx=-    disp=0x11 acc=R slot=False
+   00730cfc  8a442412              mov      al, byte ptr [esp + 0x12] base=esp (origin=OTHER             ) idx=-    disp=0x12 acc=R slot=False
+   00730d0f  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730d15  ff9274030000          call     dword ptr [edx + 0x374] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x374 acc=R slot=False
+   00730d1f  c644241301            mov      byte ptr [esp + 0x13], 1 base=esp (origin=OTHER             ) idx=-    disp=0x13 acc=W slot=False
+   00730d24  8b6c2414              mov      ebp, dword ptr [esp + 0x14] base=esp (origin=OTHER             ) idx=-    disp=0x14 acc=R slot=False
+   00730d31  8a442413              mov      al, byte ptr [esp + 0x13] base=esp (origin=OTHER             ) idx=-    disp=0x13 acc=R slot=False
+   00730d39  a1e0718800            mov      eax, dword ptr [0x8871e0] base=-   (origin=ABS               ) idx=-    disp=0x8871e0 acc=R slot=False
+   00730d4a  8b882c070000          mov      ecx, dword ptr [eax + 0x72c] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x72c acc=R slot=False
+   real memory operands = 61
+
+FN 0x730d60 (Guard):
+   real memory operands = 0
+
+FN 0x730ea0 (Stop):
+   00730ea0  a1c8eca800            mov      eax, dword ptr [0xa8ecc8] base=-   (origin=ABS               ) idx=-    disp=0xa8ecc8 acc=R slot=False
+   00730eb7  a1bceca800            mov      eax, dword ptr [0xa8ecbc] base=-   (origin=ABS               ) idx=-    disp=0xa8ecbc acc=R slot=False
+   00730ebc  8b34b8                mov      esi, dword ptr [eax + edi*4] base=eax (origin=LOAD_FROM_NONSLOT ) idx=edi  disp=0x0 acc=R slot=False
+   00730ec3  f6461401              test     byte ptr [esi + 0x14], 1 base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x14 acc=R slot=False
+   00730ec9  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730ecd  ff92a0000000          call     dword ptr [edx + 0xa0] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0xa0 acc=R slot=False
+   00730ed7  8b06                  mov      eax, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730edb  ff909c000000          call     dword ptr [eax + 0x9c] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x9c acc=R slot=False
+   00730ee5  8b16                  mov      edx, dword ptr [esi] base=esi (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x0 acc=R slot=False
+   00730eeb  ff9274030000          call     dword ptr [edx + 0x374] base=edx (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x374 acc=R slot=False
+   00730f00  a1e0718800            mov      eax, dword ptr [0x8871e0] base=-   (origin=ABS               ) idx=-    disp=0x8871e0 acc=R slot=False
+   00730f11  8b8820070000          mov      ecx, dword ptr [eax + 0x720] base=eax (origin=LOAD_FROM_NONSLOT ) idx=-    disp=0x720 acc=R slot=False
+   real memory operands = 12
+
+FN 0x731a50 (PlanningMode(flag!=0)):
+   00731a50  a138b5a800            mov      eax, dword ptr [0xa8b538] base=-   (origin=ABS               ) idx=-    disp=0xa8b538 acc=R slot=False
+   real memory operands = 1
+
+FN 0x731a70 (PlanningMode(flag==0)):
+   00731a78  a138b5a800            mov      eax, dword ptr [0xa8b538] base=-   (origin=ABS               ) idx=-    disp=0xa8b538 acc=R slot=False
+   real memory operands = 1
+
+### T3 K=0..0x5f 汇总（仅槽相对；函数集合）
+写集合(K -> funcs): ALL EMPTY
+读集合(K -> funcs): ALL EMPTY
+有写入的 K 个数=0，有读取的 K 个数=0（域 0..0x5f）
+
+### T4 写集合重叠 + 构造器/包装器/虚表槽字段初值
+8 处理函数之间重叠写入 K: NONE（写集合为空）
+[PASS] T4 写集合无重叠（因均为空）
+
+-- 构造器 0x69dcf0（mov esi,ecx @69dcf8）--
+0x69dcf0: [esi+K] K<0x60 写入 11 处:
+   K=0x34  0069dd00  885e34                mov      byte ptr [esi + 0x34], bl
+   K=0x38  0069dd03  895e38                mov      dword ptr [esi + 0x38], ebx
+   K=0x3c  0069dd06  895e3c                mov      dword ptr [esi + 0x3c], ebx
+   K=0x40  0069dd09  885e40                mov      byte ptr [esi + 0x40], bl
+   K=0x44  0069dd0c  895e44                mov      dword ptr [esi + 0x44], ebx
+   K=0x48  0069dd0f  895e48                mov      dword ptr [esi + 0x48], ebx
+   K=0x4c  0069dd12  885e4c                mov      byte ptr [esi + 0x4c], bl
+   K=0x50  0069dd1a  894650                mov      dword ptr [esi + 0x50], eax
+   K=0x55  0069dd1d  885e55                mov      byte ptr [esi + 0x55], bl
+   K=0x5c  0069dd20  885e5c                mov      byte ptr [esi + 0x5c], bl
+   K=0x0  0069dd23  c70688807e00          mov      dword ptr [esi], 0x7e8088
+
+-- 基类构造器 0x723e60（被 0x69dcf0 调用；mov esi,ecx @723e69）--
+0x723e60: [esi+K] K<0x60 写入 4 处:
+   K=0x0  00723e89  c70618817e00          mov      dword ptr [esi], 0x7e8118
+   K=0x2c  00723e8f  88462c                mov      byte ptr [esi + 0x2c], al
+   K=0x2d  00723e92  88462d                mov      byte ptr [esi + 0x2d], al
+   K=0x30  00723e95  894630                mov      dword ptr [esi + 0x30], eax
+合并构造器初值 K 集合 = 0x0 0x2c 0x2d 0x30 0x34 0x38 0x3c 0x40 0x44 0x48 0x4c 0x50 0x55 0x5c
+
+-- 进入/退出包装器（实测）--
+WRAPPER 0x723ea0 term=NONE
+   00723ea0  8b01                  mov      eax, dword ptr [ecx]
+   00723ea2  c6412d01              mov      byte ptr [ecx + 0x2d], 1
+   00723ea6  ff6048                jmp      dword ptr [eax + 0x48]
+   00723ea9  90                    nop      
+   00723eaa  90                    nop      
+   00723eab  90                    nop      
+   00723eac  90                    nop      
+   00723ead  90                    nop      
+   00723eae  90                    nop      
+   00723eaf  90                    nop      
+   00723eb0  8b01                  mov      eax, dword ptr [ecx]
+   00723eb2  c6412d00              mov      byte ptr [ecx + 0x2d], 0
+   00723eb6  ff6048                jmp      dword ptr [eax + 0x48]
+   00723eb9  90                    nop      
+   00723eba  90                    nop      
+   00723ebb  90                    nop      
+   00723ebc  90                    nop      
+   00723ebd  90                    nop      
+   00723ebe  90                    nop      
+   00723ebf  90                    nop      
+WRAPPER 0x723eb0 term=NONE
+   00723eb0  8b01                  mov      eax, dword ptr [ecx]
+   00723eb2  c6412d00              mov      byte ptr [ecx + 0x2d], 0
+   00723eb6  ff6048                jmp      dword ptr [eax + 0x48]
+   00723eb9  90                    nop      
+   00723eba  90                    nop      
+   00723ebb  90                    nop      
+   00723ebc  90                    nop      
+   00723ebd  90                    nop      
+   00723ebe  90                    nop      
+   00723ebf  90                    nop      
+   00723ec0  51                    push     ecx
+   00723ec1  53                    push     ebx
+   00723ec2  56                    push     esi
+   00723ec3  8bf1                  mov      esi, ecx
+   00723ec5  8b0d40768800          mov      ecx, dword ptr [0x887640]
+   00723ecb  8b01                  mov      eax, dword ptr [ecx]
+   00723ecd  ff502c                call     dword ptr [eax + 0x2c]
+
+-- 槽虚表 0x7e8088[0x48] = 0x4e1960 --
+[PASS] 0x7e8088+0x48 == 0x4e1960 :: 0x4e1960
+vtable slot0x48 impl 0x4e1960 term=ret
+   004e1960  c6411c01              mov      byte ptr [ecx + 0x1c], 1
+   004e1964  c3                    ret      
+   slot-relative writes K = 0x1c
+[PASS] 0x4e1960 写 [ecx+0x1c] :: [28]
+
+-- 补充：槽虚表 0x7e8088 全体函数指针中，对 [ecx+K] (K<0x60) 的写入 --
+   voff=0xc fn=0x5566a0 writes=0x4 0x8
+   voff=0x10 fn=0x556700 writes=0x4 0x8
+   voff=0x14 fn=0x5566d0 writes=0x4 0x8
+   voff=0x20 fn=0x5565f0 writes=0x4 0x8
+   voff=0x3c fn=0x4e1460 writes=0x1c 0x1e
+   voff=0x40 fn=0x4e1450 writes=0x1c 0x1e
+   voff=0x48 fn=0x4e1960 writes=0x1c
+   voff=0x50 fn=0x4e19a0 writes=0x20
+   voff=0x54 fn=0x4e19d0 writes=0x20
+
+### 反控 CONTROL-：K 上限 0x60 与 0x600 两个口径
+口径A [0,0x60): 真实内存操作数=52，其中槽相对=0
+口径B [0x60,0x600): 真实内存操作数=13，其中槽相对=0
+额外高位移命中数（口径B 全部）= 13
+额外高位移中槽相对命中数 = 0
+额外高位移明细（fn, VA, base(origin), disp, acc）:
+   0x730f30 00730f4b  8b8880050000          mov      ecx, dword ptr [eax + 0x580] base=eax(LOAD_FROM_NONSLOT) disp=0x580 acc=R
+   0x730af0 00730b28  ff9208040000          call     dword ptr [edx + 0x408] base=edx(LOAD_FROM_NONSLOT) disp=0x408 acc=R
+   0x730af0 00730b32  8b8e1c020000          mov      ecx, dword ptr [esi + 0x21c] base=esi(LOAD_FROM_NONSLOT) disp=0x21c acc=R
+   0x730af0 00730b5e  ff9274030000          call     dword ptr [edx + 0x374] base=edx(LOAD_FROM_NONSLOT) disp=0x374 acc=R
+   0x730af0 00730c38  ff90a0000000          call     dword ptr [eax + 0xa0] base=eax(LOAD_FROM_NONSLOT) disp=0xa0 acc=R
+   0x730af0 00730c46  ff929c000000          call     dword ptr [edx + 0x9c] base=edx(LOAD_FROM_NONSLOT) disp=0x9c acc=R
+   0x730af0 00730c62  ff9010030000          call     dword ptr [eax + 0x310] base=eax(LOAD_FROM_NONSLOT) disp=0x310 acc=R
+   0x730af0 00730c74  ff9214030000          call     dword ptr [edx + 0x314] base=edx(LOAD_FROM_NONSLOT) disp=0x314 acc=R
+   0x730af0 00730c82  8a8698020000          mov      al, byte ptr [esi + 0x298] base=esi(LOAD_FROM_NONSLOT) disp=0x298 acc=R
+   0x730af0 00730d15  ff9274030000          call     dword ptr [edx + 0x374] base=edx(LOAD_FROM_NONSLOT) disp=0x374 acc=R
+   0x730ea0 00730ecd  ff92a0000000          call     dword ptr [edx + 0xa0] base=edx(LOAD_FROM_NONSLOT) disp=0xa0 acc=R
+   0x730ea0 00730edb  ff909c000000          call     dword ptr [eax + 0x9c] base=eax(LOAD_FROM_NONSLOT) disp=0x9c acc=R
+   0x730ea0 00730eeb  ff9274030000          call     dword ptr [edx + 0x374] base=edx(LOAD_FROM_NONSLOT) disp=0x374 acc=R
+[PASS] C- 两口径槽相对命中均为 0（0x60 上限未掩盖槽外写入） :: slot60=0 slot600=0
+[PASS] C- 口径B 确有额外高位移命中（反控有效） :: 13
+
+### T5 结论（逐项；不可静态确定写 NOT_DETERMINED）
+1) 分发器 0x6d0680 入口 ecx=TabClass this（0x6d0683 mov esi,ecx）；
+   八个 handler 的 call 点（0x6d0730..0x6d07be）前没有任何一条把
+   「命令槽基址 0xb0c1c0+idx*0x60」装入 ecx：
+   - 0x6d071e mov ecx,[0xb0cd24]（AttackMove 全局命令 ID），0x6d0730 call 0x731af0；
+   - 0x6d073a..0x6d0776 连续 cmp eax,[全局] + 直接 call，ecx 未被赋槽基址；
+   - PlanningMode 分支 0x6d079c..0x6d07a2 仅计算 eax = 0xb0c1c0 + idx*0x60，
+     0x6d07ab 从 [eax+0x2d] 读 cl，0x6d07b0 mov cl,bl(bl=1 @0x6d0686) 覆盖为布尔实参；
+     0x6d07b4/0x6d07be 的 ecx 不是槽基址。
+   结论：调度卡输入「handler 入口 ecx = 命令槽对象基址」对这 8 个函数不成立，
+2) 六个直连 handler + 两个 PlanningMode handler 的槽字段读写集合均为空：
+   写 K 集合=[]，读 K 集合=[]。
+   => 写集合互不相交是平凡成立，但并不能证明「字段每命令私有」；
+      实测证据表明这些 handler 根本不访问槽结构。
+   0x731af0 AttackMove default         命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x731a30 Beacon                     命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x730f30 Cheer                      命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x730af0 Deploy                     命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x730d60 Guard                      命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x730ea0 Stop                       命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x731a50 PlanningMode(flag!=0)      命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+   0x731a70 PlanningMode(flag==0)      命令->槽字段对应 = NOT_DETERMINED（函数体无槽相对访问）
+3) PlanningMode 二选一的唯一槽字段访问在分发器内：
+   0x6d07ab mov cl, byte [eax+0x2d]；test cl,cl；
+   cl 随后被 0x6d07b0 mov cl,bl(bl=1 @0x6d0686) 覆盖为布尔实参；
+   nonzero -> call 0x731a50；zero -> call 0x731a70。
+   故 +0x2d 是共享模式标志（进入/退出写，分发器读），不是每命令私有字段。
+4) 槽对象自身的字段写入来自构造器/包装器/虚表，而非这 8 个 handler：
+   0x723ea0 写 [ecx+0x2d]=1；0x723eb0 写 [ecx+0x2d]=0；
+   0x7e8088[0x48]=0x4e1960 写 [ecx+0x1c]=1；
+   0x69dcf0/0x723e60 初值 K=0x0 0x2c 0x2d 0x30 0x34 0x38 0x3c 0x40 0x44 0x48 0x4c 0x50 0x55 0x5c。
+5) 每命令私有字段假设：NOT_DETERMINED（无证据支持，也无证据否定其他未测分支）。
+   +0x1c 的语义：NOT_DETERMINED（仅实测到写 1）。
+   除 +0x2d 外的字段与具体命令的对应：NOT_DETERMINED。
+
+### 逐项 PASS/FAIL 汇总
+PASS C+ 0x731af0 入口前3条指令字节
+PASS C+ 0x6d0730 call 目标=0x731af0
+PASS T1 八函数均以 ret/ret N 终结
+PASS T1 八函数指令数均 <= 203
+PASS T2 八函数均无槽相对读写
+PASS T4 写集合无重叠（因均为空）
+PASS 0x7e8088+0x48 == 0x4e1960
+PASS 0x4e1960 写 [ecx+0x1c]
+PASS C- 两口径槽相对命中均为 0（0x60 上限未掩盖槽外写入）
+PASS C- 口径B 确有额外高位移命中（反控有效）
+TOTAL=10 PASS=10 FAIL=0

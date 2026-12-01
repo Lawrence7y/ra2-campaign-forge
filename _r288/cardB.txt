@@ -1,0 +1,304 @@
+======================================================================
+T1. 常量链反推: 0xb0b4f4 / 0xb0b4f8 相对 [0x886f90]/[0x886f94] 的偏移
+======================================================================
+
+--- 0xb0b4f8 写者 0x6a50d6 (0x6a5090 路径 A: 0x6a509b test eax,eax; 0x6a509d jne 未 taken, eax==0) ---
+6a5090	a130b2a800	mov	eax, dword ptr [0xa8b230]
+6a5095	8b80b8340000	mov	eax, dword ptr [eax + 0x34b8]
+6a509b	85c0	test	eax, eax
+6a509d	753d	jne	0x6a50dc
+6a509f	8b0d946f8800	mov	ecx, dword ptr [0x886f94]
+6a50a5	c705e4b4b00040000000	mov	dword ptr [0xb0b4e4], 0x40
+6a50af	c705f0b4b0001d000000	mov	dword ptr [0xb0b4f0], 0x1d
+6a50b9	c705fcb4b0003f000000	mov	dword ptr [0xb0b4fc], 0x3f
+6a50c3	8d4108	lea	eax, [ecx + 8]
+6a50c6	a3e0b4b000	mov	dword ptr [0xb0b4e0], eax
+6a50cb	83c01f	add	eax, 0x1f
+6a50ce	a3ecb4b000	mov	dword ptr [0xb0b4ec], eax
+6a50d3	83c01e	add	eax, 0x1e
+6a50d6	a3f8b4b000	mov	dword ptr [0xb0b4f8], eax
+6a50db	c3	ret	
+
+--- 0xb0b4f8 写者 0x6a5118 (0x6a5090 路径 B: 0x6a509d jne taken, eax!=0; 经 0x6a50dc cmp eax,1 分两子支) ---
+    B1 子支 (eax==1: 0x6a50df jne 未 taken): lea edx+7 形态
+    B2 子支 (eax!=1: 0x6a50df jne taken 到 0x6a50ec): mov [0x886f94]+add 7 形态
+6a5090	a130b2a800	mov	eax, dword ptr [0xa8b230]
+6a5095	8b80b8340000	mov	eax, dword ptr [eax + 0x34b8]
+6a509b	85c0	test	eax, eax
+6a509d	753d	jne	0x6a50dc
+6a50dc	83f801	cmp	eax, 1
+6a50df	750b	jne	0x6a50ec
+6a50e1	8b15946f8800	mov	edx, dword ptr [0x886f94]
+6a50e7	8d4207	lea	eax, [edx + 7]
+6a50ea	eb08	jmp	0x6a50f4
+6a50ec	a1946f8800	mov	eax, dword ptr [0x886f94]
+6a50f1	83c007	add	eax, 7
+6a50f4	a3e0b4b000	mov	dword ptr [0xb0b4e0], eax
+6a50f9	83c020	add	eax, 0x20
+6a50fc	a3ecb4b000	mov	dword ptr [0xb0b4ec], eax
+6a5101	83c01e	add	eax, 0x1e
+6a5104	c705e4b4b00034000000	mov	dword ptr [0xb0b4e4], 0x34
+6a510e	c705f0b4b00020000000	mov	dword ptr [0xb0b4f0], 0x20
+6a5118	a3f8b4b000	mov	dword ptr [0xb0b4f8], eax
+6a511d	c705fcb4b00040000000	mov	dword ptr [0xb0b4fc], 0x40
+6a5127	c3	ret	
+
+路径 A 表达式: [0x886f94] + 8 + 0x1f + 0x1e = [0x886f94] + 0x45 (69)
+路径 B 表达式: [0x886f94] + 7 + 0x20 + 0x1e = [0x886f94] + 0x45 (69)
+两支恒等性: A == B ? True ; 差值 A-B = 0 (0x0)
+结论: 两支恒等, 0xb0b4f8 = [0x886f94] + 0x45 (69), 与 0x6a5090 处标志位 (test eax,eax / cmp eax,1) 无关.
+
+--- 0xb0b4f4 唯一写者链 (0x6a5284 lea ecx,[ebx+0x16] -> 0x6a5293 mov [0xb0b4f4],ecx) ---
+6a5284	8d4b16	lea	ecx, [ebx + 0x16]
+6a5287	c70514b5b00032000000	mov	dword ptr [0xb0b514], 0x32
+6a5291	85f6	test	esi, esi
+6a5293	890df4b4b000	mov	dword ptr [0xb0b4f4], ecx
+6a5299	5f	pop	edi
+6a529a	7522	jne	0x6a52be
+0x6a5291 test esi,esi 位于 0x6a5293 写指令 AFTER, 写本身无条件; 0x6a5284..0x6a5293 之间无条件跳转.
+ebx 来源 (三条路径均令 ebx == [0x886f90] 值):
+  路径1 (0x6a513b jne 未 taken, 0x6a5144 je 未 taken):
+    6a514a	a1a06f8800	mov	eax, dword ptr [0x886fa0]
+    6a514f	8b0da86f8800	mov	ecx, dword ptr [0x886fa8]
+    6a5155	8b15f85b7f00	mov	edx, dword ptr [0x7f5bf8]
+    6a5165	8d1c01	lea	ebx, [ecx + eax]
+    6a5181	891d906f8800	mov	dword ptr [0x886f90], ebx
+    ebx = [0x886fa8] + [0x886fa0]; 0x6a5181 写 [0x886f90]=ebx
+  路径2 (0x6a513b jne taken 到 0x6a5195):
+    6a5195	8d4c2408	lea	ecx, [esp + 8]
+    6a51a0	8b06	mov	eax, dword ptr [esi]
+    6a51a2	8b4e04	mov	ecx, dword ptr [esi + 4]
+    6a51a5	8b5608	mov	edx, dword ptr [esi + 8]
+    6a51a8	8b760c	mov	esi, dword ptr [esi + 0xc]
+    6a51ab	8d1c02	lea	ebx, [edx + eax]
+    6a51c0	891d906f8800	mov	dword ptr [0x886f90], ebx
+    ebx = [esi+8] + [esi]; 0x6a51c0 写 [0x886f90]=ebx
+  路径3 (0x6a5144 je taken 到 0x6a51de):
+    6a51de	a19c6f8800	mov	eax, dword ptr [0x886f9c]
+    6a51e3	8b1d906f8800	mov	ebx, dword ptr [0x886f90]
+    ebx = [0x886f90] 直接读入
+结论: 0xb0b4f4 = [0x886f90] + 0x16 (22). 偏移 +0x16 无条件; ebx 的具体来源取决于 0x6a513b/0x6a5144 标志位,
+      但三条路径写入的 [0x886f90] 与 0x6a51e3 读回值一致, 故 0xb0b4f4 恒等于 [0x886f90]+0x16.
+
+======================================================================
+T2. 四记录同值性: 循环体 0x6a54f5..0x6a553b 对 18 个 b0b4xx 全局的读/写站点
+======================================================================
+注: 卡面列 18 个但实列 15 个 (0xb0b4dc..0xb0b514 步长 4 共 15 个); 以下按列出的 15 个实测.
+
+--- 循环体全指令 (0x6a54f5..0x6a553b) ---
+6a54f5	8db768150000	lea	esi, [edi + 0x1568]
+6a54fb	8b0df4b4b000	mov	ecx, dword ptr [0xb0b4f4]
+6a5501	55	push	ebp
+6a5502	894efc	mov	dword ptr [esi - 4], ecx
+6a5505	8b15f8b4b000	mov	edx, dword ptr [0xb0b4f8]
+6a550b	8d4e04	lea	ecx, [esi + 4]
+6a550e	8916	mov	dword ptr [esi], edx
+6a5510	a104b5b000	mov	eax, dword ptr [0xb0b504]
+6a5515	8bd1	mov	edx, ecx
+6a5517	33c9	xor	ecx, ecx
+6a5519	891a	mov	dword ptr [edx], ebx
+6a551b	894a04	mov	dword ptr [edx + 4], ecx
+6a551e	b93c000000	mov	ecx, 0x3c
+6a5523	894a08	mov	dword ptr [edx + 8], ecx
+6a5526	8d4edc	lea	ecx, [esi - 0x24]
+6a5529	89420c	mov	dword ptr [edx + 0xc], eax
+6a552c	e8ef2c0000	call	0x6a8220
+6a5531	45	inc	ebp
+6a5532	81c6940f0000	add	esi, 0xf94
+6a5538	83fd04	cmp	ebp, 4
+6a553b	7cbe	jl	0x6a54fb
+
+--- 循环体内对 15 个 b0b4xx 全局的读站点 (操作数含 [0xb0b4xx] 且为源) ---
+  读 [0xb0b4f4] : 6a54fb	8b0df4b4b000	mov	ecx, dword ptr [0xb0b4f4]
+  读 [0xb0b4f8] : 6a5505	8b15f8b4b000	mov	edx, dword ptr [0xb0b4f8]
+  读 [0xb0b504] : 6a5510	a104b5b000	mov	eax, dword ptr [0xb0b504]
+读站点数: 3
+
+--- 循环体内对 15 个 b0b4xx 全局的写站点 (目的为 [0xb0b4xx]) ---
+写站点数: 0
+
+--- 循环体内 esi 基址写站点 (写入记录, 非全局) ---
+  6a5502	894efc	mov	dword ptr [esi - 4], ecx
+  6a550e	8916	mov	dword ptr [esi], edx
+  6a5519	891a	mov	dword ptr [edx], ebx
+  6a551b	894a04	mov	dword ptr [edx + 4], ecx
+  6a5523	894a08	mov	dword ptr [edx + 8], ecx
+  6a5529	89420c	mov	dword ptr [edx + 0xc], eax
+
+判据: (a) 读站点 0x6a54fb/0x6a5505/0x6a5510 均在循环体 0x6a54f5..0x6a553b 内, 每轮重新读同一批全局;
+      (b) 循环体内对上述 15 个全局的写站点数 = 0 (无写站点).
+      循环内 mov [esi-4],ecx / mov [esi],edx / mov [edx],ebx 等写目标为记录/临时结构 (esi/edx 基址), 非 b0b4xx 全局.
+结论: 四条记录 (步长 0xf94) 的 +0x20/+0x24 必然完全相同, 均等于 [0xb0b4f4]=[0x886f90]+0x16 与 [0xb0b4f8]=[0x886f94]+0x45.
+
+======================================================================
+T3. 全镜像否证: 0x886f90 / 0x886f94 / 0x886f9c 两种口径字节扫描 (.text/.rdata/.data)
+======================================================================
+
+--- 目标 0x886f90  4字节形态 90 6f 88 00 ---
+  [.text] VA 0x401000..0x7e1000 raw 0x1000..0x3e1000, 字节命中数: 19
+    VA 0x40da83 : 绝对寻址操作数形态 | insn@0x40da82 bytes=a3906f8800 mov dword ptr [0x886f90], eax
+    VA 0x478be7 : dword立即数形态 | insn@0x478be6 bytes=bf906f8800 mov edi, 0x886f90
+    VA 0x478bf6 : 绝对寻址操作数形态 | insn@0x478bf4 bytes=8b15906f8800 mov edx, dword ptr [0x886f90]
+    VA 0x478c0a : dword立即数形态 | insn@0x478c09 bytes=bf906f8800 mov edi, 0x886f90
+    VA 0x478dd8 : 绝对寻址操作数形态 | insn@0x478dd6 bytes=8b0d906f8800 mov ecx, dword ptr [0x886f90]
+    VA 0x478e8a : 绝对寻址操作数形态 | insn@0x478e88 bytes=8b35906f8800 mov esi, dword ptr [0x886f90]
+    VA 0x6403f0 : 绝对寻址操作数形态 | insn@0x6403ee bytes=8b35906f8800 mov esi, dword ptr [0x886f90]
+    VA 0x6a5183 : 绝对寻址操作数形态 | insn@0x6a5181 bytes=891d906f8800 mov dword ptr [0x886f90], ebx
+    VA 0x6a51c2 : 绝对寻址操作数形态 | insn@0x6a51c0 bytes=891d906f8800 mov dword ptr [0x886f90], ebx
+    VA 0x6a51e5 : 绝对寻址操作数形态 | insn@0x6a51e3 bytes=8b1d906f8800 mov ebx, dword ptr [0x886f90]
+    VA 0x6a778d : 绝对寻址操作数形态 | insn@0x6a778b bytes=8b0d906f8800 mov ecx, dword ptr [0x886f90]
+    VA 0x6a96a8 : 绝对寻址操作数形态 | insn@0x6a96a7 bytes=a1906f8800 mov eax, dword ptr [0x886f90]
+    VA 0x6aa089 : 绝对寻址操作数形态 | insn@0x6aa087 bytes=8b35906f8800 mov esi, dword ptr [0x886f90]
+    VA 0x6abd85 : 绝对寻址操作数形态 | insn@0x6abd83 bytes=8b0d906f8800 mov ecx, dword ptr [0x886f90]
+    VA 0x6abe26 : 绝对寻址操作数形态 | insn@0x6abe24 bytes=8b15906f8800 mov edx, dword ptr [0x886f90]
+    VA 0x6abe5c : 绝对寻址操作数形态 | insn@0x6abe5b bytes=a1906f8800 mov eax, dword ptr [0x886f90]
+    VA 0x6abe95 : 绝对寻址操作数形态 | insn@0x6abe94 bytes=a1906f8800 mov eax, dword ptr [0x886f90]
+    VA 0x6abecd : 绝对寻址操作数形态 | insn@0x6abecc bytes=a1906f8800 mov eax, dword ptr [0x886f90]
+    VA 0x6abf03 : 绝对寻址操作数形态 | insn@0x6abf01 bytes=8b0d906f8800 mov ecx, dword ptr [0x886f90]
+    小计: 绝对寻址操作数形态=17, dword立即数形态=2, 裸字节/非指令数据=0
+  [.rdata] VA 0x7e1000..0x812000 raw 0x3e1000..0x412000, 字节命中数: 0
+    小计: 绝对寻址操作数形态=0, dword立即数形态=0, 裸字节/非指令数据=0
+  [.data] VA 0x812000..0x87e000 raw 0x412000..0x47e000, 字节命中数: 0
+    小计: 绝对寻址操作数形态=0, dword立即数形态=0, 裸字节/非指令数据=0
+
+--- 目标 0x886f94  4字节形态 94 6f 88 00 ---
+  [.text] VA 0x401000..0x7e1000 raw 0x1000..0x3e1000, 字节命中数: 37
+    VA 0x40da88 : 绝对寻址操作数形态 | insn@0x40da87 bytes=a3946f8800 mov dword ptr [0x886f94], eax
+    VA 0x63fb74 : 绝对寻址操作数形态 | insn@0x63fb72 bytes=8b0d946f8800 mov ecx, dword ptr [0x886f94]
+    VA 0x640407 : 绝对寻址操作数形态 | insn@0x640405 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6a50a1 : 绝对寻址操作数形态 | insn@0x6a509f bytes=8b0d946f8800 mov ecx, dword ptr [0x886f94]
+    VA 0x6a50e3 : 绝对寻址操作数形态 | insn@0x6a50e1 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6a50ed : 绝对寻址操作数形态 | insn@0x6a50ec bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a515d : 绝对寻址操作数形态 | insn@0x6a515b bytes=c705946f88009e000000 mov dword ptr [0x886f94], 0x9e
+    VA 0x6a51c8 : 绝对寻址操作数形态 | insn@0x6a51c6 bytes=c705946f88009e000000 mov dword ptr [0x886f94], 0x9e
+    VA 0x6a5220 : 绝对寻址操作数形态 | insn@0x6a521e bytes=8b0d946f8800 mov ecx, dword ptr [0x886f94]
+    VA 0x6a664d : 绝对寻址操作数形态 | insn@0x6a664c bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a6715 : 绝对寻址操作数形态 | insn@0x6a6714 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a697b : 绝对寻址操作数形态 | insn@0x6a697a bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a6a8b : 绝对寻址操作数形态 | insn@0x6a6a8a bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a6b4a : 绝对寻址操作数形态 | insn@0x6a6b48 bytes=8b3d946f8800 mov edi, dword ptr [0x886f94]
+    VA 0x6a6d01 : 绝对寻址操作数形态 | insn@0x6a6cff bytes=8b0d946f8800 mov ecx, dword ptr [0x886f94]
+    VA 0x6a6d7f : 绝对寻址操作数形态 | insn@0x6a6d7d bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6a7328 : 绝对寻址操作数形态 | insn@0x6a7327 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a736b : 绝对寻址操作数形态 | insn@0x6a7369 bytes=8b0d946f8800 mov ecx, dword ptr [0x886f94]
+    VA 0x6a750c : 绝对寻址操作数形态 | insn@0x6a750b bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a7664 : 绝对寻址操作数形态 | insn@0x6a7663 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a79e7 : 绝对寻址操作数形态 | insn@0x6a79e6 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a7b7d : 绝对寻址操作数形态 | insn@0x6a7b7b bytes=8b2d946f8800 mov ebp, dword ptr [0x886f94]
+    VA 0x6a7cb9 : 绝对寻址操作数形态 | insn@0x6a7cb8 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a7f39 : 绝对寻址操作数形态 | insn@0x6a7f38 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a8254 : 绝对寻址操作数形态 | insn@0x6a8253 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a835c : 绝对寻址操作数形态 | insn@0x6a835a bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6a88b7 : 绝对寻址操作数形态 | insn@0x6a88b6 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a8973 : 绝对寻址操作数形态 | insn@0x6a8972 bytes=a1946f8800 mov eax, dword ptr [0x886f94]
+    VA 0x6a8a18 : 绝对寻址操作数形态 | insn@0x6a8a16 bytes=8b3d946f8800 mov edi, dword ptr [0x886f94]
+    VA 0x6a8b7c : 绝对寻址操作数形态 | insn@0x6a8b7a bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6a9422 : 绝对寻址操作数形态 | insn@0x6a9420 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6a9615 : 绝对寻址操作数形态 | insn@0x6a9613 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6aa64a : 绝对寻址操作数形态 | insn@0x6aa648 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6abf37 : 绝对寻址操作数形态 | insn@0x6abf35 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6ac37c : 绝对寻址操作数形态 | insn@0x6ac37a bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6ac409 : 绝对寻址操作数形态 | insn@0x6ac407 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    VA 0x6ac459 : 绝对寻址操作数形态 | insn@0x6ac457 bytes=8b15946f8800 mov edx, dword ptr [0x886f94]
+    小计: 绝对寻址操作数形态=37, dword立即数形态=0, 裸字节/非指令数据=0
+  [.rdata] VA 0x7e1000..0x812000 raw 0x3e1000..0x412000, 字节命中数: 0
+    小计: 绝对寻址操作数形态=0, dword立即数形态=0, 裸字节/非指令数据=0
+  [.data] VA 0x812000..0x87e000 raw 0x412000..0x47e000, 字节命中数: 0
+    小计: 绝对寻址操作数形态=0, dword立即数形态=0, 裸字节/非指令数据=0
+
+--- 目标 0x886f9c  4字节形态 9c 6f 88 00 ---
+  [.text] VA 0x401000..0x7e1000 raw 0x1000..0x3e1000, 字节命中数: 30
+    VA 0x40da92 : 绝对寻址操作数形态 | insn@0x40da91 bytes=a39c6f8800 mov dword ptr [0x886f9c], eax
+    VA 0x6a518f : 绝对寻址操作数形态 | insn@0x6a518e bytes=a39c6f8800 mov dword ptr [0x886f9c], eax
+    VA 0x6a51d8 : 绝对寻址操作数形态 | insn@0x6a51d7 bytes=a39c6f8800 mov dword ptr [0x886f9c], eax
+    VA 0x6a51df : 绝对寻址操作数形态 | insn@0x6a51de bytes=a19c6f8800 mov eax, dword ptr [0x886f9c]
+    VA 0x6a663f : 绝对寻址操作数形态 | insn@0x6a663d bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a6706 : 绝对寻址操作数形态 | insn@0x6a6704 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a696a : 绝对寻址操作数形态 | insn@0x6a6968 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a6a76 : 绝对寻址操作数形态 | insn@0x6a6a74 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a6b43 : 绝对寻址操作数形态 | insn@0x6a6b41 bytes=8b359c6f8800 mov esi, dword ptr [0x886f9c]
+    VA 0x6a6d71 : 绝对寻址操作数形态 | insn@0x6a6d6f bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6a7323 : 绝对寻址操作数形态 | insn@0x6a7321 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6a74fb : 绝对寻址操作数形态 | insn@0x6a74f9 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a7653 : 绝对寻址操作数形态 | insn@0x6a7651 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a79da : 绝对寻址操作数形态 | insn@0x6a79d8 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a7b71 : 绝对寻址操作数形态 | insn@0x6a7b6f bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6a7cac : 绝对寻址操作数形态 | insn@0x6a7caa bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a7f28 : 绝对寻址操作数形态 | insn@0x6a7f26 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a8243 : 绝对寻址操作数形态 | insn@0x6a8241 bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a8350 : 绝对寻址操作数形态 | insn@0x6a834e bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6a88a1 : 绝对寻址操作数形态 | insn@0x6a889f bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a895e : 绝对寻址操作数形态 | insn@0x6a895c bytes=8b159c6f8800 mov edx, dword ptr [0x886f9c]
+    VA 0x6a8a09 : 绝对寻址操作数形态 | insn@0x6a8a07 bytes=8b359c6f8800 mov esi, dword ptr [0x886f9c]
+    VA 0x6a8b76 : 绝对寻址操作数形态 | insn@0x6a8b74 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6a9416 : 绝对寻址操作数形态 | insn@0x6a9414 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6a9609 : 绝对寻址操作数形态 | insn@0x6a9607 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6aa644 : 绝对寻址操作数形态 | insn@0x6aa642 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6abf2b : 绝对寻址操作数形态 | insn@0x6abf29 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6ac36e : 绝对寻址操作数形态 | insn@0x6ac36c bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6ac3fb : 绝对寻址操作数形态 | insn@0x6ac3f9 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    VA 0x6ac44b : 绝对寻址操作数形态 | insn@0x6ac449 bytes=8b0d9c6f8800 mov ecx, dword ptr [0x886f9c]
+    小计: 绝对寻址操作数形态=30, dword立即数形态=0, 裸字节/非指令数据=0
+  [.rdata] VA 0x7e1000..0x812000 raw 0x3e1000..0x412000, 字节命中数: 0
+    小计: 绝对寻址操作数形态=0, dword立即数形态=0, 裸字节/非指令数据=0
+  [.data] VA 0x812000..0x87e000 raw 0x412000..0x47e000, 字节命中数: 0
+    小计: 绝对寻址操作数形态=0, dword立即数形态=0, 裸字节/非指令数据=0
+
+--- 0x886f90 完整读站点/写站点统计 (insn.tsv 操作数口径) ---
+站点总数: 19 ; 解引用读站点数: 14 ; 写站点数: 3 ; 地址立即数站点数: 2
+解引用读站点清单 (mov reg, dword ptr [0x886f90]):
+  478bf4	8b15906f8800	mov	edx, dword ptr [0x886f90]
+  478dd6	8b0d906f8800	mov	ecx, dword ptr [0x886f90]
+  478e88	8b35906f8800	mov	esi, dword ptr [0x886f90]
+  6403ee	8b35906f8800	mov	esi, dword ptr [0x886f90]
+  6a51e3	8b1d906f8800	mov	ebx, dword ptr [0x886f90]
+  6a778b	8b0d906f8800	mov	ecx, dword ptr [0x886f90]
+  6a96a7	a1906f8800	mov	eax, dword ptr [0x886f90]
+  6aa087	8b35906f8800	mov	esi, dword ptr [0x886f90]
+  6abd83	8b0d906f8800	mov	ecx, dword ptr [0x886f90]
+  6abe24	8b15906f8800	mov	edx, dword ptr [0x886f90]
+  6abe5b	a1906f8800	mov	eax, dword ptr [0x886f90]
+  6abe94	a1906f8800	mov	eax, dword ptr [0x886f90]
+  6abecc	a1906f8800	mov	eax, dword ptr [0x886f90]
+  6abf01	8b0d906f8800	mov	ecx, dword ptr [0x886f90]
+地址立即数站点清单 (mov reg, 0x886f90, 非解引用):
+  478be6	bf906f8800	mov	edi, 0x886f90
+  478c09	bf906f8800	mov	edi, 0x886f90
+写站点清单:
+  40da82	a3906f8800	mov	dword ptr [0x886f90], eax
+  6a5181	891d906f8800	mov	dword ptr [0x886f90], ebx
+  6a51c0	891d906f8800	mov	dword ptr [0x886f90], ebx
+写站点右值来源:
+  0x40da82 a3906f8800 mov dword ptr [0x886f90], eax -- 同函数 0x40da80 xor eax,eax 开头, 右值 eax=0 (初始化清零)
+  0x6a5181 891d906f8800 mov dword ptr [0x886f90], ebx -- ebx=[0x886fa8]+[0x886fa0] (0x6a5165 lea ebx,[ecx+eax])
+  0x6a51c0 891d906f8800 mov dword ptr [0x886f90], ebx -- ebx=[esi+8]+[esi] (0x6a51ab lea ebx,[edx+eax])
+已知写者对照: 0x6a5181 / 0x6a51c0 / 0x40da80(函数入口, 实际写在 0x40da82) / 0x40da20(函数入口, 写 0x886fa0/a4/a8/ac, 不写 0x886f90)
+除 0x6a5181/0x6a51c0/0x40da82 之外的额外写者数: 0
+
+======================================================================
+T4. 正反控
+======================================================================
+
+--- 正控: 0x880d4c / 0x880d50 操作数站点 ---
+0x880d4c 操作数站点数: 1
+  6a82c0	8b14954c0d8800	mov	edx, dword ptr [edx*4 + 0x880d4c]
+0x880d50 操作数站点数: 1
+  6a82e7	8b1495500d8800	mov	edx, dword ptr [edx*4 + 0x880d50]
+
+--- 正控: 0x87f7e8 操作数站点总数 + 助记符分布 ---
+0x87f7e8 操作数站点总数: 3698
+  mov: 3695
+  push: 3
+  示例 (前 5 条):
+    40d190	b9e8f78700	mov	ecx, 0x87f7e8
+    40d1b2	c705e8f7870064197e00	mov	dword ptr [0x87f7e8], 0x7e1964
+    40d1f2	b9e8f78700	mov	ecx, 0x87f7e8
+    41434d	b9e8f78700	mov	ecx, 0x87f7e8
+    41435c	b9e8f78700	mov	ecx, 0x87f7e8
+
+--- 反控: 5 个地址操作数站点 (预期 0) ---
+0x880d54 操作数站点数: 0
+0x880d58 操作数站点数: 0
+0x881ce4 操作数站点数: 0
+0x883c10 操作数站点数: 0
+0x880d48 操作数站点数: 0

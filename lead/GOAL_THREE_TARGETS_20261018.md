@@ -51974,3 +51974,76 @@ R280 · 0x52f60b 是 nop 填充 ＋ 0x52f620 命令行解析器 ＋ 0xa8d5f8 位
 **H · 复算与交付.** _r286/m0..m33 共 16 个脚本，终态 m23 18/0、m31 16/0、m33 16/0、m27 独立 36 调用点 0 区分点。子代理 #1051（R286-A 超时截断，仅完成段 0）、#1052（R286-B，22 项 22 PASS）、#1053（R286-C，13 项 13 PASS）、#1054（R286-D，42 块表 + 纠正我卡面 4 个错位地址，13 项 13 PASS）。
 
 **I · 未取得.** ① 46 类 Execute 体语义；② Digest 写入侧；③ 0x5fb6dd 上下文；④ 槽 2 两无显示名类原因；⑤ 0xb7883c 静态记录内容；⑥ 0x69a120 第 4 条路径；⑦ FACT_INDEX 引脚。
+
+## §1408 · R287 槽 8（Execute）46 类执行体全表 ＋ 分发器 0x6d0680 与槽 8 的交集只有 9 个 ＋ 槽 2 形态 39/5/2/1 与「两个无显示名类」结案 ＋ 消息 0xa3 的 0x533d20 双调用语义
+
+- 47 个 vtable（0x7eb84c..0x7ebf7c 步长 0x28）RTTI 47/47；46 派生类槽 8 两两互异；基类 0x7ebe3c 槽 8 = 0x4c9150（xor eax,eax ; ret）。
+- 46 类槽 8 三形态：纯转发 13 类、门禁转发 10 类、自身体 23 类（13+10+23=46）。23 个转发目标互异。
+- 23 个处理函数无统一 ecx 约定：4 个保存 ecx 为对象（CreateTeam/SelectTeam/CenterTeam/AddTeam）、2 个 test ecx,ecx 可空（Taunt/MultiplayerSync）、2 个不读（BeaconPlacement/PlanningMode）、15 个入口后不读。
+- 分发器 0x6d0680 体 0x6d0680..0x6d09b3（ret 前 228 条，ret 8 @0x6d09b3，公共尾 0x6d0995，14 条 jmp 汇入）；直接 call 27 处，其中 0x73xxxx 15 处且互异；与 23 个槽 8 转发目标的交集只有 9 个；另 6 个（0x730990/0x730a10/0x7310d0/0x731a50/0x731af0/0x732950）是分发器专用目标；6 处间接 call（[eax+0x38]×3、[edx+0x34]×2、[edx+0x30]×1）；cmp eax,[0xb0cXXX] 8 处、互异全局 7 个（0xb0cd28 两次均为区间上界）。
+- 槽 2 形态 39（TXT 模板）+5（Team 拼串）+2（UTF-16LE 宽串直接返回）+1（基类转发）= 47；44 个 TXT id 互不重复（0x1815..0x2027）。R285「槽 2 两无显示名类」结案：MultiplayerSync/MultiplayerDebug 绕过 TXT 表直接用宽串。
+- 消息 0xa3（0x5fb320，932 条 / 14 ret / ret 0x10）：子 id 0x4c7 → 0x5fb6dd call 0x533d20 且出参写 2（重载热键表）；子 id 0x685 → 0x5fb8f7 排序 0x87f680（0x7c8b48 + 比较器 0x48bc20）后逐条 call [edx+4] 取键串并 call 0x5275c0（SaveToINI），出参写 1；0x5fba32 走 0x4739f0 KEYBOARDMD.INI + 0x65d190 后 call 0x533d20（整表重建）。失败尾 0x5fbed7 同样返回 1，返回值不区分成败。
+- 0xb7883c 落 .data 但超出文件后备（文件 4825360 字节，r2o=7833660）⇒ 运行期零填充 BSS 默认对象。
+## §1409 · R288 Techno+0x21c 标量定案 ＋ 0x50b6f0 双分支 ＋ 两静态容器 RTTI 直证
+
+**开局问题.** R287 结转「+0x214/+0x21c/+0x1ed 三字段归属未收敛」。判别观察：若 +0x21c 是指针则写站点出现容器元素地址或构造返回地址、读者对 p 发虚调用；若是标量则写站点全为常量/计数器、读者只做整数比较。
+
+**A +0x21c 是标量（10 写站点全表）.** 9 dword + 1 byte。逐站点字节：0x595aa5 89 9e 1c 02 00 00 / 0x665958 89 ae 1c 02 00 00 / 0x669a54 89 86 1c 02 00 00 / 0x6f2d1b 89 96 1c 02 00 00 / 0x6f4610 89 9e / 0x701735 89 ae / 0x7018c4 89 81 / 0x707a8e 89 9e / 0x75f1d3 89 96 / byte 仅 0x69712e c6 85 1c 02 00 00 01。分类：常量零 3、整块成员 2、寄存器直传 4。零处指针形态写入。
+
+**B 对齐反控.** 0x21b / 0x217 / 0x219 引用数全 0；0x218 = 376、0x220 = 49、0x21d = 1、0x221 = 2。1259 处 0x21c 引用为真实 dword 字段。
+
+**C 0x50b6f0 双分支.** 模式全局 [0xa8b238] 为 0 时返 ([ecx+0x1ec]!=0)||([ecx+0x1ed]!=0)（0x50b6f9 / 0x50b703 / 0x50b70d / 0x50b710 字节已直证）；非 0 时返 (ecx == [0xa83d4c])（0x50b716 8b 15 4c 3d a8 00、0x50b71e 3b ca 0f 94 c0）。0xa8b238 有 30 个写站点、值集合 {0,3,4,5,...} ⇒ 两分支运行期都可达；0xa83d4c 引用 534 处。
+
+**D CreateTeam 0x731060.** 39 条、唯一 ret@0x7310ce；0x731083 8b 8e 1c 02 00 00（取 p）、0x73108d 8a 81 ed 01 00 00（直读 p+0x1ed）、0x731095 e8 56 a6 dd ff（call 0x50b6f0）、0x73109e 取 [esi+0x214]、0x7310ab 写 −1、0x7310b5 读 [esi+0x83]、0x7310bf 写 arg−1。
+
+**E 两容器 RTTI.** 0xa8ec78 vptr 0x7e17ac = DynamicVectorClass@PAVTechnoClass（COL 0x7fa640，count 0xa8ec88，cap 0xa，ctor 0x4e79e0 / dtor 0x4e7a20 → 0x7e180c）；0xa8ecb8 vptr 0x7e4f64 = DynamicVectorClass@PAVObjectClass（COL 0x7fd0b0，count 0xa8ecc8，ctor 0x4e7d40 / dtor 0x4e7d80 → 0x7e192c）。两块均在 .data 原始数据末端 0x87e000 之外（BSS，rd 返 0 字节，文件长 4825360）。
+
+**F +0x1ec/+0x1ed 多类复用.** 写 13 / 5，跨至少 4 类（0x4f56e5 属 StartingTechnoStruct@HouseClass 容器块 vptr 0x7ea944、0x665916 属 TypeList<int> 块 0x7e4dd8、0x68ad0c/0x68ad18 所在函数写 0x7e4df8 等）⇒ 不能按单类定名。
+
+**G 复算与门禁.** _r288b/m26_final2.py 36 PASS / 0 FAIL（self_sha 2b9bdd9094877281）；首版 m20_final.py 46 PASS / 2 FAIL（C10 反汇编窗口 0x80 过短只解 47 条、D8 反控误选 +0x1ee 真实字段），口径订正后全 PASS。门禁 exit 0，五 CR 1081 / 337 / 137 / 0 / 2952 在位。看板按 <260 规则归档 R280 / R290 两段到 BOARD_ARCHIVE（归档 CR 2952 未变，看板 269 → 237 行）。
+
+**H 未取得.** ① +0x21c 业务名；② +0x1ec/+0x1ed 按类分名；③ 0x683633 / 0x6851fc / 0x685659 三处 0xf4240 写入属性；④ 0x6f2cd5 与 0x6f2d1b 是否同一构造器两重载。
+
+**I 子代理.** #1060 R288_A_PTR21C 与 #1061 R288_B_FLAGS1EC（均 hy4flash-free/exec，80 轮配额）被 harness 重启中断，实际 0 轮 / 4.55 min 与 4.43 min、无交付物，OVERTIME 已记；本轮证据全部主会话自测。
+
+
+## §1410 · R289 TechnoClass+0x21c 是 HouseClass* 直证（推翻 §1409 的「标量」裁决）＋ vtable 槽 9 的「判空 + 本位玩家单例比较 + +0x41a 派生」＋ 355 处直接解引用 ＋ 0x7514d0 按名查表返回索引（同偏移跨类复用的真因）
+
+1. **§1409 的裁决撤回.** §1409 记「+0x21c 是标量而非对象指针（零处出现容器元素地址或 new 返回指针）」。R289 直接解引用普查得 355 处，判据为 mov REG, dword ptr [BASE+0x21c] 后 8 条指令内以 REG 为内存基址且此前未重定义 REG；样例 0x413f98 8b 86 1c 02 00 00 → 0x413fa3 8b 40 34、0x4140d6 → 0x4140dc c6 00 01 形态、0x415a60 → 0x415a66 8b 40 1e、0x43bf0b → 0x43bf11、0x44004f → 相关 0x5778 byte 写。§1409 的「零处」源于只统计「写站点的右值形态」，未统计「读后解引用」形态。
+
+2. **TechnoClass 身份与 +0x21c 清零点.** vtable 0x7f4960 的 RTTI = .?AVTechnoClass@@（vt−4 取 COL，COL+0xc 取 TypeDescriptor，TD+8 取名）；构造器 0x6f4500 在 0x6f450d c7 06 60 49 7f 00 写 [esi]=0x7f4960，0x6f4515 / 0x6f451c / 0x6f4523 写 +4/+8/+0xc = 0x7f4944 / 0x7f493c / 0x7f4934（四条同 RTTI 视图），0x6f4610 89 9e 1c 02 00 00 清 +0x21c、0x6f4616 88 9e 1a 04 00 00 清 +0x41a，末尾 0x6f4623 b9 78 ec a8 00 + 0x6f462c ff 52 10 把 this 登记进 0xa8ec78。
+
+3. **唯一消费者 = vtable 槽 9 = 0x6f3f40.** 0x6f3f43 8b 86 1c 02 00 00 读 +0x21c；0x6f3f49 85 c0 + 74 18 判空；0x6f3f4d 39 05 4c 3d a8 00 与 [0xa83d4c] 比较；0x6f3f55 c6 86 1a 04 00 00 01 相等写 +0x41a=1；0x6f3f5e c6 86 1a 04 00 00 00 不等写 0；0x6f3f65 起 call [eax+0x84]。⇒ +0x41a 是「该 House 是否本位玩家」的缓存布尔。
+
+4. **[0xa83d4c] = 玩家本位 HouseClass*.** 0x688109 89 2d 4c 3d a8 00 存入 ebp，被 0x6880ff 85 c0 + 0x688107 75 0d 门控（[esp+0x10]==0）；ebp 由 0x687fc3 call 0x4f54a0 返回（0x687fc8 8b e8），分配点 0x687f9b 68 b8 60 01 00 push 0x160b8 + 0x687fa8 call 0x7c8e17；0x4f54a0 于 0x4f5dcc c7 45 00 a0 a8 7e 00 写 [ebp]=0x7ea8a0 = .?AVHouseClass@@；同站点 0x68810f c6 85 ed 01 00 00 01 置该 House 的 +0x1ed=1。
+
+5. **0x50b6f0 实参即 HouseClass*.** 0x50b6f9 / 0x50b703 读 [ecx+0x1ec] / [ecx+0x1ed]，对应 HouseClass 构造器 0x4f56e5 88 9d ec 01 00 00 / 0x4f56eb 88 9d ed 01 00 00 的清零点；模式非 0 分支 0x50b716 8b 15 4c 3d a8 00 + 0x50b71e 3b ca 0f 94 c0 = (ecx == 本位 House)。217 直接调用点中 174 个 ecx 由 mov ecx,[X+0x21c] 装入（8 指令窗口 146 个）。
+
+6. **字段包含律.** 解引用目标 83 个互异偏移，75 个落在 HouseClass 构造器 [ebp+off] 写集合内；对象尺寸 0x160b8，构造器最大字段 0x160b4。8 个未命中偏移 0x108 / 0x258 / 0xe54 / 0x5704 / 0x5708 / 0x5714 / 0x5720 / 0x5750 中，0x5704 后紧跟 call [edx+0x14]（子对象虚调用），0xe54 有 6 个独立写者且邻近无 HouseClass vptr ⇒ 同对象其它视图或跨类复用，不推翻主结论（TechnoClass 侧最大字段 0x514，量级不符）。
+
+7. **同偏移跨类复用的真因.** 0x669a54 所属函数体内两次 call 0x7514d0（0x6699fe / 0x669a3f）；0x7514d0 为按名查表返回索引：0x75151b 8b c6 返回循环下标 esi、0x751516 83 c8 ff 无命中返回 −1、表基址 [0xb1d37c]、计数 [0xb1d388]、初始化 byte [0xb1d384]（0x750311 唯一写 1）、比较器 0x7c8d20 为 ASCII 折叠 strcmp（0x7c8d4a 2c 41 / 3c 1a / 1a c9 / 80 e1 20 / 02 c1 / 04 41）；该处 +0x21c 存索引，非指针。
+
+8. **对齐反控.** +0x218 引用 416、+0x220 引用 70、+0x21a 与 +0x21b 引用 0、+0x21d 与 +0x21e 各 1 ⇒ 0x21c 的 1302 条引用是真实对齐 dword 字段。
+
+9. **复算.** _r289/m35_final_verify.py 27 PASS / 0 FAIL、m42_ext.py 8 PASS / 0 FAIL、m43_recheckA.py 7 PASS / 0 FAIL；m39_deref.py / m40_offsets.py / m45_gaps.py / m46_gapctx.py 为明细。全部复用 _r281_lead/insn.tsv。
+
+10. **跨家族审计 #1066 与复算.** 审计 24 轮 11.6 min（预算 2 min，OVERTIME 记实）：A1/A2/A3/A4/A6 CONFIRMED、A5 CONFIRMED（限定 TechnoClass 作用域）、A7 PARTIAL，反控 1 成立（9 个对象写站点中 4 硬归属 + 1 软归属、4 处不可归属）、反控 2 判「0 处直接解引用」不成立并给 0x6f9f42 → 0x6f9f48 硬例、反控 3 指出 0x69712e 为 byte 写且 0x697135 写 +0x21d。主会话 m48_audit_recalc.py 15 PASS / 0 FAIL 采纳五条订正：0x6f4623 是 mov ecx,0xa8ec78（call 在 0x6f462c ff 52 10，0x6f4628 传 &this）；0x7018c0 无任何 call/jmp 与指针引用（软归属）；0x6f9f48 读 House+0x1ec 闭环；0x69712e/0x697135 字节语义；0x4f54a0 返回 this（0x4f652f 8b c5 / 0x4f6537 c2 04 00）且 0xa83d4c 两处清零前有 33 db。审计 0 条 REFUTED、0 条与本方冲突；结论作用域限定为 TechnoClass。
+
+11. **未取得.** ① 0x68ace9 的 [0xa8022c]+idx*4 索引来源（审计称来自 0x50c170 返回、-1 取 0，待独立复核）；② HouseClass +0x1ec 业务名（0x6880ad 置 1、0x6881b1 对后续 House 清 0）；③ 8 个未命中偏移的子对象归属；④ 0x6f3f40 后续 [eax+0x84] 链语义。
+## §1411 · R290 HouseClass 名册 [0xa80228] = DynamicVectorClass<HouseClass*> 直证（vptr 0x7e9ee4 / 基类视图 0x7e9f04、Items 0xa8022c、Count 0xa80238、Growth 0xa8023c=0xa）＋ 0x50c170 = 按名查索引（HouseClass 名字字段 +0x15ff4 共 21 字节；命中返下标、未命中返 -1；8 调用点中 7 处判空、1 处仅作移位位数）＋ 0x68ace9 索引链闭合：[Basic] Player 选本地 House、未命中回落 0 ＋ 模式 4 分支方向订正
+
+**A.** 容器直证：ctor 0x4e6ce0 于 0x4e6cfd 写 vptr 0x7e9ee4 = .?AV?$DynamicVectorClass@PAVHouseClass@@@@；0x4e6ce7 清 Items、0x4e6d11 清 Count、0x4e6d07 置 Growth=0xa、0x4e6cf1 置标志字节 +0xc=1；dtor 0x4e6d20 于 0x4e6d28 切 vptr 为 0x7e9f04 = .?AV?$VectorClass@PAVHouseClass@@@@（基类视图，非第二容器）。布局 this=0xa80228：+0 vptr、+4 Items、+8 Capacity、+0xc/+0xd 标志、+0x10 Count、+0x14 Growth。
+
+**B.** 0x50c170：0x50c173 读 Count、0x50c186 取 Items、0x50c18c 取首元素、0x50c192 加 0x15ff4 取名字、0x50c19a repne scasb 求长、0x50c1c2/0x50c1cf 逐字节比较、0x50c1f1 步长 4、两条 ret（0x50c202 返 -1 / 0x50c20c 返 edx）。ecx 是字符串指针（0x50c180 存栈、0x50c1ba 载入 esi 按字节比较，无 [ecx+off] 字段读）。8 调用点：0x41b17d / 0x44f8a8 / 0x4752ad / 0x51fb6d / 0x6877e9 / 0x68789b / 0x68acd4 / 0x74330f；0x4752ad 不判空但用 0x4752b9 shl edx,cl，不做下标。
+
+**C.** 索引链：0x68acaa..0x68acb1 门控 [0xa8b238]==0；0x68acc4 push "Basic"、0x68acbf push "Player"、0x68acba push 空串默认、0x68acb7 push 0x14、0x68acd4 call 0x50c170；0x68acd9 cmp -1 / 0x68acde xor eax,eax 回落 0；0x68ace6 [edx+eax*4]；0x68ace9 写 [0xa83d4c]。
+
+**D.** 名字字段：ctor 0x4f5d41 清 +0x15ff4；下一字节字段 0x16009（0x4f5d4d）⇒ 21 字节；两处落名均 5 dword + NUL（0x4f62f8 / 0x688038+0x68803a）。
+
+**E.** 方向订正：0x687fd5 jne 0x68804a 的落点 0x68804a ba 8c dc 83 00 才是模式 4，用字面量 0x83dc8c = "<human player>"；非模式 4 走 0x7b66d0→0x7b7f90→0x7b6760→0x7b5400→0x688012。R289 叙述反向，已订正。0x689e90 读 Header/StartX/StartY（0x83de68/0x83de70/0x83de60），0x687f10 才是建屋主体。
+
+**F.** 0xa83d4c 4 写站点（0x52d9de/0x685231 清零；0x688109/0x68ace9 赋值），非零写点后 8 条内均有 +0x1ec / +0x1ed 置 1。
+
+**G.** 0x50b6f0 三返回谓词，217 调用点、0 立即数引用。+0x1ec 13 写 / +0x1ed 5 写 / +0x1ee 8 写；+0x1ed 与 +0x1ee 全 byte；+0x1ec 跨 5 类名 ⇒ 多类复用。
+
+**H.** 复算 m02_final.py 35/0、m03_offsets.py 17/0、m04_namechain.py 21/0；objdump 交叉 33 条全一致；门禁 check_disc.py exit 0，C16 345 节全钉、C19 6de76442/531303、C20 三路一致；本轮同时完成 FACT_INDEX 升版 V646→V647→V648（F60 追加 R290 组：0xa80228 = DynamicVectorClass<HouseClass*> 直证 + 0x50c170 按名查索引 + HouseClass 名字字段 +0x15ff4 共 21 字节 + 0x68ace9 索引链 + 模式 4 分支方向订正；新台账 541185 B / sha 660ae46a；facts_floors 的 EXPECT_CUR / CUR_SHA256 / TOTAL_BYTES / MASTER_SHA256、gate_runner.LEDGER、FACT_INDEX_CURRENT.md 五处同步重钉，facts_floors.py exit 0（D0/D5/D6/D7/D8/D9/D10 全绿）；并修复一处证据断链：缺文件 lead/next_re_20261117_r14/_cards/R282-C-AUDIT.md 自发布副本恢复，D7 lost_items 43 / lost_uniq 16 复原）。子代理 #1068 / #1069 均 hy4flash-free 执行卡完成，结论与本轮一致并订正我方两处措辞。；跨家族审计 #1070（deepseek-v4.1-flash，只读复核）判 P1/P2/P3/P5/P7 CONFIRMED、P4/P6 PARTIAL，主会话 _r290/m05_audit_recalc.py 15 项 PASS / 0 FAIL 逐条复算并采纳两条订正：① 0xa83d4c 的写站点由「4 处且无其它形态」改为「直接 mov 4 处 + 经 0x6cf240 的间接写 1 处」（0x67fa04 push 地址 → 0x6cf2a8 c7 07 00.. 写 0），另 0x67f802 / 0x67f9f3 两处为地址外传点；② +0x1ec 的类归属判据由「所属函数首条 RTTI 立即数写」（可证伪地误判，0x4f54a0 首条是 0x4f54cf 的成员子对象 0x7ea5a4）改为「宽度冲突 + call [reg+0x1ec] 间接调用形态」，据此把 0x4f56e5 归属 HouseClass；审计另指 0x6877f9 / 0x6878ab 的 jg 上界有 +1 越界读风险，复算判不可触发（0x50c170 只返 0..Count−1 或 −1 且 −1 已被 je 拦走）；0xa8b238「0 处 ==0 比较」的口径风险如实登记（存在 16 处与 ebx、16 处与 ebp 等寄存器 RHS 的比较），数字不改

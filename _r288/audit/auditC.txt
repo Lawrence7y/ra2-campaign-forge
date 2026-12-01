@@ -1,0 +1,487 @@
+
+================ 0. inputs / hashes (recomputable) ================
+  gamemd.exe      sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  insn.tsv        sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e rows=1392706
+  window rows loaded: 429 ; default-quad .rdata @0x7f5bf8/0x7f5bfc = 0xa8 / 0x20
+PASS insn.tsv row count == 1392706 | got 1392706
+PASS 0x7f5bf8 / 0x7f5bfc are the .rdata default quad (0xa8, 0x20)
+
+================ 1. Q1  P1  branch A: [0x886f90]=x+w , [0x886f94]=0x9e , [0x886f9c]=y+h-0x9e ================
+  instruction sequence 0x6a5130-0x6a5193 (branch A, taken when [0xa8eb7c]!=0):
+  6a5144  0f8494000000     je     0x6a51de
+  6a514a  a1a06f8800       mov    eax, dword ptr [0x886fa0]
+  6a514f  8b0da86f8800     mov    ecx, dword ptr [0x886fa8]
+  6a5155  8b15f85b7f00     mov    edx, dword ptr [0x7f5bf8]
+  6a515b  c705946f88009e000000 mov    dword ptr [0x886f94], 0x9e
+  6a5165  8d1c01           lea    ebx, [ecx + eax]
+  6a5168  a1ac6f8800       mov    eax, dword ptr [0x886fac]
+  6a516d  8b0dfc5b7f00     mov    ecx, dword ptr [0x7f5bfc]
+  6a5173  8915986f8800     mov    dword ptr [0x886f98], edx
+  6a5179  8b15a46f8800     mov    edx, dword ptr [0x886fa4]
+  6a517f  03c8             add    ecx, eax
+  6a5181  891d906f8800     mov    dword ptr [0x886f90], ebx
+  6a5187  8d841162ffffff   lea    eax, [ecx + edx - 0x9e]
+  6a518e  a39c6f8800       mov    dword ptr [0x886f9c], eax
+  6a5193  eb54             jmp    0x6a51e9
+PASS 0x6a514a mov eax,[0x886fa0]
+PASS 0x6a514f mov ecx,[0x886fa8]
+PASS 0x6a5165 lea ebx,[ecx+eax]
+PASS 0x6a5181 mov [0x886f90],ebx  => 0x886f90 = x + w
+PASS 0x6a515b mov [0x886f94],0x9e
+PASS 0x6a5179 mov edx,[0x886fa4] (y)
+PASS 0x6a5168 mov eax,[0x886fac] (h)
+PASS 0x6a517f add ecx,eax  => h + [0x7f5bfc]
+PASS 0x6a5187 lea eax,[ecx+edx-0x9e]
+PASS 0x6a518e mov [0x886f9c],eax => y + h + [0x7f5bfc] - 0x9e
+PASS 0x6a5173 mov [0x886f98],edx => 0x886f98 = [0x7f5bf8] = 0xa8 (NOT y)
+  register trace (branch A, default rect 0,0,0x280,0x190):
+    0x6a514a  eax = [0x886fa0] = 0
+    0x6a514f  ecx = [0x886fa8] = 0x280
+    0x6a5155  edx = [0x7f5bf8] = 0xa8      (screen metric constant, not rect)
+    0x6a515b  [0x886f94] = 0x9e
+    0x6a5165  ebx = 0x280 + 0 = 0x280      -> 0x886f90 = 0x280
+    0x6a5168  eax = [0x886fac] = 0x190
+    0x6a516d  ecx = [0x7f5bfc] = 0x20
+    0x6a5179  edx = [0x886fa4] = 0
+    0x6a517f  ecx = 0x20 + 0x190 = 0x1b0
+    0x6a5187  eax = 0x1b0 + 0 - 0x9e = 0x112  -> 0x886f9c = 0x112
+
+================ 2. Q1  P1  branch B: 0x6a51ab  ebx 的构成到底是什么 ================
+  instruction sequence 0x6a5195-0x6a51dc (branch B, taken when arg_b0 == 0):
+  6a5195  8d4c2408         lea    ecx, [esp + 8]
+  6a5199  e8f25b0800       call   0x72ad90
+  6a519e  8bf0             mov    esi, eax
+  6a51a0  8b06             mov    eax, dword ptr [esi]
+  6a51a2  8b4e04           mov    ecx, dword ptr [esi + 4]
+  6a51a5  8b5608           mov    edx, dword ptr [esi + 8]
+  6a51a8  8b760c           mov    esi, dword ptr [esi + 0xc]
+  6a51ab  8d1c02           lea    ebx, [edx + eax]
+  6a51ae  8b15fc5b7f00     mov    edx, dword ptr [0x7f5bfc]
+  6a51b4  a1f85b7f00       mov    eax, dword ptr [0x7f5bf8]
+  6a51b9  03d6             add    edx, esi
+  6a51bb  a3986f8800       mov    dword ptr [0x886f98], eax
+  6a51c0  891d906f8800     mov    dword ptr [0x886f90], ebx
+  6a51c6  c705946f88009e000000 mov    dword ptr [0x886f94], 0x9e
+  6a51d0  8d840a62ffffff   lea    eax, [edx + ecx - 0x9e]
+  6a51d7  a39c6f8800       mov    dword ptr [0x886f9c], eax
+  6a51dc  eb0b             jmp    0x6a51e9
+  full callee 0x72ad90 (fills a 4-dword out-struct at ecx):
+  72ad90  8b1584eba800     mov    edx, dword ptr [0xa8eb84]
+  72ad96  53               push   ebx
+  72ad97  8a1d7ceba800     mov    bl, byte ptr [0xa8eb7c]
+  72ad9d  56               push   esi
+  72ad9e  8b3588eba800     mov    esi, dword ptr [0xa8eb88]
+  72ada4  8bc1             mov    eax, ecx
+  72ada6  57               push   edi
+  72ada7  33c9             xor    ecx, ecx
+  72ada9  33ff             xor    edi, edi
+  72adab  84db             test   bl, bl
+  72adad  750f             jne    0x72adbe
+  72adaf  8a1d6beda800     mov    bl, byte ptr [0xa8ed6b]
+  72adb5  84db             test   bl, bl
+  72adb7  7505             jne    0x72adbe
+  72adb9  b9a8000000       mov    ecx, 0xa8
+  72adbe  8bd8             mov    ebx, eax
+  72adc0  81eaa8000000     sub    edx, 0xa8
+  72adc6  83ee20           sub    esi, 0x20
+  72adc9  890b             mov    dword ptr [ebx], ecx
+  72adcb  897b04           mov    dword ptr [ebx + 4], edi
+  72adce  5f               pop    edi
+  72adcf  895308           mov    dword ptr [ebx + 8], edx
+  72add2  89730c           mov    dword ptr [ebx + 0xc], esi
+  72add5  5e               pop    esi
+  72add6  5b               pop    ebx
+  72add7  c3               ret    
+PASS 0x6a5195 lea ecx,[esp+8] then 0x6a5199 call 0x72ad90 (out-struct at [esp+8])
+PASS 0x6a519e mov esi,eax (ret = out-struct ptr)
+PASS 0x6a51a0/0x6a51a2/0x6a51a5/0x6a51a8 load ret[0],ret[4],ret[8],ret[0xc]
+PASS 0x6a51ab lea ebx,[edx+eax]  => ret[8] + ret[0]  (NOT a fresh rect read)
+PASS 0x72adc0 sub edx,0xa8 ; 0x72adcf mov [ebx+8],edx
+PASS 0x72adc6 sub esi,0x20 ; 0x72add2 mov [ebx+0xc],esi
+PASS 0x72ad90 sources are [0xa8eb84]/[0xa8eb88] (screen metrics), not [0x886fa0..ac]
+  register trace (branch B, screen 0x320 x 0x258):
+    0x72ad90 writes ret = {ret[0]=0 or 0xa8, ret[4]=0, ret[8]=screenW-0xa8, ret[0xc]=screenH-0x20}
+    0x6a51a0 eax = ret[0]
+    0x6a51a5 edx = ret[8]  = 0x320 - 0xa8 = 0x278
+    0x6a51a8 esi = ret[0xc] = 0x258 - 0x20 = 0x238
+    0x6a51ab ebx = edx + eax = 0x278 (+0 if fullscreen, +0xa8 if windowed)
+    0x6a51ae edx = [0x7f5bfc] = 0x20
+    0x6a51b4 eax = [0x7f5bf8] = 0xa8
+    0x6a51b9 edx = 0x20 + 0x238 = 0x258
+    0x6a51d0 eax = 0x258 + 0 + 0 - 0x9e = 0x1ba   (ecx = ret[4] = 0)
+  ==> 分支 A 的 (x,w) 来自 [0x886fa0]/[0x886fa8] (调用方传入并缓存进 0x886fa0..ac 的矩形)
+      分支 B 的 (x,w) 来自 ret[0]/ret[8] = ([0xa8eb7c]?0:0xa8) + (screenW-0xa8)
+  同一屏幕且 rect==全屏时: 分支 A 得 0x280, 分支 B 得 0x278 (窗口化时两者相等，
+  因为 0xa8 + (W-0xa8) == W)。即分支 B 是"从屏幕度量里切一块"，分支 A 是"用矩形"；
+  两者不是同一条等式，P1 必须按分支限定。
+PASS 0x72adb9 mov ecx,0xa8 is the windowed fallback for ret[0]
+PASS fullscreen branchA - branchB == 0xa8 exactly (0x320 - (0x320-0xa8))
+PASS windowed (both flags 0): branchB x+w == 0xa8 + (W-0xa8) == W == branchA value
+  branch selector = the single arg of 0x6a5130 (0x6a5130 mov al,[esp+4], 0x6a513b jne 0x6a5195):
+    arg != 0  -> branch B (0x6a5195, screen metrics via 0x72ad90)
+    arg == 0  -> if [0xa8eb7c] != 0 : branch A (rect) else 0x6a51de : keep previous globals
+  call sites and their args:
+  6a5321  33db             xor    ebx, ebx
+  6a5323  8bcf             mov    ecx, edi
+  6a5325  53               push   ebx
+  6a5326  e805feffff       call   0x6a5130
+  6abd3e  6a00             push   0
+  6abd40  8bce             mov    ecx, esi
+  6abd42  e8e993ffff       call   0x6a5130
+  6a5547  6a01             push   1
+  6a5549  8bcf             mov    ecx, edi
+  6a554b  e8e0fbffff       call   0x6a5130
+PASS 0x6a5321 xor ebx,ebx ; 0x6a5325 push ebx ; 0x6a5326 call => arg 0 (branch A path)
+PASS 0x6abd3e push 0 ; 0x6abd42 call => arg 0 (branch A path)
+PASS 0x6a5547 push 1 ; 0x6a554b call => arg 1 (branch B, screen-derived)
+PASS 0x6a5144 je 0x6a51de => when [0xa8eb7c]==0 with arg 0 the globals are NOT updated
+PASS ebx == [0x886f90] on every path into 0x6a5284 (0x6a5181 / 0x6a51c0 store, 0x6a51e3 reload)
+  ==> 同一函数(0x6a5310 起)内 0x6a5130 被调用两次: 0x6a5326 arg=0 (分支 A) 与 0x6a554b arg=1
+      (分支 B)。记录锚点在 0x6a54f1 循环里取的 [0xb0b4f4] 是"分支 A 时刻"的 [0x886f90]+0x16；
+      随后 0x6a554b 又把 0x886f90 改写成分支 B 值。故 rec+0x20 == [0x886f90]+0x16 只在
+      0x6a5293 执行的那一刻成立，不是函数返回后仍成立的不变式。
+
+================ 3. Q1  writers / rect provenance (P1 second half) ================
+  all operand sites of 0x886f90 / 0x886f94 / 0x886f98 / 0x886f9c:
+  886f90 stores=['0x40da82', '0x6a5181', '0x6a51c0']
+  886f94 stores=['0x40da87', '0x6a515b', '0x6a51c6']
+  886f98 stores=['0x40da8c', '0x6a5173', '0x6a51bb']
+  886f9c stores=['0x40da91', '0x6a518e', '0x6a51d7']
+PASS 0x886f90 writers == {0x40da82 init, 0x6a5181, 0x6a51c0}
+PASS 0x886f94 writers == {0x40da87 init, 0x6a515b, 0x6a51c6}
+PASS 0x886f9c writers == {0x40da91 init, 0x6a518e, 0x6a51d7}
+  0x4a8960 (rect -> [0x886fa0..ac]) :
+  4a8960  83ec1c           sub    esp, 0x1c
+  4a8963  53               push   ebx
+  4a8964  56               push   esi
+  4a8965  8b742428         mov    esi, dword ptr [esp + 0x28]
+  4a8969  57               push   edi
+  4a896a  8b460c           mov    eax, dword ptr [esi + 0xc]
+  4a896d  8b4e08           mov    ecx, dword ptr [esi + 8]
+  4a8970  8b5604           mov    edx, dword ptr [esi + 4]
+  4a8973  50               push   eax
+  4a8974  8b06             mov    eax, dword ptr [esi]
+  4a8976  51               push   ecx
+  4a8977  52               push   edx
+  4a8978  50               push   eax
+  4a8979  6808018200       push   0x820108
+  4a897e  e85ddff5ff       call   0x4068e0
+  4a8983  8b0e             mov    ecx, dword ptr [esi]
+  4a8985  33db             xor    ebx, ebx
+  4a8987  890da06f8800     mov    dword ptr [0x886fa0], ecx
+  4a898d  8b5604           mov    edx, dword ptr [esi + 4]
+  4a8990  8915a46f8800     mov    dword ptr [0x886fa4], edx
+  4a8996  8b4608           mov    eax, dword ptr [esi + 8]
+  4a8999  a3a86f8800       mov    dword ptr [0x886fa8], eax
+  4a899e  8b4e0c           mov    ecx, dword ptr [esi + 0xc]
+  4a89a1  890dac6f8800     mov    dword ptr [0x886fac], ecx
+  4a89a7  8b0d24738800     mov    ecx, dword ptr [0x887324]
+  4a89ad  83c414           add    esp, 0x14
+  4a89b0  3bcb             cmp    ecx, ebx
+  4a89b2  0f8456010000     je     0x4a8b0e
+  4a89b8  68a06f8800       push   0x886fa0
+  4a89bd  e89ed52200       call   0x6d5f60
+PASS 0x4a8987/0x4a8990/0x4a8999/0x4a89a1 store the 4 rect fields
+PASS default init 0x40da22/0x40da2c/0x40da31/0x40da36 = 0x280/0/0/0x190
+  NOTE (scope warning, not a refutation): 0x886fa0 的地址被 push 给外部例程共 96 处
+  (例 0x4236e3/0x436114/0x53b5f1/0x6d2df0 ...). 抽样 0x4a89b8 -> 0x6d5f60 只读
+  (0x6d5f6a..0x6d5f87 把 rect 拷进 0xb0ce28..0xb0ce34)；其余 95 处未逐一复核，
+  故 "唯一运行期写者" 应表述为 "在 0x6a5xxx 侧未被任何其它站点写入"，而非全二进制唯一。
+PASS spot-check: 0x6d5f60 only reads the rect through the pushed pointer
+  rect caller 0x67e7f9 window (proves the rect comes from the 0x72ad20/0x7f5bf8 family):
+  67e79d  8b0df85b7f00     mov    ecx, dword ptr [0x7f5bf8]
+  67e7a3  8b4208           mov    eax, dword ptr [edx + 8]
+  67e7a6  894c2428         mov    dword ptr [esp + 0x28], ecx
+  67e7aa  8b0dbc6f8800     mov    ecx, dword ptr [0x886fbc]
+  67e7b0  89442458         mov    dword ptr [esp + 0x58], eax
+  67e7b4  8b520c           mov    edx, dword ptr [edx + 0xc]
+  67e7b7  89442438         mov    dword ptr [esp + 0x38], eax
+  67e7bb  8954245c         mov    dword ptr [esp + 0x5c], edx
+  67e7bf  89442448         mov    dword ptr [esp + 0x48], eax
+  67e7c3  8d542420         lea    edx, [esp + 0x20]
+  67e7c7  8d442430         lea    eax, [esp + 0x30]
+  67e7cb  894c242c         mov    dword ptr [esp + 0x2c], ecx
+  67e7cf  894c243c         mov    dword ptr [esp + 0x3c], ecx
+  67e7d3  894c244c         mov    dword ptr [esp + 0x4c], ecx
+  67e7d7  52               push   edx
+  67e7d8  50               push   eax
+  67e7d9  8d542448         lea    edx, [esp + 0x48]
+  67e7dd  b9b06f8800       mov    ecx, 0x886fb0
+  67e7e2  895c2448         mov    dword ptr [esp + 0x48], ebx
+  67e7e6  895c244c         mov    dword ptr [esp + 0x4c], ebx
+  67e7ea  e8e157ebff       call   0x533fd0
+  67e7ef  8d4c244c         lea    ecx, [esp + 0x4c]
+  67e7f3  51               push   ecx
+  67e7f4  b9e8f78700       mov    ecx, 0x87f7e8
+  67e7f9  e862a1e2ff       call   0x4a8960
+  67e7fe  b9e0388a00       mov    ecx, 0x8a38e0
+
+================ 4. Q2  P2  four-record shared anchor ================
+  loop 0x6a54f1-0x6a553b:
+  6a54f1  33ed             xor    ebp, ebp
+  6a54f3  33db             xor    ebx, ebx
+  6a54f5  8db768150000     lea    esi, [edi + 0x1568]
+  6a54fb  8b0df4b4b000     mov    ecx, dword ptr [0xb0b4f4]
+  6a5501  55               push   ebp
+  6a5502  894efc           mov    dword ptr [esi - 4], ecx
+  6a5505  8b15f8b4b000     mov    edx, dword ptr [0xb0b4f8]
+  6a550b  8d4e04           lea    ecx, [esi + 4]
+  6a550e  8916             mov    dword ptr [esi], edx
+  6a5510  a104b5b000       mov    eax, dword ptr [0xb0b504]
+  6a5515  8bd1             mov    edx, ecx
+  6a5517  33c9             xor    ecx, ecx
+  6a5519  891a             mov    dword ptr [edx], ebx
+  6a551b  894a04           mov    dword ptr [edx + 4], ecx
+  6a551e  b93c000000       mov    ecx, 0x3c
+  6a5523  894a08           mov    dword ptr [edx + 8], ecx
+  6a5526  8d4edc           lea    ecx, [esi - 0x24]
+  6a5529  89420c           mov    dword ptr [edx + 0xc], eax
+  6a552c  e8ef2c0000       call   0x6a8220
+  6a5531  45               inc    ebp
+  6a5532  81c6940f0000     add    esi, 0xf94
+  6a5538  83fd04           cmp    ebp, 4
+  6a553b  7cbe             jl     0x6a54fb
+PASS 0x6a54f5 lea esi,[edi+0x1568] (rec base = instance+0x1568)
+PASS 0x6a54fb mov ecx,[0xb0b4f4] (inside loop: LOAD only)
+PASS 0x6a5502 mov [esi-4],ecx  => rec+0x20 = [0xb0b4f4]
+PASS 0x6a5505 mov edx,[0xb0b4f8] (inside loop: LOAD only)
+PASS 0x6a550e mov [esi],edx  => rec+0x24 = [0xb0b4f8]
+PASS loop tail 0x6a5531 inc ebp / 0x6a5532 add esi,0xf94 / 0x6a5538 cmp ebp,4 / 0x6a553b jl
+PASS stores to 0xb0b4f4 / 0xb0b4f8 inside the loop body == 0 | []
+  0xb0b4f4 writers(all)=['0x6a5293']
+  0xb0b4f8 writers(all)=['0x6a50d6', '0x6a5118']
+PASS 0xb0b4f4 writer set == {0x6a5293}
+PASS 0xb0b4f8 writer set == {0x6a50d6, 0x6a5118}
+  0xb0b4f4 writer site window:
+  6a5284  8d4b16           lea    ecx, [ebx + 0x16]
+  6a5287  c70514b5b00032000000 mov    dword ptr [0xb0b514], 0x32
+  6a5291  85f6             test   esi, esi
+  6a5293  890df4b4b000     mov    dword ptr [0xb0b4f4], ecx
+  6a5299  5f               pop    edi
+PASS 0x6a5284 lea ecx,[ebx+0x16] ; 0x6a5293 mov [0xb0b4f4],ecx (unconditional)
+PASS 0xb0b4f8 = 0x9e + 8 + 0x1f + 0x1e == 0x9e + 7 + 0x20 + 0x1e == 0x9e + 0x45
+PASS branch1 chain bytes: 0x6a50c3 lea eax,[ecx+8] 0x6a50cb add 0x1f 0x6a50d3 add 0x1e 0x6a50d6 store
+PASS branch2 chain bytes: 0x6a50e7 lea eax,[edx+7] 0x6a50f9 add 0x20 0x6a5101 add 0x1e 0x6a5118 store
+PASS 0x880d4c (rec0+0x20) has exactly 1 operand site and it is a LOAD
+PASS 0x880d50 (rec0+0x24) has exactly 1 operand site and it is a LOAD
+PASS NO instruction anywhere touches the 4-record block by absolute address as a store
+  反驳的回答 (可检验): 记录里的 4 份 +0x20/+0x24 只能通过指针访问
+  (base 来自 0x6a54f5 lea esi,[edi+0x1568]，每轮 +0xf94)，abs 形只有 0x880d4c/0x880d50
+  两处，都是 rec0 的 load。因此:
+   (a) 没有任何站点写 0x880d4c/0x880d50 (stores=[])  —— 4 份拷贝全部由 0x6a5502/0x6a550e 写入；
+   (b) 没有任何站点做 rec_r+0x20 - rec_{r-1}+0x20 或把 +0x20 当累加起点:
+       记录内唯一的 per-record 差异量是 0x6a5501 push ebp (行起点=0) 与 0x6a5532 add esi,0xf94；
+   (c) 消费者 A/B 都把 rec+0x20/+0x24 当"基址值"读一次，步进完全取自
+       0xb0b4fc / 0xb0b500 (见第 5 节)。
+  为什么还要存 4 份: 记录是同构对象(4 个窗口各 0x1564 槽 + 0x1598 行计数字段)，
+  0x6a54f5..0x6a5538 一次性把同一锚点写进 4 个同构槽；这是"4 个窗口共用同一屏锚点"的
+  存储结果，不是"逐记录累加"的证据。若 +0x20 是步进基，rec1..3 必须彼此相差 0x3f/0x40，
+  而 4 次 store 的右值来自同一 ecx/edx (循环体内对 0xb0b4f4/0xb0b4f8 的写站点数=0)。
+
+================ 5. Q3  P3  consumer-side steps ================
+  fill 0x6a8220-0x6a8329:
+  6a8220  8b442404         mov    eax, dword ptr [esp + 4]
+  6a8224  894138           mov    dword ptr [ecx + 0x38], eax
+  6a8227  8b1530b2a800     mov    edx, dword ptr [0xa8b230]
+  6a822d  8b82b8340000     mov    eax, dword ptr [edx + 0x34b8]
+  6a8233  85c0             test   eax, eax
+  6a8235  b81a000000       mov    eax, 0x1a
+  6a823a  7405             je     0x6a8241
+  6a823c  b812000000       mov    eax, 0x12
+  6a8241  8b159c6f8800     mov    edx, dword ptr [0x886f9c]
+  6a8247  53               push   ebx
+  6a8248  56               push   esi
+  6a8249  8b35f8b4b000     mov    esi, dword ptr [0xb0b4f8]
+  6a824f  2bd6             sub    edx, esi
+  6a8251  2bd0             sub    edx, eax
+  6a8253  a1946f8800       mov    eax, dword ptr [0x886f94]
+  6a8258  8d5402f9         lea    edx, [edx + eax - 7]
+  6a825c  b81f85eb51       mov    eax, 0x51eb851f
+  6a8261  f7ea             imul   edx
+  6a8263  c1fa04           sar    edx, 4
+  6a8266  8bc2             mov    eax, edx
+  6a8268  c1e81f           shr    eax, 0x1f
+  6a826b  03d0             add    edx, eax
+  6a826d  33c0             xor    eax, eax
+  6a826f  8bda             mov    ebx, edx
+  6a8271  8944240c         mov    dword ptr [esp + 0xc], eax
+  6a8275  85db             test   ebx, ebx
+  6a8277  0f8eaa000000     jle    0x6a8327
+  6a827d  55               push   ebp
+  6a827e  57               push   edi
+  6a827f  33f6             xor    esi, esi
+  6a8281  8d3c00           lea    edi, [eax + eax]
+  6a8284  8b4138           mov    eax, dword ptr [ecx + 0x38]
+  6a8287  8d0440           lea    eax, [eax + eax*2]
+  6a828a  8d1480           lea    edx, [eax + eax*4]
+  6a828d  8d0497           lea    eax, [edi + edx*4]
+  6a8290  8d14c500000000   lea    edx, [eax*8]
+  6a8297  2bd0             sub    edx, eax
+  6a8299  8d04d5807eb000   lea    eax, [edx*8 + 0xb07e80]
+  6a82a0  c74024ca000000   mov    dword ptr [eax + 0x24], 0xca
+  6a82a7  8b5138           mov    edx, dword ptr [ecx + 0x38]
+  6a82aa  8bea             mov    ebp, edx
+  6a82ac  c1e505           shl    ebp, 5
+  6a82af  2bea             sub    ebp, edx
+  6a82b1  8d2cea           lea    ebp, [edx + ebp*8]
+  6a82b4  8d14aa           lea    edx, [edx + ebp*4]
+  6a82b7  8b2dfcb4b000     mov    ebp, dword ptr [0xb0b4fc]
+  6a82bd  0fafee           imul   ebp, esi
+  6a82c0  8b14954c0d8800   mov    edx, dword ptr [edx*4 + 0x880d4c]
+  6a82c7  03d5             add    edx, ebp
+  6a82c9  89500c           mov    dword ptr [eax + 0xc], edx
+  6a82cc  8b5138           mov    edx, dword ptr [ecx + 0x38]
+  6a82cf  8bea             mov    ebp, edx
+  6a82d1  c1e505           shl    ebp, 5
+  6a82d4  2bea             sub    ebp, edx
+  6a82d6  8d2cea           lea    ebp, [edx + ebp*8]
+  6a82d9  8d14aa           lea    edx, [edx + ebp*4]
+  6a82dc  8b2d00b5b000     mov    ebp, dword ptr [0xb0b500]
+  6a82e2  0faf6c2414       imul   ebp, dword ptr [esp + 0x14]
+  6a82e7  8b1495500d8800   mov    edx, dword ptr [edx*4 + 0x880d50]
+  6a82ee  897830           mov    dword ptr [eax + 0x30], edi
+  6a82f1  46               inc    esi
+  6a82f2  47               inc    edi
+  6a82f3  8d542a01         lea    edx, [edx + ebp + 1]
+  6a82f7  83fe02           cmp    esi, 2
+  6a82fa  895010           mov    dword ptr [eax + 0x10], edx
+  6a82fd  c740143c000000   mov    dword ptr [eax + 0x14], 0x3c
+  6a8304  c7401830000000   mov    dword ptr [eax + 0x18], 0x30
+  6a830b  89482c           mov    dword ptr [eax + 0x2c], ecx
+  6a830e  0f8c70ffffff     jl     0x6a8284
+  6a8314  8b442414         mov    eax, dword ptr [esp + 0x14]
+  6a8318  40               inc    eax
+  6a8319  3bc3             cmp    eax, ebx
+  6a831b  89442414         mov    dword ptr [esp + 0x14], eax
+  6a831f  0f8c5affffff     jl     0x6a827f
+  6a8325  5f               pop    edi
+  6a8326  5d               pop    ebp
+  6a8327  5e               pop    esi
+  6a8328  5b               pop    ebx
+  6a8329  c20400           ret    4
+PASS 0x6a82c0 load [edx*4+0x880d4c] (rec+0x20) ; 0x6a82b7 mov ebp,[0xb0b4fc] ; 0x6a82bd imul ebp,esi
+PASS 0x6a82c7 add edx,ebp  => elem+0xc = rec+0x20 + 0xb0b4fc*col
+PASS 0x6a82dc mov ebp,[0xb0b500] ; 0x6a82e2 imul ebp,[esp+0x14]
+PASS 0x6a82e7 load [edx*4+0x880d50] ; 0x6a82f3 lea edx,[edx+ebp+1] ; 0x6a82fa mov [eax+0x10],edx
+  consumer B 0x6abf66-0x6abfae:
+  6abf66  33ed             xor    ebp, ebp
+  6abf68  85db             test   ebx, ebx
+  6abf6a  7e46             jle    0x6abfb2
+  6abf6c  33ff             xor    edi, edi
+  6abf6e  a100b5b000       mov    eax, dword ptr [0xb0b500]
+  6abf73  8b0df8b4b000     mov    ecx, dword ptr [0xb0b4f8]
+  6abf79  0fafc5           imul   eax, ebp
+  6abf7c  8b16             mov    edx, dword ptr [esi]
+  6abf7e  8d440801         lea    eax, [eax + ecx + 1]
+  6abf82  8b0dfcb4b000     mov    ecx, dword ptr [0xb0b4fc]
+  6abf88  0fafcf           imul   ecx, edi
+  6abf8b  50               push   eax
+  6abf8c  a1f4b4b000       mov    eax, dword ptr [0xb0b4f4]
+  6abf91  03c8             add    ecx, eax
+  6abf93  51               push   ecx
+  6abf94  8bce             mov    ecx, esi
+  6abf96  ff5264           call   dword ptr [edx + 0x64]
+  6abf99  8b16             mov    edx, dword ptr [esi]
+  6abf9b  8bce             mov    ecx, esi
+  6abf9d  ff5248           call   dword ptr [edx + 0x48]
+  6abfa0  47               inc    edi
+  6abfa1  83c638           add    esi, 0x38
+  6abfa4  83ff02           cmp    edi, 2
+  6abfa7  7cc5             jl     0x6abf6e
+  6abfa9  45               inc    ebp
+  6abfaa  3beb             cmp    ebp, ebx
+  6abfac  7cbe             jl     0x6abf6c
+  6abfae  8b742410         mov    esi, dword ptr [esp + 0x10]
+PASS 0x6abf6e..0x6abf8c/0x6abf91 : x = [0xb0b4f4] + [0xb0b4fc]*edi
+PASS consumer B does NOT read any record: 0x880d4c/0x880d50 appear only at 0x6a82c0/0x6a82e7
+PASS 0xb0b4fc writers == {0x6a50b9 (0x3f), 0x6a511d (0x40)}
+PASS 0xb0b4fc immediates are 0x3f / 0x40
+PASS 0xb0b500 writer == {0x6a51f5} with immediate 0x32
+  --- Q3 的栈槽推演 (0x6a8271 与 0x6a82e2 是否同一槽) ---
+  进入时 esp=E。0x6a8247 push ebx (E-4) / 0x6a8248 push esi (E-8)  => 基线 E-8
+  0x6a8271 mov [esp+0xc],eax   -> 地址 = (E-8)+0xc  = E+4
+  0x6a827d push ebp (E-0xc) / 0x6a827e push edi (E-0x10)
+  0x6a82e2 imul ebp,[esp+0x14] -> 地址 = (E-0x10)+0x14 = E+4
+  0x6a8314 mov eax,[esp+0x14]  -> 地址 = E+4 (outer 循环内 esp 未再变)
+  0x6a8325-0x6a8328 pop edi/ebp/esi/ebx 只有 4 个 pop，无 add esp 回收那 2 个 push
+  => 返回时 esp = E+4，0x6a8329 ret 4 再弹 4 字节 = 被调方自己清参数
+  => E+4 就是调用方 0x6a5501 push ebp 压的那个参数槽（唯一槽）
+  结论: 是同一槽。但 "该槽被清零故行项恒为 0" 不成立:
+PASS 0x6a826d xor eax,eax ; 0x6a826f mov ebx,edx ; 0x6a8271 store 0 into the param/counter slot
+PASS REFUTATION: 0x6a8314 reloads [esp+0x14] (same slot), 0x6a8318 inc, 0x6a831b stores back
+PASS the slot is the OUTER row counter: 0x6a8319 cmp eax,ebx (ebx = row count 0x6a826f)
+PASS caller pushes ebp == 0 at 0x6a5501 (row start 0), so 0x6a8271 is a redundant init
+PASS elem+0x30 = 2*row+col (0x6a8281 lea edi,[eax+eax], 0x6a82ee store, 0x6a82f2 inc edi)
+  ==> 填充通路并非只走第 0 行: [esp+0x14] 在 0x6a8314/0x6a8318/0x6a831b 递增后
+      回跳到 0x6a827f 重新进内层循环，迭代到 eax == ebx (= [0x886f9c]-[0xb0b4f8]-margin+7)/0x32 为止。
+      0x6a8271 只是把行计数的初值置 0（调用方 0x6a5501 又压了一个 0，冗余但一致）。
+
+================ 6. Q4  controls ================
+  positive control (independent): 0x6a8080 / 0x6a8090 are pure stride getters reading ONLY the globals
+  6a8080  a1fcb4b000       mov    eax, dword ptr [0xb0b4fc]
+  6a8085  0fafc1           imul   eax, ecx
+  6a8088  c3               ret    
+  6a8089  90               nop    
+  6a808a  90               nop    
+  6a808b  90               nop    
+  6a808c  90               nop    
+  6a808d  90               nop    
+  6a808e  90               nop    
+  6a808f  90               nop    
+  6a8090  a100b5b000       mov    eax, dword ptr [0xb0b500]
+  6a8095  0fafc1           imul   eax, ecx
+  6a8098  40               inc    eax
+  6a8099  c3               ret    
+  6a809a  90               nop    
+PASS 0x6a8080 mov eax,[0xb0b4fc] ; 0x6a8085 imul eax,ecx ; 0x6a8088 ret  (step lives in the global)
+PASS 0x6a8090 mov eax,[0xb0b500] ; 0x6a8095 imul eax,ecx ; 0x6a8098 inc eax ; 0x6a8099 ret
+PASS both getters are never called (step is inlined at the consumers, not recomputed per record) | call-site scan below shows only 0x6a552c/0x6a5326/0x6a554b/0x6abd42/0x6d03a7 xrefs to 0x6a5/6a8 family
+  negative controls (expected 0 operand sites, measured 0):
+    0xb0b4f6 operand sites = 0
+    0xb0b4fa operand sites = 0
+    0xb0b4fe operand sites = 0
+    0xb0b502 operand sites = 0
+    0xb0b506 operand sites = 0
+    0xb0b516 operand sites = 0
+    0x880d4e operand sites = 0
+    0x880d52 operand sites = 0
+    0x880d54 operand sites = 0
+    0x880d58 operand sites = 0
+    0x880d48 operand sites = 0
+    0x880d5c operand sites = 0
+    0x886f92 operand sites = 0
+    0x886f9e operand sites = 0
+PASS all 14 negative controls have exactly 0 operand sites
+  sanity (proves the scan is not vacuous): 0xb0b4da has 3 sites, e.g. 0x6a5bc5
+PASS sanity: 0xb0b4da (a live neighbour global) has >0 operand sites
+  look-like-writer-but-is-reader example: 0x6a82e2  imul ebp, dword ptr [esp + 0x14]
+    该指令的操作数里带内存引用 [esp+0x14]，且前后都是 push/pop 与 [eax+xx] 的 store，
+    单看操作数文本极易被当成"写参数槽"。区分方法:
+      (1) mnemonic=imul 双操作数形式 imul r32, m32 = 两个操作数都是源，目的只写寄存器 ebp；
+      (2) 该函数里对 [esp+0x14] 的写入指令只有 0x6a831b (mov dword ptr [esp + 0x14], eax)，
+          用 "目的操作数落在方括号内且含目标地址" 的判据可以把 store/load 分开；
+      (3) 0x6a8271 的 mov [esp+0xc],eax 才是写(且是同一槽的不同名义偏移)。
+PASS 0x6a82e2 is imul (memory is a source); the only store to that slot is 0x6a831b
+
+================ 7. verdicts ================
+  P1 : PARTIAL / DOWNGRADE
+        - [0x886f94] = 0x9e                      : CONFIRMED (0x6a515b / 0x6a51c6)
+        - [0x886f9c] = y + h + [0x7f5bfc] - 0x9e  : CONFIRMED (常量 [0x7f5bfc]=0x20 附加项)
+        - [0x886f90] = 矩形.x + 矩形.w            : 需降级为"分支 A: 矩形.x + 矩形.w"
+          (0x6a5181, 由 0x6a5326/0x6abd42 的 arg=0 调用选中)；分支 B (0x6a51c0, 由 0x6a554b 的 arg=1
+          调用选中) = ret[0] + ret[8] = ([0xa8eb7c]?0:0xa8) + (screenW-0xa8)，与矩形无直接关系。
+          "横向派生量"的角色成立，等式不成立。
+        - 另: 0x6a5144 分支门 [0xa8eb7c]==0 时两条分支都不走，全局保持旧值 ->
+          0x886f90/9c 只能称为"条件派生量"，不是每次都从当帧矩形求出。
+  P2 : CONFIRMED
+        - 四记录 +0x20/+0x24 的右值来自同一 (ecx,edx) = ([0xb0b4f4],[0xb0b4f8])；循环体内 0 写站点；
+        - 记录内无任何 abs 写；0x880d4c/0x880d50 各 1 处 load、0 处 store；无 rec_r+0x20 - rec_{r-1}+0x20。
+  P3 : CONFIRMED (含两点修正)
+        - 步长确在消费者侧全局 0xb0b4fc / 0xb0b500；
+        - 修正 1: elem+0xc = rec+0x20 + 0xb0b4fc*col 里的 col 是内层 0..1，不是"内层计数"以外的东西；
+          elem+0x10 = rec+0x24 + 0xb0b500*row + 1 (row = 外层计数) —— 与 P3 一致。
+        - 修正 2: 0x6a8271 与 0x6a82e2 确是同一栈槽 (E+4)，但该槽是被 0x6a8314/0x6a831b
+          递增的行计数器，故"行项恒为 0 / 只走第 0 行"的推论 REFUTED。
+
+--- PASS=70 FAIL=0
+--- SHA256(auditC.py)=97944eb6b06cf951

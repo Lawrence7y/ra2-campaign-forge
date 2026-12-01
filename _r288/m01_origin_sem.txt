@@ -1,0 +1,57 @@
+PASS 0x886fa8 has exactly 2 writers, init writes 0x280              [('0x40da22', 'dword ptr [0x886fa8], 0x280'), ('0x4a8999', 'dword ptr [0x886fa8], eax')]
+PASS 0x886fac has exactly 2 writers, init writes 0x190              [('0x40da36', 'dword ptr [0x886fac], 0x190'), ('0x4a89a1', 'dword ptr [0x886fac], ecx')]
+PASS 0x886fa0 has exactly 2 writers, init writes 0x0                [('0x40da2c', 'dword ptr [0x886fa0], eax'), ('0x4a8987', 'dword ptr [0x886fa0], ecx')]
+PASS 0x886fa4 has exactly 2 writers, init writes 0x0                [('0x40da31', 'dword ptr [0x886fa4], eax'), ('0x4a8990', 'dword ptr [0x886fa4], edx')]
+PASS 0x886fa0 init 0x40da2c writes eax where eax==0 at 0x40da20     
+PASS 0x886fa8 init writes 0x280 at 0x40da22                         
+PASS 0x886fac init writes 0x190 at 0x40da36                         
+PASS 0x4a8960 is the runtime rect setter: 0x4a8987..0x4a89a1 four stores 
+PASS 0x4a8960 callers == 2 (0x5610ec / 0x67e7f9)                    
+PASS 0x886f90 writers are exactly 0x6a5181 and 0x6a51c0 (plus 0x40da80 init) [('0x40da82', 'dword ptr [0x886f90], eax'), ('0x6a5181', 'dword ptr [0x886f90], ebx'), ('0x6a51c0', 'dword ptr [0x886f90], ebx')]
+PASS 0x886f9c writers are exactly 0x40da91 / 0x6a518e / 0x6a51d7    [('0x40da91', 'dword ptr [0x886f9c], eax'), ('0x6a518e', 'dword ptr [0x886f9c], eax'), ('0x6a51d7', 'dword ptr [0x886f9c], eax')]
+PASS branch A: 0x6a514a..0x6a5165 read rect x/width, lea ebx,[ecx+eax] ['eax, dword ptr [0x886fa0]', 'ecx, dword ptr [0x886fa8]', 'ebx, [ecx + eax]']
+PASS branch A: 0x6a5187 lea eax,[ecx+edx-0x9e] then 0x6a518e store 0x886f9c 
+PASS 0x886f94 = 0x9e written by both branches (0x6a515b / 0x6a51c6) 
+PASS 0x886f94 has exactly 3 writers (0x40da87 init, 0x6a515b, 0x6a51c6) 
+PASS 0x6a513b jne 0x6a5195 selects branch B on a non-zero arg       
+PASS branch B reads screen metrics via 0x6a5199 call 0x72ad90 (not the rect globals) 
+PASS branch B: 0x6a51ab lea ebx,[edx+eax] uses ret[8]+ret[0], NOT rect.x+rect.w 
+PASS branch B x+w equals W only when windowed: 0xa8+(W-0xa8)==W but 0+(W-0xa8)!=W 
+PASS branch A: 0x6a516d loads [0x7f5bfc]=0x20 and 0x6a517f add ecx,eax puts it into 0x886f9c 
+PASS [0x7f5bfc] static value == 0x20                                
+PASS so branch A [0x886f9c] = y + 0x20 + h - 0x9e = 0x112 (0xf2 only after branch B cancels 0x20) 
+PASS third path 0x6a5144 je 0x6a51de keeps previous globals => globals are conditionally derived 
+PASS 0xb0b4f4 has exactly 1 writer 0x6a5293                         [('0x6a5293', 'dword ptr [0xb0b4f4], ecx')]
+PASS 0x6a5284 lea ecx,[ebx+0x16] / 0x6a5291 test esi,esi precedes the single writer 
+PASS ebx at 0x6a5284 still holds [0x886f90] (0x6a51e3 / 0x6a51ab), first mutator is 0x6a52a2 add ebx,0x27 
+PASS 0xb0b4f4 == [0x886f90] + 0x16 == 0x9e + 0x16 when rect is 640x400 at 0,0 
+PASS 0xb0b4f8 has exactly 2 writers 0x6a50d6 / 0x6a5118             
+PASS branch1 chain: +8 / +0x1f / +0x1e == +0x45                     
+PASS branch2 chain: +7 / +0x20 / +0x1e == +0x45                     
+PASS branch1 bytes: 0x6a50c3 lea eax,[ecx+8]; 0x6a50cb add 0x1f; 0x6a50d3 add 0x1e 
+PASS branch2 bytes: 0x6a50e7 lea eax,[edx+7]; 0x6a50f9 add 0x20; 0x6a5101 add 0x1e 
+PASS 0x6a50dc is the second-branch entry guarded by 0x6a509d jne / cmp eax,1 at 0x6a50dc 
+PASS record loop: 0x6a54f1 xor ebp,ebp / 0x6a5531 inc ebp / 0x6a5532 add esi,0xf94 / 0x6a5538 cmp ebp,4 
+PASS no write to any 0xb0b4xx/0xb0b5xx global inside the 4-record loop []
+PASS loop reads exactly the two origin globals (0x6a54fb / 0x6a5505) [('0x6a54fb', 'ecx, dword ptr [0xb0b4f4]'), ('0x6a5505', 'edx, dword ptr [0xb0b4f8]')]
+PASS writer 0x6a5502 stores [esi-4] = +0x20 and 0x6a550e stores [esi] = +0x24 
+PASS 0x6a54f5 lea esi,[edi+0x1568] => base = rec+0x1568, stores at 0x1564/0x1568 
+PASS 0xb0b4fc (column gap) written 0x3f or 0x40, no writer inside the loop 
+PASS 0xb0b500 (row step 0x32) has exactly 1 writer 0x6a51f5         
+PASS consumer 0x6a82bd imul ebp,esi and 0x6a82e2 imul ebp,[esp+0x14] apply the steps 
+PASS consumer 0x6a82c0 reads [edx*4+0x880d4c] (rec+0x20) and 0x6a82e7 [edx*4+0x880d50] (rec+0x24) 
+PASS 0x6a82c7 add edx,ebp (origin + gap*col) and 0x6a82f3 lea edx,[edx+ebp+1] (origin + step*row + 1) 
+PASS 0x6abf8c mov eax,[0xb0b4f4] then 0x6abf91 add ecx,eax  => x = origin_x + gap*col 
+PASS 0x6abf6e..0x6abf7e => y = [0xb0b4f8] + 1 + [0xb0b500]*row      
+PASS predicted per-record origin tuple identical for all 4 records (0xb4, 0xe3) 
+PASS refuted alternative: a 0x3f/0x40 step accumulator would give a 4-term distinct series 
+PASS negative control: 0x880d54 has 0 operand sites                 
+PASS negative control: 0x880d58 has 0 operand sites                 
+PASS negative control: 0x881ce4 has 0 operand sites                 
+PASS negative control: 0x883c10 has 0 operand sites                 
+PASS negative control: 0x880d48 has 0 operand sites                 
+PASS negative control: 0xb0b4fa has 0 operand sites                 
+PASS negative control: 0xb0b502 has 0 operand sites                 
+PASS positive control: 0x880d4c / 0x880d50 have exactly 1 operand site each 
+--- PASS=55 FAIL=0
+--- SHA256: f64c9444f7c4e7d6

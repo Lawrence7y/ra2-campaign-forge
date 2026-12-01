@@ -1,0 +1,50 @@
+### C1: the fill slot [esp+0x14] is the ROW COUNTER, not a zeroed constant
+PASS 0x6a8314 reloads the same slot: mov eax,[esp+0x14]                   
+PASS 0x6a8318 inc eax                                                     
+PASS 0x6a8319 cmp eax,ebx (ebx = N from 0x6a826f)                         
+PASS 0x6a831b writes the slot back                                        
+PASS 0x6a831f jl 0x6a827f (outer loop re-entry)                           
+PASS stack identity: 2 pushes live at 0x6a8271 => [esp+0xc] == E+4; 4 pushes live at 0x6a82e2 => [esp+0x14] == E+4 
+PASS 4 pops at 0x6a8325..0x6a8328 then ret 4 => callee pops the arg, arg slot == E+4 
+PASS caller pushes 0 at 0x6a5501 (ebp==0 from 0x6a54f1), so 0x6a8271 is a redundant re-init 
+PASS CORRECTION ADOPTED: my earlier claim "row term is 0" is REFUTED      
+
+### C2: [0x886f9c] carries an extra +[0x7f5bfc] term (my EVIDENCE text dropped it)
+PASS 0x6a516d loads ecx from [0x7f5bfc]                                   
+PASS 0x6a5168 loads eax from [0x886fac] then 0x6a517f add ecx,eax         
+PASS 0x6a5179 loads edx from [0x886fa4] then 0x6a5187 lea eax,[ecx+edx-0x9e] 
+PASS [0x7f5bfc] static value == 0x20 (measured, not assumed)              0x20
+PASS [0x7f5bf8] static value == 0xa8 (left inset, stored to 0x886f98)     
+PASS branch A: [0x886f9c] = rect.y + rect.h + 0x20 - 0x9e = 0x112 (NOT 0xf2) 0x112
+PASS my earlier EVIDENCE number 0xf2 dropped the +[0x7f5bfc] term and is WRONG 
+PASS branch A: [0x886f98] = 0xa8 (not rect.x)                             
+
+### C3: branch A vs branch B for [0x886f90] are different formulas
+PASS 0x6a513b jne 0x6a5195 branches on the single byte arg                
+PASS arg==0 and [0xa8eb7c]!=0 => branch A (rect): 0x6a514a/[0x886fa0] + 0x6a514f/[0x886fa8] 
+PASS arg!=0 => branch B (screen): 0x6a5199 call 0x72ad90 fills a 4-dword struct 
+PASS screen metrics [0xa8eb84] / [0xa8eb88] are .data statics? (None => BSS, read at runtime) ret[8]=W-0xa8 ret[0xc]=H-0x20 from 0x72adc0/0x72adc6
+PASS 0x72adc0 sub edx,0xa8 and 0x72adcf store ret[8]                      
+PASS 0x72adc6 sub esi,0x20 and 0x72add2 store ret[0xc]                    
+PASS 0x72adb9 mov ecx,0xa8 is the windowed fallback for ret[0]            
+PASS branch B: ebx = ret[0] + ret[8] = (0x0 or 0xa8) + (W-0xa8) => equals W only when windowed 
+PASS branch A: ebx = rect.x + rect.w = 0x280 with defaults => branch A != branch B under fullscreen 
+PASS CORRECTION ADOPTED: P1 equality must be branch-qualified             
+PASS 0x6a5144 je 0x6a51de => third path keeps the previous globals (conditional derivation) 
+
+### C4: call-site argument census for 0x6a5130
+PASS exactly 3 call sites                                                 ['0x6a5326', '0x6a554b', '0x6abd42']
+PASS 0x6a5326 arg: 0x6a5321 xor ebx,ebx + 0x6a5325 push ebx => arg 0      
+PASS 0x6abd42 arg: 0x6abd3e push 0 => arg 0                               
+PASS 0x6a554b arg: 0x6a5547 push 1 => arg 1                               
+PASS record loop (0x6a552c call 0x6a8220) sits between the arg=0 call and the arg=1 call 
+PASS globals re-derived by branch B after the loop => the identity holds only at 0x6a5293 time 
+
+### C5: does any second reader of the record anchor exist (would break the shared-anchor reading)?
+PASS still exactly 2 absolute anchor readers                              [('0x6a82c0', 'mov', 'edx, dword ptr [edx*4 + 0x880d4c]'), ('0x6a82e7', 'mov', 'edx, dword ptr [edx*4 + 0x880d50]')]
+PASS exactly ONE sub consumes 0xb0b4f8 and it is the row-count bound, not a record difference [('0x6a6644', 'sub', 'edx, dword ptr [0xb0b4f8]')]
+PASS 0x6a6644 sub edx,[0xb0b4f8]: edx was [0x886f9c] (0x6a663d) => bound subtract, same as 0x6a8258 
+PASS 0x6a6644 is followed by the same /50 chain (0x6a6655 magic, 0x6a665c sar 4) and shl 1 at 0x6a6673 
+PASS CORRECTED WORDING: no instruction subtracts rec_r+0x20 from rec_{r-1}+0x20 (accumulator absent) 
+--- PASS=39 FAIL=0
+--- SHA256: 1dad09ff2c36a137
