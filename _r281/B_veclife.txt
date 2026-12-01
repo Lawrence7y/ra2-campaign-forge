@@ -1,0 +1,270 @@
+R281-B · 0x884dc0 与 0x884de0 两个登记向量的填充与销毁闭环
+TSV rows=1394186 TSV=/home/t628/projects/ra2-campaign-forge/_r281/insn2.tsv
+
+== 正控1：四个容量初值 ==
+40d367	c705a44d88000a000000	mov	dword ptr [0x884da4], 0xa  => cap[0x884da4]==0xa: True
+40d467	c705bc4d88000a000000	mov	dword ptr [0x884dbc], 0xa  => cap[0x884dbc]==0xa: True
+40d3e7	c705d44d88000a000000	mov	dword ptr [0x884dd4], 0xa  => cap[0x884dd4]==0xa: True
+40d4e7	c705f44d88000a000000	mov	dword ptr [0x884df4], 0xa  => cap[0x884df4]==0xa: True
+
+== 正控2：atexit push 立即数 ==
+40d342	6880d34000	push	0x40d380
+40d3c2	6800d44000	push	0x40d400
+40d442	6880d44000	push	0x40d480
+40d4c2	6800d54000	push	0x40d500
+0x40d340 与 0x40d380 各命中 1 次：(ctor 0x40d340 push 0x40d380 @0x40d342) = PASS
+
+== 反控 ==
+反控1：0x884da0 (count of 884d90) != 0x884db8 (count of 884da8) => True，不得合并
+反控2：0x884d9c/0x884d9d 是 byte ptr，按 dword 读会错：
+40d351	c6059c4d880001	mov	byte ptr [0x884d9c], 1
+40d358	a29d4d8800	mov	byte ptr [0x884d9d], al
+40d396	381d9d4d8800	cmp	byte ptr [0x884d9d], bl
+
+== Q1: 0x884dc0 用户态写入点 ==
+699d49	893c81	mov	dword ptr [ecx + eax*4], edi
+0x884dc0 元素写入站点总数=1
+注意：调度卡称 0x699d43 的 mov [ecx+eax*4],edi，实测该 mov 在 0x699d49；0x699d43 是 mov ecx,[0x884dc4]（装载数组基）。
+
+所在函数入口=0x699980（前一条 ret @0x69997a；0x699980 sub esp,0x5c4）
+69997a	c21400	ret	0x14
+699980	81ecc4050000	sub	esp, 0x5c4
+699986	53	push	ebx
+函数内第一条 ret=0x69a1ea
+69a1ea	c3	ret	
+直接调用 0x699980 的站点数=1：0x697ad7
+697ad7	e8a41e0000	call	0x699980
+
+0x699980 函数体内 push 的立即数串地址（格式/文件名相关）：
+6999d9	6820f58300	push	0x83f520
+699a08	6814f58300	push	0x83f514
+699a30	68649f8800	push	0x889f64
+699a36	6814f58300	push	0x83f514
+699a45	6814f58300	push	0x83f514
+699ae1	680cf58300	push	0x83f50c
+699b2d	6820f58300	push	0x83f520
+699b5d	6814f58300	push	0x83f514
+699b81	68649f8800	push	0x889f64
+699b87	6814f58300	push	0x83f514
+699b96	6814f58300	push	0x83f514
+699c58	6804f58300	push	0x83f504
+699cb8	68f4f48300	push	0x83f4f4
+699ce0	6880698800	push	0x886980
+699de3	6814f58300	push	0x83f514
+699e0d	68649f8800	push	0x889f64
+699e13	6814f58300	push	0x83f514
+699e22	6814f58300	push	0x83f514
+699e88	68dcf48300	push	0x83f4dc
+699ea2	68ccf48300	push	0x83f4cc
+699ed5	683c088200	push	0x82083c
+699f2a	68b8ee8300	push	0x83eeb8
+699fa2	6898f48300	push	0x83f498
+69a002	6890f48300	push	0x83f490
+69a060	6884928200	push	0x829284
+69a065	6854788100	push	0x817854
+69a06a	689cbf8200	push	0x82bf9c
+69a082	68e4f38300	push	0x83f3e4
+69a087	6898188300	push	0x831898
+69a08c	68e0bf8100	push	0x81bfe0
+69a0b1	685cdc8300	push	0x83dc5c
+69a0b6	689cbf8200	push	0x82bf9c
+共 32 处；其中含 0x83f4f0 (edi 后续赋值 @0x699d6c) 与 0x82bf9c 等串。
+
+== Q2: 0x884dc0 关机段 0x6be8b8..0x6be90d ==
+
+### shutdown loop [6be8b8..6be90d]
+6be8b8	8b15d04d8800	mov	edx, dword ptr [0x884dd0]
+6be8be	3bd3	cmp	edx, ebx
+6be8c0	7e4b	jle	0x6be90d
+6be8c2	8b35c44d8800	mov	esi, dword ptr [0x884dc4]
+6be8c8	8b0e	mov	ecx, dword ptr [esi]
+6be8ca	3bcb	cmp	ecx, ebx
+6be8cc	7412	je	0x6be8e0
+6be8ce	8b11	mov	edx, dword ptr [ecx]
+6be8d0	6a01	push	1
+6be8d2	ff12	call	dword ptr [edx]
+6be8d4	8b35c44d8800	mov	esi, dword ptr [0x884dc4]
+6be8da	8b15d04d8800	mov	edx, dword ptr [0x884dd0]
+6be8e0	3bd3	cmp	edx, ebx
+6be8e2	7e29	jle	0x6be90d
+6be8e4	4a	dec	edx
+6be8e5	33c0	xor	eax, eax
+6be8e7	3bd3	cmp	edx, ebx
+6be8e9	8915d04d8800	mov	dword ptr [0x884dd0], edx
+6be8ef	7e1c	jle	0x6be90d
+6be8f1	8b4c8604	mov	ecx, dword ptr [esi + eax*4 + 4]
+6be8f5	890c86	mov	dword ptr [esi + eax*4], ecx
+6be8f8	8b15d04d8800	mov	edx, dword ptr [0x884dd0]
+6be8fe	8b35c44d8800	mov	esi, dword ptr [0x884dc4]
+6be904	40	inc	eax
+6be905	3bc2	cmp	eax, edx
+6be907	7ce8	jl	0x6be8f1
+6be909	3bd3	cmp	edx, ebx
+6be90b	7fbb	jg	0x6be8c8
+6be90d	8b0d644e8800	mov	ecx, dword ptr [0x884e64]
+COUNT 29
+指令条数=29；call [reg] 条数=1
+6be8d2	ff12	call	dword ptr [edx]
+
+逐条模拟 count=1：
+ 6be8b8 mov edx,[0x884dd0]        ; edx=1
+ 6be8be cmp edx,ebx(0)            ; 1>0
+ 6be8c0 jle 6be90d                ; 不跳
+ 6be8c2 mov esi,[0x884dc4]        ; esi=array
+ 6be8c8 mov ecx,[esi]             ; ecx=elem[0]
+ 6be8ca cmp ecx,ebx               ; 非空
+ 6be8cc je 6be8e0                ; 不跳
+ 6be8ce mov edx,[ecx]             ; edx=vtable
+ 6be8d0 push 1
+ 6be8d2 call dword ptr [edx]      ; 虚析构 elem[0] (1次)
+ 6be8d4 mov esi,[0x884dc4]
+ 6be8da mov edx,[0x884dd0]        ; edx=1
+ 6be8e0 cmp edx,ebx               ; 1>0
+ 6be8e2 jle 6be90d                ; 不跳
+ 6be8e4 dec edx                   ; edx=0
+ 6be8e5 xor eax,eax              ; eax=0
+ 6be8e7 cmp edx,ebx               ; 0==0
+ 6be8e9 mov [0x884dd0],edx        ; count=0
+ 6be8ef jle 6be90d                ; 跳！跳过压缩循环（正确，无需移动）
+ => count=1: 析构 1 次，直接退出，无前移压缩。
+
+逐条模拟 count=2：
+ 6be8b8..6be8d2 同上：析构 elem[0] (edx 初=2)
+ 6be8da mov edx,[0x884dd0]        ; edx=2
+ 6be8e0 cmp edx,ebx               ; 2>0
+ 6be8e2 jle 6be90d                ; 不跳
+ 6be8e4 dec edx                   ; edx=1
+ 6be8e5 xor eax,eax              ; eax=0
+ 6be8e7 cmp edx,ebx               ; 1>0
+ 6be8e9 mov [0x884dd0],edx        ; count=1
+ 6be8ef jle 6be90d                ; 不跳，进入压缩
+ 6be8f1 mov ecx,[esi+eax*4+4]     ; elem[1]
+ 6be8f5 mov [esi+eax*4],ecx       ; elem[0]=elem[1]，前移1格
+ 6be8f8 mov edx,[0x884dd0]        ; edx=1
+ 6be8fe mov esi,[0x884dc4]
+ 6be904 inc eax                   ; eax=1
+ 6be905 cmp eax,edx               ; 1==1
+ 6be907 jl 6be8f1                 ; 不跳
+ 6be909 cmp edx,ebx               ; 1>0
+ 6be90b jg 6be8c8                 ; 跳回，析构 elem[0]（即原 elem[1]）第2次
+ 第二轮：dec edx -> 0，jle 6be90d 退出。
+ => count=2: 虚析构 2 次，前移压缩 1 次，正确。
+边界结论：dec edx 后再次 jle 在 count=1 时跳到 6be90d，跳过压缩；count=2 时进入压缩并靠 6be90b jg 回来析构第2个元素。边界正确。
+
+== Q3: 0x884de0 两个 push_back 站点 ==
+
+### push@531028 ctx [530fd0..531030]
+530fd0	8bf0	mov	esi, eax
+530fd2	3bf5	cmp	esi, ebp
+530fd4	7455	je	0x53102b
+530fd6	a1e84d8800	mov	eax, dword ptr [0x884de8]
+530fdb	8b0df04d8800	mov	ecx, dword ptr [0x884df0]
+530fe1	3bc8	cmp	ecx, eax
+530fe3	7c2e	jl	0x531013
+530fe5	8a0ded4d8800	mov	cl, byte ptr [0x884ded]
+530feb	84c9	test	cl, cl
+530fed	7504	jne	0x530ff3
+530fef	3bc5	cmp	eax, ebp
+530ff1	7538	jne	0x53102b
+530ff3	8b0df44d8800	mov	ecx, dword ptr [0x884df4]
+530ff9	3bcd	cmp	ecx, ebp
+530ffb	7e2e	jle	0x53102b
+530ffd	8b15e04d8800	mov	edx, dword ptr [0x884de0]
+531003	03c8	add	ecx, eax
+531005	55	push	ebp
+531006	51	push	ecx
+531007	b9e04d8800	mov	ecx, 0x884de0
+53100c	ff5208	call	dword ptr [edx + 8]
+53100f	84c0	test	al, al
+531011	7418	je	0x53102b
+531013	8b0df04d8800	mov	ecx, dword ptr [0x884df0]
+531019	8bc1	mov	eax, ecx
+53101b	41	inc	ecx
+53101c	890df04d8800	mov	dword ptr [0x884df0], ecx
+531022	8b0de44d8800	mov	ecx, dword ptr [0x884de4]
+531028	893481	mov	dword ptr [ecx + eax*4], esi
+53102b	8d8c24a4000000	lea	ecx, [esp + 0xa4]
+COUNT 30
+
+### push@531153 ctx [531100..531160]
+531101	a1e84d8800	mov	eax, dword ptr [0x884de8]
+531106	8b0df04d8800	mov	ecx, dword ptr [0x884df0]
+53110c	3bc8	cmp	ecx, eax
+53110e	7c2e	jl	0x53113e
+531110	8a0ded4d8800	mov	cl, byte ptr [0x884ded]
+531116	84c9	test	cl, cl
+531118	7504	jne	0x53111e
+53111a	3bc5	cmp	eax, ebp
+53111c	7538	jne	0x531156
+53111e	8b0df44d8800	mov	ecx, dword ptr [0x884df4]
+531124	3bcd	cmp	ecx, ebp
+531126	7e2e	jle	0x531156
+531128	8b15e04d8800	mov	edx, dword ptr [0x884de0]
+53112e	03c8	add	ecx, eax
+531130	55	push	ebp
+531131	51	push	ecx
+531132	b9e04d8800	mov	ecx, 0x884de0
+531137	ff5208	call	dword ptr [edx + 8]
+53113a	84c0	test	al, al
+53113c	7418	je	0x531156
+53113e	8b0df04d8800	mov	ecx, dword ptr [0x884df0]
+531144	8bc1	mov	eax, ecx
+531146	41	inc	ecx
+531147	890df04d8800	mov	dword ptr [0x884df0], ecx
+53114d	8b0de44d8800	mov	ecx, dword ptr [0x884de4]
+531153	893481	mov	dword ptr [ecx + eax*4], esi
+531156	8d8c24a4000000	lea	ecx, [esp + 0xa4]
+53115d	e85e9ff4ff	call	0x47b0c0
+COUNT 28
+0x531028 mov [ecx+eax*4],esi；0x531153 mov [ecx+eax*4],esi；均位于装载器 0x530460（唯一 caller @0x52c59c）。
+MIX 名来源：两处 push 前均为 call 0x4a4ac0(" %s", &buf) 从用户配置读取动态 MIX 名串（0x826688=" %s"，0x886980 为文件对象 vtable），随后 call 0x5b3c20 打开并把返回对象压入 0x884de0。
+0x531028 分支：0x530fa4 push 0x826688 -> call 0x4a4ac0 @0x530fa9 -> call 0x5b3c20 @0x530fc9 -> store @0x531028。
+0x531153 分支：0x5310cf push 0x826688 -> call 0x4a4ac0 @0x5310d4 -> call 0x5b3c20 @0x5310f6 -> store @0x531153。
+=> 两处均为动态配置项 MIX 名（非硬编码），格式串同为 " %s" @0x826688，属于同一装载器 0x530460 的两个配置分支。
+
+884de0 在关机段 0x6be5d0..0x6bea00 的释放站点扫描：
+命中数=0
+结论：无元素析构循环。0x884de0 仅由 atexit 回调 0x40d500 call 0x7c8b3d 整体释放数组（无逐元素虚析构）。
+40d500	a1e44d8800	mov	eax, dword ptr [0x884de4]
+40d51f	e819b63b00	call	0x7c8b3d
+40d527	891de44d8800	mov	dword ptr [0x884de4], ebx
+
+== Q4: 884d90 / 884da8 元素析构循环 ==
+884d90 家族在关机段引用数=7：0x6be7b3, 0x6be7bd, 0x6be7cf, 0x6be7d5, 0x6be7e4, 0x6be7f3, 0x6be7f9
+884da8 家族在关机段引用数=0：
+
+### 884d90 destructor loop [6be7b3..6be808]
+6be7b3	8b15a04d8800	mov	edx, dword ptr [0x884da0]
+6be7b9	3bd3	cmp	edx, ebx
+6be7bb	7e4b	jle	0x6be808
+6be7bd	8b35944d8800	mov	esi, dword ptr [0x884d94]
+6be7c3	8b0e	mov	ecx, dword ptr [esi]
+6be7c5	3bcb	cmp	ecx, ebx
+6be7c7	7412	je	0x6be7db
+6be7c9	8b11	mov	edx, dword ptr [ecx]
+6be7cb	6a01	push	1
+6be7cd	ff12	call	dword ptr [edx]
+6be7cf	8b35944d8800	mov	esi, dword ptr [0x884d94]
+6be7d5	8b15a04d8800	mov	edx, dword ptr [0x884da0]
+6be7db	3bd3	cmp	edx, ebx
+6be7dd	7e29	jle	0x6be808
+6be7df	4a	dec	edx
+6be7e0	33c0	xor	eax, eax
+6be7e2	3bd3	cmp	edx, ebx
+6be7e4	8915a04d8800	mov	dword ptr [0x884da0], edx
+6be7ea	7e1c	jle	0x6be808
+6be7ec	8b4c8604	mov	ecx, dword ptr [esi + eax*4 + 4]
+6be7f0	890c86	mov	dword ptr [esi + eax*4], ecx
+6be7f3	8b15a04d8800	mov	edx, dword ptr [0x884da0]
+6be7f9	8b35944d8800	mov	esi, dword ptr [0x884d94]
+6be7ff	40	inc	eax
+6be800	3bc2	cmp	eax, edx
+6be802	7ce8	jl	0x6be7ec
+6be804	3bd3	cmp	edx, ebx
+6be806	7fbb	jg	0x6be7c3
+6be808	8b0d4c4e8800	mov	ecx, dword ptr [0x884e4c]
+COUNT 29
+结论：只有 0x884d90 一个元素析构循环，站点 0x6be7b3（call [reg] @0x6be7cd），循环结构同 0x6be8b8。
+0x884da8 无元素析构循环；仅 atexit 回调 0x40d480 call 0x7c8b3d 整体释放。
+40d480	a1ac4d8800	mov	eax, dword ptr [0x884dac]
+40d49f	e899b63b00	call	0x7c8b3d

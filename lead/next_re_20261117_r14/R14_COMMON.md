@@ -19810,3 +19810,168 @@ R279 · 0xa8d58c 归属定案：全部使用路径受两条零初始化标志门
 **K · 自抓缺陷 4 条.** ① 首版断言"0xa8e968 零静态写者"，实际 0x4e7b7d / 0x4e7ba8 两条（后续脚本订正）；② 首版把 call [reg+K] 的 K 当作"二次 vptr 偏移"统计，混同了虚表槽号与对象偏移，真口径（mov R1,[R2+K] 紧跟 call [R1(+M)]）实测 K=4 共 0 处、K=8 共 0 处、K=0xc 共 29 处、K=0 共 11143 处；③ 两条栈槽期望值漏算 0x410840 push ebp 与 0x410854 add esp,0xc 的时序；④ 按"每视图前 9 槽"读数溢出到相邻表，按 COL 指针重定界后撤回。
 
 **L · 未取得.** ① 视图 0 的真实槽数上界（0x4c9150 空桩被复用，静态无终止标记）；② mdisp 8/12 两个空接口的消费者（谁在运行期把它们当 INoticeSink/INoticeSource 调用）；③ 0x5b3c20 内 0x7d5408 返回值的确切语义（MIX 头字段还是文件名指针）；④ 0x530000 之后 0x5301a0 / 0x5304a0 两个同族函数（EXPANDMD%02d.MIX / CACHEMD.MIX / RA2MD.MIX 等串）各自的落点全局；⑤ MixFileClass 链表根 0xabeff0 的 5 处引用与 0x884d90 容器的分工。
+
+## 2.346 · R291（harness 轮次 278）gamemd.exe 类元数据全景：TypeDescriptor/COL/CHD/vtable 四段式判据实测（988 TD / 1214 COL / 1275 候选表）+ AbstractTypeClass 与 AbstractClass 各四视图槽数定案（27/6/1/1 与 24/6/1/1，均给物理上界）+ 13 类 (0,27) 与 25 类 (0,24) 两个同构族 + INotice 两接口 vptr 死存储证否 + 间接调用位移普查 18937 条
+
+**A · 判据与全局计数（实测，非估计）.** 四段式：TypeDescriptor（pTD）以 +0 处 dword == 0x7f9594 为魔数、+8 起为 .?AV 类名；BaseClassDescriptor（BCD）字段为 +0 pTD / +4 类名长 / +8 mdisp / +0xc pdisp / +0x10 vdisp / +0x14 attr；ClassHierarchyDescriptor（CHD）+8 = 基类个数 n、+0xc = BaseClassArray；CompleteObjectLocator（COL）+4 = offset、+0xc = pTD、+0x10 = pCHD。vtable 判据：T 处的 dword 序列属某类，当且仅当 u32(T-4) 是 COL。全 .rdata/.data 扫描实测 TD 988 个、COL 1214 个（去重类名 954）、满足 u32(T-4)==COL 的候选表 1275 张。正控：u32(0x7e1ffc)=0x7fb210；u32(0x7e1fdc-4)=0x7fb190 且其 TD 为 .?AVAbstractTypeClass@@；TD 0x817808 魔数 0x7f9594 名字 .?AVAbstractTypeClass@@。反控：0x7fb1b4 不是 COL 而是 COL 0x7fb1a8 的 pTD 字段本体（其 +0xc 才是 0x817808）；0x7e1f20 不是 4 字节对齐合法 COL；0x7fb260 之后的 0x7e2070 落在 .text 故 0x7e206c 处 0x7fb260 不是第 28 个槽。
+
+**B · AbstractTypeClass 四视图定案.** 四个 COL 实测 0x7fb210 / 0x7fb1a8 / 0x7fb190 / 0x7fb178，offset 依次 0 / 4 / 8 / 12，pTD 同 0x817808，pCHD 同 0x7fb200。对应 vtable 0x7e2000（27 槽，终止词 0x7fb260）/ 0x7e1fe4（6 槽，终止 0x7fb210）/ 0x7e1fdc（1 槽，0x410580，终止 0x7fb1a8）/ 0x7e1fd4（1 槽，0x410590，终止 0x7fb190）。27 是**物理上界**：0x7e206c 处 dword = 0x7fb260，即 BSurface 的 COL（pTD 0x817818 → .?AVBSurface@@、offset 0），紧随的 0x7e2070 = 0x411650 是 BSurface view0 slot0 —— 相邻类的 COL 与表把边界钉死，不存在"按口径截断"。
+
+**C · AbstractClass 四视图定案.** COL 0x7fb118 / 0x7fb008 / 0x7faff0 / 0x7fafd8，offset 0 / 4 / 8 / 12，pTD 同 0x8177c8，pCHD 同 0x7fb108；vtable 0x7e1f50（24 槽）/ 0x7e1f34（6 槽）/ 0x7e1f2c（1 槽 0x410580）/ 0x7e1f24（1 槽 0x410590）。24 同样是物理上界：0x7e1fb0 = 0x7fb160 是 .?AVINoticeSource@@ 的 COL（offset 0）。⇒ 上一轮"视图 0 上界静态未定"一项，对这两个类已收口；CampaignClass 的 27 仍是**无物理边界**（0x7e4a94 = 0x0），只能靠同构族一致性支撑。
+
+**D · CHD mdisp 与"接口与视图分离".** ATC CHD 0x7fb200 n=9、BCA 0x7fb1d8，九个 BCD 的 mdisp 序列 0,0,0,0,0,4,4,8,12；AC CHD 0x7fb108 n=8、BCA 0x7fb0e0，序列 0,0,0,0,4,4,8,12（两个 CHD 共享同一批 BCD 对象，AC 少 AbstractTypeClass 那一条）。mdisp=8 的 BCD 是 .?AVINoticeSink@@（pTD 0x816b38）、mdisp=12 是 .?AVINoticeSource@@（pTD 0x8177e8）。两组接口**各自拥有独立 1 槽表**：0x7e1fbc（RTTI .?AVINoticeSink@@，slot0 = 0x4c9150）与 0x7e1fb4（.?AVINoticeSource@@，slot0 = 0x4c9150），而对象 +8/+0xc 实挂的是 0x7e1f2c / 0x7e1f24（AbstractClass 的视图 8/12，slot0 = 0x410580 / 0x410590）。三者字节：0x4c9150 = 33 c0 c3（xor eax,eax; ret），0x410580 = 32 c0 c2 08 00（xor al,al; ret 8），0x410590 = c2 04 00（ret 4）。
+
+**E · 视图 4 与视图 8/12 的血缘.** 视图 4 六槽在 ATC / CampaignClass / AbstractClass 三者**完全相同**：0x4105e0 / 0x4105f0 / 0x410600 / 0x410210 / 0x410220 / 0x410230（前三个是 sub [esp+4],4 后 jmp 0x410260 / 0x410300 / 0x410310 的 stdcall thunk）。13 个 (0,27) 类里只有 HouseTypeClass 换掉前三槽（0x5139e0 / 0x5139f0 / 0x513a00），后三槽 13 类全同。视图 8 slot0 在 13 类里恒为 0x410580、视图 12 slot0 恒为 0x410590，两表槽数恒为 1。
+
+**F · 两个同构族（类级计数，实测）.** 形态 (0,27)(4,6)(8,1)(12,1) 且**恰只有这四个 offset** 的类 13 个：AbstractTypeClass / AITriggerTypeClass / CampaignClass / HouseTypeClass / ScriptTypeClass / SideClass / TagTypeClass / TaskForceClass / TeamTypeClass / TiberiumClass / TriggerTypeClass / WarheadTypeClass / WeaponTypeClass。形态 (0,24)(4,6)(8,1)(12,1) 恰四 offset 的类 25 个；若放宽为"含这四个 offset 的超集"则 26 个（多出 .?AVHouseClass@@，它另有 offset 36/40/44 三张表）。全部 offset-0 表的终止词普查：落在下一个 COL 上 719 张、为 0 值 186 张、指向 .data 4 张、其它非指针值 102 张（后者全部是 .text 中把表尾与指令流混读的产物，属口径边界而非表项）。
+
+**G · 三个构造器里的 INotice vptr 死存储.** 0x410170 在 0x410174 写 [this+8]=0x7e1fbc、0x41017b 写 [this+0xc]=0x7e1fb4，随后同块 0x4101a5 / 0x4101ac 覆盖为 0x7e1f2c / 0x7e1f24，两次写之间 call/jmp 计数 0；0x4101c0 同理（0x4101c2/0x4101c9 → 0x4101dd/0x4101e4）；0x6e8000 同理（0x6e8008/0x6e800f → 0x6e804c/0x6e8053），且后者在 0x6e807e..0x6e8092 再把 +0/+4/+8/+0xc 覆盖成 0x7f4680/0x7f4664/0x7f465c/0x7f4654（TaskForceClass 四视图）⇒ 0x6e8000 是派生类构造器且内联了基类构造，不是 AbstractClass 的同级构造器。0x4101f0 是四写无 INotice 的短构造器（0x7e1f50/0x7e1f34/0x7e1f2c/0x7e1f24，ret 无操作数）。
+
+**H · 间接调用位移普查（口径声明）.** insn.tsv 全表 `call/jmp dword ptr [reg(+disp)]` 共 18937 条、341 个不同 disp 组。其中恰对应虚表槽位的 27 个 disp（0x00..0x68 步长 4）合计 11359 条，非槽位 disp 7578 条（多为成员指针与多级解引用）。27 个槽位分项：0x00 819 / 0x04 659 / 0x08 1714 / 0x0c 1527 / 0x10 1328 / 0x14 274 / 0x18 367 / 0x1c 142 / 0x20 358 / 0x24 205 / 0x28 140 / 0x2c 1114 / 0x30 146 / 0x34 201 / 0x38 125 / 0x3c 119 / 0x40 233 / 0x44 133 / 0x48 931 / 0x4c 123 / 0x50 37 / 0x54 83 / 0x58 80 / 0x5c 166 / 0x60 235 / 0x64 49 / 0x68 51。**解析陷阱**：capstone 把 <=9 的位移打成十进制（`[eax + 8]`）、>=0x0a 打成十六进制（`[eax + 0xc]`），首版只匹配 0x 前缀，导致 disp 0x04/0x08 记零、27 槽合计被低估 809 —— 已订正。
+
+**I · MIX 家族（承 R290 的 0x530000）.** 0x5301a0 = 扩展版 MIX 登记器：0x5301c4 push 0x82668c "EXPANDMD%02d.MIX" 按序号循环登记进 0x884d90（0x530249 读向量 / 0x530253 取地址），随后依次建立 RA2MD.MIX(0x82667c)→0x884df8、RA2.MIX(0x826674)→0x884dfc、CACHEMD.MIX(0x82665c)→0x884e48、CACHE.MIX(0x826650)→0x884e4c、LOCALMD.MIX(0x826644)→0x884e50、LOCAL.MIX(0x826638)→0x884e54，每个全局各两条写（建表 + 兜底）。**0x5304a0 不是函数入口**：0x53049f 处是 8d 4c 24 10（lea ecx,[esp+0x10]）的中间字节；真实后继函数是 0x530460（81 ec 98 01 00 00 = sub esp,0x198），即主游戏 MIX 批量装载器（CONQMD.MIX / GENERMD.MIX / GENERIC.MIX / ISOGENMD.MIX / ISOGEN.MIX / CONQUER.MIX / CAMEOMD.MIX / CAMEO.MIX / MAPS%02d.MIX / MULTIMD.MIX / THEMEMD.MIX / MOVMD%02d.MIX 分段落全局）。0x5b3c20 构造的 MixFileClass 对象 0x28 字节、vptr 0x7edf50（RTTI .?AVMixFileClass@@，COL 0x7edf4c），字段：+0x00 vptr / +0x04,+0x08 链表指针（挂 0xabeff0 根，该根 5 处引用 0x5b3ae2 / 0x5b3b91 / 0x5b3ba3 / 0x5b3bb2 / 0x5b3de2）/ +0x0c 文件名字符串 / +0x10,+0x11,+0x12 标志字节 / +0x14,+0x18 头字段 / +0x1c 子表 / +0x20 指针 / +0x24 计数。0x7d5408 = strlen(0x7d15a0) → malloc(0x7c9430, len+1) → strcpy 类(0x7d4bf0)，入参 NULL 返回 NULL ⇒ 返回**堆拷贝字符串指针**；全文件 call 35 处、jmp 0 处，第一条用途即 0x5b3c95 → 0x5b3c9d 写 [esi+0xc]。
+
+**J · 复算与控制.** _r278/m22_final.py 45 项 PASS / 0 FAIL；_r278/m17_gate.py 83 项 PASS / 0 FAIL；_r278/m23_recalc_audit.py 8 项 PASS；_r278/m18_mixrecalc.py 39 项 PASS（对执行卡 F 的逐条复算）。正控：四 COL 的 u32(T-4) 等式、两处物理上界（0x7fb260 / 0x7fb160）、CHD mdisp 两串、视图 4 六槽三处相同、13 类视图 8/12 常量、三条死存储无 call、18937 与 27 槽合计 11359、七个 MIX 字符串与 push 点。反控：0x7fb1b4 非 COL、0x7e1f20 非 COL、0x7e4a94 == 0（CampaignClass 无物理边界）、0x5304a0 非指令起点、0x410580 ≠ 0x4c9150 语义（前者只清 AL，后者清 EAX）。跨家族审计（deepseek，#1022）P1..P9 全 CONFIRMED，三条收窄经复算采纳：① 0x6e8000 是派生构造器；② 18937 是全体位移总数、与 27 槽分项 11359 不是同一口径；③ 视图 4 的 "6 槽" 只对本族成立（全镜像 n 集合为 {0,5,6,50}）。
+
+**K · 自抓缺陷 4 条.** ① 首版把 COL 指针自身的 +4 读成 offset（应为 u32(u32(c)+4)），致 offset-0 终止词普查全空，已订正；② 首版 BCD 字段按 +0xc=mdisp / +0x10=pdisp 读，九个 mdisp 全读成 0xffffffff，订正为 +4=ncb / +8=mdisp / +0xc=pdisp / +0x10=vdisp；③ 首版 24 族计数报 25，复算为 26 后查明差异来源是"恰四 offset"与"含四 offset 的超集"两种口径（HouseClass 另有 36/40/44），最终以**恰四 offset** 定 25、并同时记下超集 26；④ 首版位移普查只匹配 0x 十六进制位移，漏掉 capstone 的十进制小位移（disp 4/8 记零、合计少 809），已订正并写入 H 节的口径声明。
+
+**L · 未取得.** ① 视图 0 的 27/24 槽中各槽的业务命名（本轮只完成计数与上界，未做语义命名）；② mdisp 8/12 两接口在运行期是否真被调用（静态只见 vptr 与 1 槽空实现，未见 lea reg,[reg+8]/[reg+0xc] 后接 call [reg] 的调用形，命中 0 条）；③ 0x530460 内各 MIX 段落的先后依赖与失败回退；④ MixFileClass +0x1c 子表的元素类型与 +0x14/+0x18 头字段的确切含义；⑤ 102 张"表尾落在 .text 指令流"的表（ShapeButtonClass / DropPodLocomotionClass 等）是否真是表 —— 需按其它判据另立。
+
+## 2.347 · R279（harness 轮次 278 接续）AbstractTypeClass 27 槽逐槽语义定名 + 槽 25/26 = LoadFromINI/SaveToINI 方向律（13/13 用 CFG 体实测）+ 槽 11/12 = GetTypeID/GetObjectSize（12 叶子类立即数实测）+ 槽 18 默认 (0,0,0) 的 BSS 三寄存器机制 + 0x4109c0 摘除型析构变体 + 0x530460 MIX 装载器 22 个 ctor 站点与 12 个落点全局 + 段级硬提前返回 5 处
+
+**A · 开局问题与判据.** R278 只给出 ATC 视图 0 的槽数 27 与物理上界，未给业务命名；未取得项①就是"27/24 槽各槽的业务命名"。本轮问题：27 个槽能否各自被**函数体语义**钉死，而不是靠继承来的 kb 旧表？判别观察三条：① ret N 的 N/4 必须等于实参个数，且与真实调用点的 push 计数分布主峰一致；② 同一槽在不同类里的覆写实现必须共享同一语义（否则"继承"读法错）；③ 若某槽的返回值在叶子类全是常量，且常量随类单调且唯一，则该槽是类别判别器而非业务动作。三条都可机械核验。
+
+**B · 两表槽位与 ret 形式（实测）.**
+- ATC 0x7e2000 n=27：slot0 0x410260 (ret 0xc) / 1 0x410300 (ret 4) / 2 0x410310 (ret 4) / 3 0x4c9150 (ret) / 4 0x410450 (ret 4) / 5 0x4c9150 / 6 0x4c9150 / 7 0x4103e0 (ret 8) / 8 0x410c30 (ret 4) / 9 0x410470 (ret) / 10 0x410480 (ret 8) / 11 0x4c9150 / 12 0x4c9150 / 13 0x410be0 (ret 4) / 14 0x410490 (ret) / 15 0x4104a0 (ret) / 16 0x4104b0 (ret) / 17 0x410440 (ret) / 18 0x4104c0 (ret 4) / 19 0x4104f0 (ret 8) / 20 0x410520 (ret) / 21 0x410530 (ret) / 22 0x410540 (ret 4) / 23 0x410570 (ret) / 24 0x410c20 (ret 4) / 25 0x410a60 (ret 4) / 26 0x410b90 (ret 4)。
+- AC 0x7e1f50 n=24 与之逐槽相同，唯一两处差异是 **slot8**（ATC 0x410c30 / AC 0x4105a0）与 **slot13**（ATC 0x410be0 / AC 0x410410）。此前按"前 23 槽全同"的写法不成立，本轮订正为"0..22 里恰有 2 处不同"。
+- 0x4c9150（33 c0 c3 = xor eax,eax; ret）在**两表都是槽 3/5/6/11/12** 共 5 处复用；基类只是抽象桩，5 个语义位点全由派生类覆写。
+
+**C · 槽 25/26 = LoadFromINI / SaveToINI（13 类方向律 13/13）.**
+用 CFG 体（fall-through + 体内分支可达，遇 ret 停，不走 call）而非"首个 ret 截断"计数：slot25 体内 call 0x528a10（ReadString）= 2/1/2/6/1/2/1/1/5/1/3/3/7（ATC/AITrigger/Campaign/House/Script/Side/Tag/TaskForce/Team/Tiberium/Trigger/Warhead/Weapon），call 0x528660（WriteString）恒 0；slot26 体内 call 0x528660 = 2/1/2/2/1/2/1/1/5/2/3/2/2，call 0x528a10 恒 0。**方向律 13/13 无例外；但"每次恰 2 读 0 写"只在 AbstractTypeClass / SideClass（同一函数）与 Campaign/Tiberium/Warhead/Weapon 的 2 写上成立，读次数在 1..7 之间浮动 ⇒ 台账只可写方向，不可写计数。**
+配套：slot25 首调 0x526b00（xor eax,eax; mov [ecx+4],eax; mov [ecx+8],eax; ret）= INI 读对象复位；slot26 首调 0x5257c0 = INI 写对象复位。ATC slot25 的键串实测 0x817854 "Name" → [this+0x64]（push 0x31 = 49 字节缓冲）、0x81784c "UIName" → [this+0x3d]（push 0x20 = 32 字节，且由 byte[this+0x3d] 非零门控）；slot26 反向写同一对键。0x4a1db0 = 流写字符串（strlen 后调 0x4a1de0）、0x4a1d50 = 流写 4 字节、0x4a1ca0 = 流写 bit 并每 4 bit 打包成字节、0x7c91d0 = memcpy 类（第 3 参为长度）。
+
+**D · 槽 11 = GetTypeID、槽 12 = GetObjectSize（12 叶子类立即数实测）.**
+槽 11 返回值：Attack/Campaign 0x0a、HouseType 0x0e、Script 0x1b、Side 0x1c、TaskForce 0x21、TeamType 0x23、TriggerType 0x27、Tag 0x2d、Tiberium 0x2e、Weapon 0x31、Warhead 0x32、AITrigger 0x3b；槽 12 返回值：Tag 0xa4、Side 0xb4、TriggerType 0xb4、TaskForce 0xd4、TeamType 0xf8、AITrigger 0x110、Tiberium 0x128、Weapon 0x160、HouseType 0x1b0、Warhead 0x1d0、Script 0x234、Campaign 0x3a0。AbstractTypeClass 自身两槽仍是 0x4c9150 桩。**口significant 订正：SideClass 与 TriggerTypeClass 的尺寸同为 0xb4，"各返回互不相同的立即数"不成立**；类别 id 侧 12 个值互不相同成立。函数体形如 0x75e500 = b8 32 00 00 00 c3（mov eax,0x32; ret）与 0x75e4f0 = b8 d0 01 00 00 c3。
+
+**E · 槽 18 默认 (0,0,0) 的机制与反控.** 0x4104c0 只做三件事：把 [0x887680]/[0x887684]/[0x887688] 三个 dword 依次写进 arg 的 [0..0xb]，ret 4。全镜像对这三个全局只有 6 条引用：3 条写（0x410112/0x410117/0x41011c，都在函数 0x410110 内，前一条 0x410110 是 xor eax,eax）与 3 条读（0x4104c4/0x4104ce/0x4104d7，都在 0x4104c0 内）。**机制有两层且必须分开写**：① 三个全局落在 .data 的 raw 之外（raw 到 VA 0x87e000 结束，rd(0x887680,4) 返回 None）⇒ 加载即零；② 清零函数 0x410110 在全 .text 的 call/jmp 引用数实测 **0**（只在 .data 指针表 0x812380 出现）⇒ 运行期没人执行它，零值来自 BSS 而非这段代码。此前若把"(0,0,0) 因为清零函数执行过"当理由，是错的。
+槽 18 的覆写普查（view0 槽数 >= 19 的 125 张表）：默认 0x4104c0 占 56 张；另有 14 种覆写 0x5f65a0 x19（Actor/Foot/Infantry/Aircraft/Bullet/BuildingLight/IsometricTile 族）、0x4e1960 x17（DisplayClass 控件族）、0x4c9150 x9、0x5d6450 x8（Multiplayer 模式族）、0x7ba8c0 x3（BSurface/XSurface/DSurface）、0x557fd0 x3（List 族）、0x7aa6a0 x2、0x7b1740 x2、0x5bda80 / 0x422be0 / 0x447ac0 / 0x486840 / 0x540d80 / 0x7b4140 各 1。合计 56+19+17+9+8+3+3+2+2+1*6 = 125，闭合。
+
+**F · 0x410170 基类构造与 +0x20 dirty 位.** 0x410170 先把 [this+8]=0x7e1fbc、[this+0xc]=0x7e1fb4（INoticeSink / INoticeSource 自有表），再在 0x4101a5 / 0x4101ac 覆盖为 0x7e1f2c / 0x7e1f24（AbstractClass 视图 8/12）——两次写之间无 call/jmp，死存储判据沿用 R278。同函数 0x410175..0x410198 区段还写 [this+0x18]=0、[this+0x1c]=0、**byte [this+0x20]=0**、[this+0x10]=0xffffffff、[this] = 0x7e1f50、[this+4] = 0x7e1f34，最后 0x41018b..0x4101b3 把 byte [this+0x14] 的 bit0..2 清零后回写。**槽 4 = 0x410450 读的正是这个 +0x20 字节**（mov dl,[ecx+0x20]; test dl,dl; sete al; ret 4）⇒ 槽 4 返回 `!dirty`，与 kb/22 的 IsDirty 定名一致，且现在有了"谁写这个位"的答案：基类构造清零，0x41036e 是唯一的另一条同区写（[edi+0x20]=0）。
+0x4101c0 是 6 写短构造（0x7e1fbc / 0x7e1fb4 / 0x7e1f50 / 0x7e1f34 / 0x7e1f2c / 0x7e1f24，ret 4）；0x4101f0 是 4 写短构造（0x7e1f50 / 0x7e1f34 / 0x7e1f2c / 0x7e1f24，裸 ret）。
+
+**G · 注册容器 0xa8e968 与两个析构形态.** 构造侧 0x410800 尾部 0x4108f5..0x410945：读 cap [0xa8e970]、比 count [0xa8e978]、若满且 [0xa8e975]==0 则经 vtable+8 扩容，然后 0x410930 mov ecx,[0xa8e978] / 0x410938 inc ecx / 0x410939 mov [0xa8e978],ecx / 0x41093f mov ecx,[0xa8e96c] / **0x410945 mov [ecx+eax*4],ebp** 追加 this。**析构侧有两个同构函数，此前只记了一个**：
+- 0x410c30（ret 4）：写四 vptr（0x7e2000/0x7e1fe4/0x7e1fdc/0x7e1fd4）→ 0x410c58 取容器 vtable → call [edx+0x10] 求 this 下标 → 若 != -1 则在 0x410c80..0x410c96 用前移压实并 **dec [0xa8e978]** → 0x410c9a call 0x4101f0 回基类四写 → 0x410c9f test byte [esp+0xc],1 → 0x410ca7 call 0x7c8b3d 释放 → ret 4。
+- **0x4109c0（裸 ret，无参数）**：同样写四 vptr、同样摘除压实，但**没有** test/释放，结尾 0x410a2a call 0x4101f0 后直接 ret。⇒ 前者是"标量删除析构"，后者是"仅摘除析构"，两者都调用基类四写构造 0x4101f0 覆盖 vptr（内联基类析构）。容器初始化侧在 0x4e7b67..0x4e7b91（0xa8e96c 数组、0xa8e970 cap=0xa、0xa8e978 count、0xa8e974=1、0xa8e975=0）与 atexit 0x4e7ba0（0xa8e968 从 0x7ea524 改 0x7ea544，并清 0xa8e96c/0xa8e970/0xa8e975）。全文对 0xa8e968..0xa8e97f 的引用共 118 条。
+
+**H · 位移普查与 R278 的对账.** 按 `call/jmp dword ptr [reg(+disp)]`、disp ∈ {0x00..0x68 步长 4} 重算：合计 **11359**，其中 call 11332、jmp 27；逐槽 27 项与 R278 表**逐项相等（delta 全 0）**。⇒ R278 的 11359 是 call+jmp 口径，本轮给出其 call/jmp 拆分，两轮互证而非互相重复。仍须记住 capstone 对 <=9 位移输出十进制（[eax + 8]）的口径陷阱。
+
+**I · 0x530460 MIX 批量装载器：24 个构造站点与 12 个落点全局.** 函数边界 [0x530460, 0x5312a0)，首条 81 ec 98 01 00 00 = sub esp,0x198，CFG 可达指令 1076 条（insn.tsv 区间统计），体内 ret 7 条：0x5304fe / 0x53067f / 0x530708 / 0x530791 / 0x530b75 / 0x530c08 / 0x531292，0x531293..0x53129f 为 90 填充，后继函数 0x5312a0（sub esp,0xa8）。
+- call 0x5b3c20（MixFileClass 构造）站点 22 个：0x5304ca / 0x530529 / 0x530569 / 0x5305a9 / 0x5305e5 / 0x53064b / 0x5306d4 / 0x53075d / 0x53081c / 0x530871 / 0x53095b / 0x5309b0 / 0x530aa2 / 0x530b3a / 0x530bd4 / 0x530c6b / 0x530cd5 / 0x530f76 / 0x530fcb / 0x5310a1 / 0x5310f6 / 0x531257（另两处在 0x530460 体外）。
+- 落点全局（ctor 返回后 8 条内实测）：CONQMD.MIX → **0x884e38**（0x5304cf 写 eax，0x5304d6 兜底写 ebp=0；0x5304ee cmp [0x884e38],ebp 失败则 0x5304fe 提前返回）；GENERMD.MIX → **0x884e18**（0x530535）；GENERIC.MIX → **0x884e14**（0x530575）；ISOGENMD.MIX → **0x884e28**（0x5305ae）；ISOGEN.MIX → **0x884e24**（0x5305ea）；CONQUER.MIX → **0x884e3c**（0x530650，失败 0x53067f 返回）；CAMEOMD.MIX → **0x884e40**（0x5306d9，失败 0x530708 返回）；CAMEO.MIX → **0x884e44**（0x530762，失败 0x530791 返回）；MAPSMD%02d.MIX 与 MAPS%02d.MIX → 同 **0x884e60 / 0x884e64**（0x530aa7 / 0x530b3f）；MULTIMD.MIX → **0x884dd8**（0x530bd9，失败 0x530c08 返回）；MOVMD03/MOVMD%02d/MOVIES%02d → **0x884e2c**（0x530f7b / 0x53125c）。
+- 段级前置门：11 处 call 0x4739f0（0x530473 / 0x530600 / 0x530689 / 0x530712 / 0x530a50 / 0x530ae8 / 0x530b7f / 0x530c12 / 0x530c80 / 0x53119a / 0x531205）每次取回配置对象、经 [edx+0x14] 虚调用把布尔放进 bl，随后 `test bl,bl / je` 决定整段跳过。⇒ "哪段 MIX 装不装"由配置开关决定，"装失败"由 0x884e3x 哨兵决定，两者是不同层，写台账时不可合并。
+- 硬提前返回只有 5 处（CONQMD / CONQUER / CAMEOMD / CAMEO / MULTIMD），其余段落失败只是把落点全局写 0 后顺序继续。
+
+**J · 复算与控制.** _r279_lead/m17_final.py **41 项 PASS / 0 FAIL**（exit 0）；_r279_lead/m18_cfgbody.py 13 类方向律全过；_r279_lead/m02_recon_calljmp.py 27 槽逐项 delta 0；_r279_lead/m12_mixseg.py 与 m13_mixseg2.py 给 24 站点与 12 全局。正控：两表 slot0/1/2（0x410260/0x410300/0x410310）、AC slot8=0x4105a0、0x4c9150 字节 33c0c390、12 个类型 id、12 个尺寸、0x887680 三读三写恰 6 条、0x410170 的 INotice 两写早于视图两写、0x410945 追加、0x410c80 压实、0x530460 首条 81ec98010000、22 个 ctor 站点、11 处 0x4739f0。反控：0x410110 的 call/jmp 引用 0（清零函数没人调用）、rd(0x887680,4)=None（BSS）、AC slot23 = 0x410570 且 ACA 无 slot24、SideClass 与 TriggerTypeClass 尺寸同为 0xb4（"互不相同"被否）、ATC 槽 25 读次数 != House 读次数（"恒 2"被否）。
+
+**K · 自抓缺陷 4 条.** ① 首版按"遇到第一个 ret 就停"取函数体，House s25 只数到 4 次 ReadString（真值 6）、Weapon s25 只数到 1（真值 7），因为这两个函数体内有提前 return 分支；改用 CFG 可达体后全部订正。② 自写 decode_window 时把 (lo,hi) 当成了 (lo,size)，导致 9 个类的函数体被解成 0 条，输出里出现成片 n=0 而脚本仍 exit 0 —— 这是"静默空结果"，必须靠 n=0 断言拦住。③ m17 首版两处断言用了列表下标（b170[3]/b170[11]）假设指令顺序，实际 0x410170 的 INotice 两写在 index 3/4 但视图两写在 11/12 之外，导致 2 条假 FAIL；改为"按值筛选后比序列"通过。④ 跨家族审计（#1026）对"槽 25 恒 2 读 0 写"判 REFUTED，**主会话复核后采纳**：方向律 13/13 成立，计数律只在 6/13 成立；审计同时指出 0x410110 的零值来自 BSS 而非清零函数执行，亦采纳。
+
+**L · 未取得.** ① 27 槽中仍有 8 槽无语义：slot 7（0x4103e0，转调 arg 对象 vtable+0x30 后 +4）、slot 13 的 ATC 版（0x410be0，拷 +0x24/+0x64/+0x3d 三串）、slot 19/22 的三元组取用者、slot 24（0x410c20，裸 ret 4）、slot 3/5/6/11/12 桩在运行期由谁覆写；② 0x884e18 / 0x884e14 / 0x884e28 / 0x884e24 / 0x884e60 / 0x884e64 / 0x884dd8 / 0x884e2c 这 8 个落点全局各自的读者（本轮只给写者）；③ 0x530460 内 THEMEMD/THEME/MOVIES 段的 ctor 返回值无落点全局，是否走别的容器；④ 0x4109c0（仅摘除析构）的调用点与它相对 0x410c30 的使用场景；⑤ 槽 25/26 的键串全集（本轮只给 ATC 的 Name/UIName 一对）。
+
+**M · 自抓缺陷 5（本轮内订正）.** MIX 段落的 ctor 0x5b3c20 站点首版写成 24 个，实测 [0x530460,0x5312a0) 内恰 **22 个**（0x5304ca/529/569/5a9/5e5/64b/6d4/75d/81c/871/95b/9b0/aa2/b3a/bd4/c6b/cd5/f76/fcb/10a1/10f6/1257），全镜像 call 0x5b3c20 共 **60** 处、体外 38 处。成因：把窗口外相邻函数的 0x530055 / 0x530111 两处计入（它们属 0x530000 与 0x5301a0 段）。已按实测改写 R14/LED/LOCK/看板四处表述。
+
+## 2.348 · R280（harness 轮次 279 接续）gamemd.exe MIX 落点全局读者普查收口（12 全局 · 无外部读者 4 个）+ 0x531680 四 CD-MIX 非空守卫 + 0x4791f0 = .?AVCD@@ slot2 热重装（7 释放 / 8 重建 / 3 失败出口）+ 关机释放段实测 35 条 + 四个登记向量同构 + ATC slot7/13/19/22/24 定名与 slot9/10/14/15/16/17 首次实测 + 0x4a1d50/0x4a1ca0/0x4a1db0 语义订正为 CRC32 累加（撤回"写流"）
+
+**A · 开局问题与判据.** R279 的未取得项①是"8 个 MIX 落点全局的读者"。本轮问题：这些全局的读者是谁，读不到 MIX 时是硬失败还是降级，是否存在"装载前先读"的错序？判据三条：① 全指令表按地址字面量检索，命中按所在函数分窗（装载器 / 热重装 / 关机 / 守卫 / 其它），其它为空才可写"无外部读者"；② 读到全局后紧跟 (cmp reg,0 或 test reg,reg) 且随后有 je/jne 的，判"有零判分支"并给出跳转目标；③ 硬失败只认函数内 xor al,al 后紧跟 pop/add esp/ret 的出口，降级只认 je 跳过后续解引用。三条均可机械核验。
+
+**B · 12 个 MIX 落点全局的读者分布（实测）.** 窗口定义：装载器 [0x530460,0x5312a0)、热重装 [0x4791f0,0x4796d6)、关机 [0x6be5c0,0x6be9f0)、守卫 [0x531680,0x5318c0)。
+
+| 全局 | 名称 | 总命中 | 装载 | 热重装 | 关机 | 守卫 | 其它 |
+|---|---|---|---|---|---|---|---|
+| 0x884e38 | CONQMD | 6 | 3 | 0 | 2 | 1 | 0 |
+| 0x884e18 | GENERMD | 4 | 2 | 0 | 2 | 0 | 0 |
+| 0x884e14 | GENERIC | 4 | 2 | 0 | 2 | 0 | 0 |
+| 0x884e28 | ISOGENMD | 5 | 3 | 0 | 2 | 0 | 0 |
+| 0x884e24 | ISOGEN | 5 | 3 | 0 | 2 | 0 | 0 |
+| 0x884e3c | CONQUER | 6 | 3 | 0 | 2 | 1 | 0 |
+| 0x884e40 | CAMEOMD | 6 | 3 | 0 | 2 | 1 | 0 |
+| 0x884e44 | CAMEO | 6 | 3 | 0 | 2 | 1 | 0 |
+| 0x884e60 | MAPSMD | 12 | 5 | 5 | 2 | 0 | 0 |
+| 0x884e64 | MAPS | 11 | 4 | 5 | 2 | 0 | 0 |
+| 0x884dd8 | MULTIMD | 10 | 3 | 5 | 2 | 0 | 0 |
+| 0x884e2c | MOVMD/MOVIES | 14 | 7 | 5 | 2 | 0 | 0 |
+
+⇒ **GENERMD / GENERIC / ISOGENMD / ISOGEN 四个全局除装载器写入与关机释放外，全镜像无任何其它访问**（"其它"列全 0，且"守卫"列全 0）。这四个 MIX 加载后指针即弃用，只作为"装过没装过"的副产物存在；其内容由 0x884d90 登记向量与 MixFileClass 链表承担（R278/R279 已证 0x5b3c20 把对象挂进 0xabeff0 链）。附：0x87e738（THEME/THEMEMD 共用落点）11 条命中 = 装载 3 + 热重装 6 + 关机 0 + 其它 2（0x406da0/0x406db0，属 0x406d00 段的自带释放块，与 MIX 段落共用同一"判空→call [vptr]→写 0"形态）；0x884ddc（MULTI）7 条 = 热重装 5 + 关机 2（装载器不写它）；0x884e34（MAIN）6 条 = 热重装 4 + 关机 2（装载器不写它）。
+
+**C · 0x531680 = 四 CD-MIX 非空守卫.** 0x531680 开始依次 mov ecx,[0x884e38] / [0x884e3c] / [0x884e40] / [0x884e44]（0x531680 / 0x5316a5 / 0x5316c1 / 0x5316dd），每段后接 cmp ecx,ebx（ebx=0）→ **je 0x5318a7**，非零则 push ebx; call 0x5b43f0; test al,al → 再 je 0x5318a7。0x5b43f0 字节 b0 01 c2 04 00 = mov al,1; ret 4 ⇒ **恒真桩**（桩的返回值恒 1，故四段实际只由"指针非空"一项决定，第二道 test 是死条件）。四段全过才 0x5316f9 起继续初始化（0x48d080 / 0x5bdf30 0x87f7e8 / 0x5fa430 0xa8eb60 / 0x697ad0 0xa8b238 …）。任一段失败 → 0x5318a7 = 32 c0 5b 81 c4 d8 00 00 00 c3 = xor al,al; pop ebx; add esp,0xd8; ret（返 false）。成功出口 0x53189d = b0 01（mov al,1）。唯一调用者 0x52c946（0x52c939 先 push 0x825d44 = "Init Bulk Data"），失败后 0x52c94d je 0x52c972 直接进对象析构（0x5256f0 / 0x535a70 四次），**不打印错误**；"Failed to initialize Rules!"（0x825d18）属 0x52cd70 的另一条失败路径（0x52c963 jne 0x52c9c4 之后 0x52c965 push 0x825d18），跨家族审计 #1030 对此收窄成立。
+
+**D · 0x4791f0 = .?AVCD@@ 虚表 0x7e4c30 的 slot2（热重装）.** u32(0x7e4c30-4)=0x7fcc60 (COL)，u32(0x7fcc60+0xc)=0x81b940，u32(0x81b940)=0x7f9594（pTD 魔数）、0x81b948=".?AVCD@@"。表长 3：slot0=0x4790e0、slot1=0x479110、slot2=0x4791f0。首条 81 ec ac 00 00 00（sub esp,0xac），体止于 0x4796d5（c2 04 00），其后 0x4796e0 / 0x479710 是两个独立小函数（0x4796fd c3 / 0x479721 c3），不得并入。
+
+- **释放 7 个全局，顺序固定**：0x884e2c MOVMD（0x47924e）→ 0x87e738 THEME（0x47927e）→ 0x884ddc MULTI（0x4792ae）→ 0x884dd8 MULTIMD（0x4792de）→ 0x884e64 MAPS（0x47930e）→ 0x884e60 MAPSMD（0x47933e）→ 0x884e34 MAIN（0x47936e）。每个形态为 mov eax,[G]; cmp eax,ebp(0); je 跳过; mov eax,[eax+0xc]; push eax; push 0x81c320 "     Releasing %s\n"; call 0x4068e0; mov ecx,[G]; cmp ecx,ebp; je 跳过; mov edx,[ecx]; push 1; call [edx]; mov [G],0。
+- **重建 8 个 ctor 站点**（call 0x5b3c20）：0x4793b8 MAIN.MIX(0x81c314) → [0x884e34]、0x479415 MAPSMD%02d.MIX(0x81c2ec) → [0x884e60]、0x479460 MAPS%02d.MIX(0x81c2c4) → [0x884e64]、0x4794b5 MULTIMD.MIX(0x81c284) → [0x884dd8]、0x4794eb MULTI.MIX(0x81c258) → [0x884ddc]、0x47958b THEMEMD.MIX(0x81c24c) → [0x87e738]、0x4795b6 THEME.MIX(0x81c220) → [0x87e738]、0x479656 MOVMD%02d.MIX(0x81c210) → [0x884e2c]。THEME 段由配置布尔择 MD 或非 MD：0x479530 call [edx+0x14]（0x4739f0 取到的配置对象）→ 0x47953f mov bl,al → 0x479563 test bl,bl → 0x47956a je 0x479597（非 MD 分支）。
+- **失败出口实测 3 处**（不是 2 处）：0x47947b（MULTI.MIX 建失败，主会话首版漏记，审计 #1030 指出）、0x479506（MAPS%02d 建失败）、0x479671（MOVMD%02d 建失败）。三处均为 xor al,al 后接 5f 5e 5d 81 c4 ac 00 00 00 c2 04 00，且都 push 同一个串 0x81c2b4 = "     FAILED!"。⇒ **热重装是"要么 7 项全成，要么返 false"的原子操作**，不是逐项降级。
+- 反控：0x4791f0 内 8 个 ctor 站点无一写 0x884e38/0x884e3c/0x884e40/0x884e44 ⇒ 四个 CD-MIX 不参与热重装，只在启动期装一次、由 0x531680 守卫。
+
+**E · 关机释放段实测 35 条 MIX 全局.** 段起点首条释放 0x6be5db = [0x884e0c]，末条 0x6be9e9 = [0x884e04]。形态与 D 的释放一致（判空 → mov reg,[ecx] → push 1 → call [reg] → 写 0），只是跳过打印。35 个全局按序：0x884e0c / 0x884e10 / 0x884e14 / 0x884e18 / 0x884e1c / 0x884e20 / 0x884e24 / 0x884e28 / 0x887320 / 0x884e2c / 0x884e30 / 0x884e34 / 0x884e3c / 0x884e38 / 0x884e44 / 0x884e40 / 0x884e4c / 0x884e48 / 0x884e54 / 0x884e50 / 0x884e5c / 0x884e58 / 0x884e68 / 0x884e6c / 0x884e64 / 0x884e60 / 0x884ddc / 0x884dd8 / 0x884e74 / 0x884e70 / 0x884e78 / 0x884dfc / 0x884df8 / 0x884e00 / 0x884e04。紧随 0x6be9ff = [0x887324] 起转为非 MIX 释放弃用。**订正两处**：① R280 首版把窗口截在 0x6be8d0 得 24 条（截断口径），实测应以 35 条为准；② 跨家族审计 #1030 的"33 条"亦非终值，主会话逐条复算为 35。0x884e30 与 0x884e6c 全镜像各 2 条引用（本条释放 + 紧随的写 0），**无任何外部置值者**，二者在启动期恒为 0 ⇒ 对应 MIX 从未被装载，关机时的判空跳总是走跳过分支。
+
+**F · 四个登记向量同构（含 R279 未记的 0x884dc0）.** 结构均为 DynamicVectorClass：+0 vtable、+4 数组基址、+8 容量、+0xc 允许扩容字节、+0xd 标志、+0x10 计数、+0x14 max（0xa）。
+
+| 向量 | ctor | atexit | 数组 | 容量 | 计数 |
+|---|---|---|---|---|---|
+| 0x884d90 | 0x40d340 | 0x40d380 | 0x884d94?→0x884d98 | 0x884d94 | 0x884d98 |
+| 0x884da8 | 0x40d440 | 0x40d480 | 0x884dac | 0x884db0 | 0x884db8 |
+| 0x884dc0 | 0x40d3c0 | 0x40d400 | 0x884dc4 | 0x884dc8 | 0x884dd0 |
+| 0x884de0 | 0x40d4c0 | 0x40d500 | 0x884de4 | 0x884de8 | 0x884df0 |
+
+四个 ctor 都写 vtable 0x7e1a44、max=0xa、容量=0、计数=0，atexit 都把 vtable 改成 0x7e1a64 并清数组/容量。push_back 形态（0x53087c..0x5308ce 与 0x5309bb..0x530a0d）：读容量 [vec+8]、读计数 [vec+0x10]、cmp 后 jl 走扩容（call [vtable+8]）、否则 计数++ 并 mov [数组基址+计数*4]=obj。**0x884da8 的 push_back 站点为 0x5308ce 与 0x530a0d（MAPSMD 段与 MAPS 段）；0x884de0 的为 0x531028 与 0x531153**。反控：0x884da0（属 0x884d90 向量）与 0x884db8 不同址，两个向量不共享计数。
+
+**G · ATC 槽语义本轮新增 11 槽.** 承 R279 的 11/12/18/25/26 五槽，本轮首次实测以下六槽并复核三槽：
+
+| 槽 | 实现 | 字节 | 语义 |
+|---|---|---|---|
+| 7 | 0x4103e0 | 56 8b 74 24 0c 85 f6 75 09 b8 03 40 00 80 5e c2 08 00 / 8b 4c 24 08 8b 01 ff 50 30 83 c0 04 89 06 c7 46 04 0 33 c0 c2 08 00 | **取 arg1 的 vptr[12]（=slot12 GetObjectSize）返回值 +4 写入 arg2[0]，arg2[4]=0，返 0；arg2 空返 0x80004003**；ret 8 |
+| 9 | 0x410470 | c3 | 纯 ret（无返回约定，无实参） |
+| 10 | 0x410480 | c2 08 00 | ret 8（空体，吃 8 字节参数） |
+| 13 | 0x410be0（ATC）/ 0x410410（AC） | ATC：56 57 8b 7c 24 0c 8b f1 57 e8→0x410410 … 三次 e8→0x4a1db0，c2 04 00 | **CRC32 累加槽**（见 H），非"写流" |
+| 14 | 0x410490 | 83 c8 ff c3 | 恒返 -1（or eax,-1; ret） |
+| 15 | 0x4104a0 | 33 c0 c3 | 恒返 0 |
+| 16 | 0x4104b0 | 33 c0 c3 | 恒返 0（与 slot15 同字节但**不同地址**，两个独立桩） |
+| 17 | 0x410440 | b0 01 c3 | 恒返 true |
+| 19 | 0x4104f0 | 8b 01 83 ec 0c 8d 54 24 00 56 52 ff 50 48 … c2 08 00 | 调 this->vptr[18] 取 12 字节三元组拷到 arg1[0..8]，ret 8 |
+| 22 | 0x410540 | 同 19 但 c2 04 00 | 同体，ret 4 |
+| 24 | 0x410c20 | c2 04 00 | 纯 ret 4；13 个同构类**全部不覆写** |
+
+slot19/slot22 的 call [eax+0x48] 中 eax=[ecx]=this 的 vptr、ecx=this ⇒ **0x48/4 = slot18**（即 R279 已定的默认 (0,0,0) 三元组源 0x4104c0）。slot15 与 slot16 字节相同但地址不同，不可互换。反控：AC 表长 24，u32(0x7e1f50+96) 越界读得 0x7fb160（INoticeSource COL），非 .text 地址。
+
+**H · 0x4a1d50 / 0x4a1ca0 / 0x4a1db0 语义订正为 CRC32（撤回 R279 "写流"表述）.** R279 把三者记为"写字符串流 / 写 4 字节 / bit 打包"。本轮实测其共同下游 0x4a1de0 的全部 21 条 store 目标只有 [esi]/[esi+4]/[esi+8]/[esi+0xc] 与栈，**无任何对外缓冲写出**；0x4a1de0 尾部 0x4a1e4b call 0x4a1fb0，而 0x4a1fb0 是标准 CRC32 内层循环（not eax / and edx,0xff / xor / shr eax,8 / mov edx,[edx*4+0x81f7b4] / xor eax,edx / 收尾 not eax），表基址 0x81f7b4 的首个有效项 u32(0x81f7b8)=0x77073096（标准 CRC32 表项 1）。三者语义：0x4a1d50 = 把栈上 4 字节喂给 0x4a1de0（push 4 / push &tmp / call）；0x4a1ca0 = 单 bit 打包成字节后喂（setne bl → 计数到 4 → 搬字节 → 0x4a1d50 同源）；0x4a1db0 = repne scasb 求长后喂（strlen 版）。⇒ **ATC slot13 是把 [+0x10] dword、[+0x20] dirty 位、三串 [+0x24]/[+0x64]/[+0x3d] 累加进 CRC32 的校验槽**，与 slot26（SaveToINI）分工不同，也与"存档写流"不同。跨家族审计 #1030 独立提出该收窄，主会话复算采纳并撤回 R279 表述。
+
+**I · 复算与控制.** _r280/m01_verify.py 45 项 PASS / 0 FAIL（读者普查 + 守卫 + 热重装 + 关机 + 向量 + slot7/13/24）；_r280/m02_exits.py 27 项 PASS / 0 FAIL（装载器 7 ret / 6 失败出口 / 11 开关 / CD 热重装 8 站点 / 四向量同构）；_r280/m03_audit_recalc.py 24 项 PASS / 0 FAIL（审计三条收窄复算 + 六槽首次实测）。正控：insn.tsv 行数 1392706、0x884d90 vtable 写链、0x884e2c 等 7 项释放序、0x81c2b4 串值、35 条释放首末地址、CRC 表项 0x77073096、0x5b3c20 全镜像 60 处。反控：0x884e68 不是"错误地址"而是独立落点（5 条：0x535010/0x53502a/0x53503d 的 0x535xxx MIX 建站点 + 关机 0x6be88c/0x6be89c）——执行卡 A 把 0x884e68 当反控前提有误，已在 A_census.txt 如实标注；0x884e6c 仅关机两条；0x5b43e0 是 b0 01 c3（裸 ret）而非 ret 4；0x531292 是 setne 出口不是失败出口；0x4791f0 内的 0x4796e0/0x479710 是两个独立函数。
+
+**J · 跨家族审计与自抓缺陷.** 审计 #1030（deepseek，12 轮 / 563 s，OVERTIME 9.38' vs 8.0'）P1/P3/P4/P5/P6/P7 CONFIRMED，P2 结构 CONFIRMED 末句 REFUTED。三条收窄经复算采纳：① 0x4791f0 失败出口 3 处非 2 处（补 MULTI.MIX 0x4794f9）；② 0x6be5c0 之后释放序号不止 24（审计报 33，主会话复算 35，取 35）；③ 0x4a1d50/0x4a1ca0/0x4a1db0 是 CRC32 累加非写流。审计另指出"0x884e30/0x884e6c 无写者"表述不成立（0x6be73f / 0x6be8b2 就是写 0），本轮改写为"无外部置值者"。主会话自抓 5 条：① 关机窗口截在 0x6be8d0 得 24 条（真值 35）；② 0x4791f0 失败出口只数 2 处（真值 3）；③ 卡 A 给的 0x884e68 反控前提错误（该址是活跃落点），主会话改用 0x884e6c 作反控；④ 0x4103e0 的 ret 8 字节断言用 endswith 截 0x2b 长度漏掉尾部，改 0x2d；⑤ 0x4a1fb0 后的 90 填充首版数成 16 个（真值 9 个）。
+
+**K · 未取得.** ① 0x884dc0（第三个登记向量）无任何释放点，其生命周期未定；② 0x884ddc（MULTI）与 0x884e34（MAIN）在装载器内不写，只在 0x4791f0 写，其初装路径未定；③ 0x87e738 的"其它"两条（0x406da0/0x406db0）属哪个上级函数未定界；④ ATC slot9（纯 ret）与 slot10（ret 8 空体）的实参语义与消费者；⑤ slot7 返回的 size+4 的用途（推测分配头，缺分配点交叉证据）；⑥ 0x531680 守卫失败后 0x52c972 起的析构序列对 0x530460 已建对象是否全清（本轮回溯到 0x5256f0/0x535a70 四次即止）。
+
+## 2.349 · R281（harness 轮次 280 接续）指令语料重建纠正一次解码失步（0x530ffd 漏读 0x884de0）+ 装载器 0x530460 七出口累计写全局 1/6/7/8/11/12/15 与"四段先释放后重建" + THEME 0x87e738 上级函数定界为 0x406d40（调用者 0x6be0c6 / 0x6bec33）⇒ 关机无泄漏 + 关机函数真实边界 0x6be176..0x6bec44（49 释放 / 60 清零）+ 0x884dc0 元素写入唯一站点 0x699d49（函数 0x699980，唯一调用者 0x697ad7）+ 守卫失败 0x52c972 不回滚装载器对象
+
+**A · 开局问题与判别观察.** R280 未取得②说 MULTI 0x884ddc 与 MAIN 0x884e34 只在热重装写、装载器不写；未取得⑥说守卫失败后 0x52c972 的析构是否全清 0x530460 已建对象"回溯四次即止"。本轮问题：装载器七出口各写入了哪些全局、失败是否回滚；以及守卫失败路径释放集合与装载器写入集合是否相交。判别观察：① 若两集合交集为空，则守卫失败必然泄漏装载器已装 MIX；② 若某出口前的累计全局数随出口单调递增且无释放调用，则该出口是"部分安装即返回"；③ 若 0x87e738 在关机函数体内零引用但其调用者体内有释放站点，则 R280 的"缺口"是函数边界划错而非真缺口。
+
+**B · 指令语料重建（本轮最重要基础设施订正）.** 旧表 _r281_lead/insn.tsv 1392706 行，在 0x530ffd 处把 8b 15 e0 4d 88 00（mov edx,[0x884de0]）切成 5 条伪指令：0x530ffd .byte 0x8b / 0x530ffe .byte 0x15 / 0x530fff .byte 0xe0 / 0x531000 dec ebp / 0x531001 mov byte ptr [eax],al，直到 0x531003 add ecx,eax 才重新同步。新表 _r281/insn2.tsv（0x401000 起连续一次扫描，非分块）1394186 行，0x530ffd 正确解为 mov edx, dword ptr [0x884de0]。全表 .byte 行 138 → 66；旧表 138 条 .byte 中 70 条落在页尾 0xff0 之后，新表 66 条中仅 1 条 ⇒ 旧表失步几乎全部由分块边界造成。关注区间（装载器 / 热重装 / 关机 / 守卫 / 向量构造 / 二者调用者）内两表差异实测只有这一处：only_old 4 条、only_new 0 条、同址文本差异 1 条。后果：0x884de0 的引用数 5 → 6，R280 记录的 0x884de0 读者表因此漏掉 0x530ffd 这条 vtable 载入。
+
+**C · 装载器 0x530460 的七出口与安装原子性.** 边界 [0x530460,0x5312a0)，首条 81 ec 98 01 00 00，CFG 内 1076 条指令，ret 7 处：0x5304fe / 0x53067f / 0x530708 / 0x530791 / 0x530b75 / 0x530c08 / 0x531292。前六个前一条均为 32 c0（xor al,al）（0x5304f5 / 0x530676 / 0x5306ff / 0x530788 / 0x530b6c / 0x530bff），第七个前一条为 0f 95 c0（setne al），值来自 0x53127e a1 2c 4e 88 00 mov eax,[0x884e2c] 与 0x531284 3b c5 cmp eax,ebp ⇒ 返回值 = 末段 MOVMD 指针非空。各出口之前已写入的去重全局数：1 / 6 / 7 / 8 / 11 / 12 / 15。装载器实写 dword 全局 15 个 = 13 个 MIX 落点（884e38 CONQMD、884e18 GENERMD、884e14 GENERIC、884e28 ISOGENMD、884e24 ISOGEN、884e3c CONQUER、884e40 CAMEOMD、884e44 CAMEO、884e60 MAPSMD、884e64 MAPS、884dd8 MULTIMD、87e738 THEME(MD)、884e2c MOVMD/MOVIES）+ 2 个向量计数（884db8 = 0x884da8 向量计数，站点 0x5308c2 / 0x530a01；884df0 = 0x884de0 向量计数，站点 0x53101c / 0x531147）。0x884ddc（MULTI）与 0x884e34（MAIN）确认不被装载器写。装载器内间接调用 25 站，其中 4 站是先释放后重建：0x5304ff mov ecx,[0x884e18] → 0x53050d call [eax] → 0x530511 0x7c8e17 新建 → 0x530535 落位；同构三处为 0x53053f/0x53054d（0x884e14）、0x53057f/0x53058b? 实测 0x53058d（0x884e28）、0x5305bb/0x5305c9（0x884e24）⇒ 这四段不会产生旧值泄漏，也不会双装。装载器内 call 0x7c8b3d 实测 0 次 ⇒ 失败出口不释放已装对象（部分安装即返回）。
+
+**D · 0x884e2c 三次写的末值语义.** 0x530f7b（MOVIES01.MIX + MIXFILES\\MOVIES01.MIX 路径）、0x5310a6（MOVMD%02d.MIX）、0x53125c（MOVIES%02d.MIX），三处均为 a3 2c 4e 88 00，失败分支各自紧随 892d 2c 4e 88 00 写 0（0x530f82 / 0x5310ad / 0x531263）。顺序执行后值被后者覆盖，末值由 0x53127e 读出并 setne 决定整个装载器返回值。
+
+**E · THEME 0x87e738 的释放闭环与 R280 未取得③结案.** 0x87e738 在关机函数体内引用数 0，但该函数尾部 0x6bec33 call 0x406d40；0x406d40 尾段 0x406da0 mov ecx,[0x87e738] / 0x406da6 cmp ecx,esi / 0x406da8 je / 0x406dac push 1 / 0x406dae call [edx] / 0x406db0 mov [0x87e738],esi 正是释放 + 清零，函数以 0x406dcc jmp 0x402990 收尾。另一调用者 0x6be0c6 同样位于关机路径（前置 0x6be0b6 写 0xa8edd8、0x6be0bc mov ecx,0xa83d10 后 call 0x720770）。⇒ 0x87e738 不在关机函数体内直接出现，但经 0x406d40 被释放，无泄漏；R280"上级函数未定界"结案为 0x406d40（两调用点 0x6be0c6 / 0x6bec33）。全镜像 0x87e738 引用 11 条不变。
+
+**F · 关机释放函数真实边界与计数订正.** 边界 0x6be176（前一条 0x6be173 c2 10 00 ret 0x10）到 0x6bec44（e9 67 9a 0f 00 jmp 0x7b86b0），区间 826 条指令。mov ecx,[全局] 型释放站点 49 个（去重 49），mov [全局],ebx 清零站点 60 个（去重 60）；49 个释放全局全部有配对清零（差集空），另 11 个仅清零无释放：0x87e8a4 / 0x87f65c / 0x87f660 / 0x87f668 / 0x87f69c / 0x87f6a0 / 0x87f6a8 / 0x87f770 / 0x8871e0 / 0x887644 / 0x89ddbc。R280 记的 35 条是窗口 0x6be5db..0x6be9e9 口径；本轮按 0x6be5d0..0x6bea00 复测得 36 条，全函数 49 条 ⇒ R280 计数为窗口截断所致，非定义差异。0x884e08 在窗内是"释放 + 清零"（0x6be5b9 / 0x6be5d3 / 0x6be5d5），其重建在窗外的 0x534ad6..0x534b05（push 0x28 / 0x7c8e17 / 0x5b3c20 / 530b05 落位），与关机无关。
+
+**G · 0x884dc0 元素写入闭环（R280 未取得①结案）.** 元素写入唯一站点 0x699d49 89 3c 81 mov dword ptr [ecx + eax*4], edi（0x699d43 8b 0d c4 4d 88 00 是数组基址载入，不是写入），计数推进 0x699d34..0x699d3d（读 0x884dd0 → inc → 写回），所在函数入口 0x699980（81 ec c4 05 00 00 sub esp,0x5c4；前一条 0x69997a c2 14 00 ret 0x14 后接 5 个 90），唯一调用者 0x697ad7 e8 a4 1e 00 00 call 0x699980。关机段 0x6be8b8..0x6be90d 共 29 条指令、1 条 call [reg]（0x6be8d2 ff 12），计数为 1 时 0x6be8e4 dec edx → 0x6be8e9 写回 0 → 0x6be8ef jle 0x6be90d 直接退出（移位循环不执行），计数为 2 时 0x6be90b jg 0x6be8c8 回环正确 ⇒ 无越界、无漏析构。
+
+**H · 四个登记向量的生命周期分化.** 元素析构循环只有两个：0x6be7b3 起（0x884d94 数组 + 0x884da0 计数，属 0x884d90）与 0x6be8b8 起（0x884dc4 + 0x884dd0，属 0x884dc0）。0x884da8 与 0x884de0 在关机函数内零引用，其数组只在 atexit 回调里整体释放：0x40d480 → 0x40d49f call 0x7c8b3d → 0x40d4a7 清零（0x884da8）；0x40d500 → 0x40d51f call 0x7c8b3d → 0x40d527 清零（0x884de0）。四者容量初值均为 0xa（0x40d367 / 0x40d467 / 0x40d3e7 / 0x40d4e7）。
+
+**I · 守卫失败路径 0x52c972 不回滚装载器对象.** 0x52c972..0x52c9c3 只有 6 次栈对象析构：0x52c979 / 0x52c991 / 0x52c9a9 各 call 0x5256f0（ecx = esp+0x1dc / +0x184 / +0x12c），0x52c985 / 0x52c99d / 0x52c9b2 各 call 0x535a70（ecx = esp+0x234 / +0xc0 / +0x54），随后 0x52c9b7 mov eax,ebp（=0）、add esp,0x2f30、ret。该区间对 0x884exx / 0x884dxx 全局引用数 0。调用次序实测：0x52c59c call 0x530460（装载器）在前，0x52c946 call 0x531680（四 CD-MIX 守卫）在后 ⇒ 守卫失败时装载器已装的 13 个 MIX 指针不被释放。是否构成缺陷取决于该函数返回值 0 的上层是否终止进程；静态只能给到"不回滚"，动态是否泄漏留待 win-main。
+
+**J · 复算与控制.** _r281/m102_final.py 41 项 PASS / 0 FAIL（exit 0，落 _r281/verify.txt）；_r281/m104_stream.py 10 项 PASS / 0 FAIL（审计三条反驳的复算）。正控：新旧语料 1392706 / 1394186 行、.byte 138 / 66、页尾 .byte 70 / 1、装载器 7 ret 与 22 个 ctor 站点、15 个实写全局、六处 xor al,al、关机 49 / 60、0x87e738 全镜像 11 条、0x406d40 两调用点、0x699980 唯一调用者、四向量容量 0xa、0x40d51f call 0x7c8b3d。反控：0x531003 在新旧表均为 add（同步点一致）、0x884ddc/0x884e34/0x884dc0 不被装载器写、0x884db8/0x884df0 不出现在关机函数、守卫失败区不引用任何 MIX 全局、0x53058b 不是第三处重建（真值 0x53058d）。
+
+**K · 自抓缺陷 4 条.** ① 首版把装载器实写全局数记 13，漏 0x884db8 与 0x884df0 两个向量计数，订正 15（13 MIX + 2 计数），并把出口累计口径统一为"全体绝对地址 store 去重"（1/6/7/8/11/12/15），先前按"mov [g],eax|ebp"过滤得 1/6/7/8/10/11/13 是漏了 mov [g],edi/ecx 类。② 首版断言 0x69997a 是"前第 6 条"，实为前第 4 条（其间有 5 个 90 填充），断言写法错不涉及结论。③ 首版写"装载器内 call [reg] 为 0"，实测 25 站（4 站先释放后重建），"无回滚"的正确表述是 call 0x7c8b3d 为 0 且失败出口不释放。④ 首版把 0x884e08 归为"已清零未释放"（R280 口径），全函数复算后它是正常释放 + 清零对，仅因窗口截断才显得异类。
+
+**L · 未取得.** ① 守卫失败返回 0 之后上层是否终止进程（决定 C·I 的泄漏是否成立），需 win-main 动态；② 0x406d40 的完整语义（除 0x87e738 外还释放 0x87e734 与 0x87e728，最后 jmp 0x402990 的收尾体未展开）；③ 0x884da8 与 0x884de0 两个向量在关机期只靠 atexit 整体释放，元素析构是否本就不需要（对象是否 POD）；④ 0x699980 处理的文件格式（PKT）与 0x884dc0 元素 +0x1a4 vtable 0x7f1294 的类名；⑤ FACT_INDEX 本轮未改（需版本目录 + 指针 + 门禁重钉单独一轮）。

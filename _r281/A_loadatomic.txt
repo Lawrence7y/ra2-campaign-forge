@@ -1,0 +1,151 @@
+R281-A 装载器 0x530460 分级出口与关机释放覆盖缺口
+
+== 输入指纹 ==
+tsv=/home/t628/projects/ra2-campaign-forge/_r281/insn2.tsv lines=1394186 sha256=a1ad61377dd9715ced6b64a34d8e4025bdb6217773d61a4eaeb8bbb3e79d840b
+loader=[530460,5312a0) shutdown=[6be5d0,6bea00)
+
+== 自测：正控/反控 ==
+正控1 loader call 0x5b3c20 count=22 (expected 22) PASS
+正控2 loader ret count=7 last=531292 (expected 7/531292) PASS
+反控1 0x5312a0 bytes=81eca8000000 (expected 81eca8000000=sub esp,0xa8) PASS
+反控2 段内跳转 jmp->5304dc/530532 count=3 全不计为出口 PASS
+
+== 问题1：7 个 ret 出口的 al 来源 / 累计写全局 / 回滚 ==
+  rollback_mechanical(last_write=5304d6..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 5304fe al_src=5304f5	32c0	xor	al, al
+  writes_raw=2 distinct=1 globals=884e38
+  fail_window=[5304f0,5304fe] calls=0 rollback_calls=0 (无回滚)
+  rollback_mechanical(last_write=530657..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 53067f al_src=530676	32c0	xor	al, al
+  writes_raw=10 distinct=6 globals=884e38,884e18,884e14,884e28,884e24,884e3c
+  fail_window=[530671,53067f] calls=0 rollback_calls=0 (无回滚)
+  rollback_mechanical(last_write=5306e0..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 530708 al_src=5306ff	32c0	xor	al, al
+  writes_raw=12 distinct=7 globals=884e38,884e18,884e14,884e28,884e24,884e3c,884e40
+  fail_window=[5306fa,530708] calls=0 rollback_calls=0 (无回滚)
+  rollback_mechanical(last_write=530769..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 530791 al_src=530788	32c0	xor	al, al
+  writes_raw=14 distinct=8 globals=884e38,884e18,884e14,884e28,884e24,884e3c,884e40,884e44
+  fail_window=[530783,530791] calls=0 rollback_calls=0 (无回滚)
+  rollback_mechanical(last_write=530b46..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 530b75 al_src=530b6c	32c0	xor	al, al
+  writes_raw=24 distinct=11 globals=884e38,884e18,884e14,884e28,884e24,884e3c,884e40,884e44,884e60,884db8,884e64
+  fail_window=[530b67,530b75] calls=0 rollback_calls=0 (无回滚)
+  rollback_mechanical(last_write=530be0..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 530c08 al_src=530bff	32c0	xor	al, al
+  writes_raw=26 distinct=12 globals=884e38,884e18,884e14,884e28,884e24,884e3c,884e40,884e44,884e60,884db8,884e64,884dd8
+  fail_window=[530bfa,530c08] calls=0 rollback_calls=0 (无回滚)
+  rollback_mechanical(last_write=531263..ret): call[reg]/7c8b3d=0 (无回滚)
+RET 531292 al_src=531289	0f95c0	setne	al
+  writes_raw=37 distinct=15 globals=884e38,884e18,884e14,884e28,884e24,884e3c,884e40,884e44,884e60,884db8,884e64,884dd8,87e738,884e2c,884df0
+  fail_window=[531263,531292] calls=1 rollback_calls=0 (无回滚)
+    531276	e84538f7ff	call	0x4a4ac0
+
+== 问题2：0x87e738 全镜像引用清单（写0 / 写值） ==
+406da0	8b0d38e78700	mov   	ecx, dword ptr [0x87e738]	[读]
+406db0	893538e78700	mov   	dword ptr [0x87e738], esi	[写值]
+479267	a138e78700	mov   	eax, dword ptr [0x87e738]	[读]
+47927e	8b0d38e78700	mov   	ecx, dword ptr [0x87e738]	[读]
+479291	892d38e78700	mov   	dword ptr [0x87e738], ebp	[写0]
+479590	a338e78700	mov   	dword ptr [0x87e738], eax	[写值]
+4795bb	a338e78700	mov   	dword ptr [0x87e738], eax	[写值]
+4795c2	892d38e78700	mov   	dword ptr [0x87e738], ebp	[写0]
+530c70	a338e78700	mov   	dword ptr [0x87e738], eax	[写值]
+530cda	a338e78700	mov   	dword ptr [0x87e738], eax	[写值]
+530ce1	892d38e78700	mov   	dword ptr [0x87e738], ebp	[写0]
+关机释放段 0x6be5d0..0x6bea00 内 0x87e738 引用数=0
+实际释放站点（mov eax,[0x87e738] -> cmp -> call [vtable] -> mov [0x87e738],0）:
+479267	a138e78700	mov	eax, dword ptr [0x87e738]
+47926c	3bc5	cmp	eax, ebp
+47926e	7427	je	0x479297
+479270	8b400c	mov	eax, dword ptr [eax + 0xc]
+479273	50	push	eax
+479274	6820c38100	push	0x81c320
+479279	e862d6f8ff	call	0x4068e0
+47927e	8b0d38e78700	mov	ecx, dword ptr [0x87e738]
+47928b	8b11	mov	edx, dword ptr [ecx]
+47928d	6a01	push	1
+47928f	ff12	call	dword ptr [edx]
+479291	892d38e78700	mov	dword ptr [0x87e738], ebp
+函数边界：前 4791f0 sub esp,0xac；后 47939b ret 4（0x4791f0..0x47939b）
+次站点 406da0 read / 406db0 write0，函数边界前 406d31 ret，后 406e53 ret
+
+== 问题2b：关机释放段 mov ecx,[全局] 站点与集合比对 ==
+6be5db	8b0d0c4e8800	mov	ecx, dword ptr [0x884e0c]
+6be5f1	8b0d104e8800	mov	ecx, dword ptr [0x884e10]
+6be607	8b0d144e8800	mov	ecx, dword ptr [0x884e14]
+6be61d	8b0d184e8800	mov	ecx, dword ptr [0x884e18]
+6be633	8b0d1c4e8800	mov	ecx, dword ptr [0x884e1c]
+6be649	8b0d204e8800	mov	ecx, dword ptr [0x884e20]
+6be65f	8b0d244e8800	mov	ecx, dword ptr [0x884e24]
+6be675	8b0d284e8800	mov	ecx, dword ptr [0x884e28]
+6be703	8b0d20738800	mov	ecx, dword ptr [0x887320]
+6be719	8b0d2c4e8800	mov	ecx, dword ptr [0x884e2c]
+6be72f	8b0d304e8800	mov	ecx, dword ptr [0x884e30]
+6be745	8b0d344e8800	mov	ecx, dword ptr [0x884e34]
+6be75b	8b0d3c4e8800	mov	ecx, dword ptr [0x884e3c]
+6be771	8b0d384e8800	mov	ecx, dword ptr [0x884e38]
+6be787	8b0d444e8800	mov	ecx, dword ptr [0x884e44]
+6be79d	8b0d404e8800	mov	ecx, dword ptr [0x884e40]
+6be808	8b0d4c4e8800	mov	ecx, dword ptr [0x884e4c]
+6be81e	8b0d484e8800	mov	ecx, dword ptr [0x884e48]
+6be834	8b0d544e8800	mov	ecx, dword ptr [0x884e54]
+6be84a	8b0d504e8800	mov	ecx, dword ptr [0x884e50]
+6be860	8b0d5c4e8800	mov	ecx, dword ptr [0x884e5c]
+6be876	8b0d584e8800	mov	ecx, dword ptr [0x884e58]
+6be88c	8b0d684e8800	mov	ecx, dword ptr [0x884e68]
+6be8a2	8b0d6c4e8800	mov	ecx, dword ptr [0x884e6c]
+6be90d	8b0d644e8800	mov	ecx, dword ptr [0x884e64]
+6be923	8b0d604e8800	mov	ecx, dword ptr [0x884e60]
+6be939	8b0ddc4d8800	mov	ecx, dword ptr [0x884ddc]
+6be94f	8b0dd84d8800	mov	ecx, dword ptr [0x884dd8]
+6be965	8b0d744e8800	mov	ecx, dword ptr [0x884e74]
+6be97b	8b0d704e8800	mov	ecx, dword ptr [0x884e70]
+6be991	8b0d784e8800	mov	ecx, dword ptr [0x884e78]
+6be9a7	8b0dfc4d8800	mov	ecx, dword ptr [0x884dfc]
+6be9bd	8b0df84d8800	mov	ecx, dword ptr [0x884df8]
+6be9d3	8b0d004e8800	mov	ecx, dword ptr [0x884e00]
+6be9e9	8b0d044e8800	mov	ecx, dword ptr [0x884e04]
+6be9ff	8b0d24738800	mov	ecx, dword ptr [0x887324]
+站点总数=36
+属于装载器写入集合(12): 884dd8,884e14,884e18,884e24,884e28,884e2c,884e38,884e3c,884e40,884e44,884e60,884e64
+不属于装载器写入集合(24): 884ddc,884df8,884dfc,884e00,884e04,884e0c,884e10,884e1c,884e20,884e30,884e34,884e48,884e4c,884e50,884e54,884e58,884e5c,884e68,884e6c,884e70,884e74,884e78,887320,887324
+关键缺口: 0x87e738 在装载器写入集合中但不在关机释放站点集合中
+
+== 问题3：0x5304ff 起第二段直接把 0x884e18 当 ecx 使用（首段有判空） ==
+首段（CONQMD.MIX）: call 0x7c8e17 -> cmp eax,ebp -> je 写0，new 后判空
+5304bc	7418	je	0x5304d6
+5304be	6880698800	push	0x886980
+5304c8	8bc8	mov	ecx, eax
+5304ca	e851370800	call	0x5b3c20
+5304cf	a3384e8800	mov	dword ptr [0x884e38], eax
+5304d6	892d384e8800	mov	dword ptr [0x884e38], ebp
+第二段（GENERMD.MIX）直接 mov ecx,[0x884e18] 后仅对 ecx 判空，不再检查 new 返回值:
+5304ff	8b0d184e8800	mov	ecx, dword ptr [0x884e18]
+530505	3bcd	cmp	ecx, ebp
+530507	7406	je	0x53050f
+530509	8b01	mov	eax, dword ptr [ecx]
+53050d	ff10	call	dword ptr [eax]
+53050f	6a28	push	0x28
+530511	e801892900	call	0x7c8e17
+530529	e8f2360800	call	0x5b3c20
+530535	a3184e8800	mov	dword ptr [0x884e18], eax
+字节锚点 5304ff: 8b0d184e8800 3bcd 7406 8b01 6a01 ff10
+对比 53053f: 8b0d144e8800 3bcd 7406 8b11 6a01 ff12（同样形态，第二段普遍模式）
+结论：第二段以全局当前值判空替代 new 返回值判空；若 0x884e18 为 NULL 则 je 跳过间接调用，但随后 call 0x5b3c20 的 eax 仍是 0x7c8e17 返回值，NULL 不触发 call [eax]。
+
+== 问题4：0x884e2c 三次写入的来源串与覆盖 ==
+WRITE 530f7b 530f7b	a32c4e8800	mov	dword ptr [0x884e2c], eax
+  source push 530f4f 530f4f	6888668200	push	0x826688
+  0x826688 ' %s' <- MOVIES01.MIX @0x826738 / MIXFILES\MOVIES01.MIX @0x826714
+  0-branch: 530f82	892d2c4e8800	mov	dword ptr [0x884e2c], ebp
+WRITE 5310a6 5310a6	a32c4e8800	mov	dword ptr [0x884e2c], eax
+  source push 53107a 53107a	6888668200	push	0x826688
+  0x826688 ' %s' <- MOVMD%02d.MIX @0x81c210 通配展开
+  0-branch: 5310ad	892d2c4e8800	mov	dword ptr [0x884e2c], ebp
+WRITE 53125c 53125c	a32c4e8800	mov	dword ptr [0x884e2c], eax
+  source push 531271 531271	6888668200	push	0x826688
+  0x826688 ' %s' <- MOVIES%02d.MIX @0x81c200 通配展开
+  0-branch: 531263	892d2c4e8800	mov	dword ptr [0x884e2c], ebp
+覆盖关系：三处写同一个全局 0x884e2c，按 0x530f7b -> 0x5310a6 -> 0x53125c 顺序执行，后者覆盖前值；末次 0x53125c 的值由 53127e mov eax,[0x884e2c] 读出并 setne 返回 al。
+补充：MOVIES01/MOVMD01/MOVMD03 固定名分别 push @530d29/@530de3/@530e8b；MOVMD%02d @531180、MOVIES%02d @5311eb 为通配路径。
