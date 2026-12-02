@@ -1,40 +1,3 @@
-## R288（2026-12-01）· 侧栏网格锚点 rec+0x20/+0x24 裁定为四记录共享锚点（分支 A = 矩形派生 + 常数；分支 B = 屏幕度量；第三条路径保持旧值）+ 步长归消费者侧全局 + 填充行计数器递增（否证「行项恒 0」）+ 主会话两处错误订正
-- 基准状态：R14_COMMON §2.336 (CR=1081) | 台账 §1389 (CR=337) | LEAD_LOCK RT (CR=137) | 看板 (CR=0) | 归档 CR=2952
-- 开局问题：R282 遗留「rec+0x20 / rec+0x24 是屏幕原点还是格子步进累加基」，R282 审计判 UNDETERMINED。判别观察：① 共享锚点则写入侧与记录序号无关；② 累加基则出现步长 × r 或跨记录相减；③ 步长不在记录则位移来自消费者侧全局且写在循环外。三条全可机械核验，全部成立
-- 矩形全局：0x886fa0/a4/a8/ac 初值 0/0/0x280/0x190（0x40da2c / 0x40da31 / 0x40da22 / 0x40da36）；运行期唯一写者 0x4a8960（0x4a8987 / 0x4a8990 / 0x4a8999 / 0x4a89a1），格式串 0x820108 实测为 Set_View_Dimensions(%d,%d,%d,%d)；调用者 0x5610ec / 0x67e7f9
-- 0x6a5130 三走向：单字节入参，0x6a5326 arg=0、0x6abd42 arg=0、0x6a554b arg=1；分支 A（arg=0 且 [0xa8eb7c]≠0，0x6a5144 je 0x6a51de 为第三条保持旧值路径）、分支 B（arg≠0，0x6a513b jne 0x6a5195）
-- 两分支等式不同：分支 A [0x886f90] = 矩形.x + 矩形.w（0x6a514a / 0x6a514f / 0x6a5165 / 0x6a5181）、[0x886f9c] = 矩形.y + [0x7f5bfc] + 矩形.h − 0x9e（0x6a5168 / 0x6a516d / 0x6a517f / 0x6a5179 / 0x6a5187 / 0x6a518e）、[0x886f98] = 0xa8；分支 B 经 0x6a5199 call 0x72ad90，ebx = ret[0] + ret[8]（ret[8] = 屏宽 − 0xa8 @0x72adc0、ret[0xc] = 屏高 − 0x20 @0x72adc6、ret[0] = 0 或 0xa8 @0x72adb9）⇒ 全屏同分辨率 A 得 0x280、B 得 0x278；[0x886f94] 两支均 0x9e
-- 锚点常量链：0xb0b4f4 唯一写者 0x6a5293，右值 0x6a5284 lea ecx,[ebx+0x16]，写无条件且 ebx 三路径 = [0x886f90] ⇒ x = [0x886f90]+0x16；0xb0b4f8 写者 0x6a50d6 / 0x6a5118，两支 8+0x1f+0x1e 与 7+0x20+0x1e 均 +0x45 ⇒ y = 0xe3；默认矩形下锚点 (0x296, 0xe3)
-- 同值性：循环 0x6a54f1..0x6a553b 实测 23 条指令、0 个绝对写站点、只读 0xb0b4f4 / 0xb0b4f8 / 0xb0b504 ⇒ 四记录同值；记录内差异只有 rec+0x38 行号与 +0x28/+0x2c 清零，+0x30 = 0x3c、+0x34 = [0xb0b504] 四记录相同；全 .text 无跨记录 +0x20 相减，sub 消费 0xb0b4f8 者仅 0x6a6644（行数上界，与 0x6a8258 同型）
-- 步长在消费者侧：0xb0b4fc = 0x3f / 0x40（0x6a50b9 / 0x6a511d）、0xb0b500 = 0x32（0x6a51f5），均在循环外；填充 elem+0xc = *(rec+0x20) + 0xb0b4fc·col、elem+0x10 = *(rec+0x24) + 0xb0b500·row + 1；布局 x = [0xb0b4f4] + [0xb0b4fc]·col、y = [0xb0b4f8] + 1 + [0xb0b500]·row（内层恒 2 @0x6abfa4、步长 0x38 @0x6abfa1）
-- 行计数器订正：0x6a8271（2 push 在栈 ⇒ E+4）与 0x6a82e2（4 push 在栈 ⇒ E+4）同槽，四 pop + ret 4 自清参数确认即 0x6a5501 push 的槽；该槽经 0x6a8314 重载 / 0x6a8318 inc / 0x6a8319 cmp ebx / 0x6a831b 回写 / 0x6a831f jl 0x6a827f 递增 ⇒ 填充逐行推进
-- 行数两支：N = (界 − 0x4c − e)/50，0x4c = 0x45+7；分支 A 界 0x112 ⇒ N=3（即几何上限，第 4 行末端 425 > 400）；分支 B 界 0xf2 ⇒ N=2（几何上限 3，两界仅差 0x20 < 一行 0x32，整数截断低一行）
-- 否证 5 条：主会话首版 [0x886f9c] 漏 [0x7f5bfc]=0x20 附加项（0xf2 只是分支 B 的 0x20 与 ret[0xc] 的 −0x20 相消巧合，分支 A 为 0x112）；主会话首版「填充行项恒 0 / 只走第 0 行」被递增回跳否证；卡 B 卡面称 18 个全局而实列 15 个（执行员已注明并按 15 实测）；0x6a5243 存 50·floor(base/50) 而非朴素整除；审计 P1 判「横向派生量角色成立、等式不成立」，复算采纳降级为分支限定式
-- 复算：`_r288/m01_origin_sem.py` 55 项（f64c9444f7c4e7d6）、`m02_layout.py` 39 项（a02f91f823476103）、`m03_consumers.py` 24 项（f88db06ce61d1915）、`m04_gate.py` 7 项（1a15e697f4b9e24f）、`m05_audit_recheck.py` 39 项（1dad09ff2c36a137），合计 **164 项全 PASS / FAIL 0**；全部复用 `_r281_lead/insn.tsv`，未重扫全段、未对 .text 开 detail
-- 子代理：#985 hy4flash-free/exec 卡 R288-A-METRICS（80 轮配额）实测 **13 轮 / 2.53 min**，交付 `_r288/cardA.py`+`cardA.txt`（18 全局 W/R/O + 0x6a5130 三 ret 定界 + 24 写站点右值，667 行）；#986 同模型/exec 卡 R288-B-ORIGIN（80 轮配额）实测 **14 轮 / 3.77 min**，交付 `_r288/cardB.py`+`cardB.txt`（304 行）；#987 deepseek-v4.1-flash/audit 卡 R288-C-AUDIT（50 轮配额）交付 `_r288/audit/auditC.py`+`auditC.txt`（70 PASS / 0 FAIL，P1 PARTIAL-DOWNGRADE / P2 CONFIRMED / P3 CONFIRMED 含两点修正）；并发峰值 2 ≤ MAX_SUBAGENTS=4
-- 门禁现态：`check_disc` exit 0（31 项 live check、C19 pointer 376295ff/521557、C20 三路一致、C16 324 节全钉 unpinned 0）；本轮未改动门禁，五项 CR 1081 / 337 / 137 / 0 / 2952 全在位
-- 未取得：① 锚点的绝对坐标基准（客户区原点，运行期量）；② 0xa8eb7c / 0xa8ed6b 的写入站点与语义；③ 元素 +0x28/+0x34/+0x1c 业务名；④ push 0xf0/0xf1 在 CCToolTip 内部消费端；⑤ rec+0x38 与 4 玩家槽的对应
-- 下轮待办：R289 继续 gamemd.exe 静态本体取证：(1)【最高优先】0xa8eb7c / 0xa8ed6b 两个显示模式全局的写入站点与语义（本轮只用到读数，它们决定三条路径的选择）；(2) 0x72ad90 的四元组在 0xa8eb84 / 0xa8eb88 之外的输入量（屏幕/客户区分辨率来源）与 0x7f5bf8/0x7f5bfc 的 .rdata 常量族边界；(3) 元素 +0x28/+0x34 与 +0x1c 选中位的消费端（经 vtable 槽 31 = 0x6aad00 与槽 28/29 = 0x6ab990/0x6ab9e0 的路径）；(4) push 0xf0/0xf1 在 CCToolTip 内部消费端；(5) 次优先门禁：C11 永不 FAIL id 现态复测、C7 三死分支找自然真实行。禁投项与元审计红线不变
-
-## R289（2026-12-01）· 0xa8eb60 对象化取证：字段 +0x1c（= 0xa8eb7c）由构造器 0x5fa350 与 SUN.INI 装载器 0x5fa620 双写为 1 ⇒ 0x6a5130 第三条路径静态不可达；分支 B 界订正 0xf2 → 0x142（N 2 → 4）；审计 A3 误判已复算推翻
-- 基准状态：R14_COMMON §2.337 (CR=1081) | 台账 §1390 (CR=337) | LEAD_LOCK RU (CR=137) | 看板 (CR=0) | 归档 CR=2952
-- 开局问题：0xa8eb7c / 0xa8ed6b 的语义，以及 0x6a5130 三条路径哪条会执行。判别观察：若 0xa8eb7c 是 BSS 常量零则分支 A 静态不可达；若它属于有静态构造器的对象则分支 A 是常态。实测取后者
-- 对象边界：0xa8eb60 ∈ .data 虚拟区间 [0x812000,0xb79be4) 但 > 原始数据末 0x87e000（raw 0x412000 + 0x6c000）⇒ 运行期零填，初值只能来自代码；分界正控 0x87dffc 可读 / 0x87e000 不可读；矩形全局 0x886fa0/a4/a8/ac 同区
-- 构造路径：静态构造表 0x812000 起 3945 项（非空 3944、严格递增）index 1204 = 0x4e7e20；站点 b960eba800 + e926251100（jmp rel32 → 0x5fa350）；全 .text 以本对象为 this 的构造桩唯此一处（0x55f970 的立即数是第二实例 0xabce70）
-- 构造器 0x5fa350：+0x1c/+0x1d/+0x1e/+0x20 = 1（ba01000000 → 88501c/88501e/885020）、+0x1f = 0（33c9 → 88481f）、+0x24/+0x28 = −1（83ceff → 897024/897028）、+0x2c = 0x320、+0x30 = 0x258、+0x00 = 3（普通 dword 非 vptr）
-- 装载器 0x5fa620（SUN.INI [Options]，段名 0x8254dc、横幅 0x8332f4）：GameSpeed→+0x00、Difficulty→+0x04、CampDifficulty→+0x08、ScrollMethod→+0x0c、ScrollRate→+0x10、AutoScroll→+0x14、DetailLevel→+0x18、SidebarCameoText→+0x1d、UnitActionLines→+0x1e、ShowHidden→+0x1f、ToolTips→+0x20；+0x1c 不读 INI，0x5fa755 bb01000000 后至 0x5fa7c3 885e1c 对 ebx 无写指令 ⇒ 写入恒 1
-- 静态 this 面：mov reg,0xa8eb60 共 42 站（41 ecx + 1 esi）、push 0xa8eb60 5 站（后继全为 call dword ptr [reg+0x24]/[reg+0x30]，静态不可定）；别名传播遍历 41 个静态被调方体，写 obj+0x18..0x23 只落 0x5fa350 与 0x5fa620，写 obj+0x1c 恰 2 站（0x5fa377 dl、0x5fa7c3 bl）
-- 第二实例与快照：0x55f970 mov ecx,0xabce70 ; jmp 0x5fa350 ⇒ 同类第二实例（+0x1c = 0xabce8c）；0x55fc80（调用者 0x52ddb0）以 b92e000000（0x2e dword = 0xb8 B）+ be60eba800 + bf70ceab00 + f3a5 快照整对象 ⇒ 第二实例该字节由拷贝律决定
-- 可达性与行数：0x6a513d 读 [0xa8eb7c]、0x6a5144 je 0x6a51de 仅在为 0 时跳「保持旧值」⇒ 第三条路径静态不可达；0x72ad90 中 84db → 750f jne 0x72adbe 跳过 b9a8000000，ret[0]=0、ret[8]=0x1d8、ret[0xc]=0x1c0；0x6a51d0 lea eax,[edx+ecx-0x9e]（edx=0x20+0x1c0=0x1e0、ecx=0）⇒ 界 0x142；R288 的 0xf2 = 0x190−0x9e 是把面板默认高当运行期 H，差 0x50 = 0x1e0−0x190；ret[0]=0xa8 会得 0x1ea（反控排除）。N=(界−0x4c−e)/50：0x112→3、0x142→4
-- 控制实验：正控「0x45→0x44/0x46 必变 N」在三界上不成立（偏移 1 < 桶宽 50），须取桶边界 0xb0 才翻转；反控「0x9e 与 0x45 相消」成立（0x9e→0xa0 三界 N 全不变）
-- 跨家族审计：#991 deepseek 判 A3 REFUTED，复算证明是其值来源匹配器只接受 mov 所致（[+0x1f] 来源为 33c9 xor ecx,ecx），字节直证 xor 恒得 0，REFUTED 不成立；其「表长 3945 vs 3988 影响唯一性」已否证（两口径同 1 命中 index 1204）；其第二实例与快照线索为真，已采纳
-- 订正 5 条：R288 分支 B 界 0xf2/N=2 作废；R288 隐含 0xa8eb7c 为 BSS 常量零作废；主会话首版把 BSS 当可读；主会话首版 branchB 漏 ret[0]=0 路径；卡 B 卡面 0x45 扰动预期不成立
-- 复算：m03 62 项（65d29cce7ac4aaec）、m07 11 项（e256ea8b9fc31f67）、m08 34 项（ad624d8f93e1ff9f）、m09 7 项（54a254e93db3e33c）、m10 30 项（9626db4f33c5c6f0），合计 144 项 PASS / 0 FAIL；中间版本 m01/m02/m04/m06 含 20 FAIL 保留以证订正轨迹；全部复用 _r281_lead/insn.tsv，未重扫全段、未对 .text 开 detail
-- 子代理：#989 hy4flash-free/exec 卡 R289-A-DISPMODE（80 轮配额）10 CHECK 全 PASS（仅覆盖直接写）；#990 同模型 exec 卡 R289-B-ROWCOUNT（80 轮配额）23 CHECK / 22 PASS / 1 FAIL（卡面预期不成立，如实报告），独立得出界 0x142 与 0xf2 的机械错误候选；#991 deepseek-v4.1-flash/audit 卡 R289-C-AUDIT（50 轮配额）10 项判定，A3 误判已复算推翻；并发峰值 3 ≤ MAX_SUBAGENTS=4
-- 门禁现态：本轮未改动 check_disc / facts_floors / gate_runner；五项 CR 不变量 1081 / 337 / 137 / 0 / 2952 写入后复测在位；台账 F60 追加 R289 组（V645 → V646）
-- 未取得：① 五个 push 站点的被调方与是否二次改写 +0x1c；② 第二实例 0xabce70 的生命周期与快照后重装载；③ 0xa8ed6b 三写站点与 0x5a9200 遍历循环的绑定；④ +0x04/+0x08/+0x0c/+0x10/+0x18 与九个 INI 键的逐字段对应；⑤ [0x886fbc] 语义
-- 下轮待办：R290 继续 gamemd.exe 静态本体取证：(1)【最高】五个 push 0xa8eb60 站点（0x52dc02/0x52e4f4/0x52e94d/0x531947/0x5319cf）的虚表槽 0x24/0x30 实现者反推，判定是否二次改写 +0x1c；(2) 第二实例 0xabce70 生命周期：快照点 0x55fc80 调用者 0x52ddb0 的上游条件、快照后 0x5fa620 重装载是否覆盖 +0x1c；(3) 0xa8ed6b 三写站点与 0x5a9200 遍历循环的绑定；(4) 元素 +0x28/+0x34/+0x1c 业务名（vtable 槽 31/28/29 消费端）；(5) 次优先门禁：C11 永不 FAIL id 现态复测、C7 三死分支找自然真实行。禁投项与元审计红线不变
-
 ## R283 · 2026-12-02 · Init Commands 0x532150 / Init Rules 0x52cd70 / 0x402990 共享收尾段 / CommandContainer 单例 0x87f658
 
 - 主攻：gamemd.exe 静态本体，R282 未取得①②结案，新增 CommandContainer 单例全套事实
@@ -251,3 +214,23 @@
 - FACT_INDEX 升 V653→V654（566686 B / sha 116dc637），facts_floors 的 EXPECT_CUR / CUR_SHA256 / TOTAL_BYTES / MASTER_SHA256（f6987666）、gate_runner.LEDGER、FACT_INDEX_CURRENT.md 五处同步重钉。三闸门 exit 0：check_disc（C19 116dc637/566686/V654、C20 三路一致）、facts_floors（D0..D10 全绿，master f6987666）、gate_runner（G1/G2/G3 全 ok）。
 - 四件套：R14_COMMON 2.363（CR 1081，LF 20292→20311）、台账 §1416（CR 337，LF 52146→52166）、LEAD_LOCK SS（CR 137，LF 12259→12261）、看板第 294 轮（CR 0，232→249）。
 - 未取得：① 27 个方法中仅 2 个触碰 +0x00，其余 10 个非零字段（0x15c/0x160/0x174/0x178/0x688/0x2840/0x284c/0x292c/0x3074/0x30d8）语义未定；② 对象真实 sizeof 未定（只证下界 0x30dc）；③ 0xa8b230 指向对象与本单例的成员关系方向未定；④ GameType 值 0 只有写侧证据、无比较侧消费。
+
+## R291（2026-12-02）· GameMode 整数闭环：单例 +0x04 与 MGM 容器 7 槽／RTTI 订正
+- 问题与判据：承接 R294 单例 GameType=+0x00，追问 [MultiPlayer] GameMode 落点。E1 落对象 +0x04 且由 DynamicVectorClass<MultiplayerGameMode> 消费 vs E2 仅 INI 参数；判据为 push 0x83efd0/0x82642c 后整数读写入 [ebp+4] 且 ebp=ecx=this。两条命中 E1。
+- 字面量闭包：0x83efd0 引用 6 处全 push（0x697f31 / 0x698413 / 0x698fa6 / 0x6991b1 / 0x699822 / 0x69a62b）；反控 0x83efd1 / 0x83efcf = 0；call 相对位移 0x43b09d / 0x5ca3fd 排除。
+- 落点链：0x6980cc mov ebp,ecx；0x698413/0x698418 压 GameMode/MultiPlayer；0x69840b push 1 缺省；0x698422 call 0x5276d0；0x698429 call 0x5d5f30；0x698430/0x69843a mov [ebp+4],eax = 单例 +0x04（新偏移）。A 卡「栈上临时」表述由主会话 objdump 真字节订正。
+- RTTI 订正：vtable 0x7eed20 的 -1 槽 0x7eed1c = 0x806f28 是 CHD 指针（非 COL）；真 CHD 0x806f18 = [0,0,2,0x806f08]，BCA 两项为 DynamicVectorClass<MultiplayerGameMode> / VectorClass<MultiplayerGameMode>；真 COL 0x806f28 = [0,0,0,0x8307f0,0x806f18]。
+- 虚表 7 槽 [0x5d8900,0x5d8550,0x5d8730,0x5d8110,0x5d87e0,0x5d8140,0x5d8160]；0x806f58 是下一张表 COL；反控 0x7ee390 = VectorClass<PAUNodeNameType>。0x5d5f30 调用者 16 / 0x5d5e10 调用者 15。
+- 字段 +0x28 读侧闭合（cmp [eax+0x28],ecx；0x697f10 回写 GameMode INI），但静态 INI→+0x28 写桥不足，明确记为未取得。
+- 子代理：#1092 hy4flash-free/exec R291-A-GAMEMODE-LIT（A_REPORT.md 13/0）、#1093 hy4flash-free/exec R291-B-MGM-VTABLE（B_REPORT.md 14/0）、#1094 deepseek-v4.1-flash/audit R291-C-AUDIT（回收中，结论以主会话复算为准）。
+- 证据 _r291/EVIDENCE_R291B.md；objdump 三窗口合计 190 字节；未开 detail、无孤儿进程；三闸门收口前 exit 0。
+
+- 同轮审计补订（#1094，35 轮 / 21.88 分 / [OVERTIME]，截断于命题 3）：撤回「vtable[-1]=CHD 指针」与「GameMode 整数直接落 +0x04」两处措辞。复算确认 0x806f28 是标准 COL（+0xc TD 0x8307f0、+0x10 CHD 0x806f18）、0x7eed1c 指向该 COL；0x698430/0x69843a 存的是 0x5d5f30/0x5d5e10 查得的 MultiplayerGameMode*，整数只作查找键（0xa8b23c 174 引用 / 140 处 mov ecx / 34+33 处读 [ecx]；四个 0x6980c0 调用点均先 mov ecx,0xa8b238）。净结论：单例 +0x04 = GameMode 查表指针，E1 修正版成立、E2 排除；虚表 7 槽与下一表 COL 0x806f58 边界不变。审计结论 1-3 条由主会话逐条复算采纳，4-7 条因截断未交付。
+## R295（2026-12-02）· MultiplayerGameMode +0x28 可证写站点 0（非栈写 367 为未定型上界）+ GameMode 五宿主不同源（仅 0x697f10 有查表链）+ 审计 #1098
+- 开局问题：+0x28 有无可证静态写站点？另五处 GameMode 字面量宿主是否走同一单例/查表链？判据为写类助记符加元素指针可证、宿主四列取证（函数边界/ecx 来源/查表链/调用者）。
+- A 卡 #1096 hy4flash-free/exec 30/80 轮：cardA.py/cardA.txt；全语料 +0x28 写类 2385（非栈 367）、读源 3628、cmp 97、lea 1203；0x5d5f30/0x5d5e10 体内写 0；容器 0xabfda0 Items 0xabfda4/Count 0xabfdb0/Capacity 0xabfdb4，82 处写全落 header、7 槽操作函数体非栈 +0x28 写 0；16 调用者 ecx 最近来源 [0xa8b250]=5/[0xa8b23c]=0/其它=11；裁决 H2（无可证写站点，不断言必然无写）。
+- B 卡 #1097 hy4flash-free/exec 27/80 轮：cardB.py/cardB.txt；五宿主 0x697f10/0x698f90/0x6990a0/0x6994f0/0x69a3b0 不同源；仅 0x697f10 有 call 0x5d5e10 且 ecx 来自外部 ebx=[esp+0x1c]；0x6991b1 走 0x6991bb ecx=0x8870c0 + 0x6991c0 call 0x5275c0 不经查表；裁决 H2。
+- 主会话复算：#1096/#1097 核心断言 22/22 PASS；字节 394828/8b4028/8b4604/8b4828/b9c0708800/e8fbe3e8ff；GameMode 字面量 6、反控 0；call 0x5d5f30=16、0x5d5e10=15；insn.tsv 3677ef4c，gamemd.exe 73201cc0。证据 _r295/EVIDENCE_R295.md。审计 #1098 deepseek/audit 回收中，结论以主会话复算为准。
+- 四件套与归档：R14_COMMON 2.365（CR 1081）、台账 §1418（CR 337）、LEAD_LOCK VV（CR 137）、看板本轮（CR 0）；开BOARD_ARCHIVE 追加最早两段（R288/R289，37 行），看板 265→228，归档 CR 2952 未变；四份 .bak 于 R17_LEAD_BASELINE 以 wx 独占创建并断言旧 sha 与 CR。
+- 下轮待办：继续静态本体——① 对 367 条非栈 +0x28 写按调用图/对象工厂缩小类型归属，优先查 0xabfda0 容器元素构造路径与 7 槽函数直接调用者；② 五宿主语义类名从 RTTI/字面量旁证定名；③ 次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；④ 台账 F24/F29 正文精度跨家族审计。禁止元审计待办。
+

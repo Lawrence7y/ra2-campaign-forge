@@ -52164,3 +52164,25 @@ BCD 0x805388: [0]=0x829E80 [1]=0 [2]=0 [3]=0xFFFFFFFF [4]=0 [5]=0 ⇒ numBaseCla
 - 复算：m31_recalc 30/0 + m32_recalc_fix 13/0 + m35_final_recalc 8/0 = **51 PASS / 0 FAIL**；m31+m32 共 8 条 FAIL 均为本方判据写错（口径 5、RTTI 字段 2、stub 断言形式 1），改写后转绿。反控全过。基座 sha256 73201cc0...f67476、insn.tsv 1392706 行；只读 insn.tsv，objdump 两个不超过 0x2C 字节窗口，未开 detail，无孤儿进程。
 - FACT_INDEX 升 V653→V654（566686 B / sha 116dc637），五处重钉；三闸门 exit 0（check_disc C19/C20 一致、facts_floors D0..D10 全绿 master f6987666、gate_runner G1/G2/G3 全 ok）。
 - 未取得：① 27 个方法中仅 2 个触碰 +0x00，其余 10 个非零字段语义未定；② 对象真实 sizeof 未定（只证下界 0x30DC）；③ 0xa8b230 指向对象与本单例成员关系方向未定；④ GameType 值 0 无比较侧证据。
+
+## §1417 · R291 GameMode 整数经 0x5d5f30 落入单例 +0x04（ebp=ecx 订正）＋ MGM 容器 7 槽与 vtable[-1]=CHD 指针订正
+
+**A** 承接 R294 单例对象。判据：GameMode 字面量 0x83efd0 后 INI 读值若经 `mov [ebp+4],eax` 写入且 `ebp=ecx=this`，同时消费端 RTTI 为 DynamicVectorClass<MultiplayerGameMode>，则整数落单例 +0x04 成立。两条命中。
+
+**B** 字面量闭包 6 处全为 push：0x697f31 / 0x698413 / 0x698fa6 / 0x6991b1 / 0x699822 / 0x69a62b；反控 0x83efd1 / 0x83efcf = 0（A 卡 #1092，13/0）。
+
+**C** 0x6980cc `mov ebp,ecx`；0x698413/0x698418 push GameMode/MultiPlayer；0x698422 call 0x5276d0 读整数；0x698429 call 0x5d5f30 转 MultiplayerGameMode*；0x698430/0x69843a `mov [ebp+4],eax` 落单例 +0x04（新偏移，不在 R294 并集）。A 卡「栈上临时」表述被主会话用 objdump 真字节订正。
+
+**D** vtable 0x7eed20 的 -1 槽 0x7eed1c = CHD 指针 0x806f28（非 COL）；真 CHD 0x806f18 = [0,0,2,0x806f08]，BCA 两项为 DynamicVectorClass<MultiplayerGameMode> 与 VectorClass<MultiplayerGameMode>；真 COL 0x806f28 = [0,0,0,0x8307f0,0x806f18]。虚表 7 槽 [0x5d8900,0x5d8550,0x5d8730,0x5d8110,0x5d87e0,0x5d8140,0x5d8160]，紧随 0x806f58 为下一张表 COL；反控 0x7ee390 = VectorClass<PAUNodeNameType>（B 卡 #1093，14/0）。
+
+**E** 0x5d5f30 的 cmp [eax+0x28],ecx 与 0x697f10 的 call 0x5d5e10 → mov eax,[eax+0x28] → push 0x83efd0 证明 +0x28 是 game-mode 数值字段读侧；调用者 16/15。INI 读值到 +0x28 的静态写桥不足，不强行定名。
+
+**F** 复算：A 13/0 + B 14/0 + R295 m16 36/0，objdump 三窗口 190 字节；三闸门收口前 exit 0。未取得：+0x28 写站点、另 5 处字面量宿主定名、31 个调用者子系统名。
+
+### §1417 补订（同轮）：+0x04 是 MultiplayerGameMode 指针；0x7eed1c 指向 COL 而非 CHD
+
+审计 #1094 复算后订正 §1417 D/C 两段：① 0x806f28 = [0,0,0,0x8307f0(TD),0x806f18(CHD)] 是标准 COL；0x806f18 = [0,0,2,0x806f08] 才是 CHD。0x7eed1c 指向 COL 0x806f28，撤回「vtable[-1]=CHD 指针」说法；虚表 7 槽与下一表 COL 0x806f58 的边界判定不变。② 0x698430/0x69843a 的 eax 来自 0x5d5f30/0x5d5e10 的元素指针查找，INI GameMode 整数只作 ecx 键；0xa8b23c 全语料 174 引用、140 处 mov ecx,[0xa8b23c] 且 34 处读 [ecx]/33 处 mov eax,[ecx] 证实对象指针；四个 0x6980c0 调用点均先 mov ecx,0xa8b238。准确表述：单例 +0x04 = GameMode 查表得到的 MultiplayerGameMode*。审计 35 轮 / 21.88 分 / [OVERTIME]，截断于命题 3；1-3 条由主会话复算采纳。
+### §1418 （R295）· MultiplayerGameMode +0x28 写侧未取得与 GameMode 五宿主不同源
+
+审计前结论：#1096 A 卡（hy4flash-free/exec，30/80 轮，cardA.py/cardA.txt）H2(A) 静态无可证 +0x28 写站点，容器 0xabfda0 Items=0xabfda4/Count=0xabfdb0/Capacity=0xabfdb4，0x5d5e10 GetFirstElement，82 处容器写全落 header，7 槽虚表操作函数体内非栈 +0x28 写 0；16 调用者 ecx 来源 [0xa8b250]=5 / [0xa8b23c]=0 / 其它=11。#1097 B 卡（27/80 轮，cardB.py/cardB.txt）H2(B) 五宿主 0x697f10/0x698f90/0x6990a0/0x6994f0/0x69a3b0 不同源，仅 0x697f10 有查表链且 ecx 是外部参数，0x6991b1 走 0x6991bb ecx=0x8870c0 + 0x6991c0 call 0x5275c0 不经 5d5f30。主会话复算 22/22 PASS；证据 _r295/EVIDENCE_R295.md。审计 #1098 50 轮上限，结论以主会话复算为准。
+

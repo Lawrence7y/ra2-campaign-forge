@@ -20309,3 +20309,39 @@ RTTI 链：COL 0x8053B8 = [0,0,0, TypeDescriptor 0x829E80, CHD 0x8053A8]；TypeD
 - **FACT_INDEX 升 V653 到 V654**（566686 B / sha 116dc637），五处同步重钉（facts_floors 的 EXPECT_CUR / CUR_SHA256 / TOTAL_BYTES / MASTER_SHA256=f6987666、gate_runner.LEDGER、FACT_INDEX_CURRENT.md）。
 - **复算合计 51 PASS / 0 FAIL**：m31_recalc 30 + m32_recalc_fix 13 + m35_final_recalc 8。m31 与 m32 合计 8 条 FAIL 全为本方判据写错（口径错 5 条、RTTI 字段偏移错 2 条、stub 断言形式错 1 条），已逐条改写为实算判据后转绿，明细见 EVIDENCE_R294.md。反控全过（wrong-base 计数 0、非对象窗口重合 0、0x407150 无 call 入边）。
 - **基座与红线**：gamemd.exe sha256 73201cc0...f67476、insn.tsv 1392706 行；全程只读 insn.tsv，objdump 仅两个不超过 0x2C 字节的窗口，未对 .text 开 detail，无孤儿进程。
+
+## 2.364 · R291 GameMode 整数闭环：0x6980cc ebp=ecx 使 [ebp+4] 为单例对象 +0x04；MultiplayerGameMode 容器 7 槽与 vtable[-1]=CHD 指针订正
+
+**A 开局问题与判据.** 承接 R294「0xa8b238 是 LoadOptionsClass 单例对象、GameType=+0x00」，追问 `[MultiPlayer] GameMode=` 的整数落在哪个偏移、由谁消费。候选 E1：整数经 0x5d5f30 转为 MultiplayerGameMode* 存入单例 +0x04（+0x28 为元素字段）；E2：GameMode 仅作 INI 参数不入对象。判据：`push GameMode` 与 `push MultiPlayer` 后 INI 整数读结果若经 `mov [ebp+4],eax` 写入，且宿主满足 `ebp=ecx=this` 并属 this 方法集，同时消费端 RTTI 为 DynamicVectorClass<MultiplayerGameMode>，则 E1 成立。两条全命中。
+
+**B 字面量闭包.** 0x83efd0 ASCII 精确等于 GameMode。全语料引用 6 处，全部 `68 d0 ef 83 00 push 0x83efd0`：0x697f31（宿主 0x697f10）/ 0x698413（宿主 0x6980c0）/ 0x698fa6（宿主 0x698f90）/ 0x6991b1（宿主 0x6990a0）/ 0x699822（宿主 0x6994f0）/ 0x69a62b（宿主 0x69a3b0）。反控 0x83efd1 / 0x83efcf 引用数均 0；0x43b09d 的 e8 3e fd 08 00 与 0x5ca3fd 的 e8 3e fd 0e 00 是 call 相对位移，操作数实为 0x4cade0 / 0x6ba140，已排除。（A 卡 #1092，13 PASS / 0 FAIL；主会话复算一致。）
+
+**C GameMode → 单例 +0x04 指令链（objdump 真字节 0x698405..0x698443 复核）.** 0x6980cc `8b e9 mov ebp,ecx`，0x698413 `68 d0 ef 83 00 push 0x83efd0`，0x698418 `68 2c 64 82 00 push 0x82642c`，0x69840b `6a 01 push 1`（缺省值），0x698422 `e8 a9 f2 e8 ff call 0x5276d0`（INI 整数读），0x698427 `8b c8 mov ecx,eax`，0x698429 `e8 02 db f3 ff call 0x5d5f30`，0x69842e `85 c0 test eax,eax`，0x698430 `89 45 04 mov [ebp+4],eax`，失败分支 0x698435 `call 0x5d5e10` → 0x69843a `89 45 04 mov [ebp+4],eax`。ebp=ecx=this=0xa8b238 单例基址，故 `[ebp+4]` 是对象 +0x04；0x6980c0 经 R294 的 219 个 `mov ecx,0xa8b238` 站点邻域 call 证明确属 27 个 this 方法之一。+0x04 不在 R294 字段并集 {0,0x15c,0x160,0x174,0x178,0x688,0x2840,0x284c,0x292c,0x3074,0x30d8}，是新增偏移。A 卡报告曾把 `[ebp+4]` 表述为「栈上临时」，与 `ebp=ecx` 矛盾，主会话订正为对象 +0x04。
+
+**D 消费端 RTTI/虚表与槽数订正.** vtable 0x7eed20 的 -1 槽 0x7eed1c = 0x806f28，此即 CHD 指针（不是 COL）；真 CHD 在 0x806f18 = [0,0,2,0x806f08]，BCA 0x806f08 两项指向 0x806ef0（pType 0x8307f0，name `.?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@`）和 0x806ed8（pType 0x8307b8，name `.?AV?$VectorClass@PAVMultiplayerGameMode@@@@`）。真 COL 在 0x806f28 = [0,0,0,0x8307f0,0x806f18]。此前若按「vtable[-1] 即 COL」将该读法当模板名属口径错误，本轮钉死：本表 vtable[-1] 保存 CHD 指针，COL 需从 CHD 或邻近 -4=0 区域定位。虚表 0x7eed20 起 7 槽 [0x5d8900,0x5d8550,0x5d8730,0x5d8110,0x5d87e0,0x5d8140,0x5d8160]；紧随 0x806f58 是下一张表 COL（非代码），故槽数恰 7；反控 0x7ee390 属 `.?AV?$VectorClass@PAUNodeNameType@@@@`，与 MGM 不同族。0x7eed20 作为 4 字节立即数引用 13 处（0x5d5f3d 等）。B 卡 #1093（14 PASS / 0 FAIL）主会话复算一致。
+
+**E 元素字段 +0x28 与静态边界.** 0x5d5f30 以 0x7eed20 为表、ecx 为 GameMode 整数，在其 0x5d5fe6 `cmp [eax+0x28],ecx` 处匹配元素字段；0x697f10 的 0x697f24 `call 0x5d5e10` → 0x697f29 `mov eax,[eax+0x28]` → 0x697f30/0x697f31 `push eax / push 0x83efd0` 把同一字段写回 GameMode INI 键。故 +0x28 是 game-mode 数值字段的读侧成立。调用者闭合：0x5d5f30 直接调用者 16、0x5d5e10 15（主会话复算）。但两卡一致确认**静态语料未见 INI 读值直接写元素 +0x28 的桥**（写站点/初始化不足），MultiplayerGameMode 元素 +0x28 的写入链未取得，转下轮/动态，不强行定名。
+
+**F 复算与反控.** A 13/0 + B 14/0 + R295 m16 36/0 复算 + 主会话 objdump 三窗口（0x698405..0x698443、0x5d5f30..0x5d5f60、0x7eed18..0x7eed68，合计 190 字节）。gamemd.exe sha256 73201cc0…f67476、insn.tsv 1392706 行 sha256 3677ef4c…3555bd6e。全程只读 insn.tsv 与小字节窗口，未开 detail、无孤儿进程。
+
+**G 子代理.** #1092 hy4flash-free/exec R291-A-GAMEMODE-LIT（80 轮上限，A_REPORT.md 13/0；主会话订正 `[ebp+4]` 表述）；#1093 hy4flash-free/exec R291-B-MGM-VTABLE（80 轮上限，B_REPORT.md 14/0；发现 vtable[-1]=CHD 指针订正）；#1094 deepseek-v4.1-flash/audit R291-C-AUDIT（50 轮上限，回收中；结论一律以主会话复算为准）。
+
+**H 未取得.** ① MultiplayerGameMode 元素 +0x28 初始化/写入站点；② 另 5 处 GameMode 字面量宿主的逐一定名；③ 0x5d5f30 / 0x5d5e10 的 31 个调用者所属子系统名。
+
+### 2.364 补订（同轮，审计 #1094 复算后）：撤回「vtable[-1]=CHD 指针」与「GameMode 整数落 +0x04」两处措辞
+
+**撤回 1（RTTI 结构）.** 本方在 2.364 D 段与 B_REPORT.md 写「0x7eed1c=0x806f28 是 CHD 指针而非 COL」，属误读。主会话复算真字节：0x806f28 = [0,0,0,0x8307f0,0x806f18]，其中 +0xc = TD 0x8307f0、+0x10 = CHD 0x806f18，是标准 COL 布局；0x806f18 = [0,0,2,0x806f08] 才是 CHD。故 0x7eed1c 指向的是 COL 0x806f28，B 卡该措辞撤回；vtable 0x7eed20 主视图与 7 槽结论不变（0x7eed3c=0x806f58 是下一张表 COL，TD 0x8307b8，name .?AV?$VectorClass@PAVMultiplayerGameMode@@@@）。审计 #1094 命题 3 CONFIRMED 采纳。
+
+**撤回 2（+0x04 值类型）.** 2.364 C 段把 GameMode 整数直接写 [ebp+4] 的表述需订正：0x698429 call 0x5d5f30 返回的是 MultiplayerGameMode 元素指针（失败时 0x698435 call 0x5d5e10 取 Items[0]），0x698430/0x69843a 存的是该指针；INI 整数全程只作为 ecx 查找键。独立硬证：0xa8b23c（=0xa8b238+4）全语料 174 处引用，其中 140 处 mov ecx,[0xa8b23c]，其后 34 处 mov edx,[ecx] / 33 处 mov eax,[ecx]（读对象 vptr/字段）；四个 0x6980c0 调用点（0x52e11e / 0x52e37d / 0x55fd31 / 0x7867ec）均先 mov ecx,0xa8b238。故 +0x04 的准确表述是「由 INI GameMode 整数查表得到的 MultiplayerGameMode* 指针」，而非整数本身。审计 #1094 命题 2 PARTIAL 采纳其指针结论。
+
+**订正后净结论.** 开局命题 E1 修正为「GameMode 整数经 0x5d5f30 查表得到 MultiplayerGameMode* 并存入单例 +0x04；元素 +0x28 是 game-mode 数值字段读侧」；E2（仅作 INI 参数不入对象）仍被排除。审计命题 1 PARTIAL 亦采纳：0x83efd0 共 6 处，0x698413 是把读值绑定 +0x04 的唯一站点，0x6991b1 是对称写侧，不能称「唯一有效用途」。审计 #1094 35 轮 / 21.88 分 / [OVERTIME]，正文在命题 3 后截断，1-3 条结论由主会话逐条复算采纳，4-7 条因截断未交付，以本轮 _r291/EVIDENCE_R291B.md 与主会话复算为准。
+## 2.365 （R295）· MultiplayerGameMode +0x28 写侧穷举与 GameMode 五宿主定名
+
+开局问题：R291 已证 GameMode 整数经 0x5d5f30 查表得 MultiplayerGameMode* 存单例 +0x04，元素 +0x28 仅为读侧；本轮追问 +0x28 有无可证静态写站点、另五处 GameMode 字面量宿主是否同源。判据：写类助记符 + [base+0x28] 目的操作数 + base 可证为元素指针；宿主四列取证（函数边界 / ecx 来源 / 查表链 / 调用者）。
+
+结论 A（#1096 hy4flash-free/exec，30 轮，H2）：全语料 +0x28 写类 2385（非栈基址 367）、读源 3628、cmp 97、lea 1203；0x5d5f30 函数体 0x5d5f30..0x5d5ff8 内 +0x28 写 0，0x5d5e10 内 +0x28 访问 0。容器 0xabfda0 的 Items=0xabfda4/Count=0xabfdb0/Capacity=0xabfdb4；0x5d5e10 于 0x5d5ec7 a1a4fdab00 / 0x5d5ecc 5b pop ebx / 0x5d5ecd 8b00 取 Items[0] 返回（GetFirstElement），全语料 82 处容器写全落 header，7 槽虚表与 7 个容器操作函数体内非栈 +0x28 写 0。16 个调用者 ecx 最近来源 [0xa8b250]=5、[0xa8b23c]=0、其它=11；调用后 +0x28 写 0。367 条非栈基址写是类型未定上界，裁决限定为无可证写站点，不断言必然无写。
+
+结论 B（#1097 hy4flash-free/exec，27 轮，H2）：五处 GameMode 字面量宿主 0x697f10/0x698f90/0x6990a0/0x6994f0/0x69a3b0 并不同源。仅 0x697f10 带 0x697f24 call 0x5d5e10 + 0x697f29 mov eax,[eax+0x28]，其 ecx 来自外部 ebx=[esp+0x1c]；0x6991b1 宿主 0x6990a0 虽属 this 方法集但无查表链，其数据流 0x6991a0 mov eax,[esi+4] → 0x6991a9 mov ecx,[eax+0x28] → 0x6991bb mov ecx,0x8870c0 → 0x6991c0 call 0x5275c0 写出；另三处均为外部参数/对象字段。H1 的同一单例加同一查表链 nowhere 同时成立。
+
+主会话复算：#1096/#1097 核心断言 22/22 PASS（字节 394828 / 8b4028 / 8b4604 / 8b4828 / b9c0708800 / e8fbe3e8ff；0x83efd0 引用 6、0x83efcf/0x83efd1 引用 0；call 0x5d5f30=16、call 0x5d5e10=15；0x6990a0 体内 248 条无查表链）。insn.tsv 1392706 行、sha 3677ef4c；gamemd.exe sha 73201cc0…f67476。证据 _r295/EVIDENCE_R295.md。审计 #1098 deepseek/audit 结论见同节补订。未取得：+0x28 写站点、五宿主语义类名、367 条非栈写类型归属。
+
