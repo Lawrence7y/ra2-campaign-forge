@@ -52352,3 +52352,25 @@ R293AB: 0x580000..0x590000 chunked Capstone 与 TSV 交叉核验：点开头伪�
 ## §1456（R293AC）
 R293AC: 0x42ac00 双调用者的静态源链闭合到 this=0x87e8b8（.data）与第一个栈参数（0x56719f push ecx 来自 lea ecx,[esi+0xec]；0x685197 push 0x87f8d4），call 前 esp 偏移 -20/-8，callee [esp+0xc] 正确锚点为 caller esp+0。+8/+0xc 字段读两处、写零处。0x58xxxx dim 引用 66/66（skipdata 地面真与 TSV），差集成因是 0x58bda3 ret 后 0x58bda4 跳转表首字节 8c 导致普通线性扫描中止。free 卡 1244 实跑 10 轮、1245 实跑 28 轮 OVERTIME；审计 1246 实跑 16 轮 OVERTIME 43 PASS/0 FAIL；主会话 19+14+13 PASS/0 FAIL。证据 _r293/r293ac/EVIDENCE_R293AC.md。
 
+
+## §1457（R293AD）
+R293AD: 0x87e8b8 引用 28 全为 this 装载无写链，0x87f8d4 引用 2（push 与同函数清零写）；上层 ecx/ebx 重放收敛到 caller-provided ecx，[esi+0xec] 上层对象静态未决。0x567196 卡面字节笔误订正为 8d8eec000000。free 卡 1248 实跑 2 轮、1249 实跑 11 轮、审计 1250 实跑 16 轮均无 OVERTIME；主会话 lead_recalc 29+1 笔误、审计复算 26 PASS；C16_FLOORS 重钉 391 项后门禁 exit 0。证据 _r293/r293ad/EVIDENCE_R293AD.md。
+
+## §1458（R293AE）
+R293AE: 0x87e8b8 的 28 处 this 装载聚类经审计订正为 call 0x42d170 18、0x42c1c0 4、0x42ac00 2、0x42c900 2、0x42a6d0 1、jmp 0x42a900 1；4 处表面无调用实为同基本块隔 push 的 E8，窗口口径订正。0x42d170 两处 ff /2 间接调用点 0x42d18e/0x42d204；0x42c1c0 无间接调用。0x685120 唯一调用者 0x67e685，eax 经 0x6cf230 归零为静态常量 0（审计订正 cardB），清零写 4 条连续 dword。free 卡 1252/1253 实跑 4/10 轮，审计 1254 实跑 18 轮，均无 OVERTIME；主会话 lead_recalc 20 PASS/0 FAIL。证据 _r293/r293ae/EVIDENCE_R293AE.md。
+
+## §1459
+
+R293AF：0x42d170 两处 ff /2 前置对象链静态收敛：第一处 esi=[ebx+0x74] 由 caller-provided this 起的 3×0x18 数组；第二处 edx=[edi]，edi 来自两次 0x583180 调用的 caller 栈出参 [esp+0x24]（0x42d1be/0x42d1d5 lea eax）。0x583180 六处 ret 只 1 处 eax=ecx，其余返回第 1 出参指针并写 [eax]，返回对象说法 REFUTED（已复算）。0x42c1c0/0x42a624 的 [ecx+0x4c] 三数组步长为 4，非 0x18。0x87f810 引用 2 处；0x87e8b8 28 条引用无写链。free 卡 1256/1257 实跑 6/5 轮、审计 1258 实跑 36 轮 OVERTIME；主会话 84 PASS/0 FAIL。证据 _r293/r293af/EVIDENCE_R293AF.md。
+
+## §1460
+
+R293AG：0x42d170 内嵌 3×0x18 数组 [this+0x74] 元素仅首 dword 参与虚调用；18 caller 全部 ecx=0x87e8b8（非 14/4），元素首址 0x87e92c/944/95c 静态零引用；0x87f7e8 写链 1 处 0x40d1b2 值 0x7e1964；0x87f810 两读无写、0x42a624 无 E8/E9 入口仅 0x42a611 js；三数组 ecx+0x40/0x4c/0x58 步长 4 宽 4。free 卡 1260/1261 实跑 16/9 轮（1260 OVERTIME），审计 1262 实跑 44 轮 OVERTIME，主会话 83+12+10 PASS。证据 _r293/r293ag/EVIDENCE_R293AG.md。
+
+## §1461
+
+R293AH 静态本体收口：0x7e1964 16 项虚表落点+字节+4 处构造写固化；三处非全局构造写证明该类 vptr 可复用，0x87f7e8 只是一个实例；ff51 小 disp 6 候选最近 ecx 写者全为 mov ecx,[reg]，未发现 this=0x87f7e8 的 vptr 分派。0x583180 出参与 0x42d204 [edx+0x84] 静态不可闭合；0x84 非已证实字段名。free 1264/1265 实跑 10/14 轮（1264 OVERTIME），lead 116 PASS/0 FAIL。证据 _r293/r293ah/EVIDENCE_R293AH.md。
+
+## §1462
+
+R293AI 静态本体收口：0x7e195c 32 项表（31 .text + slot1 0x7fab38 .rdata），slot2..17 与 0x7e1964 16 项全等，0x7e19a4 从 R293AH 负控改判为 0x7e195c slot18 目标 0x6d0a20；两表共享前 16 个虚函数、第二表扩 14 槽。imm32 5c197e00 共 4 处写（全局 [0x884d00] + 三处 [this+0x5518]），64197e00 四处写（全局 [0x87f7e8] + 三处 this 首字段），全局写点相距 0xa；[0x884d00] 操作数引用仅 1、无装载，[reg+0x5518] 8 处引用、无经该槽间接调用，divmod(0x5518,0x84)=0xa5 余 0x4（卡面初始算术错已订正）。主会话 100 PASS/0 FAIL；审计 C2/C3/C4/C5/C6/C7/C8 CONFIRMED、C1/C9/C10 PARTIAL 均为子代理报告文字瑕疵，经主会话复算不影响结论。

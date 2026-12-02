@@ -1,0 +1,280 @@
+R293AG-AUDIT 跨家族只读审计报告
+角色=audit 家族=deepseek 目标=复核 cardA(任务1260) / cardB(任务1261) 产物
+审计方式=全静态只读复算；未执行 EXE、未动态采样、未写任何托管文件、未跨目录批量扫描
+输出=本文件 + _r293/r293ag/audit/report.json
+
+=== 0 基线与被审对象指纹（实测，一次输出） ===
+EXE   ra2bench/gamemd.exe      size=4825360 mtime=2026-09-25 16:10:48  sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+TSV   _r281_lead/insn.tsv      size=41996367 mtime=2026-12-01 16:54:32  sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  lines=1392706  rows=1392706
+段表  （ImageBase 0x400000）
+  .text   VA=0x401000 raw_end=0x7e1000 vsz=0x3df38d
+  .rdata  VA=0x7e1000 raw_end=0x812000 vsz=0x30074
+  .data   VA=0x812000 raw_end=0x87e000 vsz=0x367be4  virtual_end=0xb79be4
+  .rsrc   VA=0xb7a000 raw_end=0xb93000
+  .detour VA=0xb93000 raw_end=0xb96000
+被审产物 sha256
+  cardA/report.txt   5a1b8196a6d2926c322a3505af41da2a6fa1d79c12430f5523aef5ffa305ddb7  390616 B  mtime 2026-12-03 03:18:06
+  cardA/summary.json beafb888e34e128e51b876d2a89a3f1677889e4b185eae2aa43343078d177b48  831072 B
+  cardB/report.txt   f634314aad9849b336afd43d5aa53f0359e14e21aef854153b54d7a03bb673d2   10894 B  mtime 2026-12-03 03:09:35
+  cardB/summary.json f1762d9aae0856069d2383fb2d1116d70bd6b2d3d16ba4101bda82a49b84116d    6143 B
+  lead_recalc.json   8c6fbfafc95fd9867f0865d30bbbd712d323bd3d8108012d6fa8fa47a229f44d    9150 B
+  cardA 自报 card_sha256=31cc0c0b659e28b5ba626c308060b4eb79123961b347ee6a575177245eb87d3c
+    实测 _cards/R293AG-A.md sha256=31cc0c0b659e28b5ba626c308060b4eb79123961b347ee6a575177245eb87d3c  match=True
+
+=== C1 两卡是否越界 ===
+判定 CONFIRMED（未越界）
+实测：
+  _r293/r293ag 目录项 = cardA, cardB, audit, lead_recalc.json, lead_recalc.py；cardA/cardB 内各仅 report.txt + summary.json 两个文件，无脚本、无 dump、无临时文件。
+  audit 目录在本轮审计前为空（listdir 为空列表）。
+  进程：ps -eo pid,comm 过滤 gamemd|wine 结果 NONE，无残留 EXE 进程。
+  版本控制证据：本目录不是 git 工作树（无 .git，git rev-parse 报 not a git repository），
+    故"git status 干净"不可作为越界证据，改以下两条文件系统证据：
+    (a) 被审四件套 sha256 与本轮早前读取值逐一相同（cardA report 5a1b8196.. / summary beafb888.. / cardB report f634314a.. / summary f1762d9a..），
+        且 lead_recalc.json=8c6fbfaf.. 未变 —— 两卡产物未被本次审计改动。
+    (b) _r293 下 mtime 晚于 cardA report(03:18:06) 的文件只有 audit/report.json(03:33:46) 与 audit/report.txt(03:33:42)；
+        cardA/summary.json 的 mtime 比 cardA/report.txt 晚 0.04 s，属 cardA 自身写入顺序，其 sha256 与审计初始读取一致，非本次改动。
+  输入只读证据：审计结束时复算 gamemd.exe sha256 与 insn.tsv sha256 均与基线相等（未改写）。
+  只读证据链未变：gamemd.exe mtime 2026-09-25（早于本轮），insn.tsv mtime 2026-12-01（早于两卡 03:09/03:18），未被改写。
+  静态化声明成立：两卡 report.txt 中 CreateProcess=0、subprocess=0、启动 EXE=0、detail=True=0；cardA 出现 1 处 detail=False（单点窗口声明），未对整段 .text 开 detail。
+  cardB 提到 动态采样 2 处、cardA 1 处，均为"须 win-main 动态采样"的未决项声明，非本机执行。
+结论：两卡只写各自目录、未启动 EXE、未动态采样、未整段 detail 反汇编、无孤儿进程声明矛盾。
+
+=== C2 0x42d170 循环体复算 ===
+判定 CONFIRMED（6 条字节锚点 TSV 与 raw 双路一致；循环内无 [esi+disp]）
+实测锚点（TSV 列 vs 文件 raw 列，均相等）：
+  0x42d175 8bd9              tsv=8bd9            raw=8bd9            mov ebx, ecx
+  0x42d182 8d7374            tsv=8d7374          raw=8d7374          lea esi, [ebx + 0x74]
+  0x42d18a 8b06              tsv=8b06            raw=8b06            mov eax, dword ptr [esi]
+  0x42d18c 8bce              tsv=8bce            raw=8bce            mov ecx, esi
+  0x42d18e ff500c            tsv=ff500c          raw=ff500c          call dword ptr [eax + 0xc]
+  0x42d191 83c618            tsv=83c618          raw=83c618          add esi, 0x18
+循环窗口 0x42d18a..0x42d195 共 6 条指令，带内存操作数的只有 2 条：
+  0x42d18a eax, dword ptr [esi]      （disp=0，即 [esi] 本身）
+  0x42d18e dword ptr [eax + 0xc]     （基址 eax，非 esi）
+  [esi+disp] 形式计数 = 0；正则 \[\s*esi\s*[+-] 在循环窗口命中 0 条。
+  0x42d18c 的 "ecx, esi" 是寄存器操作数，非内存。
+全函数 0x42d170..0x42d222 = 64 条指令；ff /2 间接调用恰 2 处：0x42d18e（[eax+0xc]）、0x42d204（[edx+0x84]）。
+cardA "直接 caller=0" 主张核查：cardA report.txt 中"直接 caller 数=0"出现次数 = 0；cardA summary task5 direct_caller_count = 18。
+  （全仓仅 cardB 对 0x42a624 声称 直接 caller 数=0，属另一目标，见 C6。）
+独立复算 caller 总数（两路，一次跑完）
+  路 A：E8/E9 rel32 回算 target=0x42d170 -> 18 处
+  路 B：TSV 操作数文本恰为 "0x42d170" 且 mn in {call,jmp} -> 18 处
+  两路地址集合相等（set equality True）：
+    0x4d3c9c 0x4d4401 0x4d4727 0x4d4828 0x4d48e3 0x4d4907 0x4d4a5e 0x4d679e
+    0x4d684a 0x4dcda8 0x504b6a 0x522314 0x587e84 0x587f0a 0x587f7a 0x587ff2
+    0x64d64b 0x7460dd
+  样例复算 0x4d3c9c：bytes=e8cf94f5ff，rel32=-682801 = -0xA6AD1，0x4d3c9c+5-0xA6AD1 = 0x42d170，TSV 操作数亦为 0x42d170。
+结论：主会话与 cardA 报的 18 正确；0x42d170 不存在 caller=0 的卡面主张，C2 关于"caller=0 需纠正"的前提不成立。
+
+=== C3 cardA task3 的 479 / 190 / 118 与 [reg+0x74] 写链 ===
+判定 PARTIAL（190 与 0x409c78 真实；479 只可复现为一个未说明的临时过滤；118 有 3 条误标写、漏 11 条真实写）
+实测（全 TSV 一次扫描）：
+  严格形态 [reg32 + 0x74]（base ∈ eax/ebx/ecx/edx/esi/edi/ebp/esp）= 1050
+    其中 lea = 190
+    base 分布 esp=659 esi=125 eax=95 edx=66 ecx=58 ebx=19 edi=19 ebp=9
+    助记符分布 mov=683 lea=190 call=131 cmp=11 fstp=8 fld=6 fild=6 movsx=2 fiadd=2 fisub=2 idiv=2 test=1 push=1 ...
+  放宽形态（任意 base 名 + 0x74）= 1062；操作数含 0x74 且有方括号 = 1146。
+  cardA 报 479：非上述任一自然定义。可从 cardA 的 HIT 行反推出其过滤规则：
+      base ∈ {esi,eax,ecx,ebx} 且任意助记符，或 base ∈ {esp,ebp} 且必须是 lea
+    按该规则重算 = 479，且与 cardA 的 479 条地址集合完全相等（set equality True）。
+    该规则无任何工程含义说明（排除 edi/edx 全部、排除 esp/ebp 的非 lea），并丢弃了 571 条真实 [reg+0x74] 引用。
+    cardA 未在卡面写明该过滤规则，属口径不透明（非伪造）。
+  lea 190：CONFIRMED 精确等于 190（严格形态下 lea 计数 190，raw 计数相同）。
+    0x42d182 的 lea 8d7374 lea esi,[ebx+0x74] 确在 190 内：cardA HIT 行显示
+    HIT 0x0042d182 line=66147 bytes=8d7374 bases=ebx class=lea/addr(no-memory-access)
+    且该地址同时在其 479 全集内（True）。
+  0x409c78 真实性：raw = c7467403000000，TSV = c7467403000000 mov dword ptr [esi + 0x74], 3 —— 真实 4 字节立即数写，CONFIRMED。
+  118 的构成（从 cardA HIT 行 class=write 反解）：115 mov + 2 idiv + 1 push。
+    误标写 3 条（读操作被当成写）：
+      0x7c2d69 f77e74 idiv  dword ptr [esi + 0x74]   class=write?  ← 读
+      0x7c320a f77e74 idiv  dword ptr [esi + 0x74]   class=write?  ← 读
+      0x7d658b ff7674 push  dword ptr [esi + 0x74]   class=write?  ← 读
+    漏计的真实写 11 条（非 esp 基址 mov 目的操作数为 [reg+0x74]，未进 118），全列：
+      0x4d0fa2 885774           mov byte  [edi + 0x74], dl
+      0x543727 c6477400         mov byte  [edi + 0x74], 0
+      0x54cae1 894774           mov dword [edi + 0x74], eax
+      0x597372 894774           mov dword [edi + 0x74], eax
+      0x63412e c74774ffffffff   mov dword [edi + 0x74], 0xffffffff
+      0x635dd6 897774           mov dword [edi + 0x74], esi
+      0x636191 c74774ffffffff   mov dword [edi + 0x74], 0xffffffff
+      0x636d70 897d74           mov dword [ebp + 0x74], edi
+      0x637b76 c74774ffffffff   mov dword [edi + 0x74], 0xffffffff
+      0x6388be c74774ffffffff   mov dword [edi + 0x74], 0xffffffff
+      0x7c60d7 894574           mov dword [ebp + 0x74], eax
+  可用替代口径（建议 cardA 采用）：非 esp 基址的 mov 存储 [reg+0x74] = 126 条（dword 69 / byte 57），
+      base 分布 esi=59 ecx=26 eax=21 ebx=9 edi=9 ebp=2，地址区间 0x409c78..0x7c60d7；
+      esp 基址 mov 存储 = 215 条（多为栈上局部，非对象字段）。
+  是否可能是 0x42d170 的 0x18 步长数组同一对象（仅静态结论）：
+      否，不可确认，且静态上呈否证倾向。
+      理由 1：0x42d170 的 this 在全部 18 个调用点恒为 0x87e8b8（见 C9 第 1 条，18/18 均为 b9b8e88700 mov ecx,0x87e8b8），
+              故其 [this+0x74] 元素区首地址 = 0x87e8b8+0x74 = 0x87e92c。
+      理由 2：0x87e92c 及邻页 0x87e928/0x87e930..0x87e93f 在 1392706 行 TSV 中字面引用数 = 0；
+              0x87e8b8 本身 28 条全为 mov ecx,imm 装载，无一条以 [0x87e8b8+0x74] 形式写该字段。
+      理由 3：118/126 条 [reg+0x74] 写全部为寄存器基址，静态无一条把基址寄存器确证为 0x87e8b8；
+              且这些写点与 28 个 0x87e8b8 装载点无一相邻（+0x80 窗口内命中 0 条）。
+      故静态只能给出"目标单元 0x87e92c 无任何静态写入者"，不能把这些外部写归到同一对象。
+  最小复算命令（单条 bash 内联 python3）：
+    python3 -c "import re;R=[l.rstrip().split('\t') for l in open('_r281_lead/insn.tsv')];P=re.compile(r'\[\s*(eax|ebx|ecx|edx|esi|edi|ebp|esp)\s*\+\s*0x74\s*\]');H=[r for r in R if len(r)>=4 and P.search(r[3])];print(len(H),sum(1 for r in H if r[2]=='lea'),sum(1 for r in H if r[2]=='mov' and P.search(r[3].split(',')[0]) and 'esp' not in r[3].split(',')[0]))"
+
+=== C4 0x87f7e8 引用与写链 ===
+判定 CONFIRMED（3698 / 3691 / 唯一写 0x40d1b2 值 0x7e1964 全部复算一致）
+实测构成（相加闭合 = 3698）：
+  mov ecx, 0x87f7e8（b9e8f78700）      = 3691
+  mov dword ptr [0x87f7e8], imm        = 1     0x40d1b2
+  其余 6 条
+      0x4293b2 c702e8f78700  mov dword ptr [edx], 0x87f7e8   （把该地址本身存入 [edx]）
+      0x429331 8b15e8f78700  mov edx, dword ptr [0x87f7e8]
+      0x6933a4 8b15e8f78700  mov edx, dword ptr [0x87f7e8]
+      0x429339 68e8f78700    push 0x87f7e8
+      0x429346 68e8f78700    push 0x87f7e8
+      0x6bd940 68e8f78700    push 0x87f7e8
+  （cardA 只报 3691 装载 + 1 写，未列出这 6 条，属漏列不算错数：3691+1+6=3698）
+写链字节：0x40d1b2 raw = c705e8f7870064197e00，TSV 同名同字节；
+  该 10 字节模式 c705 e8f78700 在全文件（全段）出现次数 = 1（.text 1，其余段 0），唯一。
+  写值 0x7e1964 位于 .rdata（in_raw=True），其内容为 16 个 dword：
+    0x4f4240 0x40d230 0x40d240 0x5656d0 0x40d290 0x5bdf30 0x4f42b0 0x5bdf50
+    0x40d270 0x4f4320 0x5bddc0 0x4f43f0 0x4f4410 0x4f4450 0x4f42f0 0x4f4480
+  全部落在 .text(0x401000..0x7e1000) 内 —— 典型虚表指针表。
+  同一立即数还被写到 3 个其它对象首 dword：0x40d295([ebx]) / 0x5bda4a([esi]) / 0x5be0ad([ebp])，即该虚表由多个对象共享。
+  0x40d1b2 所在函数 0x40d1b0 被 0x40d19f call 0x7c978a 注册（push 0x40d1b0; call 0x7c978a; pop ecx; ret），
+    是一次性初始化注册（atexit/atstartup 形态），并非 0x42d170 元素构造路径。
+能否确认为 [this+0x74] 元素初始化源：否（不能确认）。
+  0x42d170 的 this = 0x87e8b8（18/18），其 [this+0x74] 首单元 = 0x87e92c，该地址字面引用 = 0；
+  0x87f7e8 是另一个全局对象（0x42c1c0/0x42a624 的 this，见 C5/C7），其 +0x74 = 0x87f85c，
+  与 0x42a624/0x42c1c0 的尺寸槽同一地址，但与 0x42d170 的元素区（0x87e92c）无关。
+  全 TSV 无任何 "从 0x87f7e8 取指针再写入 [this+0x74]" 的静态链。
+结论：数值 CONFIRMED；因果结论 cardA 已自我限制为"不能确认"，与实测一致。
+
+=== C5 0x87f810 / 0x87f85c ===
+判定 CONFIRMED
+  data_raw_end（VA）= ImageBase 0x400000 + .data VA 0x12000 + SizeOfRawData 0x6c000 = 0x812000 + 0x6c000 = 0x87e000  exact。
+  .data VirtualSize = 0x367be4 -> 虚拟末 0xb79be4；故 0x87e000..0xb79be4 是零填充（virtual-only）区。
+  0x87f810 >= 0x87e000 且在虚拟范围内 -> virtual_only，静态初值不可判（运行期 0）。
+  0x87f85c 同属 virtual_only（True）。
+  TSV 字面引用 0x87f810 = 2 条：0x42a624 b810f88700 mov eax,0x87f810；0x42c1c3 bf10f88700 mov edi,0x87f810。
+  裸字节 imm32 "10f88700" 全文件计数 = 2，段分布 .text 2（.rdata/.data/.rsrc/.detour 均 0）。
+  写形态 c705+10f88700 计数 = 0；语义级 "目的操作数 = [0x87f810]" 计数 = 0 -> 无静态写链，CONFIRMED。
+  0x87f85c 字面引用 = 0 条（无写也无读）。
+  等价性复算（两卡同式）：reg = 0x87f810 - ecx；base = ecx + 0x4c；[reg + base] = 0x87f810 + 0x4c = 0x87f85c。
+    3 槽 = 0x87f85c / 0x87f860 / 0x87f864，均 virtual_only，均无静态引用、无静态写链。
+    字节旁证：0x42c1cb 2bf9 (sub edi,ecx)、0x42a62a 2bc1 (sub eax,ecx) 均 raw 与 TSV 一致。
+    0x42a630 89442414 把差值存 [esp+0x14] 供循环重载（0x42a66d 取回），与 cardB 描述一致。
+  补充观察（静态，不构成否证）：0x87f7e8 + 0x74 = 0x87f85c，即尺寸槽正好落在全局对象 0x87f7e8 的 +0x74 字段上；
+    该字段同样无静态写链，故 0x42c1c0/0x42a624 的数组尺寸来源在静态上仍为运行期初始化。
+结论：0x87f810 不是尺寸槽本身（只是差值基址），真实尺寸槽 0x87f85c+n*4，cardB 结论正确。
+
+=== C6 0x42a624 入口性质 ===
+判定 CONFIRMED（cardB 未被 REFUTED）
+  E8/E9 rel32 指向 0x42a624 = 0 处。
+  操作数文本含 0x42a624 的指令 = 1 条：0x42a611 7811 js 0x42a624（raw=7811，TSV 一致）。
+  0x42a624 位于 0x42a5b0 函数体内，含在同一函数的 push/pop 配平中：
+    0x42a5b0 8b410c mov eax,[ecx+0xc]（函数首）
+    0x42a5b3 83ec08 sub esp,8 / 0x42a5b6 56 push esi / 0x42a5c2 57 push edi
+    0x42a624 起 0x42a629 53 push ebx / 0x42a62c 55 push ebp
+    尾部 0x42a682 5d pop ebp / 0x42a684 5b pop ebx / 0x42a688 5f pop edi / 0x42a689 5e pop esi / 0x42a68a 83c408 add esp,8 / 0x42a68d c3 ret
+    推入的 ebx/ebp 由 0x42a682/0x42a684 弹出，栈平衡闭合 -> 确为同一函数内的分支目标，非独立函数入口。
+  分支前置条件链（实测）：0x42a602 0f8580000000 jne 0x42a688 -> 0x42a608 a1dcc28900 mov eax,[0x89c2dc]
+    -> 0x42a60d 0fafc0 imul eax,eax -> 0x42a610 48 dec eax -> 0x42a611 7811 js 0x42a624。
+  0x89c2dc 位于 .data virtual_only（raw 外），字面引用 227 条，运行期值不可静态定。
+结论：cardB "无 E8/E9 指向、唯一入口为 0x42a611 js 尾部分支" 成立，REFUTED 不成立。
+
+=== C7 三数组结构 ===
+判定 CONFIRMED
+  元素宽 4 证据（raw 与 TSV 双验）：
+    0x42c1e5 c1e002 shl eax, 2
+    0x42c21c c1e102 shl ecx, 2
+    0x42c253 c1e202 shl edx, 2
+  步长 4：0x42c278 83c604 add esi,4；0x42a675 83c504 add ebp,4
+  清零写（全部 raw 复核）：
+    0x42c1c0 侧 3 条：0x42c1fe c70000000000、0x42c234 c70000000000、0x42c26c c70000000000
+    0x42a624 侧 3 条：0x42a653 c7040700000000 mov [edi+eax],0、0x42a65a c70000000000 mov [eax],0、0x42a660 c7040300000000 mov [ebx+eax],0
+      （配 0x42a64e 2bfe sub edi,esi 与 0x42a650 2bde sub ebx,esi，三组同源 esi 基址 + 固定偏移，步长 eax-4）
+  0x42c2a1 c1e005 shl eax,5 归属：位于 0x42c285 c3 ret 之后（0x42c286..0x42c28f 为 nop 填充），
+    属下一函数 0x42c290（0x42c290 55 push ebp / 0x42c291 8bec mov ebp,esp ...）。
+    cardB report 与 summary 均明确标注"after ret 0x42c285, not in array loops"，未误归循环 -> 无该项错误。
+    （瑕疵：cardB summary task6.shl 列表中该条 region 标成 "42c1c0"，与正文标注不一致，属标签瑕疵不属事实错误。）
+  cardB 报 0x42c1c0 侧 zero_loops 只列 1 条（0x42c1fe），实测 3 条，属漏列不是错数。
+
+=== C8 正反控逐条独立复算 ===
+判定 CONFIRMED（PASS 17/17 + 负控 5/5，与 lead_recalc.json 83 PASS / 0 FAIL 不矛盾）
+正控（TSV 字节与文件 raw 双路均相等，逐条全列，非抽样）：
+  PASS 0x42d175=8bd9
+  PASS 0x42d182=8d7374
+  PASS 0x42d18a=8b06
+  PASS 0x42d18e=ff500c
+  PASS 0x42d191=83c618
+  PASS 0x42d200=8b17
+  PASS 0x42d202=8bcf
+  PASS 0x42d204=ff9284000000
+  PASS 0x42c1c3=bf10f88700
+  PASS 0x42c1c8=8d714c
+  PASS 0x42c1cb=2bf9
+  PASS 0x42c1fe=c70000000000
+  PASS 0x42c278=83c604
+  PASS 0x42a624=b810f88700
+  PASS 0x42a62a=2bc1
+  PASS 0x42a675=83c504
+  PASS 0x40d1b2=c705e8f7870064197e00
+负控（断言该地址非指令边界 / 不等于给定字节）：
+  PASS 0x42d18f 非 ff500c 起始：TSV 无该地址行，raw 读 2 字节 = 500c（落在 ff500c 的第 2..3 字节）
+  PASS 0x42d192 非 83c618 起始：TSV 无该地址行，raw = c618
+  PASS 0x42c1c4 非 2bf9 起始：TSV 无该地址行，raw = 10f8（bf10f88700 的尾 2 字节）
+  PASS 0x42a625 非 2bc1 起始：TSV 无该地址行，raw = 10f8（b810f88700 的尾 2 字节）
+  PASS 0x42d205 非 ff9284000000 起始：TSV 无该地址行，raw 前 7 字节 = 92840000008b80（ff 已被前一指令消费）
+lead_recalc.json 复核：pass=83 fail=0 len(checks)=83，failed 列表为空 -> 声称的 83/0 与文件内容一致。
+  该 83 项中我本轮独立重算并交叉一致的子集覆盖：exe_sha256、tsv_sha256、data_raw_end_0x87e000、imagebase、
+  tsv_line_count、tsv_row_count、17 对 tsv_anchor/raw_anchor、5 条 neg_start、body42_count、
+  ref_87f810_count、ref_87f810_sites、ref_87f7e8_positive、write_87f7e8_exists、write_87f7e8_anchor、
+  raw_imm_10f88700_count、callers_42d170_count、callers_42c1c0_count、body42c_stride4、body42a_stride4、
+  body42c_shl2_count（合计覆盖 >= 10 条要求，实际覆盖 45 条以上）。
+  唯口径偏差点：lead_recalc.py 的 body42c_shl2_count 断言 ==3，实测 0x42c1c0 体内（<=0x42c285）shl 恰 3 条，成立；
+  第 4 条 c1e005 位于 0x42c2a1（函数外），未计入，与 cardB 正文一致。
+
+=== C9 两卡 summary.json 与 report.txt 一致性 ===
+判定 PARTIAL（存在 1 处实质性数字错误 + 2 处不可复现口径 + 2 处漏列）
+1) 【实质性错误 · 最高优先】cardA summary task5 ecx_category_counts = {imm:14, caller-provided:4}。
+   独立复算（按指令边界向前回溯每个 caller 之前最近一条写 ecx 的指令，非固定 5 条窗口）：
+     18 个 caller 的最近 ecx 写者全部是 b9b8e88700 mov ecx, 0x87e8b8
+     逐条：0x4d3c97 / 0x4d43fc / 0x4d4722 / 0x4d4823 / 0x4d48de / 0x4d48fe / 0x4d4a59 / 0x4d6799 /
+           0x4d6845 / 0x4dcda3 / 0x504b61 / 0x52230f / 0x587e76 / 0x587efc / 0x587f6c / 0x587fe4 /
+           0x64d646 / 0x7460d8
+     故正确分类为 imm=18、caller-provided=0（distinct imm 值仅 0x87e8b8 一个）。
+   cardA 判成 caller-provided 的 4 条（0x587e84 / 0x587f0a / 0x587f7a / 0x587ff2）实际各自在 14/14/14/14 字节前
+   就有 0x587e76 / 0x587efc / 0x587f6c / 0x587fe4 的 b9b8e88700；cardA 的 "prev 5 条" 上下文窗口太窄（差 1 条）导致漏判。
+   影响：结论层面 0x42d170 的 this 100% 是全局对象 0x87e8b8，不存在"caller 传入 this"的 4 个例外。
+   cardA report.txt 与 summary.json 在这一点上数值一致（都写 14/4），故属"两卡内部自洽但数值错误"。
+2) 【口径不可复现】cardA task3 ref74_total=479 / outside_element_write_count=118：
+   report.txt 与 summary.json 数值一致，但 479 需一条未在卡面写明的临时过滤规则才能重算（见 C3），
+   自然口径应为 1050（严格 [reg32+0x74]）或 126（非 esp mov 存储）；
+   118 里含 3 条非写（idiv×2、push×1）且漏 11 条真实写。属"自洽但口径失真"。
+3) 【漏列】cardA task4 只报 3691 装载 + 1 写，未列出另外 6 条（2 读 + 3 push + 1 取地址存 [edx]）；
+   总数 3698 正确，构成不完整。
+4) 【漏列/标签瑕疵】cardB summary task6 zero_loops（0x42c1c0 侧）只列 0x42c1fe，实测 3 条（含 0x42c234、0x42c26c）；
+   summary task6.shl 把 0x42c2a1 c1e005 的 region 标为 "42c1c0"，正文已正确标注其在 ret 之后、属 0x42c290 函数。
+5) 【数值一致的部分】以下卡面数字与实测完全一致，无差异：
+   cardA/exe_sha256、insn_tsv_lines=1392706、data_raw_end=4710400(=0x47e000 文件偏移口径，其 summary 用文件偏移，与其 task1 命名一致)、
+   func_instruction_count=64、loop_esi_count=1、lea74_total=190、ref_0x87f7e8_total=3698、mov_ecx_imm_load_count=3691、
+   write value 0x7e1964、direct_caller_count=18、task6 6 正控 3 负控全 PASS；
+   cardB/data_raw_end=0x87e000、ref_count=2、imm32_10f88700_count=2、semantic_write_count=0、raw_write_count=0、
+   literal_c70510f88700=0、callers_42c1c0=4、callers_42a624=0、b9b8e88700_count=28、alloc 0x7c8e17=2832、dealloc 0x7c8b3d=4498、
+   array_offsets this+0x40/0x4c/0x58、stride 83c604/83c504、size_slot_va=0x87f85c、positive 6/6 与 negative 3/3 全 PASS。
+   cardB summary open_items 为 null，但 report.txt 有两处未决项；属字段缺失，不算数字错误。
+
+=== 总体裁定 ===
+C1 CONFIRMED · C2 CONFIRMED · C3 PARTIAL · C4 CONFIRMED · C5 CONFIRMED
+C6 CONFIRMED · C7 CONFIRMED · C8 CONFIRMED · C9 PARTIAL
+必改项（建议由主会话在下一轮卡面订正，本审计不写入任何托管文件）：
+  M1 cardA summary/report 的 ecx_category_counts 改为 imm=18 / caller-provided=0，并写明 18 个 caller 的 ecx 装载地址。
+     正确数据：18 个 caller 全部 mov ecx,0x87e8b8；因此 0x42d170 的 this 恒等于全局对象 0x87e8b8，[this+0x74] 首单元 = 0x87e92c。
+  M2 cardA task3 三数（479 / 190 / 118）必须显式写出过滤规则；建议改用 1050 / 190 / 126 三口径并删掉 3 条非写误标。
+  M3 cardB summary task6 zero_loops 补 0x42c234、0x42c26c；shl 列表 0x42c2a1 的 region 改为 0x42c290。
+  M4 两卡前缀"上轮证据"引用的 0x87e8b8 / 0x87f7e8 是两个不同全局对象，建议在下一轮卡面明确区分，避免混淆。
+本审计实测可复算关键结论（供主会话复算）
+  0x42d170 caller=18（两路一致）；18/18 ecx=0x87e8b8；[this+0x74]=0x87e92c 静态零引用零写。
+  严格 [reg32+0x74]=1050，lea=190，非 esp mov 存储=126。
+  0x87f7e8 引用 3698（3691 装载 + 1 写 + 6 其它），唯一写 0x40d1b2 值 0x7e1964（.rdata 虚表）。
+  0x87f810 引用 2，写 0，data_raw_end VA=0x87e000，0x87f810 与 0x87f85c 均 virtual_only。
+  0x42a624 E8/E9 指入 = 0，唯一入口 0x42a611 7811 js。
+  三 shl 元素宽 4、两处步长 4、六处清零写字节全部 raw 复核一致。
+  正控 17/17 PASS、负控 5/5 PASS。
+DONE

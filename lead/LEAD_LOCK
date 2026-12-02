@@ -12537,3 +12537,25 @@ VV short: R293AB grid TSV desync is local with 3 pseudo lines and 66/66 dim refe
 
 WW short: R293AC closes both callers of 0x42ac00 to this=0x87e8b8 with stack-param sources, and proves dim 66/66 with skipdata while plain 64 is a jump-table decode stop. Evidence _r293/r293ac/EVIDENCE_R293AC.md.
 
+
+**XX · R293AD 收口.** 静态本体：0x87e8b8 全 TSV 28 条均为 this 装载、无初始化写；0x87f8d4 两引用（0x685197 push 与 0x68554f 同函数清零写），两地址均在 .data 零填充区。0x567110 两个上层调用者 ecx 追到 caller-provided 入口 ecx，[esi+0xec] 上层对象静态未决；上层 +0xec 写 2、+8 写 0、+0xc 写 4，13×90 nop 订正 prologue 0x565c10。free 卡 1248 实跑 2 轮、1249 实跑 11 轮、审计 1250 实跑 16 轮，均无 OVERTIME；主会话 29+1 笔误+26 PASS，卡面 0x567196 字节笔误订正为 8d8eec000000。C16_FLOORS 重钉 378→391 项，门禁 exit 0。未取得：运行期对象类型、字段名与字段值、上层构造路径须 win-main；F23/F35/F24/F29 次优先禁止预估回填。证据 _r293/r293ad/EVIDENCE_R293AD.md。
+
+XX short: R293AD shows no static initialization write for this singleton 0x87e8b8, only a zeroing write for 0x87f8d4, and upper-level ecx stays caller-provided; C16b re-pinned to 391 floors and gate exits 0. Evidence _r293/r293ad/EVIDENCE_R293AD.md.
+
+
+**YY · R293AE 收口.** 静态本体：0x87e8b8 的 28 处 this 装载聚类经审计订正为 0x42d170 18 处（4 处同基本块隔 push 的 E8 由 4 条窗口误判为无调用）、0x42c1c0 4、0x42ac00 2、0x42c900 2、0x42a6d0 1、jmp 0x42a900 1。0x42d170 两处 ff /2 间接调用 0x42d18e/0x42d204；0x685120 唯一调用者 0x67e685，eax 经 0x6cf230 归零为静态常量 0。free 卡 1252/1253 实跑 4/10 轮、审计 1254 实跑 18 轮均无 OVERTIME；主会话 20 PASS。未取得：运行期对象类型、虚调用目标、全局对象来源须 win-main。证据 _r293/r293ae/EVIDENCE_R293AE.md。
+
+YY short: R293AE clusters 28 this-loads (0x42d170 18 after audit fix), finds two ff /2 sites, and proves eax@0x67e685 is static zero via 0x6cf230. Evidence _r293/r293ae/EVIDENCE_R293AE.md.
+
+ZZ short: R293AF resolves 0x42d170 two ff /2 object chains: esi=[this+0x74] 3-element stride 0x18 array; edx=[edi] from caller stack out-param via 0x583180 (not callee return object). 0x42c1c0/0x42a624 [ecx+0x4c] arrays stride 4. 0x87f810 two refs, 0x87e8b8 28 refs no write chain. free 1256/1257 ran 6/5 turns, audit 1258 ran 36 turns OVERTIME, lead recalc 84 PASS. Evidence _r293/r293af/EVIDENCE_R293AF.md.
+
+**AAA · R293AG 收口.** 静态本体：0x42d170 循环 3×0x18 数组 [this+0x74] 无元素内偏移读写，18 caller 最近 ecx 写者全为 b9b8e88700（imm=18，订正 cardA 14/4），this 恒 0x87e8b8，元素首址 0x87e92c/944/95c 零引用零静态写。0x87f7e8 引用 3698、唯一写 0x40d1b2→0x7e1964；与 0x87e8b8 不同对象。0x87f810 两读无写落零填充区，0x42a624 无 E8/E9 入口仅 0x42a611 js；三数组步长 4 宽 4。free 卡 1260/1261 实跑 16/9 轮（1260 OVERTIME），审计 1262 实跑 44 轮 OVERTIME（M1-M4 主会话复算采纳），主会话 83+12+10 PASS/0 FAIL。未取得：运行期对象类型、虚调用目标、三数组尺寸须 win-main；F23/F35/F24/F29 次优先禁止预估。证据 _r293/r293ag/EVIDENCE_R293AG.md。
+
+AAA short: R293AG proves all 18 callers of 0x42d170 load ecx=0x87e8b8, so [this+0x74] elements are 0x87e92c/944/95c with zero static writes; 0x87f810 has no static write chain and 0x42a624 is a tail-branch target, not an independent function. Evidence _r293/r293ag/EVIDENCE_R293AG.md.
+
+**ABB · R293AH 收口.** 静态本体：0x87f7e8 写入的 0x7e1964 16 项虚表全落 .text，raw 64 字节与 TSV 双路闭合；imm32 64197e00 共 4 处，0x40d1b2 写全局 0x87f7e8，0x40d295/0x5bda4a/0x5be0ad 写各自 this 首字段并同写 0x7e195c，0x7e1964 是复用类 vptr。E8 到目标共 163、E9 0；6 处 ff51 候选最近 ecx 写者全为 mov ecx,[reg]，严格 vptr 分派 0。0x42d204 的 0x84 槽静态不可闭合且超出 16 项表范围。free 卡 1264（10轮 OVERTIME）/1265（14轮），主会话 116 PASS/0 FAIL。未取得：运行期对象类型、虚调用目标、字段名须 win-main；F23/F35/F24/F29 禁止预估。证据 _r293/r293ah/EVIDENCE_R293AH.md。
+
+ABB short: R293AH proves 0x7e1964 is a reusable class vptr written by three constructors and one global instance 0x87f7e8; no strict ecx=vptr dispatch found and 0x42d204 [edx+0x84] cannot be statically closed. Evidence _r293/r293ah/EVIDENCE_R293AH.md.
+**ABC · R293AI 收口.** 静态本体：0x7e195c 32 项表（31 .text + slot1 0x7fab38 .rdata），slot2..17 与 0x7e1964 的 16 项顺序全等、slot18..31 扩 14 个 .text 目标；0x7e19a4 在 R293AH 曾作越界负控，实为第二表 slot18 目标 0x6d0a20。imm32 5c197e00 共 4 处写（0x40d1bc 写 [0x884d00]、另三处写 [this+0x5518]），与 64197e00 四处写相邻；[0x884d00] 操作数引用仅 1、无 reg 装载、无经第二 vptr 分派。free 卡 1268/1269 实跑 14/5 轮无 OVERTIME，审计 1270 28 轮 OVERTIME；主会话 lead_recalc 100 PASS/0 FAIL，审计清单 12/13 PASS（唯一 BAD 为主会话窗口算错，重算订正）。未取得：对象类型、字段名、虚调用触发路径须 win-main；F23/F35/F24/F29 禁止预估。证据 _r293/r293ai/EVIDENCE_R293AI.md。
+
+ABC short: R293AI proves 0x7e195c is a 32-entry table sharing slots 2..17 with 0x7e1964, slot1 is data 0x7fab38, four writes to 0x7e195c have no reachable dispatch chain; no runtime type/field claims. Evidence _r293/r293ai/EVIDENCE_R293AI.md.

@@ -1,0 +1,189 @@
+{
+ "card": "R293AE-AUDIT",
+ "role": "audit",
+ "family": "deepseek",
+ "verdicts": {
+  "C1": {
+   "verdict": "CONFIRMED",
+   "note": "EXE/TSV sha、1392706 行、ImageBase 0x400000、5 段表逐项一致；nit=cardB B1 段表把 RVA 标成 VA"
+  },
+  "C2": {
+   "verdict": "CONFIRMED",
+   "measured": {
+    "tsv_mov_ecx_87e8b8": 28,
+    "tsv_mov_any": 28,
+    "raw_b9b8e88700": 28,
+    "all_in_text": true,
+    "set_equal": true
+   }
+  },
+  "C3": {
+   "verdict": "PARTIAL",
+   "measured_4insn_window": {
+    "call_0x42d170": 14,
+    "call_0x42c1c0": 4,
+    "call_0x42c900": 2,
+    "call_0x42ac00": 2,
+    "call_0x42a6d0": 1,
+    "jmp_0x42a900": 1,
+    "no_direct": 4
+   },
+   "measured_same_block": {
+    "call_0x42d170": 18,
+    "call_0x42c1c0": 4,
+    "call_0x42c900": 2,
+    "call_0x42ac00": 2,
+    "call_0x42a6d0": 1,
+    "jmp_0x42a900": 1,
+    "no_direct": 0
+   },
+   "defect": "cardA/summary.json 把 0x587e76/0x587efc/0x587f6c/0x587fe4 标为 no_direct_call；实测四处在 0x587e84/0x587f0a/0x587f7a/0x587ff2 均直接 call 0x42d170（中间隔 5-6 条 push），0x42d170 装载点实为 18",
+   "rel32_text_mismatch": 0
+  },
+  "C4": {
+   "verdict": "CONFIRMED",
+   "measured": {
+    "0x42d170_indirect": [
+     [
+      "0x42d18e",
+      "ff500c",
+      "call dword ptr [eax + 0xc]",
+      "0x42d18c mov ecx,esi"
+     ],
+     [
+      "0x42d204",
+      "ff9284000000",
+      "call dword ptr [edx + 0x84]",
+      "0x42d202 mov ecx,edi"
+     ]
+    ],
+    "0x42c1c0_indirect": 0,
+    "raw_full_offset_scan_agrees": true
+   }
+  },
+  "C5": {
+   "verdict": "CONFIRMED",
+   "measured": {
+    "direct_caller_count": 1,
+    "direct_caller": [
+     "0x67e685"
+    ],
+    "bytes": "e8966a0000",
+    "rel32": 27286,
+    "target": "0x685120",
+    "0x67e678": "ff5110 call [ecx+0x10]",
+    "capstone_aligned": true,
+    "imm32_0x685120_raw_occurrences": 1,
+    "imm32_note": "唯一一次在 0x431c56 jmp 指令中段，属巧合字节非引用"
+   }
+  },
+  "C6": {
+   "verdict": "CONFIRMED",
+   "measured": {
+    "xor_zero_regs": [
+     "0x685542",
+     "0x685544",
+     "0x685546",
+     "0x685548"
+    ],
+    "zero_dword_writes": 4,
+    "write_addrs": [
+     "0x68554f",
+     "0x685554",
+     "0x68555a",
+     "0x685560"
+    ],
+    "targets": [
+     "0x87f8d4",
+     "0x87f8d8",
+     "0x87f8dc",
+     "0x87f8e0"
+    ],
+    "imm0_writes": 0,
+    "0x87f8d4_in_data_beyond_raw_end": "0x87e000",
+    "has_raw_bytes": false
+   },
+   "nit": "cardB 的 0x87f8dc=54 / 0x87f8e0=26 是字节串出现次数，多为巧合，非引用数"
+  },
+  "C7": {
+   "verdict": "PARTIAL",
+   "measured": {
+    "eax_at_0x67e685": "0 (常量，来自 0x6cf239 xor eax,eax; ret 4)",
+    "callee_0x685120_reads_eax_before_redef": false,
+    "first_eax_use": "0x68512b mov eax,[0xa8b230]",
+    "object_ptr_stack_slot": "[esp+0x14]，0x67e5a6 置0 / 0x67e5aa call 0x67fde0 出参填充 / 0x67e677 push"
+   },
+   "defect": "cardB 把 eax 标为 caller-clobber 未收敛；实测 eax 在调用点是静态常量 0，且 0x685120 不读入参 eax。'不能收敛到具体对象/vtable' 结论本身成立（未 REFUTED）"
+  },
+  "C8": {
+   "verdict": "CONFIRMED",
+   "measured": {
+    "pos": {
+     "0x40afa0": "b9b8e88700",
+     "0x40afa5": "e826f70100->0x42a6d0",
+     "0x5671a5": "e8563aecff->0x42ac00",
+     "0x68554f": "a3d4f88700",
+     "0x685542": "33c0",
+     "0x67e685": "e8966a0000->0x685120",
+     "0x42d170_first16": "83ec0853558bd95657c6433801e82ed4",
+     "0x42c1c0_first16": "535657bf10f887008d714c2bf9bb0300"
+    },
+    "neg": {
+     "tsv_87e8bd": 0,
+     "tsv_87f8d5": 0,
+     "0x40af26": "c39090 ret",
+     "0x685550_is_instr_start": false
+    }
+   },
+   "note": "8 正控 + 4 负控全 PASS"
+  },
+  "C9": {
+   "verdict": "CONFIRMED",
+   "measured": {
+    "gamemd_or_wine_process": 0,
+    "dynamic_sampling_evidence": 0,
+    "full_segment_detail_disasm_evidence": 0,
+    "cardA_mtime": "2026-12-03 02:25:34",
+    "cardB_mtime": "2026-12-03 02:26:56..02:28:04",
+    "lead_LOCK_mtime": "2026-12-03 02:21:33（早于两卡）"
+   },
+   "limit": "第 3 项为弱证据：仅凭产物无法反向证明未做 detail 反汇编，按无证据+产物体量判定"
+  }
+ },
+ "defects": [
+  {
+   "card": "cardA",
+   "item": "C3",
+   "severity": "important",
+   "detail": "no_direct_call 4 处实为直接 call 0x42d170；0x42d170 装载点数 14->18"
+  },
+  {
+   "card": "cardB",
+   "item": "C7",
+   "severity": "important",
+   "detail": "eax 链建模块错误：eax@0x67e685 恒 0 且 callee 不读"
+  },
+  {
+   "card": "cardB",
+   "item": "C1",
+   "severity": "nit",
+   "detail": "段表列名 VA 实为 RVA"
+  },
+  {
+   "card": "cardB",
+   "item": "C6",
+   "severity": "nit",
+   "detail": "imm32_raw_counts 为字节出现次数非引用数"
+  }
+ ],
+ "self_test": {
+  "inputs_sha_verified": true,
+  "all_numbers_recomputed_from_bytes": true,
+  "wrote_only_audit_dir": true
+ },
+ "verdict_summary": {
+  "CONFIRMED": 7,
+  "PARTIAL": 2,
+  "REFUTED": 0
+ }
+}

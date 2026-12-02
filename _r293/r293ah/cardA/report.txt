@@ -1,0 +1,163 @@
+[R293AH-A] 静态本体：0x87f7e8 虚表 0x7e1964 的 16 项落点、字节与交叉引用
+
+## 任务1 输入指纹与 PE 段表
+EXE sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 (expected 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476, PASS)
+TSV sha256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e (expected 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e, PASS)
+TSV lines   = 1392706 (expected 1392706, PASS)
+ImageBase   = 0x400000 ; VA = ImageBase + section.VirtualAddress (RVA)
+SEC .text    RVA=0x001000 VA=0x401000 raw=0x001000 SizeOfRawData=0x3e0000 VirtualSize=0x3df38d
+SEC .rdata   RVA=0x3e1000 VA=0x7e1000 raw=0x3e1000 SizeOfRawData=0x31000 VirtualSize=0x30074
+SEC .data    RVA=0x412000 VA=0x812000 raw=0x412000 SizeOfRawData=0x6c000 VirtualSize=0x367be4
+SEC .rsrc    RVA=0x77a000 VA=0xb7a000 raw=0x47e000 SizeOfRawData=0x19000 VirtualSize=0x18128
+SEC .detour  RVA=0x793000 VA=0xb93000 raw=0x497000 SizeOfRawData=0x3000 VirtualSize=0x2718
+0x7e1964 section = .rdata ; raw offset = 0x3e1964 (expected .rdata/0x3e1964)
+
+## 任务2 16 槽原始字节与目标解析
+raw64 @0x7e1964 = 40424f0030d2400040d24000d056560090d2400030df5b00b0424f0050df5b0070d2400020434f00c0dd5b00f0434f0010444f0050444f00f0424f0080444f00
+hex 全等正控 = PASS
+slot | slot_addr | target VA | section | target raw | dword bytes
+  0 | 0x7e1964 | 0x4f4240 | .text   | 0x0f4240 | 40424f00
+  1 | 0x7e1968 | 0x40d230 | .text   | 0x00d230 | 30d24000
+  2 | 0x7e196c | 0x40d240 | .text   | 0x00d240 | 40d24000
+  3 | 0x7e1970 | 0x5656d0 | .text   | 0x1656d0 | d0565600
+  4 | 0x7e1974 | 0x40d290 | .text   | 0x00d290 | 90d24000
+  5 | 0x7e1978 | 0x5bdf30 | .text   | 0x1bdf30 | 30df5b00
+  6 | 0x7e197c | 0x4f42b0 | .text   | 0x0f42b0 | b0424f00
+  7 | 0x7e1980 | 0x5bdf50 | .text   | 0x1bdf50 | 50df5b00
+  8 | 0x7e1984 | 0x40d270 | .text   | 0x00d270 | 70d24000
+  9 | 0x7e1988 | 0x4f4320 | .text   | 0x0f4320 | 20434f00
+ 10 | 0x7e198c | 0x5bddc0 | .text   | 0x1bddc0 | c0dd5b00
+ 11 | 0x7e1990 | 0x4f43f0 | .text   | 0x0f43f0 | f0434f00
+ 12 | 0x7e1994 | 0x4f4410 | .text   | 0x0f4410 | 10444f00
+ 13 | 0x7e1998 | 0x4f4450 | .text   | 0x0f4450 | 50444f00
+ 14 | 0x7e199c | 0x4f42f0 | .text   | 0x0f42f0 | f0424f00
+ 15 | 0x7e19a0 | 0x4f4480 | .text   | 0x0f4480 | 80444f00
+
+## 任务3 每目标 TSV 首 3 条 + raw 8 字节双路核对
+--- slot 0 target 0x4f4240 (section .text, raw 0xf4240) ---
+raw8 = 8b54240c5685d257
+TSV  4f4240	8b54240c	mov	edx, dword ptr [esp + 0xc]
+--- slot 1 target 0x40d230 (section .text, raw 0xd230) ---
+raw8 = b801000000c20400
+TSV  40d230	b801000000	mov	eax, 1
+--- slot 2 target 0x40d240 (section .text, raw 0xd240) ---
+raw8 = b801000000c20400
+TSV  40d240	b801000000	mov	eax, 1
+--- slot 3 target 0x5656d0 (section .text, raw 0x1656d0) ---
+raw8 = 51668b44240e8b4c
+TSV  5656d0	51	push	ecx
+--- slot 4 target 0x40d290 (section .text, raw 0xd290) ---
+raw8 = 538bd95657c70364
+TSV  40d290	53	push	ebx
+--- slot 5 target 0x5bdf30 (section .text, raw 0x1bdf30) ---
+raw8 = e82b231100badcf2
+TSV  5bdf30	e82b231100	call	0x6d0260
+--- slot 6 target 0x4f42b0 (section .text, raw 0xf42b0) ---
+raw8 = 568bf18b06ff501c
+TSV  4f42b0	56	push	esi
+--- slot 7 target 0x5bdf50 (section .text, raw 0x1bdf50) ---
+raw8 = 568bf1e8d8700e00
+TSV  5bdf50	56	push	esi
+--- slot 8 target 0x40d270 (section .text, raw 0xd270) ---
+raw8 = e92b312c00909090
+TSV  40d270	e92b312c00	jmp	0x6d03a0
+--- slot 9 target 0x4f4320 (section .text, raw 0xf4320) ---
+raw8 = 83ec085556578bf9
+TSV  4f4320	83ec08	sub	esp, 8
+--- slot 10 target 0x5bddc0 (section .text, raw 0x1bddc0) ---
+raw8 = 83ec1053568bf157
+TSV  5bddc0	83ec10	sub	esp, 0x10
+--- slot 11 target 0x4f43f0 (section .text, raw 0xf43f0) ---
+raw8 = 8b4c24048b01ff50
+TSV  4f43f0	8b4c2404	mov	ecx, dword ptr [esp + 4]
+--- slot 12 target 0x4f4410 (section .text, raw 0xf4410) ---
+raw8 = 8b01568b74240856
+TSV  4f4410	8b01	mov	eax, dword ptr [ecx]
+--- slot 13 target 0x4f4450 (section .text, raw 0xf4450) ---
+raw8 = 8b01568b74240856
+TSV  4f4450	8b01	mov	eax, dword ptr [ecx]
+--- slot 14 target 0x4f42f0 (section .text, raw 0xf42f0) ---
+raw8 = a12473880085c074
+TSV  4f42f0	a124738800	mov	eax, dword ptr [0x887324]
+--- slot 15 target 0x4f4480 (section .text, raw 0xf4480) ---
+raw8 = 83ec08a11c738800
+TSV  4f4480	83ec08	sub	esp, 8
+
+## 任务4 E8/E9 直接目标统计 + imm32 64197e00 引用
+target | E8 count | E9 count | total | E8 first5 | E9 first5
+0x4f4240 | 0 | 0 | 0 | - | -
+0x40d230 | 0 | 0 | 0 | - | -
+0x40d240 | 0 | 0 | 0 | - | -
+0x5656d0 | 0 | 0 | 0 | - | -
+0x40d290 | 0 | 0 | 0 | - | -
+0x5bdf30 | 1 | 0 | 1 | 0x531708 | -
+0x4f42b0 | 0 | 0 | 0 | - | -
+0x5bdf50 | 2 | 0 | 2 | 0x599d34,0x685573 | -
+0x40d270 | 0 | 0 | 0 | - | -
+0x4f4320 | 4 | 0 | 4 | 0x55d8ab,0x55e253,0x6485b7,0x649827 | -
+0x5bddc0 | 0 | 0 | 0 | - | -
+0x4f43f0 | 0 | 0 | 0 | - | -
+0x4f4410 | 10 | 0 | 10 | 0x6a65b3,0x6a69d7,0x6a7568,0x6a76c0,0x6a7a47 | -
+0x4f4450 | 7 | 0 | 7 | 0x6a6526,0x6a690e,0x6a75f7,0x6a797d,0x6a8056 | -
+0x4f42f0 | 113 | 0 | 113 | 0x440e94,0x44169d,0x445dc7,0x44839b,0x44849d | -
+0x4f4480 | 26 | 0 | 26 | 0x4c7b0e,0x53b66b,0x55d84f,0x55d8f2,0x55dbbe | -
+注：这些 E8/E9 只是静态直接调用/跳转，不得当作虚表项被使用的证据。
+
+imm32 64197e00 引用总数: 4
+--- @0x40d1b2 bytes=c705e8f7870064197e00 mnem=mov ops=dword ptr [0x87f7e8], 0x7e1964  <== 0x40d1b2 写链 ---
+    prev  40d1af	90	nop	
+    prev  40d1b0	56	push	esi
+    prev  40d1b1	57	push	edi
+    CUR   40d1b2	c705e8f7870064197e00	mov	dword ptr [0x87f7e8], 0x7e1964
+--- @0x40d295 bytes=c70364197e00 mnem=mov ops=dword ptr [ebx], 0x7e1964 ---
+    prev  40d293	56	push	esi
+    prev  40d294	57	push	edi
+    CUR   40d295	c70364197e00	mov	dword ptr [ebx], 0x7e1964
+--- @0x5bda4a bytes=c70664197e00 mnem=mov ops=dword ptr [esi], 0x7e1964 ---
+    prev  5bda48	33c0	xor	eax, eax
+    CUR   5bda4a	c70664197e00	mov	dword ptr [esi], 0x7e1964
+--- @0x5be0ad bytes=c7450064197e00 mnem=mov ops=dword ptr [ebp], 0x7e1964 ---
+    CUR   5be0ad	c7450064197e00	mov	dword ptr [ebp], 0x7e1964
+write chain @0x40d1b2 = c705e8f7870064197e00 (PASS)
+direct E8/E9 call/jmp to 0x87f7e8: 0
+  
+
+## 任务5 ff5x/ff9x 虚调用扫描与 this=0x87f7e8 关联
+口径：裸字节 ff5x/ff9x 且 modrm mod=1(disp8)/mod=2(disp32)、disp 在 0..0x3c 的 call dword ptr [reg+disp]。
+严格 this 判据：调用点前 12 条内出现 b9e8f78700 = mov ecx,0x87f7e8，且最近一次 ecx 写者就是该 b9（中途未被 mov ecx,[reg] 覆盖）。
+ff5x/ff9x (disp 0..0x3c) 总数: 8416
+其中 ff51/ff91 (call [ecx+disp]) 总数: 1108
+ff51/91 前 12 条内出现过 b9e8f78700 的: 6
+其中最近 ecx 写者确为 b9e8f78700 的: 0
+ff51/91 候选逐条（全部最近写者均为 mov ecx,[reg]，this 已被覆盖）:
+  @0x4d68d9 bytes=ff5108 disp=0x8 nearest_ecx_writer=0x4d68d6|8b08|mov|ecx, dword ptr [eax] nwd=1
+  @0x4dfa20 bytes=ff5108 disp=0x8 nearest_ecx_writer=0x4dfa1d|8b08|mov|ecx, dword ptr [eax] nwd=1
+  @0x516eb0 bytes=ff5110 disp=0x10 nearest_ecx_writer=0x516ead|8b0e|mov|ecx, dword ptr [esi] nwd=1
+  @0x63ffa1 bytes=ff5124 disp=0x24 nearest_ecx_writer=0x63ff9a|8b4a24|mov|ecx, dword ptr [edx + 0x24] nwd=2
+  @0x742087 bytes=ff5108 disp=0x8 nearest_ecx_writer=0x742084|8b08|mov|ecx, dword ptr [eax] nwd=1
+  @0x744081 bytes=ff5108 disp=0x8 nearest_ecx_writer=0x74407e|8b08|mov|ecx, dword ptr [eax] nwd=1
+严格 mov ecx,0x87f7e8 (b9e8f78700) 出现次数: 3691 (全部字节一致)
+结论：未发现通过 vptr 分派到 0x7e1964 项的 ff51/ff91 索引调用。
+      0x87f7e8 的直接 caller 仍以直接 call 为主；上表 6 处 ff51/91 的 ecx 在调用前被 mov ecx,[reg] 覆盖，不能记作 this=0x87f7e8。
+
+## 正负控
+POS P1 raw64 hex 全等              PASS  40424f0030d2400040d24000d056560090d2400030df5b00b0424f0050df5b0070d2400020434f00c0dd5b00f0434f0010444f0050444f00f0424f0080444f00
+POS P2 槽0目标=0x4f4240             PASS  0x4f4240
+POS P3 槽1目标=0x40d230             PASS  0x40d230
+POS P4 槽2目标=0x40d240             PASS  0x40d240
+POS P5 槽3目标=0x5656d0             PASS  0x5656d0
+POS P6 0x40d1b2 写链字节             PASS  c705e8f7870064197e00
+POS P7 0x4f4240 TSV 首条           PASS  ('4f4240', '8b54240c', 'mov', 'edx, dword ptr [esp + 0xc]')
+POS P8 0x40d230 TSV 首条           PASS  ('40d230', 'b801000000', 'mov', 'eax, 1')
+POS P9 0x7e1964 落 .rdata         PASS  .rdata
+POS P10 raw 偏移=0x3e1964          PASS  0x3e1964
+POS P11 EXE sha256               PASS  73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+POS P12 TSV sha256+行数            PASS  3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e / 1392706
+NEG N1 0x7e19a4 非第17项            PASS  200a6d00 -> 0x6d0a20
+NEG N2 0x7e1965 非槽起始             PASS  424f0030 -> 0x30004f42
+NEG N3 0x87f7e9 操作数零命中           PASS  0
+NEG N4 0x7e1960 != 0x7e1964      PASS  38ab7f00 -> 0x7fab38
+
+ALL_CONTROLS = PASS
+未决项：imm32 64197e00 另有 3 处引用（0x40d295 / 0x5bda4a / 0x5be0ad），是否复用 vptr 需上游判定；本报告未将其记为写链。
+DONE

@@ -1,0 +1,182 @@
+R293AE-AUDIT 跨家族只读审计（audit / deepseek / 只读）
+复核对象：_r293/r293ae/cardA/{report.txt,summary.json}（任务1252）、_r293/r293ae/cardB/{report.txt,summary.json}（任务1253）
+权威输入：ra2bench/gamemd.exe、_r281_lead/insn.tsv
+审计方式：全部结论由本会话独立脚本从 EXE 裸字节 + TSV 重算，不引用两卡中间量；未写任何托管文件
+汇总：CONFIRMED 6 / PARTIAL 2 / REFUTED 0（C1..C9：C1,C2,C4,C5,C6,C8 CONFIRMED；C3,C7 PARTIAL；C9 CONFIRMED）
+两卡发现缺陷数：3（1 实质=cardA C3 结论性标注；1 实质=cardB C7 eax 链建模；1 标注=cardB C1 段表把 RVA 标成 VA）
+
+== C1 锚点（EXE/TSV sha、行数、ImageBase） ==
+实测 EXE sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+实测 TSV sha256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+实测 TSV 行数   = 1392706（逐行计数，含末行无换行亦计 1）
+实测 ImageBase  = 0x400000（PE32 magic=0x10b，NumberOfSections=5）
+实测 EXE 大小   = 4825360
+实测段表（rva/ptr/vsz/rsz）：
+  .text   0x1000   /0x1000   /0x3df38d/0x3e0000
+  .rdata  0x3e1000 /0x3e1000 /0x30074 /0x31000
+  .data   0x412000 /0x412000 /0x367be4/0x6c000
+  .rsrc   0x77a000 /0x47e000 /0x18128 /0x19000
+  .detour 0x793000 /0x497000 /0x2718  /0x3000
+判定：CONFIRMED（两卡 5 项数字与实测逐项一致；cardA A1 与 cardB B1 互相一致）
+标注缺陷（nit）：cardB B1 段表列名写作 “VA=0x00412000”，该值是 RVA；同文件 B1 第 11 行才写正确 .data VA=0x812000，属列名误标，数字本身无误。
+
+== C2 0x87e8b8 装载点（TSV 28 / 裸字节 28 / .text） ==
+实测 TSV 中 mnemonic=mov 且操作数恰为 “ecx,0x87e8b8” 的条数 = 28
+实测 含 0x87e8b8 的 mov（任意目的寄存器）条数 = 28
+实测 裸字节 b9b8e88700 全文出现次数 = 28
+实测 28 处文件偏移 → VA 映射全部落在 .text（最小 0xafa0→0x40afa0，最大 0x3460d8→0x7460d8，.text raw 区间 0x1000..0x3e0fff）
+实测 TSV 地址集合 == 裸字节映射地址集合（双向差集均为空）
+判定：CONFIRMED（含“恰 28 条 b9b8e88700 mov ecx”与“全部落 .text”两项）
+
+== C3 28 处按 E8/E9 rel32 后继聚类 ==
+独立做法：对每个装载点取其 TSV 后继 ≤4 条指令，用裸字节自行解 rel32（E8/E9），再与 TSV 文本目标对账；对账不一致 0 条。
+实测聚类（4 条窗口，与两卡一致）：
+  call 0x42d170 = 14  loads 0x4d3c97,0x4d43fc,0x4d4722,0x4d4823,0x4d48de,0x4d48fe,0x4d4a59,0x4d6799,0x4d6845,0x4dcda3,0x504b61,0x52230f,0x64d646,0x7460d8
+  call 0x42c1c0 = 4   loads 0x56721a,0x581f77,0x584d86,0x584e2b
+  call 0x42c900 = 2   loads 0x4cbc2c,0x504da9
+  call 0x42ac00 = 2   loads 0x5671a0,0x68519c
+  call 0x42a6d0 = 1   loads 0x40afa0
+  jmp  0x42a900 = 1   loads 0x40afc0
+  无直接 call/jmp（4 条窗口内）= 4  loads 0x587e76,0x587efc,0x587f6c,0x587fe4
+关键修正（本审计独立发现）：上述 4 处“无直接调用”是 4 条窗口造成的假象。放宽到同一基本块（≤16 条后继，遇 j/ret 停）后：
+  0x587e76 -> call 0x42d170 @0x587e84（前导 push edx;push 0;push 0;push 0;push esi;push edi）
+  0x587efc -> call 0x42d170 @0x587f0a（push edx;push 1;push 1;push 0;push esi;push edi）
+  0x587f6c -> call 0x42d170 @0x587f7a（push edx;push 1;push 0;push 0;push esi;push edi）
+  0x587fe4 -> call 0x42d170 @0x587ff2（push edx;push 0;push 1;push 0;push esi;push edi）
+  同基本块口径下 call 0x42d170 = 18（14+4），其余簇不变，“无直接调用”簇清零。
+判定：PARTIAL。数字层（14/4/2/2/1/1/4）CONFIRMED 且可复算；但 cardA 报表与 summary.json 把该 4 处标为 “no_direct_call / 其余无直接调用” 属结论性表述错误——它们确实直接调用 0x42d170，仅超出 4 条窗口。0x42d170 的真实装载点总数应为 18，不是 14。
+影响面：只影响“this 装载点按目标聚类”的计数语义，不推翻任何单点字节事实。
+
+== C4 0x42d170 / 0x42c1c0 内 ff /2(/3,/4,/5) 间接调用 ==
+独立做法：在函数线性体（首个 ret 为界）内先按 TSV 取指令，再对“每一个字节偏移”做裸字节 ff 扫描防漏解码错位，两边交叉。
+实测 0x42d170（0x42d170..0x42d44f，245 条，首个 ret 0x42d44f = c2 1800 ret 0x18）：
+  间接调用 2 处，且裸字节全偏移扫描只命中这 2 处，均为指令起点：
+    0x42d18e  ff500c            call dword ptr [eax + 0xc]     （vtable 由 [esi] 取，0x42d18a mov eax,[esi]）
+       前置装载：0x42d18c mov ecx, esi（this=esi）
+    0x42d204  ff9284000000      call dword ptr [edx + 0x84]    （vtable 由 [edi] 取，0x42d200 mov edx,[edi]）
+       前置装载：0x42d202 mov ecx, edi（this=edi）
+  直接 call 12 处（0x42a5b0,0x5657a0×2,0x583180×2,0x42c290,0x56da10×2,0x583820×4），与本 2 处合计 14 处调用。
+实测 0x42c1c0（0x42c1c0..0x42c285，77 条，首个 ret 0x42c285 = c3 ret）：ff /2,/3,/4,/5 = 0；裸字节全偏移扫描同样 0 命中；仅 6 处直接 call（0x7c8b3d×3、0x7c8e17×3）。
+判定：CONFIRMED（与 cardA A3 逐项一致：0x42d170 两处、0x42c1c0 明确静态未见）
+补充：0x42d170 首个 ret 后还有分支尾 0x42d452..0x42d45e（mov eax,0x7fffffff + 第二处 ret 0x18）；cardA 已在“静态未决”声明“以首个 ret 为界”，口径透明，不记为缺陷。
+
+== C5 0x685120 调用者与 0x67e685/0x67e678 ==
+实测 E8/E9 且操作数恰为 0x685120 的 TSV 条数 = 1：0x67e685 e8966a0000 call 0x685120
+实测 0x67e685 裸字节 e8 96 6a 00 00，rel32 = 27286，回算 0x67e68a + 27286 = 0x685120（PASS）
+实测 0x67e678 裸字节 ff 51 10，capstone 5.0.7 单点精解 = “call dword ptr [ecx + 0x10]”，与 TSV 一致（PASS）
+补充交叉：全 EXE 内 imm32 0x685120（b'\x20\x51\x68\x00'）仅 1 次，文件偏移 0x315c56，该 4 字节属于 0x431c56 的 jmp 指令（eb dc）中段，属巧合字节，不是对 0x685120 的地址引用。
+补充交叉：TSV 文本含子串 “685120” 的行 5 条，其中 2 条是 mov byte ptr [ebp+0x212],1/0 的字节串 c6851202...，亦属巧合子串；真实引用仅 0x67e685 一处。
+判定：CONFIRMED
+
+== C6 0x685542 / 0x68554f 及相邻 dword 清零 ==
+实测指令序列：
+  0x685542 33c0          xor eax, eax
+  0x685544 33c9          xor ecx, ecx
+  0x685546 33d2          xor edx, edx
+  0x685548 33f6          xor esi, esi
+  0x68554a 68f8da8300    push 0x83daf8
+  0x68554f a3d4f88700    mov dword ptr [0x87f8d4], eax
+  0x685554 890dd8f88700  mov dword ptr [0x87f8d8], ecx
+  0x68555a 8915dcf88700  mov dword ptr [0x87f8dc], edx
+  0x685560 8935e0f88700  mov dword ptr [0x87f8e0], esi
+  0x685566 e87513d8ff    call 0x4068e0
+  0x68556b 83c404        add esp, 4
+实测 相邻清零 dword 写 = 4 条，地址 0x87f8d4/0x87f8d8/0x87f8dc/0x87f8e0，跨度 0x68554f..0x685565 连续无插入指令；清零值来自 4 个 xor r,r（0x685542/44/46/48）
+实测 imm32 0 形式的 dword 清零写 = 0 条（4 条全是寄存器零值写，非 “mov [mem],0”）
+实测 0x87f8d4 所在段 .data：rva 0x412000 → VA 0x812000，raw 0x412000/0x6c000 → raw_end_va 0x87e000；0x87f8d4 ≥ 0x87e000，落在 raw 之外的 BSS 区 → 该地址在 EXE 内无 raw 字节（cardB 表述“零填充区无 raw 字节”正确）
+实测 字节序出现次数（非引用数）：imm32 0x87f8d4=2（0x685198 push 0x87f8d4、0x685550 mov 操作数）、0x87f8d8=1、0x87f8dc=54、0x87f8e0=26
+判定：CONFIRMED
+标注口径（nit）：cardB 的 imm32_raw_counts 是“字节串出现次数”，0x87f8dc=54 绝大多数是他指令流中段巧合子串，不是 54 处引用；字段名已写 raw-byte-occurrence，但读者易误读为引用数。
+
+== C7 eax 源链是否可收敛 ==
+实测（0x67e5a2..0x67e696 区间，逐条）：
+  0x67e670 8b442414   mov eax, dword ptr [esp + 0x14]   （caller 传入的栈槽，作对象指针）
+  0x67e674 8b08       mov ecx, dword ptr [eax]          （取 vtable）
+  0x67e676 55         push ebp
+  0x67e677 50         push eax                          （对象指针作实参）
+  0x67e678 ff5110     call dword ptr [ecx + 0x10]
+  0x67e67b 6810c1b000 push 0xb0c110
+  0x67e680 e8ab0b0500 call 0x6cf230
+  0x67e685 e8966a0000 call 0x685120
+实测被调 0x6cf230 全身：8b4c2404 mov ecx,[esp+4] / e817010000 call 0x6cf350 / 33c0 xor eax,eax / c20400 ret 4 → 返回时 eax 恒为 0
+实测 0x685120 头部：56 push esi / call 0x465450 / call 0x7236d0 / 0x68512b a130b2a800 mov eax,[0xa8b230] → 进入后 11 字节内即重新定义 eax，全程不读入参 eax
+实测 对象指针来源：0x67e5a6 mov [esp+0x14], ebp 先置 0；0x67e5a2 lea ecx,[esp+0x14] + 0x67e5aa call 0x67fde0 作为出参填充；0x67e5af..0x67e5f4 处 [esp+0x10] 走 OleCreate 式调用（push 0x7e9540/0x817bc0, call [0x7e15fc], call [0x7e1600]），[esp+0x14] 为另一路 out 接口指针，其具体 vtable 需运行期才能定。
+判定：PARTIAL。
+  - cardB 未声称“收敛到具体对象”，故不构成 REFUTED；“静态不可收敛到具体对象/vtable”这一结论 CONFIRMED。
+  - 但 cardB 的链建模有实质错误：它把 eax 在 0x67e685 前标为 “caller-clobber / 未知”，并把 [esp+0x14] 说成进入 0x685120 的 eax 源。实测 eax 在调用点确定等于 0（0x6cf239 xor eax,eax; ret 4），且 0x685120 根本不读入参 eax。正确表述应为：“eax@0x67e685 == 0（静态常量），callee 首个 eax 使用点 0x68512b 为重定义；真正与 0x87e8b8 对象相关的是 0x67e677 压栈的对象指针，不是 eax。”
+  - “function_entry=NOT_FOUND、最近 ret 边界 0x67e5a1”经核实成立（0x67e5a1 = c3 ret，0x67e5a2 起无 push ebp/mov ebp,esp 序言），该保守声明正确。
+
+== C8 正反控逐条 ==
+正控：
+  0x40afa0 裸字节 b9b8e88700                          PASS
+  0x40afa5 e826f70100 rel32=0x1f726 → 0x42a6d0        PASS
+  0x5671a5 e8563aecff rel32 → 0x42ac00                PASS
+  0x68554f 裸字节 a3d4f88700                          PASS
+  0x685542 裸字节 33c0                                PASS
+  0x67e685 e8966a0000 rel32=27286 → 0x685120          PASS
+  0x42d170 入口 first16=83ec0853558bd95657c6433801e82ed4 PASS（与 cardA A4 一致）
+  0x42c1c0 入口 first16=535657bf10f887008d714c2bf9bb0300 PASS（与 cardA A4 一致）
+负控：
+  TSV 内 “87e8bd” 命中 0 条                            PASS（cardA neg_87e8bd_zero_tsv）
+  TSV 内 “87f8d5” 命中 0 条                            PASS（cardB neg_87f8d5_operand_zero）
+  0x40af26 裸字节 c39090 = ret（非 call）              PASS（cardA neg_40af26_ret_c3）
+  0x685550 不是任何指令起点                            PASS（cardB neg_685550_not_start）
+判定：CONFIRMED（8 条正控 + 4 条负控全 PASS，且两卡自报 PASS 与实测一致）
+缺口（不判 FAIL）：两卡均未对 0x87e8bd 做“裸字节非对齐出现”负控，只做了 TSV 口径；本审计补测：裸字节 b9bd... 无意义，0x87e8bd 既非 28 装载点也非任意 Raw 锚点，结论不受影响。
+
+== C9 两卡是否越界 ==
+1) 未启动 gamemd.exe：ps 全表无 gamemd/wine 进程（仅本 harness 的 claude 进程 2655971）PASS
+2) 未做动态注入采样：两卡 report 均只含静态字节/TSV/PE 证据，cardA“静态未决”明写“未做运行期采样”，cardB 亦无采样记录；产物内无 dump/mem/snapshot 文件 PASS
+3) 未整段 detail 反汇编：两卡仅对 0x42d170/0x42c1c0 入口（cardA）与 0x6cf230/0x67e678（cardB）做单点精解，产物中无全段反汇编表；本审计同样只做单点解码（产物文件无法反向证明，按“无证据即未发生”+ 产物体量 11 KB/9 KB 判定）PASS
+4) 产物只写各自目录：_r293/r293ae/cardA 全部 mtime 02:25:34、cardB 02:25:34..02:28:04；目录树内无第三处写入点。_r293/r293ae/lead_recalc.{py,json,err}（02:28:47/02:29:12）属 lead 会话自身产物，_r293/r293ad（02:20:25）早于本轮两卡，均非两卡写入 PASS
+   托管文件 mtime：lead/LEAD_LOCK 02:21:33、lead/GOAL_THREE_TARGETS_20261018.md 02:21:33 —— 均早于两卡开工（02:25:34），两卡未触碰 PASS
+判定：CONFIRMED（4 项内 3 项硬证据 PASS，第 3 项为弱证据 PASS，已注明局限）
+
+== 结论清单 ==
+C1 CONFIRMED | C2 CONFIRMED | C3 PARTIAL（数字 CONFIRMED，no_direct_call 结论 REFUTED 级修正） | C4 CONFIRMED
+C5 CONFIRMED | C6 CONFIRMED | C7 PARTIAL | C8 CONFIRMED | C9 CONFIRMED
+需返工的卡：cardA（C3 计数语义：0x42d170 装载点 14→18；4 处 0x587xxx 非“无直接调用”）、cardB（C7 eax 链：应写 eax=0 常量且 callee 不读）
+不需要返工：C1/C2/C4/C5/C6/C8/C9 全部字节事实与正反控
+
+== 最小可复算命令（只读，单条即可输出 C1..C8 全部数字） ==
+cd /home/t628/projects/ra2-campaign-forge && python3 - <<'PY'
+import struct,hashlib
+EXE="ra2bench/gamemd.exe";TSV="_r281_lead/insn.tsv";IB=0x400000
+raw=open(EXE,'rb').read()
+sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
+print("C1",sha(EXE),sha(TSV),sum(1 for _ in open(TSV)),hex(struct.unpack_from('<I',raw,struct.unpack_from('<I',raw,0x3c)[0]+52)[0]))
+pos=[];i=raw.find(b'\xb9\xb8\xe8\x87\x00')
+while i!=-1:pos.append(i);i=raw.find(b'\xb9\xb8\xe8\x87\x00',i+1)
+print("C2 raw",len(pos),"alltext",all(0x1000<=o<0x3e1000 for o in pos))
+loads=[];rows=[]
+for ln in open(TSV,encoding='utf-8',errors='replace'):
+    p=ln.rstrip('\n').split('\t')
+    if len(p)<4:continue
+    a=int(p[0],16)
+    if p[2]=='mov' and p[3].replace(' ','').lower()=='ecx,0x87e8b8':loads.append(a)
+    if 0x587e60<=a<0x588010 or 0x42d170<=a<0x42d460 or 0x42c1c0<=a<0x42c290 or 0x67e5a1<=a<0x67e696 or 0x685120<=a<0x6851c0 or 0x6cf230<=a<0x6cf240 or 0x68553d<=a<0x685566:rows.append((a,p[1],p[2],p[3]))
+print("C2 tsv",len(loads),"seteq",sorted(loads)==sorted(IB+o for o in pos))
+print("C3 4insn-window / same-block clusters:")
+for l in sorted(loads):
+    nx=sorted((a,b,m,o) for a,b,m,o in rows if l<a<=l+4*8)[:4]
+    sb=[(a,b,m,o) for a,b,m,o in rows if l<a<=l+0x40]
+    def f(ins):
+        for a,b,m,o in ins:
+            if b[:2].lower() in ('e8','e9'):
+                r=struct.unpack_from('<i',bytes.fromhex(b),1)[0];return hex(a+len(bytes.fromhex(b))+r)
+            if m[0]=='j' or m.startswith('ret'):return None
+        return None
+    print("   %#x win4=%s block=%s"%(l,f(nx),f(sb)))
+ff=[(hex(a),b,o) for a,b,m,o in rows if b.startswith('ff') and ((int(b[2:4],16)>>3)&7)in(2,3,4,5)]
+print("C4 ff-indirect:",ff)
+print("C5 67e685",raw[0x27e685:0x27e68a].hex(),"->",hex(0x67e68a+struct.unpack_from('<i',raw,0x27e686)[0]),"| 67e678",raw[0x27e678:0x27e67b].hex())
+print("C6 zero-writes:",[(hex(a),o) for a,b,m,o in rows if 0x68554f<=a<=0x685560])
+print("C7 6cf230:",[(hex(a),b,m,o) for a,b,m,o in rows if 0x6cf230<=a<0x6cf240],
+      "| 685120 head:",[(hex(a),m,o) for a,b,m,o in rows if 0x685120<=a<0x685140])
+print("C8 ctl:",raw[0xafa0:0xafa5].hex(),hex(0x40afaa+struct.unpack_from('<i',raw,0xafa6)[0]),
+      hex(0x5671aa+struct.unpack_from('<i',raw,0x1671a6)[0]),raw[0x685542:0x685544].hex(),
+      raw[0x28554f:0x285554].hex(),raw[0xaf26:0xaf29].hex(),
+      "neg87e8bd",open(TSV).read().count('87e8bd'),"neg87f8d5",open(TSV).read().count('87f8d5'))
+PY
+
+DONE

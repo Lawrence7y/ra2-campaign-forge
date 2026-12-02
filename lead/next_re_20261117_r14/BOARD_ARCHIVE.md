@@ -13643,3 +13643,24 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 - 证据 _r291/EVIDENCE_R291B.md；objdump 三窗口合计 190 字节；未开 detail、无孤儿进程；三闸门收口前 exit 0。
 
 - 同轮审计补订（#1094，35 轮 / 21.88 分 / [OVERTIME]，截断于命题 3）：撤回「vtable[-1]=CHD 指针」与「GameMode 整数直接落 +0x04」两处措辞。复算确认 0x806f28 是标准 COL（+0xc TD 0x8307f0、+0x10 CHD 0x806f18）、0x7eed1c 指向该 COL；0x698430/0x69843a 存的是 0x5d5f30/0x5d5e10 查得的 MultiplayerGameMode*，整数只作查找键（0xa8b23c 174 引用 / 140 处 mov ecx / 34+33 处读 [ecx]；四个 0x6980c0 调用点均先 mov ecx,0xa8b238）。净结论：单例 +0x04 = GameMode 查表指针，E1 修正版成立、E2 排除；虚表 7 槽与下一表 COL 0x806f58 边界不变。审计结论 1-3 条由主会话逐条复算采纳，4-7 条因截断未交付。
+
+## R295（2026-12-02）· MultiplayerGameMode +0x28 可证写站点 0（非栈写 367 为未定型上界）+ GameMode 五宿主不同源（仅 0x697f10 有查表链）+ 审计 #1098
+- 开局问题：+0x28 有无可证静态写站点？另五处 GameMode 字面量宿主是否走同一单例/查表链？判据为写类助记符加元素指针可证、宿主四列取证（函数边界/ecx 来源/查表链/调用者）。
+- A 卡 #1096 hy4flash-free/exec 30/80 轮：cardA.py/cardA.txt；全语料 +0x28 写类 2385（非栈 367）、读源 3628、cmp 97、lea 1203；0x5d5f30/0x5d5e10 体内写 0；容器 0xabfda0 Items 0xabfda4/Count 0xabfdb0/Capacity 0xabfdb4，82 处写全落 header、7 槽操作函数体非栈 +0x28 写 0；16 调用者 ecx 最近来源 [0xa8b250]=5/[0xa8b23c]=0/其它=11；裁决 H2（无可证写站点，不断言必然无写）。
+- B 卡 #1097 hy4flash-free/exec 27/80 轮：cardB.py/cardB.txt；五宿主 0x697f10/0x698f90/0x6990a0/0x6994f0/0x69a3b0 不同源；仅 0x697f10 有 call 0x5d5e10 且 ecx 来自外部 ebx=[esp+0x1c]；0x6991b1 走 0x6991bb ecx=0x8870c0 + 0x6991c0 call 0x5275c0 不经查表；裁决 H2。
+- 主会话复算：#1096/#1097 核心断言 22/22 PASS；字节 394828/8b4028/8b4604/8b4828/b9c0708800/e8fbe3e8ff；GameMode 字面量 6、反控 0；call 0x5d5f30=16、0x5d5e10=15；insn.tsv 3677ef4c，gamemd.exe 73201cc0。证据 _r295/EVIDENCE_R295.md。审计 #1098 deepseek/audit 回收中，结论以主会话复算为准。
+- 四件套与归档：R14_COMMON 2.365（CR 1081）、台账 §1418（CR 337）、LEAD_LOCK VV（CR 137）、看板本轮（CR 0）；开BOARD_ARCHIVE 追加最早两段（R288/R289，37 行），看板 265→228，归档 CR 2952 未变；四份 .bak 于 R17_LEAD_BASELINE 以 wx 独占创建并断言旧 sha 与 CR。
+- 下轮待办：继续静态本体——① 对 367 条非栈 +0x28 写按调用图/对象工厂缩小类型归属，优先查 0xabfda0 容器元素构造路径与 7 槽函数直接调用者；② 五宿主语义类名从 RTTI/字面量旁证定名；③ 次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；④ 台账 F24/F29 正文精度跨家族审计。禁止元审计待办。
+
+## R296 (2026-12-02) · 静态本体：367 条 +0x28 非栈写仍无类型归属，五宿主部分定名
+
+#1100 hy4flash-free/exec 16/80 轮 H2，#1101 hy4flash-free/exec 11/80 轮 H1（降级表述），#1102 deepseek/audit 27/50 轮 [OVERTIME] 交付，复算采纳 6/35 单位订正、16 条缩放变址订正与 1+1 假阳性订正。主会话双卡复算 2385/367/2018；CCFileClass 六槽为 vfuncs 归属而非逐槽函数名。证据 _r296/EVIDENCE_R296.md。
+## R297 (2026-12-02) · 静态本体：0xabfda0 元素构造链首次定位，+0x28 写站点仍为 0
+
+#1104 hy4flash-free/exec 33/80 轮 [OVERTIME]，#1105 hy4flash-free/exec 35/80 轮，#1106 deepseek/audit 后台回收中。首次静态证明容器元素构造链：0x5d79d0 间接 call → 0x5d7b4d mov [eax],edx → 0x5d7c10 mov [eax+esi*4+4],edx → 0x5d7c14 inc Count，对象初始化 0x5d86d0 写 vtable 0x7eed40 + Items/Count/Capacity + allocator thunk；45 处容器头写。但 +0x28 仍只有读/比较，写站点 0，裁决 H2_by_strict_criterion。七槽函数直接调用者 0、无唯一语义，H2。主会话复算 98/6/0/0、虚表全槽、链指令原文全 PASS；insn.tsv 3677ef4c，gamemd.exe 73201cc0。证据 _r297/EVIDENCE_R297.md。
+
+## R298 (2026-12-02) · 静态本体：call [edx+4] 来源 H2 与 slot1 定名 operator==
+
+卡1108 hy4flash-free/exec 14/80 轮、卡1109 hy4flash-free/exec 14/80 轮均无 OVERTIME，卡1110 deepseek/audit 回收中。0x5d79d0 的 edx 静态不可收敛到唯一虚表对象，[edx+4] 不可解析为唯一函数（已排除函数内虚表直赋 edx，函数内 mov edi,0x7eed20 与 edx 不同源）。虚表 0x7eed20 slot1 0x5d8550 定名为 DynamicVectorClass 相等比较 operator==（ret 4，两 ret 出口，无 call/无 +0x28/无 allocator 命中），R297 以来七槽首次确定函数体语义，独立排除 slot1 是元素工厂。主会话复算语料 3677ef4c/exe 73201cc0/sym 4446f4f6，PE 小窗口逐条一致，订正 edx 写口径 18、函数边界 0x5d7590/472、B 卡首 ret 漏 false 分支，均不影响裁决。证据 _r291/r291b/EVIDENCE_R291B.md。未取得：+0x28 写站点、间接调用目标、31 调用者子系统名。
+
+补订：卡1110 deepseek/audit 20/50 轮 [OVERTIME] P6 截断，主会话复算采纳四点（A卡T5指标口径、T3栈槽链假失败可补证、B卡边界31条、LCS为固定序言样板），H2 与 operator== 裁决不变；证据 _r291/r291b/EVIDENCE_R291B.md 已补订。

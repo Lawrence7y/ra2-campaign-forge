@@ -20540,3 +20540,26 @@ R293AB 静态本体：insn.tsv 在 0x580000..0x590000 的失步为局部页边�
 ## 2.403（R293AC）
 R293AC 静态本体：0x42ac00 的两个直接调用者 0x5671a5/0x6851a7 均确认，call 前最后 ecx 定义均为 mov ecx,0x87e8b8，因此 this 静态指向 .data 地址 0x87e8b8；第一个栈参数调用者1是 0x56719f push ecx，其中 ecx 来自 0x567196 lea ecx,[esi+0xec]，调用者2是 0x685197 push 0x87f8d4。栈重放：call 前 esp 相对函数入口调用者1为 -20、调用者2为 -8；以调用者 call 时 esp 为 S，callee 入口 esp 为 S-4，序言两次 push 后 [esp+0xc] = S+0，订正上一轮以 callee 入口为锚点的 caller esp+4 表述。0x42ac56/0x42ac59 均为读，函数体和调用者区间对目标字段写 0。0x580000..0x590000 的 dim 引用 TSV 66、普通 capstone 64、skipdata=True 66；差异成因是 0x58bda3 ret 后 0x58bda4 跳转表首字节 8c 使普通线性扫描中止，不是普通页边界，两个差集地址 0x58be20/0x58bead 单点解码均为 a1dcc28900 mov eax,[0x89c2dc]。free 卡 1244 实跑 10 轮无 OVERTIME 16/16、1245 实跑 28 轮 OVERTIME 11.03 分 vs 8 分核心 15 PASS/2 FAIL；deepseek 审计 1246 实跑 16 轮 OVERTIME 9.75 分 vs 8 分 43 PASS/0 FAIL，C3/C5 两处纠正已由主会话 audit_recalc2 13 PASS/0 FAIL 复算确认；lead_recalc 19 PASS/0 FAIL、两卡一致性 14 PASS/0 FAIL。门禁 exit 1 唯一 FAIL C16b，unpinned ids 391..398。证据 _r293/r293ac/EVIDENCE_R293AC.md。
 
+
+## 2.404（R293AD）
+R293AD 静态本体：0x87e8b8 全 TSV 28 条均为 mov ecx,imm 的 this 装载、静态无初始化写；0x87f8d4 仅 0x685197 push 与 0x68554f 同函数清零写，两地址均在 .data 零填充区（超 raw 末尾 0x8b8/0x18d4）。上层 0x567110 调用者 0x567092/0x5670e2 的 ecx 追到 caller-provided 入口 ecx，[esi+0xec] 对象身份静态未决；上层函数 [reg+0xec] 写 2、+8 写 0、+0xc 写 4，13×90 nop 订正实际 prologue 0x565c10。卡 1248 实跑 2 轮、1249 实跑 11 轮、审计 1250 实跑 16 轮均无 OVERTIME；主会话 29+1 笔误+26 PASS；C16_FLOORS 重钉 378→391 项，门禁 exit 0。0x567196 卡面字节笔误 8d8dec 订正为实测 8d8eec。证据 _r293/r293ad/EVIDENCE_R293AD.md。
+
+
+## 2.405（R293AE）
+R293AE 静态本体：0x87e8b8 全 TSV 28 条 mov ecx,imm this 装载按后继调用聚类，主会话初以 4 条窗口得 0x42d170 14 处、4 处无直接调用；deepseek 审计指出 4 处实为同基本块内隔 push 后 E8 call 0x42d170（0x587e84/0x587f0a/0x587f7a/0x587ff2），放宽到 10 条无分支窗口后订正为 18 处、无调用 0 处，lead_recalc 20 PASS/0 FAIL。0x42d170 函数体含 2 处 ff /2 间接调用（0x42d18e call [eax+0xc]、0x42d204 call [edx+0x84]）；0x42c1c0 入口 lea esi,[ecx+0x4c]、6 处 [esi]/[esi+0xc] 写、无间接调用。0x685120 唯一直接调用者 0x67e685，0x67e678 ff5110 为虚调用；审计订正 eax@0x67e685 来自 0x6cf230 的 xor eax,eax;ret 4，是静态常量 0，cardB 的 caller-provided 栈参标注错误。0x68554f/554/55a/560 为 4 条连续 dword 零值写（源为清零寄存器非 imm32）。free 卡 1252 实跑 4 轮、1253 实跑 10 轮、审计 1254 实跑 18 轮均无 OVERTIME；主会话 20 PASS。证据 _r293/r293ae/EVIDENCE_R293AE.md。
+
+## 2.406
+
+R293AF 静态本体：0x42d170 入口 0x42d175 mov ebx,ecx 与 0x42d182 lea esi,[ebx+0x74]，0x42d18e ff500c call [eax+0xc] 是 this+0x74 内嵌 3 元素步长 0x18 数组；0x42d204 ff9284000000 call [edx+0x84] 前置 edx=[edi]，edi 来自 0x42d1ef [esp+0x24]。审计订正：0x42d1d2/0x42d1e9 的 8b08 读的是 caller-owned 栈出参结构首 dword，非 callee 返回对象；0x42d1ce 实为 mov edx,[esp+0x2c]。0x42c1c0/0x42a624 基于 ecx+0x4c 的三数组循环增量为 4（83c504/83c604），0x42d191 add esi,0x18 属另一循环。0x87f810 引用恰 2 处、0x87e8b8 的 28 条 mov ecx,imm 无写链；主会话 84 PASS/0 FAIL。free 卡 1256/1257 实跑 6/5 轮，审计 1258 实跑 36 轮并 OVERTIME；两处实质订正由主会话复算采纳。证据 _r293/r293af/EVIDENCE_R293AF.md。
+
+## 2.407
+
+R293AG 静态本体：0x42d170 的 3×0x18 数组（[this+0x74]）循环体只有 [esi] 首 dword 作虚调用分派入口，无元素内偏移读写；审计订正 18 个直接 caller 的最近 ecx 写者全部是 b9b8e88700 mov ecx,0x87e8b8（imm=18、caller-provided=0），this 恒为 0x87e8b8，元素首址 0x87e92c/0x87e944/0x87e95c 字面引用 0、无静态写。0x87f7e8 引用 3698（装载 3691、写 1 处 0x40d1b2→0x7e1964），与 0x87e8b8 是两个全局对象。0x87f810 引用 2、写链 0、落零填充区；0x42a624 无 E8/E9 指入，唯一入口 0x42a611 js 尾部分支；三数组步长 4、宽 4。主会话 83+12+10 PASS/0 FAIL；free 卡 1260/1261 实跑 16/9 轮（1260 OVERTIME），审计 1262 实跑 44 轮 OVERTIME，C3/C9 PARTIAL 的 M1-M4 由主会话复算采纳。证据 _r293/r293ag/EVIDENCE_R293AG.md。
+
+## 2.408
+
+R293AH 静态本体：0x87f7e8 写入的 0x7e1964 虚表 16 项全部落 .text，raw 64 字节与 TSV/raw 首指令双路闭合；imm32 64197e00 共 4 处，其中 0x40d1b2 写全局 0x87f7e8，另 3 处 0x40d295/0x5bda4a/0x5be0ad 均以 this 首字段写同表并同写 0x7e195c，证明 0x7e1964 是可复用类 vptr。E8 到 16 目标共 163（0x4f42f0=113、0x4f4480=26、0x4f4410=10、0x4f4450=7、0x4f4320=4、0x5bdf50=2、0x5bdf30=1），E9=0；6 处 ff51 小 disp 候选的最近 ecx 写者全为 mov ecx,[reg]，严格命中 0。0x42d204 call [edx+0x84] 的 0x583180 出参写静态不可闭合，0x84 超出 16 项虚表 disp 0..0x3c，不能直接等同 vptr。free 卡 1264/1265 申请80实跑10/14轮（1264 OVERTIME），主会话 116 PASS/0 FAIL。证据 _r293/r293ah/EVIDENCE_R293AH.md。
+
+## 2.409
+
+R293AI 静态本体：0x7e195c 是 32 项表，raw 0x3e195c 起 128 字节解 32 dword，31 项落 .text（slot1 0x7e1960 -> 0x7fab38 落 .rdata，非代码），slot2..17 与 0x7e1964 的 16 项顺序全等，slot18..31 为 14 个额外 .text 目标。imm32 5c197e00 共 4 处写（0x40d1bc 写全局 [0x884d00]、另三处写 [this+0x5518]），与 64197e00 四处写相邻（0x40d1bc - 0x40d1b2 = 0xa）；[0x884d00] 操作数引用仅 1、无 reg 装载，未发现经第二 vptr 的分派。运行期类型与字段名留 win-main，禁止预估回填。free 卡 1268/1269 实跑 14/5 轮无 OVERTIME，审计 1270 28 轮 OVERTIME，主会话 100 PASS/0 FAIL。证据 _r293/r293ai/EVIDENCE_R293AI.md。

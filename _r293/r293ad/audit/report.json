@@ -1,0 +1,501 @@
+{
+  "card": "R293AD-AUDIT",
+  "role": "audit",
+  "family": "deepseek",
+  "provider": "magpie-anthropic",
+  "model": "work/cn/deepseek-v4.1-flash",
+  "mode": "read_only_cross_family_audit",
+  "workdir": "/home/t628/projects/ra2-campaign-forge",
+  "baseline": {
+    "exe_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+    "exe_size": 4825360,
+    "tsv_sha256": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+    "tsv_rows": 1392706,
+    "e8_insn_total": 68245,
+    "e8_distinct_targets": 6728,
+    "image_base": "0x400000",
+    "size_of_image": "0xb96000",
+    "sections": [
+      {
+        "name": ".text",
+        "va": "0x1000",
+        "vsize": 4060045,
+        "raw_off": "0x1000",
+        "raw_size": 4063232
+      },
+      {
+        "name": ".rdata",
+        "va": "0x3e1000",
+        "vsize": 196724,
+        "raw_off": "0x3e1000",
+        "raw_size": 200704
+      },
+      {
+        "name": ".data",
+        "va": "0x412000",
+        "vsize": 3570660,
+        "raw_off": "0x412000",
+        "raw_size": 442368
+      },
+      {
+        "name": ".rsrc",
+        "va": "0x77a000",
+        "vsize": 98600,
+        "raw_off": "0x47e000",
+        "raw_size": 102400
+      },
+      {
+        "name": ".detour",
+        "va": "0x793000",
+        "vsize": 10008,
+        "raw_off": "0x497000",
+        "raw_size": 12288
+      }
+    ]
+  },
+  "verdicts": {
+    "C1": {
+      "verdict": "CONFIRMED",
+      "summary": "TSV full scan yields 28 refs to 0x87e8b8 and 2 refs to 0x87f8d4; raw little-endian dword scan of the exe independently yields the same 28 and 2, each byte offset matching an instruction's imm32 field start.",
+      "numbers": {
+        "ref_87e8b8": 28,
+        "ref_87f8d4": 2,
+        "raw_dword_87e8b8": 28,
+        "raw_dword_87f8d4": 2,
+        "class_87e8b8": {
+          "mov ecx,0x87e8b8": 28
+        },
+        "class_87f8d4": {
+          "push 0x87f8d4": 1,
+          "mov dword ptr [0x87f8d4],eax": 1
+        }
+      }
+    },
+    "C2": {
+      "verdict": "CONFIRMED",
+      "summary": "Both VAs lie in .data virtual range and beyond .data raw coverage end 0x87e000, so both are zero-fill; only the address value is statically attestable, no type or field name may be attached.",
+      "numbers": {
+        "data_va_range": "0x812000..0xb79be4",
+        "data_raw_end_va": "0x87e000",
+        "delta_past_raw_87e8b8": "0x8b8",
+        "delta_past_raw_87f8d4": "0x18d4",
+        "raw_backed_by": "NONE for both",
+        "status": "ZERO_FILL",
+        "naive_offset_trap": "VA-ImageBase for 0x87e8b8 lands at file off 0x47e8b8 which belongs to .rsrc, not .data"
+      }
+    },
+    "C3": {
+      "verdict": "CONFIRMED",
+      "summary": "0x68554f and 0x685120 share one function, entry 0x685120, ret 0x685663. eax at 0x68554f is dominated by 0x685542 xor eax,eax with no intervening branch target, so eax is statically 0.",
+      "numbers": {
+        "function_entry": "0x685120",
+        "ret_addr": "0x685663",
+        "same_function": true,
+        "eax_last_def": "0x685542 33c0 xor eax,eax",
+        "eax_value_at_68554f": 0,
+        "branch_targets_in_function": 33,
+        "targets_between_685542_and_68554f": "NONE",
+        "ret_before_entry": "0x685116 c3 ret",
+        "nop_padding": "0x685117..0x68511f 9x 90"
+      }
+    },
+    "C4": {
+      "verdict": "CONFIRMED",
+      "summary": "Full E8 rel32 scan confirms exactly two direct callers of 0x567110 and exactly one of 0x685120; all rel32 recomputations hit their targets. No jmp-form or provable indirect callers exist.",
+      "numbers": {
+        "callers_567110": [
+          "0x567092",
+          "0x5670e2"
+        ],
+        "callers_685120": [
+          "0x67e685"
+        ],
+        "recompute": [
+          {
+            "site": "0x567092",
+            "bytes": "e879000000",
+            "rel32": "0x79",
+            "target": "0x567110",
+            "result": "MATCH"
+          },
+          {
+            "site": "0x5670e2",
+            "bytes": "e829000000",
+            "rel32": "0x29",
+            "target": "0x567110",
+            "result": "MATCH"
+          },
+          {
+            "site": "0x67e685",
+            "bytes": "e8966a0000",
+            "rel32": "0x6a96",
+            "target": "0x685120",
+            "result": "MATCH"
+          }
+        ],
+        "raw_dword_ptr_567110_count": 0,
+        "raw_dword_ptr_685120_count": 1,
+        "raw_dword_685120_note": "offset 0x315c56 = VA 0x715c56, .text, unrelated coincidence not a caller",
+        "substring_false_positives_excluded": [
+          "0x5f9108",
+          "0x5f9112",
+          "0x43d235"
+        ]
+      }
+    },
+    "C5": {
+      "verdict": "CONFIRMED",
+      "summary": "At both call sites ecx is last defined by mov ecx,ebx; ebx has only two definitions in the function, entry mov ebx,ecx at 0x565c14 and pop ebx at 0x567107 which postdates both sites. So ecx traces to the caller-provided entry ecx, an object base (used as [ebx+0xf4]). Source chain is statically unresolved; no concrete object may be named. No constant or expandable lea expression exists.",
+      "numbers": {
+        "upper_function_entry": "0x565c10",
+        "upper_function_ret": "0x56710b",
+        "upper_function_entry_padding": "0x565c03..0x565c0f 13x 90 nop",
+        "same_function_both_sites": true,
+        "site_567092": {
+          "ecx_last_def": "0x567090 8bcb mov ecx,ebx",
+          "prev_ecx_def": "0x56707d 8bcb mov ecx,ebx"
+        },
+        "site_5670e2": {
+          "ecx_last_def": "0x5670e0 8bcb mov ecx,ebx"
+        },
+        "ebx_defs_in_function": [
+          "0x565c14 8bd9 mov ebx,ecx",
+          "0x567107 5b pop ebx"
+        ],
+        "object_base_evidence": "0x565c1d 8b83f4000000 mov eax,dword ptr [ebx+0xf4]",
+        "resolved_to": "caller-provided entry ecx, object base, statically unresolved",
+        "no_constant": true,
+        "no_lea_expression": true
+      },
+      "residual_risk": "ebx preservation across the intervening calls relies on the Win32 ABI nonvolatile-register convention, not on byte-level proof from the image. Disclosed as an open point. The operative conclusion (no concrete object may be named) holds under both cases."
+    },
+    "C6": {
+      "verdict": "PARTIAL",
+      "summary": "No memory write to an [..+0xec] target exists in 0x567100..0x5671b0. Four of five byte assertions are CONFIRMED. The 0x567196 assertion is REFUTED: actual bytes are 8d8eec000000 (lea ecx,[esi+0xec]) not 8d8dec000000 (which would be lea ecx,[ebp+0xec]).",
+      "numbers": {
+        "window": "0x567100..0x5671b0",
+        "ec_offset_mem_writes": 0,
+        "ec_offset_mentions": [
+          {
+            "addr": "0x567196",
+            "bytes": "8d8eec000000",
+            "text": "lea ecx, [esi + 0xec]",
+            "is_write": false
+          }
+        ],
+        "byte_checks": [
+          {
+            "addr": "0x567196",
+            "expected": "8d8dec000000",
+            "actual": "8d8eec000000",
+            "result": "REFUTED",
+            "decoded": "lea ecx, [esi + 0xec]",
+            "contrast": "8d8dec000000 decodes as lea ecx,[ebp+0xec]"
+          },
+          {
+            "addr": "0x685197",
+            "expected": "68d4f88700",
+            "actual": "68d4f88700",
+            "result": "CONFIRMED",
+            "decoded": "push 0x87f8d4"
+          },
+          {
+            "addr": "0x68554f",
+            "expected": "a3d4f88700",
+            "actual": "a3d4f88700",
+            "result": "CONFIRMED",
+            "decoded": "mov dword ptr [0x87f8d4], eax"
+          },
+          {
+            "addr": "0x5671a0",
+            "expected": "b9b8e88700",
+            "actual": "b9b8e88700",
+            "result": "CONFIRMED",
+            "decoded": "mov ecx, 0x87e8b8"
+          },
+          {
+            "addr": "0x68519c",
+            "expected": "b9b8e88700",
+            "actual": "b9b8e88700",
+            "result": "CONFIRMED",
+            "decoded": "mov ecx, 0x87e8b8"
+          }
+        ],
+        "refuted_count": 1,
+        "confirmed_count": 4
+      }
+    }
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "claim": "28 refs to 0x87e8b8, all encoding b9b8e88700 mov ecx,0x87e8b8",
+      "source": "TSV full scan",
+      "count": 28
+    },
+    {
+      "id": "E2",
+      "claim": "2 refs to 0x87f8d4: 0x685197 push, 0x68554f mov store",
+      "source": "TSV full scan",
+      "count": 2
+    },
+    {
+      "id": "E3",
+      "claim": "Raw dword 0x0087e8b8 occurs 28 times in exe, offsets map 1:1 onto the 28 instruction imm32 fields",
+      "source": "byte scan of gamemd.exe",
+      "count": 28
+    },
+    {
+      "id": "E4",
+      "claim": "Raw dword 0x0087f8d4 occurs 2 times at file off 0x285198 and 0x285550",
+      "source": "byte scan of gamemd.exe",
+      "count": 2
+    },
+    {
+      "id": "E5",
+      "claim": ".data virtual 0x812000..0xb79be4, raw coverage ends at VA 0x87e000; both constants are past it and within SizeOfImage 0xb96000 therefore zero-fill",
+      "source": "python3-pefile",
+      "result": "ZERO_FILL"
+    },
+    {
+      "id": "E6",
+      "claim": "0x685116 ret then 9 nop then 0x685120 push esi; function 0x685120..0x685663 contains 0x68554f",
+      "source": "TSV boundary scan",
+      "result": "SAME_FUNCTION"
+    },
+    {
+      "id": "E7",
+      "claim": "eax last def before 0x68554f is 0x685542 33c0 xor eax,eax; no branch targets inside 0x685542..0x68554f",
+      "source": "TSV dominance check",
+      "result": "eax=0"
+    },
+    {
+      "id": "E8",
+      "claim": "E8 scan of 68245 calls: 0x567110 has callers {0x567092,0x5670e2}; 0x685120 has caller {0x67e685}; all rel32 recompute MATCH",
+      "source": "full TSV E8 scan",
+      "result": "CONFIRMED"
+    },
+    {
+      "id": "E9",
+      "claim": "No raw dword pointer 0x00567110 anywhere; single 0x00685120 occurrence at VA 0x715c56 is unrelated",
+      "source": "byte scan",
+      "result": "no indirect callers"
+    },
+    {
+      "id": "E10",
+      "claim": "Upper function 0x565c10..0x56710b; both call sites last define ecx via mov ecx,ebx; ebx only defined at 0x565c14 (mov ebx,ecx) and 0x567107 (pop ebx, postdates sites)",
+      "source": "TSV replay",
+      "result": "unresolved to entry ecx"
+    },
+    {
+      "id": "E11",
+      "claim": "0x565c1d mov eax,dword ptr [ebx+0xf4] proves entry ecx is an object base, not a constant",
+      "source": "TSV",
+      "result": "object base"
+    },
+    {
+      "id": "E12",
+      "claim": "0x567196 actual bytes 8d8eec000000 from TSV, from capstone single-point decode, and from raw file bytes at off 0x167196; decodes lea ecx,[esi+0xec]",
+      "source": "TSV + capstone single point + raw file",
+      "result": "8d8eec000000"
+    },
+    {
+      "id": "E13",
+      "claim": "capstone single-point decode of 0x685197, 0x68554f, 0x5671a0, 0x68519c matches TSV bytes exactly",
+      "source": "capstone detail=True, <=6 byte windows only",
+      "result": "MATCH x4"
+    },
+    {
+      "id": "E14",
+      "claim": "Inside 0x567100..0x5671b0 the only 0xec mention is the lea at 0x567196 which is not a memory write",
+      "source": "TSV window scan",
+      "result": "0 writes"
+    },
+    {
+      "id": "E15",
+      "claim": "Contiguous zeroing block 0x685542..0x685560 clears 0x87f8d4..0x87f8e0 (16 bytes) with 0,0,0,0 then four stores",
+      "source": "TSV sequential listing",
+      "result": "BSS-style clear"
+    },
+    {
+      "id": "E16",
+      "claim": "No contiguous readme/asm detail disassembly was performed; detail=True used only on 5 single points of length 5 or 6",
+      "source": "audit procedure",
+      "result": "resource discipline honored"
+    }
+  ],
+  "discrepancies": [
+    {
+      "id": "D1",
+      "area": "C6 0x567196 byte assertion",
+      "cardA": "pos_control lists only 0x5671a0, 0x68519c, 0x685197, 0x68554f; the 0x567196 byte item is absent, yet cardA reports self_test_pass=5 self_test_fail=0, so C6 coverage is incomplete and the pass count is optimistic",
+      "cardB": "explicitly lists lea_ecx_bytes as 8d8eec000000 and records self_test_fail entry lea_567196_bytes = FAIL with cap=8d8eec000000 tsv=8d8eec000000; pos_control key lea_567196_bytes_8d8dec000000 is false",
+      "independent": "actual is 8d8eec000000; the card-face value 8d8dec000000 is wrong; card-face C6 sub-item REFUTED",
+      "nature": "card face contains a wrong byte literal; cardA missed the test, cardB caught and honestly self-reported"
+    },
+    {
+      "id": "D2",
+      "area": "upper function entry label",
+      "cardA": "not stated",
+      "cardB": "upper1_entry=0x565c03, upper2_entry=0x565c03",
+      "independent": "0x565c03..0x565c0f are 13 nop bytes; real entry is 0x565c10 (83ec50 sub esp,0x50)",
+      "nature": "mechanical first-instruction-after-ret label lands in nop padding; same-function conclusion unaffected but label misleading"
+    },
+    {
+      "id": "D3",
+      "area": "cardB internal inconsistency",
+      "cardA": "n/a",
+      "cardB": "upper1_ec_writes.positive_control_count=281 vs upper2_ec_writes.positive_control_count=282 for what cardB itself declares to be the same function body",
+      "independent": "same function must yield one count; the 0xec=2 sites cardB lists are at 0x565e79 and 0x56668b, both outside the 0x567100..0x5671b0 focus window, so the C6 window conclusion is unaffected",
+      "nature": "positive-control counting inconsistency inside cardB"
+    },
+    {
+      "id": "D4",
+      "area": "baseline identity",
+      "cardA": "exe_sha 73201cc0..., tsv_sha 3677ef4c..., 1392706 lines",
+      "cardB": "identical",
+      "independent": "identical to my recomputation",
+      "nature": "no discrepancy"
+    },
+    {
+      "id": "D5",
+      "area": "28 and 2 counts",
+      "cardA": "28 and 2, plus raw_dword 28 and 2",
+      "cardB": "not restated but consistent",
+      "independent": "28 and 2 confirmed by both TSV and raw dword scan",
+      "nature": "no discrepancy"
+    },
+    {
+      "id": "D6",
+      "area": "C3 same-function boolean",
+      "cardA": "same_function_68554f_685120=true",
+      "cardB": "implied via shared upper function handling",
+      "independent": "true, entry 0x685120",
+      "nature": "no discrepancy"
+    },
+    {
+      "id": "D7",
+      "area": "C6 mechanism wording on C5",
+      "cardA": "n/a",
+      "cardB": "ecx_source written as mov ecx,ebx <- mov ebx,ecx <- caller-provided ecx",
+      "independent": "mechanism is correct but the card-face C5 wording says ecx is last defined as a function entry parameter, which is imprecise: the immediate last definition is mov ecx,ebx and one extra hop through ebx is required before reaching the entry ecx",
+      "nature": "wording imprecision only; operative conclusion unchanged"
+    }
+  ],
+  "open_points": [
+    "ebx preservation across the intervening calls between 0x565c14 and 0x567092 / 0x5670e2 rests on the Win32 nonvolatile convention, not on byte-level proof from the image. Any ABI-violating callee would break the chain. The conclusion that no concrete object may be named holds either way.",
+    "Object identity for the entry ecx cannot be established statically; resolving it requires dynamic sampling, which this card forbids."
+  ],
+  "self_test_pass": [
+    {
+      "id": "ST1",
+      "item": "exe sha256 recompute",
+      "expected": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+      "actual": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+      "result": "PASS"
+    },
+    {
+      "id": "ST2",
+      "item": "tsv sha256 recompute",
+      "expected": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+      "actual": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+      "result": "PASS"
+    },
+    {
+      "id": "ST3",
+      "item": "tsv row count",
+      "expected": 1392706,
+      "actual": 1392706,
+      "result": "PASS"
+    },
+    {
+      "id": "ST4",
+      "item": "28 addrs of 0x87e8b8 map 1:1 onto 28 raw dword offsets",
+      "expected": 28,
+      "actual": 28,
+      "result": "PASS"
+    },
+    {
+      "id": "ST5",
+      "item": "2 addrs of 0x87f8d4 map 1:1 onto 2 raw dword offsets",
+      "expected": 2,
+      "actual": 2,
+      "result": "PASS"
+    },
+    {
+      "id": "ST6",
+      "item": "0x68554f and 0x685120 same function with entry 0x685120",
+      "expected": "0x685120",
+      "actual": "0x685120",
+      "result": "PASS"
+    },
+    {
+      "id": "ST7",
+      "item": "three E8 rel32 recomputations hit their targets",
+      "expected": "3 MATCH",
+      "actual": "3 MATCH",
+      "result": "PASS"
+    },
+    {
+      "id": "ST8",
+      "item": "capstone single-point decode equals TSV bytes for all five probes",
+      "expected": "5 MATCH",
+      "actual": "4 MATCH plus 1 REFUTED 0x567196 where TSV and capstone agree with each other and disagree with the card face",
+      "result": "PASS",
+      "note": "this item tests TSV-vs-capstone agreement, which holds; the card-face byte literal is separately REFUTED under C6"
+    },
+    {
+      "id": "ST9",
+      "item": "0x565c10 is first non-nop and 0x565c03..0x565c0f are all 90 nop",
+      "expected": 13,
+      "actual": 13,
+      "result": "PASS"
+    },
+    {
+      "id": "ST10",
+      "item": "negative control: raw dword 0x00567110 occurs zero times",
+      "expected": 0,
+      "actual": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "ST11",
+      "item": "negative control: zero [..+0xec] memory writes in 0x567100..0x5671b0",
+      "expected": 0,
+      "actual": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "ST12",
+      "item": "negative control: 0x685120 substring hits 0x5f9108 and 0x5f9112 confirmed false positives and excluded",
+      "expected": "excluded",
+      "actual": "excluded",
+      "result": "PASS"
+    }
+  ],
+  "self_test_fail": [],
+  "self_test_pass_count": 12,
+  "self_test_fail_count": 0,
+  "minimal_commands": {
+    "C1_counts": "rg -c \"87e8b8\" _r281_lead/insn.tsv ; rg -c \"87f8d4\" _r281_lead/insn.tsv",
+    "C1_lines": "rg -n \"87e8b8|87f8d4\" _r281_lead/insn.tsv",
+    "C2_sections": "python3 -c \"import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True);b=pe.OPTIONAL_HEADER.ImageBase;[print(s.Name.rstrip(bytes([0])).decode(),hex(b+s.VirtualAddress),hex(b+s.VirtualAddress+s.SizeOfRawData),hex(b+s.VirtualAddress+s.Misc_VirtualSize)) for s in pe.sections];print('size_of_image',hex(b+pe.OPTIONAL_HEADER.SizeOfImage))\"",
+    "C3_region": "rg -n \"^6851(16|1[0-9a-f]|4[0-9a-f]|5[0-9a-f]|6[0-9a-f])\" _r281_lead/insn.tsv",
+    "C4_sites": "rg -n \"^567092|^5670e2|^67e685\" _r281_lead/insn.tsv",
+    "C6_bytes": "rg -n \"^567196|^685197|^68554f|^5671a0|^68519c\" _r281_lead/insn.tsv",
+    "C6_ec_window": "rg -n \"^5671\" _r281_lead/insn.tsv | rg \"0xec\""
+  },
+  "constraints_honored": {
+    "read_only": true,
+    "modified_managed_files": false,
+    "touched_dirs": [
+      "_r293/r293ad/audit/"
+    ],
+    "gamemd_started": false,
+    "dynamic_sampling": false,
+    "capstone_detail_scope": "five single points of length 5 or 6 bytes only",
+    "bulk_detail_disasm": false,
+    "no_backticks_in_outputs": true,
+    "no_object_identity_guessed": true
+  }
+}

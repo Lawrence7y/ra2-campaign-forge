@@ -1,0 +1,215 @@
+=== R293AG-B 静态本体取证报告 ===
+角色 exec / 家族 hy4 / 只读静态。无 EXE 启动、无动态采样、无整段 detail。
+
+## 任务1 基线与段表（实测）
+EXE sha256      = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+baseline        = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  match=True
+TSV sha256      = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+baseline        = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  match=True
+TSV lines       = 1392706  expected=1392706  match=True
+.data VA        = 0x812000  SizeOfRawData=0x6c000  VirtualSize=0x367be4  PointerToRawData=0x412000
+.data raw_end   = 0x87e000  (上轮称 0x87e000, match=True)
+0x87f810 fileoff= 0x47f810  within_raw=False  section=.data  raw_end=0x87e000
+结论: VA 0x87f810 位于 .data raw_end(0x87e000) 之外的零填充区(virtual-only)，静态初始字节不可判。
+所有段: .text:VA=0x401000,raw_end=0x7e1000,vsz=0x3df38d, .rdata:VA=0x7e1000,raw_end=0x812000,vsz=0x30074, .data:VA=0x812000,raw_end=0x87e000,vsz=0x367be4, .rsrc:VA=0xb7a000,raw_end=0xb93000,vsz=0x18128, .detour:VA=0xb93000,raw_end=0xb96000,vsz=0x2718
+
+## 任务2 0x87f810 全 TSV 引用（逐条）
+操作数/裸字节引用总数 refs=2
+  0x42a624  bytes=b810f88700  mov  eax, 0x87f810  class=read(load imm->reg)
+  0x42c1c3  bytes=bf10f88700  mov  edi, 0x87f810  class=read(load imm->reg)
+裸字节 imm32 "10f88700" 出现次数=2  段分布={'.text': 2}  落入.text次数=2
+  0x42a624  bytes=b810f88700  mov  eax, 0x87f810  sec=.text
+  0x42c1c3  bytes=bf10f88700  mov  edi, 0x87f810  sec=.text
+
+## 任务3 mov [0x87f810],reg/imm 与等价写（两级扫描）
+语义级(操作数含 [0x87f810] 且为目的)=0
+裸字节写形态(c705/a3/89xx+10f88700)命中数=0  读/装载数=2
+字面 c70510f88700 计数=0
+负控字节 c70510f88700 = 0 (应为0)
+结论: 全 TSV 无 mov [0x87f810],reg/imm，静态写链不存在；尺寸来源运行期/外部初始化。
+
+## 任务4 两函数体逐条指令
+--- 0x42c1c0..0x42c285 ---
+  0x42c1c0  53  push  ebx
+  0x42c1c1  56  push  esi
+  0x42c1c2  57  push  edi
+  0x42c1c3  bf10f88700  mov  edi, 0x87f810
+  0x42c1c8  8d714c  lea  esi, [ecx + 0x4c]
+  0x42c1cb  2bf9  sub  edi, ecx
+  0x42c1cd  bb03000000  mov  ebx, 3
+  0x42c1d2  8b46f4  mov  eax, dword ptr [esi - 0xc]
+  0x42c1d5  85c0  test  eax, eax
+  0x42c1d7  7409  je  0x42c1e2
+  0x42c1d9  50  push  eax
+  0x42c1da  e85ec93900  call  0x7c8b3d
+  0x42c1df  83c404  add  esp, 4
+  0x42c1e2  8b0437  mov  eax, dword ptr [edi + esi]
+  0x42c1e5  c1e002  shl  eax, 2
+  0x42c1e8  50  push  eax
+  0x42c1e9  e829cc3900  call  0x7c8e17
+  0x42c1ee  8946f4  mov  dword ptr [esi - 0xc], eax
+  0x42c1f1  8b0c37  mov  ecx, dword ptr [edi + esi]
+  0x42c1f4  83c404  add  esp, 4
+  0x42c1f7  49  dec  ecx
+  0x42c1f8  7810  js  0x42c20a
+  0x42c1fa  8d0488  lea  eax, [eax + ecx*4]
+  0x42c1fd  41  inc  ecx
+  0x42c1fe  c70000000000  mov  dword ptr [eax], 0
+  0x42c204  83e804  sub  eax, 4
+  0x42c207  49  dec  ecx
+  0x42c208  75f4  jne  0x42c1fe
+  0x42c20a  8b06  mov  eax, dword ptr [esi]
+  0x42c20c  85c0  test  eax, eax
+  0x42c20e  7409  je  0x42c219
+  0x42c210  50  push  eax
+  0x42c211  e827c93900  call  0x7c8b3d
+  0x42c216  83c404  add  esp, 4
+  0x42c219  8b0c37  mov  ecx, dword ptr [edi + esi]
+  0x42c21c  c1e102  shl  ecx, 2
+  0x42c21f  51  push  ecx
+  0x42c220  e8f2cb3900  call  0x7c8e17
+  0x42c225  8906  mov  dword ptr [esi], eax
+  0x42c227  8b0c37  mov  ecx, dword ptr [edi + esi]
+  0x42c22a  83c404  add  esp, 4
+  0x42c22d  49  dec  ecx
+  0x42c22e  7810  js  0x42c240
+  0x42c230  8d0488  lea  eax, [eax + ecx*4]
+  0x42c233  41  inc  ecx
+  0x42c234  c70000000000  mov  dword ptr [eax], 0
+  0x42c23a  83e804  sub  eax, 4
+  0x42c23d  49  dec  ecx
+  0x42c23e  75f4  jne  0x42c234
+  0x42c240  8b460c  mov  eax, dword ptr [esi + 0xc]
+  0x42c243  85c0  test  eax, eax
+  0x42c245  7409  je  0x42c250
+  0x42c247  50  push  eax
+  0x42c248  e8f0c83900  call  0x7c8b3d
+  0x42c24d  83c404  add  esp, 4
+  0x42c250  8b1437  mov  edx, dword ptr [edi + esi]
+  0x42c253  c1e202  shl  edx, 2
+  0x42c256  52  push  edx
+  0x42c257  e8bbcb3900  call  0x7c8e17
+  0x42c25c  89460c  mov  dword ptr [esi + 0xc], eax
+  0x42c25f  8b0c37  mov  ecx, dword ptr [edi + esi]
+  0x42c262  83c404  add  esp, 4
+  0x42c265  49  dec  ecx
+  0x42c266  7810  js  0x42c278
+  0x42c268  8d0488  lea  eax, [eax + ecx*4]
+  0x42c26b  41  inc  ecx
+  0x42c26c  c70000000000  mov  dword ptr [eax], 0
+  0x42c272  83e804  sub  eax, 4
+  0x42c275  49  dec  ecx
+  0x42c276  75f4  jne  0x42c26c
+  0x42c278  83c604  add  esi, 4
+  0x42c27b  4b  dec  ebx
+  0x42c27c  0f8550ffffff  jne  0x42c1d2
+  0x42c282  5f  pop  edi
+  0x42c283  5e  pop  esi
+  0x42c284  5b  pop  ebx
+  0x42c285  c3  ret  
+--- 0x42a624..0x42a67f ---
+  0x42a624  b810f88700  mov  eax, 0x87f810
+  0x42a629  53  push  ebx
+  0x42a62a  2bc1  sub  eax, ecx
+  0x42a62c  55  push  ebp
+  0x42a62d  8d694c  lea  ebp, [ecx + 0x4c]
+  0x42a630  89442414  mov  dword ptr [esp + 0x14], eax
+  0x42a634  c744241003000000  mov  dword ptr [esp + 0x10], 3
+  0x42a63c  8b1428  mov  edx, dword ptr [eax + ebp]
+  0x42a63f  8b7df4  mov  edi, dword ptr [ebp - 0xc]
+  0x42a642  8b7500  mov  esi, dword ptr [ebp]
+  0x42a645  8b5d0c  mov  ebx, dword ptr [ebp + 0xc]
+  0x42a648  4a  dec  edx
+  0x42a649  7826  js  0x42a671
+  0x42a64b  8d0496  lea  eax, [esi + edx*4]
+  0x42a64e  2bfe  sub  edi, esi
+  0x42a650  2bde  sub  ebx, esi
+  0x42a652  42  inc  edx
+  0x42a653  c7040700000000  mov  dword ptr [edi + eax], 0
+  0x42a65a  c70000000000  mov  dword ptr [eax], 0
+  0x42a660  c7040300000000  mov  dword ptr [ebx + eax], 0
+  0x42a667  83e804  sub  eax, 4
+  0x42a66a  4a  dec  edx
+  0x42a66b  75e6  jne  0x42a653
+  0x42a66d  8b442414  mov  eax, dword ptr [esp + 0x14]
+  0x42a671  8b542410  mov  edx, dword ptr [esp + 0x10]
+  0x42a675  83c504  add  ebp, 4
+  0x42a678  4a  dec  edx
+  0x42a679  89542410  mov  dword ptr [esp + 0x10], edx
+  0x42a67d  75bd  jne  0x42a63c
+  0x42a67f  8b4128  mov  eax, dword ptr [ecx + 0x28]
+
+三数组偏移与步长(静态证据):
+  0x42c1c8: 8d714c lea esi, [ecx + 0x4c]
+  0x42a62d: 8d694c lea ebp, [ecx + 0x4c]
+  0x42c1c0 基 ecx+0x4c -> [esi-0xc]=this+0x40, [esi]=this+0x4c, [esi+0xc]=this+0x58
+  0x42a624 基 ecx+0x4c -> [ebp-0xc]=this+0x40, [ebp]=this+0x4c, [ebp+0xc]=this+0x58
+  清零循环步长: 0x42c278=83c604(add esi,4), 0x42a675=83c504(add ebp,4) -> 步长常量4, 三平行 dword 数组
+
+## 任务5 直接 caller 与 ecx 来源
+target 0x42c1c0: 直接 caller 数=4
+  caller 0x56721f E8bytes=e89c4fecff call 0x42c1c0  ecx_src=imm  last_mov_ecx=('56721a', 'b9b8e88700', 'mov', 'ecx, 0x87e8b8')  win_has_b9b8e88700=True
+  caller 0x581f7c E8bytes=e83fa2eaff call 0x42c1c0  ecx_src=imm  last_mov_ecx=('581f77', 'b9b8e88700', 'mov', 'ecx, 0x87e8b8')  win_has_b9b8e88700=True
+  caller 0x584d8b E8bytes=e83074eaff call 0x42c1c0  ecx_src=imm  last_mov_ecx=('584d86', 'b9b8e88700', 'mov', 'ecx, 0x87e8b8')  win_has_b9b8e88700=True
+  caller 0x584e30 E8bytes=e88b73eaff call 0x42c1c0  ecx_src=imm  last_mov_ecx=('584e2b', 'b9b8e88700', 'mov', 'ecx, 0x87e8b8')  win_has_b9b8e88700=True
+target 0x42a624: 直接 caller 数=0
+0x87e8b8 的 mov ecx,imm(b9b8e88700) 全 TSV 计数=28 (上轮28)
+caller 窗口中含 b9b8e88700 的条数=4 / 总caller=4
+交叉结论: 是——caller 的 ecx 装载命中 0x87e8b8 imm 集合
+
+## 任务6 分配器/释放器调用与元素宽度
+allocator_7c8e17 0x7c8e17: 全TSV E8调用数=2832  在0x42c1c0体内=3  在0x42a624体内=0
+  0x42c1e9 E8bytes=e829cc3900 call 0x7c8e17
+  0x42c220 E8bytes=e8f2cb3900 call 0x7c8e17
+  0x42c257 E8bytes=e8bbcb3900 call 0x7c8e17
+deallocator_7c8b3d 0x7c8b3d: 全TSV E8调用数=4498  在0x42c1c0体内=3  在0x42a624体内=0
+  0x42c1da E8bytes=e85ec93900 call 0x7c8b3d
+  0x42c211 E8bytes=e827c93900 call 0x7c8b3d
+  0x42c248 E8bytes=e8f0c83900 call 0x7c8b3d
+shl 指令命中数=4
+  [42c1c0] 0x42c1e5 bytes=c1e002 shl eax, 2
+  [42c1c0] 0x42c21c bytes=c1e102 shl ecx, 2
+  [42c1c0] 0x42c253 bytes=c1e202 shl edx, 2
+  [42c1c0] 0x42c2a1 bytes=c1e005 shl eax, 5
+元素宽度判据: shl reg,2 (c1e0/81/82 + 02) => 步长4 => dword数组
+
+## 任务7 正反控
+  正控 0x42a624=b810f88700: PASS  raw=b810f88700
+  正控 0x42a62a=2bc1: PASS  raw=2bc1
+  正控 0x42a675=83c504: PASS  raw=83c504
+  正控 0x42c1c3=bf10f88700: PASS  raw=bf10f88700
+  正控 0x42c1cb=2bf9: PASS  raw=2bf9
+  正控 0x42c278=83c604: PASS  raw=83c604
+  负控 0x87f811 operand zero hits: PASS
+  负控 0x42c1c4 not start 2bf9: PASS
+  负控 0x42a625 not start 2bc1: PASS
+正控 PASS=6/6  负控 PASS=3/3
+
+## 未决项
+- 0x87f810 运行期写入者/写入值/对象类型：静态 TSV 无写链，位于零填充区，须 win-main 动态采样。
+- 三数组运行期尺寸数值：静态不可定（来源为运行期/外部初始化）。
+- 分配器/释放器若经 thunk 或间接调用，静态 E8 回算可能不覆盖，须 win-main 复核。
+
+
+## 任务4/5/6 补充订正（同轮交叉复算）
+- sub 等价性(须字节证据): 0x42c1cb `2bf9` sub edi,ecx (edi=0x87f810 -> edi=0x87f810-ecx)；
+  0x42a62a `2bc1` sub eax,ecx (eax=0x87f810 -> eax=0x87f810-ecx)。两条都是同一表达式 `imm - this`，
+  差值 = 0x87f810 - ecx = 0x87f810 - this，使 [reg + (this+0x4c)] = [0x87f810+0x4c] = 0x87f85c。
+  即三数组实际尺寸单元为 [0x87f85c+n*4] (n=0,1,2)，字面 [0x87f810] 只是差值基址而非尺寸槽本身；
+  TSV 中 0x87f810 操作数零写、且 0x87f85c 亦无写链。字节证据两条齐全，静态等价成立。
+  0x42a630 `89442414` 把 eax 差存入栈 [esp+0x14] 供循环重载；0x42c1c0 则常驻 edi。
+- 0x42a624 不是独立函数：无 E8/E9 rel32 指向它（实测 E8/E9->0x42a624 = 0）；
+  唯一入口是 0x42a611 `7811` js 0x42a624，位于函数 0x42a5b0 的尾部条件分支。
+  故 0x42a624 的"直接 caller"在结构上为 0，而非"未被调用"。
+- 0x42a5b0 中该分支前置: 0x42a608 `a1dcc28900` mov eax,[0x89c2dc]；0x42a60d `0fafc0` imul eax,eax；
+  0x42a610 `48` dec eax；0x42a611 `7811` js 0x42a624。尺寸来源链涉及全局 0x89c2dc 的平方减1，
+  但 0x87f810 的尺寸槽仍无静态写链，须 win-main。
+- 0x42c2a1 `c1e005` shl eax,5 (乘32) 位于 0x42c285 ret 之后，不属于三数组清零循环；
+  三数组尺寸乘4的证据仅为 0x42c1e5 `c1e002` / 0x42c21c `c1e102` / 0x42c253 `c1e202`。
+- 三平行 dword 数组清零：0x42a624 侧 0x42a653 `c7040700000000` mov [edi+eax],0、
+  0x42a65a `c70000000000` mov [eax],0、0x42a660 `c7040300000000` mov [ebx+eax],0，
+  配合 0x42a64e `2bfe` sub edi,esi 与 0x42a650 `2bde` sub ebx,esi，
+  即从 esi(base) 向两侧 ±立即数偏移写出，三组步长均为 4 (eax 每轮 sub 4)。
+- 0x42c1c0 侧 3 次 call 0x7c8e17(分配) + 3 次 call 0x7c8b3d(释放)，全为 E8 rel32 直调；
+  0x42a624 侧 0 次(清零已分配的数组，不分配)。
+DONE

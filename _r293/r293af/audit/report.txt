@@ -1,0 +1,250 @@
+# R293AF-AUDIT · cross-family read-only audit of cards R293AF-A / R293AF-B
+auditor role = audit (deepseek family, provider magpie-anthropic)
+scope = read-only; no managed file written; temp scripts in /tmp removed after use
+EXE  sha256 measured = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  (match)
+TSV  sha256 measured = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  (match)
+TSV  lines measured  = 1392706  dict entries = 1392706   ImageBase = 0x400000
+PE section map (pefile, fast_load): .text VA 0x401000 raw 0x1000 size 0x3e0000 ; .rdata VA 0x7e1000 ;
+  .data VA 0x812000 raw 0x412000 SizeOfRawData 0x6c000 (raw end VA 0x87e000) ; .rsrc ; .detour
+
+ARTIFACT VERSIONS SEEN DURING THIS AUDIT (object changed under the auditor)
+  cardA/report.txt  md5 ed6deca83446c6ae2e2b77f55a1c8eb0  20651 B  356 lines  mtime 02:45:34
+  cardA/summary.json md5 0221adfa2437e00f699c185e6893f657   3937 B  151 lines  mtime 02:45:34
+  cardB/report.txt  v1 md5 378d3b62b29e1191d46b7e40f8de0e5f (169 lines, T1 = FAIL, 42ac00 group = 1)
+  cardB/report.txt  v2 md5 0b0669888e71aa6314c512cd9309efc1 (169 lines, T1 = PASS amended, 42ac00 = 2 sites)
+  cardB/summary.json v1 md5 1f713dd5fd8c487e0021e311c9f0f37d (all_pass false, task1.verdict FAIL)
+  cardB/summary.json v2 md5 fc364517e40c0e649baf9e39ce4d915c (all_pass true, task1.verdict PASS)
+  verdicts below are computed against v2 where the two versions differ; the rewrite is recorded in C8.
+
+===============================================================
+C1  write-scope / no-dynamic / no-orphan  -> CONFIRMED (behaviour) + PARTIAL (declaration)
+  measured: ps shows 0 processes whose argv0 is gamemd/gamemd.exe, 0 wine processes;
+            no file outside _r293/r293af modified in the window 02:44:00..03:10:00 (count = 0);
+            cardA wrote only its own dir (2 files, mtime 02:45:34);
+            cardB wrote only its own dir (2 files, mtime 02:45:24).
+  cardA declares discipline {exe_launched:false, full_detail_disasm:false, capstone_detail:false,
+            window_bytes:16, orphans:0} -> claim credited, no contradicting evidence.
+  cardB has NO discipline declaration: report has no header line on EXE launch / detail disasm /
+            orphans, and summary.json has no discipline block at all -> declaration missing.
+  also: no OOM, no truncated run, no gamemd window; no full-detail disasm is provable post-hoc,
+            but no memory-pressure or crash trace was left in the round log.
+  verdict: PARTIAL (behaviour consistent; cardB documentation gap)
+
+===============================================================
+C2  0x42d170..0x42d204 instruction bytes + register provenance -> CONFIRMED
+  all eight bytes re-read from EXE (file bytes, not TSV):
+    0x42d175 = 8bd9            mov  ebx, ecx
+    0x42d182 = 8d7374          lea  esi, [ebx + 0x74]
+    0x42d18a = 8b06            mov  eax, [esi]
+    0x42d18c = 8bce            mov  ecx, esi
+    0x42d18e = ff500c          call [eax + 0xc]
+    0x42d200 = 8b17            mov  edx, [edi]
+    0x42d202 = 8bcf            mov  ecx, edi
+    0x42d204 = ff9284000000    call [edx + 0x84]
+  provenance: ebx = ecx at 0x42d175 (entry this, no prior clobber: first ECX use of the body) ;
+              esi = ebx + 0x74 at 0x42d182 (so esi = [ebx+0x74] address expression, not a load of
+              the dword at [ebx+0x74]) ;
+              edi = [esp + 0x24] at 0x42d1ef (8b7c2424), edx = [edi] at 0x42d200.
+  3-slot loop: 0x42d185 = bf03000000 (count 3), 0x42d191 = 83c618 (add esi, 0x18), 0x42d195 jne.
+  range census: 0x42d170..0x42d222 = 64 insns; 0x42d170..0x42d18e = 13 insns.
+
+===============================================================
+C3  0x42d1ce / 0x42d1e9 vs 0x583180, and ret-point output rule -> PARTIAL (premise REFUTED)
+  premise as written in the card ("0x42d1ce/0x42d1e9 的 mov ecx,[eax]") does not hold by bytes:
+    0x42d1ce = 8b54242c  mov edx, [esp + 0x2c]     <- NOT mov ecx,[eax]
+    0x42d1d2 = 8b08      mov ecx, [eax]
+    0x42d1e9 = 8b08      mov ecx, [eax]
+  "immediately after the call": true only for 0x42d1e9 (0x42d1e4 call -> 0x42d1e9).
+  For 0x42d1d2 the call is at 0x42d1c9 and one instruction (0x42d1ce) sits between call and deref.
+  0x583180 body: 0x583180..0x5833e9 = 201 insns, single entry, 6 ret points all ret 0xc:
+    0x5831f5, 0x583313, 0x583339, 0x5833af, 0x5833d9, 0x5833e9
+  eax provenance at each ret (measured, last write to eax before the ret):
+    0x5831f5 : 0x5831f2 8bc1 mov eax, ecx   (only ret that is literally eax=ecx)
+    0x583313 : 0x583300 8b442414 mov eax,[esp+0x14] ; 0x583310 8910 mov [eax],edx
+    0x583339 : 0x583327 8b442410 mov eax,[esp+0x10] ; 0x583336 8908 mov [eax],ecx
+    0x5833af : 0x5833a2 8b442410 mov eax,[esp+0x10] ; 0x5833ac 8908 mov [eax],ecx
+    0x5833d9 : 0x5833cc 8b442410 mov eax,[esp+0x10] ; 0x5833d6 8908 mov [eax],ecx
+    0x5833e9 : 0x5833dc 8b442414 mov eax,[esp+0x14] ; 0x5833e6 8910 mov [eax],edx
+  => "all ret points go through eax=ecx" is REFUTED literally (1 of 6). The weaker statement
+     "all rets return an eax that is one of the caller-pushed out-parameter pointers, with the
+     result stored through [eax] just before the ret" is supported by 6/6 rets.
+  ESP accounting (push order at the two call sites: 42d1bd push edx / 42d1c2 push edi / 42d1c3 push eax,
+     callee ret 0xc; second site 42d1d4 push edx / 42d1dd push ebp / 42d1de push eax):
+     path esp offset rel entry esp = -16 for rets 5831f5 / 583313 / 5833e9, -12 for rets
+     583339 / 5833af / 5833d9; in every case the loaded slot resolves to entry_esp+4 = argument 1,
+     i.e. exactly the pointer from 0x42d1be lea eax,[esp+0x24] / 0x42d1d5 lea eax,[esp+0x24].
+  Consequence for the two deref sites: eax at 0x42d1d2 / 0x42d1e9 is the pointer produced by
+     0x42d1be lea eax,[esp+0x24] (and 0x42d1d5 for the second call) pushed as argument 1 (out-param),
+     i.e. a caller-owned stack out-struct, NOT a callee-allocated "return object".
+  Therefore cardA's line "mov ecx,[eax] dereferences (0x42d1d2 / 0x42d1e9) = first dword of a
+     call-return object" -> REFUTED (no byte support); cardA T5's own hedge
+     "byte-only: mov ecx,[eax] = 8b08; no runtime object type inferred" is the correct reading,
+     so cardA is internally inconsistent between T2 and T5.
+  cardB only records d1e9_raw = 8b08 and makes no object claim -> no overreach there.
+  verdict: PARTIAL
+
+===============================================================
+C4  0x87f810 refs, 0x42a624 / 0x42c1c0 patterns, 3-element stride -> PARTIAL
+  0x87f810 operand refs = 2 exactly:
+    0x42a624 = b810f88700  mov eax, 0x87f810
+    0x42c1c3 = bf10f88700  mov edi, 0x87f810
+  byte-imm payload 10f88700 raw occurrences in EXE = 2, both .text (fileoffs 0x2a625, 0x2c1c4)
+    -> 6/6 required bytes CONFIRMED:
+    0x42a62d = 8d694c            lea ebp, [ecx + 0x4c]
+    0x42a634 = c744241003000000  mov [esp + 0x10], 3
+    0x42c1c8 = 8d714c            lea esi, [ecx + 0x4c]
+    0x42c1cd = bb03000000        mov ebx, 3
+    0x42c1e2 = 8b0437            mov eax, [edi + esi]
+    0x42c1f1 = 8b0c37            mov ecx, [edi + esi]
+  measured iteration increments contradict the "3 elements, stride 0x18" attachment:
+    0x42a675 = 83c504  add ebp, 4     (0x42a67d jne 0x42a63c)
+    0x42c278 = 83c604  add esi, 4     (0x42c27c jne 0x42c1d2)
+    0x42d191 = 83c618  add esi, 0x18  (this one belongs to 0x42d182 esi=[ebx+0x74], NOT to [ecx+0x4c])
+  so: three parallel 3-dword arrays based at ecx+0x40 / ecx+0x4c / ecx+0x58 (offsets [esi-0xc],
+      [esi], [esi+0xc]) stepped by 4 per element; stride 0x18 is a different loop.
+  verdict: PARTIAL (all stated bytes CONFIRMED; the 0x18-stride association with [ecx+0x4c] REFUTED)
+
+===============================================================
+C5  0x87e8b8 refs = 28 mov ecx,imm; 4 callers of 0x42c1c0; no imm write chain -> CONFIRMED
+  operand refs to 0x87e8b8 = 28, all mnemonic mov, all raw b9b8e88700, 0 mem-operand refs,
+  0 refs in a form other than mov ecx,imm.
+  caller set of 0x42c1c0: 0x56721a, 0x581f77, 0x584d86, 0x584e2b ; each E8 at ref+5, rel32 back-calc:
+    0x56721f e89c4fecff rel=-1290340 -> 0x42c1c0
+    0x581f7c e83fa2eaff rel=-1400257 -> 0x42c1c0
+    0x584d8b e83074eaff rel=-1412048 -> 0x42c1c0
+    0x584e30 e88b73eaff rel=-1412213 -> 0x42c1c0
+  full direct call/jmp census for the five grouping targets (all E8/rel32 verified by operand, not by
+  ref+5 guessing): 0x42a6d0=1 (0x40afa5), 0x42ac00=2 (0x5671a5, 0x6851a7), 0x42c1c0=4,
+  0x42c900=2 (0x4cbc31, 0x504dae), 0x42d170=18. Sum = 27 call sites + 1 tail jmp
+  (0x40afc5 e936f90100 jmp 0x42a900) = 28 control transfers for 28 this-loads.
+  The ref+5 shortcut used by cardB covers 20/28 refs; the 8 exceptions are, with the control transfer
+  that actually follows: 40afc0->jmp 0x42a900 ; 4d48fe->0x42d170 ; 504b61->0x42d170 ;
+  587e76 / 587efc / 587f6c / 587fe4 ->0x42d170 ; 68519c->0x42ac00.
+  no mov [0x87e8b8],imm: pattern c705b8e88700 count = 0, mem-operand refs = 0 -> write chain NONE.
+  verdict: CONFIRMED (cardB v2's amended 42ac00 = 2 call sites is the correct value)
+
+===============================================================
+C6  raw imm32 occurrence counts + .text membership -> PARTIAL
+  b8e88700      count = 28, by section {.text: 28}   -> claim ">= 28" PASS (exactly 28)
+  b810f88700    count = 1  (.text, fileoff 0x2a624)  -> claim ">= 2" FAIL as literally written
+  10f88700 (4-byte imm payload only) count = 2, both .text (0x2a625 b810f88700, 0x2c1c4 bf10f88700)
+                                              -> ">= 2" holds only under this wider reading
+  c705b8e88700  count = 0
+  section premise: all 28 + 2 imm occurrences are inside .text (pefile segment table) -> TRUE for the
+     code bytes. But the referenced data VA is NOT in raw .text:
+        VA 0x87e8b8 -> .data, offset in section 0x6c8b8, raw-backed = FALSE, fileoff would be 0x47e8b8,
+                       .data raw end VA = 0x87e000  => runtime zero-fill region
+        VA 0x87f810 -> .data, offset in section 0x6d810, raw-backed = FALSE, fileoff would be 0x47f810
+  verdict: PARTIAL (b8e88700 = 28 CONFIRMED; literal b810f88700 = 1 so ">= 2" REFUTED; .text
+  membership holds for the immediates, not for the referenced data object)
+
+===============================================================
+C7  independent positive / negative controls -> PASS (my controls), PARTIAL for card coverage
+  POSITIVE 7/7:
+    0x42d175 = 8bd9 | 0x42d182 = 8d7374 | 0x42d18e = ff500c | 0x42c1c8 = 8d714c
+    0x42c1fe = c70000000000 | 0x42a624 = b810f88700 | 0x583180 = 8a44240c
+  NEGATIVE 5/5:
+    0x42d18f raw = 500c83 (not ff500c; also 0x42d18f is not an instruction start in TSV)
+    0x42d205 raw = 92840000, not an instruction start (so "direct call site" is impossible)
+    0x40af26 = c3 (ret)
+    0x87e8b9 operand refs = 0
+    0x87f811 operand refs = 0
+  0x42d18d is also not an instruction start (cardA's negative target).
+  card coverage gaps: cardA negatives = {0x42d18d, 0x87f811, 0x42d205} (misses exact 0x42d18f and
+    0x40af26); cardB negatives = {0x87e8b9, 0x42d18f, 0x87f811} (misses 0x42d205 and 0x40af26);
+    0x40af26 = ret c3 is covered by neither card.
+  verdict: PASS for the recompute; PARTIAL for card-side control coverage
+
+===============================================================
+C8  summary.json vs report.txt consistency -> PARTIAL (cardA consistent on verdicts, wrong chain
+    lengths; cardB summary contradicts its own report on task2)
+  cardA: summary positive 6/6, negative 3/3, all_controls_pass true == report (6 POS PASS, 3 NEG PASS,
+    0 FAIL lines) -> consistent.
+    T1 range 0x42d170..0x42d222 count 64 == measured 64 -> OK; 0 CS mismatches confirmed (capstone
+    lite re-decode of all 64 rows matched TSV).
+    printed raw-byte fidelity: 290/290 printed rows across cardA reproduce EXE bytes exactly.
+    DISCREPANCY 1: summary.task2.chain18e_count = 10, but the block 0x42d173..0x42d18e contains
+        12 insns (card printed 10: it omits 0x42d174 55 push ebp and 0x42d17d e82ed4ffff call 0x42a5b0).
+    DISCREPANCY 2: summary.task2.chain204_count = 30, but 0x42d191..0x42d204 contains 40 insns;
+        the printed chain also drops the two 0x5657a0 calls (0x42d1a1, 0x42d1b2) and the
+        0x583180 call at 0x42d1c9.
+    DISCREPANCY 3: summary.task3.stride_evidence_rows = 1 with
+        array_3elem_stride_18h_byte_evidence_only true -> the only 0x18 byte cited (0x42a613
+        8b5118 mov edx,[ecx+0x18]) is a struct-field access, not the array stride; the real loop
+        increments are 83c504 / 83c604 (stride 4), see C4.
+    DISCREPANCY 7: summary.task5 declares entry_583180_rows = 16 and entry_5657a0_rows = 16, but the
+        printed T5 block actually carries 16 rows for 0x583180 and 27 rows for 0x5657a0 (16 and 43
+        raw-address rows in the whole T5 section).
+    consistent: task4 caller_587e76_rows = 45 and caller_5671a0_rows = 45 == printed 45 / 45.
+  cardB: report T1..T6 = PASS and summary verdicts all PASS, all_pass true -> consistent on verdicts,
+    but:
+    DISCREPANCY 4: summary.task2.va87e8b8_fileoff = "0x2d18f" and within_raw = true, while its own
+        report says fileoff 0x47e8b8 and within_raw = False. Measured truth = within_raw FALSE
+        (.data raw ends at VA 0x87e000); 0x2d18f is not a fileoff at all, it equals 0x42d18f-0x400000.
+    DISCREPANCY 5 (version drift): v1 of cardB report/summary recorded T1 = FAIL, callers_42ac00 =
+        [5671a0], all_pass false; v2 rewrote them to T1 = PASS, callers_42ac00 = [5671a5, 6851a7],
+        all_pass true. v2's amended value is the correct one (2 direct call sites), but the report body
+        still prints the old line "-> 0x42ac00 : 1 [5671a0]" inside the ref+5 grouping table, which
+        is now inconsistent with the amended verdict line.
+    DISCREPANCY 6: cardB still prints / relies on the ref+5 window for the caller grouping, which
+        covers only 20/28 refs (see C5); the 8 uncovered refs are correct in the operand-based census.
+  verdict: PARTIAL
+
+===============================================================
+MINIMAL RECOMPUTE COMMAND (single command, one streaming pass, no write outside /tmp)
+  cd /home/t628/projects/ra2-campaign-forge && python3 - <<'EOF'
+import hashlib, pefile
+EXE='ra2bench/gamemd.exe'; TSV='_r281_lead/insn.tsv'
+d=open(EXE,'rb').read(); pe=pefile.PE(EXE,fast_load=True)
+S=[(bytes(s.Name).rstrip(b'\0').decode(),s.VirtualAddress+0x400000,s.PointerToRawData,s.SizeOfRawData,s.Misc_VirtualSize) for s in pe.sections]
+at=lambda va,n:[d[p+(va-b):p+(va-b)+n].hex() for nm,b,p,rw,vs in S if b<=va<b+min(rw,vs)][0]
+def bysec(pat):
+    r={}; i=d.find(pat)
+    while i!=-1:
+        nm=next((n for n,b,p,rw,vs in S if p<=i<p+rw),None); r[nm]=r.get(nm,0)+1; i=d.find(pat,i+1)
+    return r
+D={}
+for ln in open(TSV,'rb'):
+    q=ln.rstrip(b'\n').split(b'\t')
+    if len(q)>=4: D[int(q[0],16)]=(q[1].decode(),q[2].decode(),q[3].decode())
+print('sha16',hashlib.sha256(d).hexdigest()[:16],hashlib.sha256(open(TSV,'rb').read()).hexdigest()[:16],'tsv_lines',len(D))
+print('C2',[(hex(a),at(a,len(e)//2)) for a,e in ((0x42d175,'8bd9'),(0x42d182,'8d7374'),(0x42d18a,'8b06'),(0x42d18c,'8bce'),(0x42d18e,'ff500c'),(0x42d200,'8b17'),(0x42d202,'8bcf'),(0x42d204,'ff9284000000'))])
+print('C3',[(hex(a),D[a][1]+' '+D[a][2]) for a in (0x42d1ce,0x42d1d2,0x42d1e9)],
+      'rets',[hex(a) for a in sorted(D) if 0x583180<=a<=0x5833e9 and D[a][1].startswith('ret')],
+      'body',sum(1 for a in D if 0x583180<=a<=0x5833e9))
+print('C4',[(hex(a),at(a,len(e)//2)) for a,e in ((0x42a62d,'8d694c'),(0x42a634,'c744241003000000'),(0x42c1c8,'8d714c'),(0x42c1cd,'bb03000000'),(0x42c1e2,'8b0437'),(0x42c1f1,'8b0c37'),(0x42a675,'83c504'),(0x42c278,'83c604'),(0x42d191,'83c618'))],
+      'refs87f810',[hex(a) for a,v in D.items() if '0x87f810' in v[2]])
+print('C5 refs87e8b8',sum(1 for v in D.values() if '0x87e8b8' in v[2]),sorted({v[1] for v in D.values() if '0x87e8b8' in v[2]}),
+      'callers42c1c0',sum(1 for v in D.values() if v[1]=='call' and v[2].rstrip().endswith('0x42c1c0')),
+      'memrefs',sum(1 for v in D.values() if '0x87e8b8' in v[2] and '[' in v[2]))
+print('C6counts',d.count(bytes.fromhex('b8e88700')),d.count(bytes.fromhex('10f88700')),d.count(bytes.fromhex('b810f88700')),d.count(bytes.fromhex('c705b8e88700')),
+      'bysec',bysec(bytes.fromhex('b8e88700')),bysec(bytes.fromhex('10f88700')))
+print('C6sec',[(hex(va),[(nm,hex(va-b),va-b<rw) for nm,b,p,rw,vs in S if b<=va<b+vs]) for va in (0x87e8b8,0x87f810)])
+print('C7 pos',sum(at(a,len(e)//2)==e for a,e in ((0x42d175,'8bd9'),(0x42d182,'8d7374'),(0x42d18e,'ff500c'),(0x42c1c8,'8d714c'),(0x42c1fe,'c70000000000'),(0x42a624,'b810f88700'),(0x583180,'8a44240c'))),
+      '/7 neg',sum(at(a,len(e)//2)==e for a,e in ((0x42d18f,'500c83'),(0x42d205,'92840000'),(0x40af26,'c3'))),'/3',
+      'zeroref',sum(1 for v in D.values() if '0x87e8b9' in v[2]),sum(1 for v in D.values() if '0x87f811' in v[2]),
+      'insnstart',0x42d205 in D,0x42d18f in D)
+EOF
+  expected output (measured): lines 1392706 | C3 body 201 and 6 rets listed above |
+  C5 refs 28 mnemonics ['mov'] callers 4 memrefs 0 |
+  C6counts 28 2 1 0 bysec {'.text': 28} {'.text': 2} |
+  C6sec within-raw False for both VAs | C7 pos 7/7 neg 3/3 zeroref 0 0 insnstart False False
+
+VERDICTS
+  C1 = PARTIAL   (behaviour clean; cardB declares no discipline / no orphan statement)
+  C2 = CONFIRMED
+  C3 = PARTIAL   (0x42d1ce is mov edx,[esp+0x2c]; 6 rets, only 1 via eax=ecx; "return object first
+                  dword" REFUTED, caller out-param instead)
+  C4 = PARTIAL   (bytes CONFIRMED; stride is 4 not 0x18 for [ecx+0x4c]; 0x18 belongs to 0x42d182)
+  C5 = CONFIRMED (28 mov ecx,imm; 4 callers rel32 verified; no imm write chain)
+  C6 = PARTIAL   (b8e88700 = 28 OK; literal b810f88700 = 1 so ">= 2" FALSE; referenced VA is .data
+                  zero-fill, raw-backed FALSE)
+  C7 = PASS      (my 7/7 positive + 5/5 negative); PARTIAL for card coverage (0x40af26 in neither)
+  C8 = PARTIAL   (cardA chain lengths 10 vs measured 12 and 30 vs measured 40, stride row
+                  misattributed, task5 entry row counts 16/16 vs printed 16/27; cardB summary task2
+                  fileoff 0x2d18f / within_raw true contradicts its own report 0x47e8b8 / False;
+                  cardB artifacts were rewritten FAIL->PASS mid-audit)
+
+audit wrote only: _r293/r293af/audit/report.txt and _r293/r293af/audit/report.json
+no EXE launch, no dynamic sample, no managed-file write, no orphan process
+DONE
