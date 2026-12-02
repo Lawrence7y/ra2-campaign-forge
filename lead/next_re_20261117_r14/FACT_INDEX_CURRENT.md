@@ -6,10 +6,10 @@
 
 | 项 | 值 |
 |---|---|
-| 版本目录 | R17_R131_FACTINDEX_V652 |
-| 相对路径 | lead/next_re_20261117_r14/R17_R131_FACTINDEX_V652/FACT_INDEX.tsv |
-| sha256 | a4a371906631253faedc2cac9879afc7283d21bad500f23932854c295a077c2c |
-| 字节数 | 556658 |
+| 版本目录 | R17_R131_FACTINDEX_V654 |
+| 相对路径 | lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv |
+| sha256 | 116dc637468d1ef5aadeabcb590b789a25b25162d4c78aeb8da1fe27bc0ace1e |
+| 字节数 | 566686 |
 | 行数 | 75（1 表头 + 62 数据行） |
 | 列 | fact_id / statement / grade / evidence_paths / limitations |
 | 编码纪律 | LF-only（CR = 0） |

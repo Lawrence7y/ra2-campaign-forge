@@ -52114,3 +52114,53 @@ R280 · 0x52f60b 是 nop 填充 ＋ 0x52f620 命令行解析器 ＋ 0xa8d5f8 位
 **复算.** m10_recalc 23 PASS / 0 FAIL（属性表 13 项 / 表尾算术 / id→字段三组 / edi 间接写 / mode 往返四点 / 唯一性反控）；m11_adjudicate 15 PASS / 0 FAIL（执行顺序、edi 写、id 0x66 双目标、序列化双写出、L2 否证）；m12_audit_recalc 29 PASS / 0 FAIL（属性表 / 唯一性 / 往返 / 边界 / 第二载入路径 / NullDlg 三分支 / 0xa8db30 读者普查 / 0 判据全项复算）。基座 gamemd.exe sha256 73201CC0…F67476、insn.tsv 1392706 行；只读 insn.tsv，未重扫 .text、未开 detail、objdump 仅用两个 <=360 字节窗口、无孤儿进程。
 
 **未取得.** ① GameType 0..5 逐值业务名；② 0x67FD60 第二条载入路径的调用者；③ 序列化器两条写出分支的选择条件。
+
+## §1415 · R293 续：LoadOptionsClass（RTTI 实证）定 0xa8b238 的消费方；载入器两路径为「主+回退」；审计 #1082 十三条裁决
+
+**追问.** §1414 已证 0xa8b238 ≡ 存档对象 +0x3F0 ≡ 属性 id 0x66 GameType，但仍答不出「谁在用它」。本轮问：驱动这个值的那层代码属于哪个类。
+
+**区分观察.** 若消费方是虚函数，则该函数**没有直接调用者**，只能从 .rdata 的函数指针表反查；若消费方是普通函数，则应能从 call 边追到。先按 call 边追（R292 的做法）断链，正好指向虚分派。
+
+**证据（RTTI 逐跳）.** 虚表 0x7ED2E4，其 -1 槽 0x7ED2E0 = CompleteObjectLocator 0x8053B8。
+COL 0x8053B8: [0]=0 [1]=0 [2]=0 [3]=0x829E80 [4]=0x8053A8。
+TypeDescriptor 0x829E80: vftable=0x7F9594, spare=0, name 从 +8 起 = ".?AVLoadOptionsClass@@"（首字节 2E 3F 41 56 …，即 MSVC 修饰名）。
+CHD 0x8053A8: [0]=0 [1]=0 [2]=1 [3]=0x8053A0。BCA 0x8053A0: [0]=0x805388。
+BCD 0x805388: [0]=0x829E80 [1]=0 [2]=0 [3]=0xFFFFFFFF [4]=0 [5]=0 ⇒ numBaseClasses=1、mdisp=-1、numContainedBases=0，单继承无基类。
+虚表槽：+0x00 0x55A0D0；+0x04 0x559D60；+0x08 0x559E40；+0x0C 0x559EB0；+0x10 0x559ED0；+0x14 0x55A050；+0x18 0x55A070；+0x1C 0x55A090。
+- slot1 0x559D60（66 条，字面量 LoadDlg.CPP）：0x559DA9 `mov ecx,0xa8b238` → 0x559DBC call 0x69BB40 → 0x559DC5 call 0x67E440（LOADING GAME）。
+- slot2 0x559E40（35 条，字面量 LoadDlg.CPP）：0x559E85 call 0x67CEF0（SAVING GAME）。
+- slot4 0x559ED0（115 条，字面量 SAVEGAME.NET）：0x559F22 call 0x67FD20 → 0x67FD84 call 0x681840（载入器），全程不写 0xa8b238。
+- slot3 0x559EB0 是唯一有直接调用者的槽（0x597D55）。
+反控：三条入口 0x559D60 / 0x559E40 / 0x559ED0 的直接 callers 集合全为空；且这三个地址在全镜像中作为 4 字节小端常量各只出现 1 次（即各自虚表槽），不存在第二张函数指针表。
+
+**载入器两条路径的真实关系.** 0x681B7C call 0x682570 后：0x681B81 mov esi,eax / 0x681B83 test esi,esi / 0x681B85 `jge 0x682132`。成功即跳到共同收尾，**跳过**第二条；失败才走 0x682132 → 0x6820E9 `jge 0x682103` → 0x68210F call 0x6824B0。故两路径为「主（带类型门）+ 回退（直读 4 字节）」。审计 #1082 与原 A 卡均把顺序说反或说成「顺序两写」，本轮按上述更正。
+
+**审计 #1082.** 13 条主项 = A1 CONFIRMED / A2 PARTIAL / A3 REJECTED / A4 CONFIRMED / A5 CONFIRMED / A6 CONFIRMED / B1 PARTIAL / B2 CONFIRMED / B3 REJECTED / B4 CONFIRMED / B5 CONFIRMED / B6 PARTIAL，加 m11 空断言 1 条附加裁决。本方逐条复算见 m15_audit_fix（16 PASS / 0 FAIL），并采纳三处：
+① A3 的补充证据 —— 审计给出 0x682615 `cmp WORD PTR [esp+0x10],3` 类型门与 0x6824B0 的「push 0 / push 4 / push edi / call [edx+0xc]」直读路径，比本方原证据更细；
+② B1 的边界订正 —— 0x5EFED6 是 `pop esi` 不是 ret，失败 stub 0x5EFED6..0x5EFEE0 有体内入边，严格函数体 712 条；
+③ B4 的理由订正 —— B 的「edi 恒为 0」不成立（0x5EF4E0..0x5EF85A 间 5 处 edi 定义），但分支 C 区间内 edi 无重定义，结论仍成立。
+本方另自查出两处自身错误：m11 原有 2 条空断言（已改，现 19/0）；「181 处 cmp」应为「立即数 130 + 寄存器 50 = 180，第 181 条是 [ecx+0xa8b238] 不同寻址」。
+
+**结论.** 0xa8b238 的消费方是 class LoadOptionsClass（虚表 0x7ED2E4，RTTI 0x8053B8 链闭合）；其 slot1 从存档载入 GameType，slot2 存档时回写，slot4 走 SAVEGAME.NET 旁路。mode 值分布（cmp 立即数 130 条中 4 占 117）表明它是「当前所处模式」而非「所选战役类型」。
+
+**未取得.** ① GameType 0..5 逐值业务名；② slot3（0x559EB0，唯一有调用者的槽）与 slot0/slot5/slot6/slot7 的业务名；③ LoadOptionsClass 对象的完整布局（本轮只证类名与槽位，未及 sizeof/字段表）。
+
+## §1416 · R294 0xa8b238 由「标量全局」订正为「单例对象基址（this）+ GameType = +0x00」；27 个成员方法实证；对象下界 0x30DC；LoadOptionsClass 虚表补第 9 槽
+
+- 待答问题：0xa8b238 是标量全局还是对象基址。区分观察：this 调用形态（mov ecx,0xa8b238 后紧跟 call + 被调方法体内 [ecx+k] 字段访问）只在对象假设下出现。
+- 判定：对象基址。mov ecx,0xa8b238 共 **219** 处，其中 **217** 处后 1..7 条内紧跟 call，被调方法去重 **27** 个：0x6970A0 / 0x6977C0 / 0x697AD0 / 0x697B70 / 0x697E70 / 0x6980C0 / 0x6990A0 / 0x699450 / 0x69A1F0 / 0x69A300 / 0x69A310 / 0x69AE70 / 0x69AE90 / 0x69B170 / 0x69B600 / 0x69B700 / 0x69B720 / 0x69B760 / 0x69B7E0 / 0x69B8C0 / 0x69BAB0 / 0x69BB40 / 0x69BBE0 / 0x69BBF0 / 0x69BC20 / 0x69BC60 / 0x69BD60。反控 mov ecx,0xa8b237 计数 **0**。
+- GameType = +0x00：ecx 未重定义前对 [ecx] 的访问恰 **2** 站 —— 0x69B173（宿主 0x69B170，mov eax,[ecx] / cmp eax,4；宿主唯一调用者 0x684B53，且 0x684B45 先 mov eax,[0xa8b238] / cmp eax,ebp 命中后才 mov ecx,0xa8b238 进入）与 0x69BAE2（宿主 0x69BAB0，cmp dword ptr [ecx],0）。
+- 字段偏移并集 11 项（含 +0）：0x00 / 0x15C / 0x160 / 0x174 / 0x178 / 0x688 / 0x2840 / 0x284C / 0x292C / 0x3074 / 0x30D8；最大 +0x30D8 ⇒ 下界 0x30DC 字节；负偏移访问 **0** ⇒ 0xa8b238 是对象起点。
+- direct-global 重合佐证 6 项：+0x15C→0xA8B394（55 直引）、+0x160→0xA8B398（1）、+0x174→0xA8B3AC（23）、+0x2840→0xA8DA78（362）、+0x284C→0xA8DA84（356）、+0x3074→0xA8E2AC（9）；反控同尺寸非对象窗口 0x812000..0x81A000 重合 **0**。+0x30D8→0xA8E310 直引 **0**，故该字段只有 this 口径可见。
+- 地址不逃逸：push 0xa8b238 **0**、lea 含 0xa8b238 **0** ⇒ 单例只以「立即数基址 + ecx」使用，从不作为指针参数传递，也不被存入别的对象。
+- 0xa8b230 是独立指针槽：**1293** 处引用全为 mov，其中 **1284** 处为 mov reg, dword ptr [0xa8b230]；27 个 this 方法内有 **10** 处从它取对象指针（ecx 4 / eax 6）⇒ 指向另一对象，与本单例不同一。
+- LoadOptionsClass 虚表实为 **9** 槽（R293 记 8 槽）：0x7ED2E4 = [0x55A0D0, 0x559D60, 0x559E40, 0x559EB0, 0x559ED0, 0x55A050, 0x55A070, 0x55A090, 0x55A0B0]；0x7ED308 = 0x805370 是下一张表的 COL（CHD 类名 .?AV?$DynamicVectorClass@PAVFileEntryClass@@@@），据此定槽数恰 9。
+- 后四槽 0x55A050 / 0x55A070 / 0x55A090 / 0x55A0B0 = 4 个 6 条同构 stub（行号 0x4C0 / 0x4C6 / 0x4CC / 0x4D2；消息 0x829FA0 GUI:LoadMissionMenu、0x829FB4 GUI:SaveMissionMenu、0x829FC8 GUI:DeleteMissionMenu、0x829FE0 TXT_GAME_WAS_SAVED）。
+- 比较口径补充：除 cmp [0xa8b238],IMM **130**（{1:5,2:1,3:3,4:117,5:4}）与 cmp [0xa8b238],reg **50** 外，另有 mov reg,[0xa8b238] 后 1..4 条内 cmp reg,IMM **213**（{1:10,2:8,3:60,4:92,5:43}）；两类合计 **343**，值域并集 {1,2,3,4,5}，**无与立即数 0 的比较**；30 个写站点中 1 处写 0（0x5EFDC3）⇒ 值 0 = 未设置/空（只有写侧证据）。
+- 写站点：30 处 / 29 宿主 —— Init.CPP 相位机 0x52D9A0..0x52E816 内 16 处（立即数 0x52DD61 得 4、0x52DD7F 得 3、0x52E10F 得 5、0x52E3C6 得 3）；NullDlg.CPP 簇 0x5EF6AC..0x5EFDE3 内 8 处（唯一立即数 0x5EFDC3 得 0）；载入路径 0x67E4BE（经 getter 0x6812D0 读 [obj+0x3F0]）；0x48CF45 / 0x77B532 / 0x77B562 / 0x77B585 / 0x77B5C9 五处寄存器写。
+- R293 口径复核三项全部逐位复现（130 / 50 / {1:5,2:1,3:3,4:117,5:4}）。
+- 工具陷阱：fbody_tbl 把尾调用 jmp 0x407150 并入本函数体，使 0x69BAB0 的 [ecx] 站点被误算为 3；加「地址落 [entry-0x100, entry+0x2000]」过滤后恢复 2。0x407150 = mov eax,[ecx] / or al,1 / shl edx,0x10 / mov [ecx],eax / mov [ecx+8],edx / ret，全镜像 **32** 处 jmp 进入、**0** 处 call 进入。
+- objdump 复核 0x55DDA4..0x55DDC8 真字节 83 f8 03 / 74 05 / 83 f8 04 / 75 54 与 insn.tsv 一致；该 3/4 分支真宿主为 **0x55D878**（0x55D877 ret 后起，470 条，止 0x55DEDB），无 call 调用者、无 4 字节常量引用、不在虚表中，0x55D5B6 / 0x55D7CE / 0x55D82E 三处 in-function 跳转进入 ⇒ 函数内部块（执行卡 A 记为 0x55DACB 有误）。
+- 复算：m31_recalc 30/0 + m32_recalc_fix 13/0 + m35_final_recalc 8/0 = **51 PASS / 0 FAIL**；m31+m32 共 8 条 FAIL 均为本方判据写错（口径 5、RTTI 字段 2、stub 断言形式 1），改写后转绿。反控全过。基座 sha256 73201cc0...f67476、insn.tsv 1392706 行；只读 insn.tsv，objdump 两个不超过 0x2C 字节窗口，未开 detail，无孤儿进程。
+- FACT_INDEX 升 V653→V654（566686 B / sha 116dc637），五处重钉；三闸门 exit 0（check_disc C19/C20 一致、facts_floors D0..D10 全绿 master f6987666、gate_runner G1/G2/G3 全 ok）。
+- 未取得：① 27 个方法中仅 2 个触碰 +0x00，其余 10 个非零字段语义未定；② 对象真实 sizeof 未定（只证下界 0x30DC）；③ 0xa8b230 指向对象与本单例成员关系方向未定；④ GameType 值 0 无比较侧证据。
