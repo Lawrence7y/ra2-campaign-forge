@@ -265,7 +265,7 @@ chk("self-check has at least 20 lines", len(checks) >= 20)
 emit("SELF_CHECK_TOTAL=%d PASS=%d FAIL=%d" % (len(checks), sum(checks), len(checks) - sum(checks)))
 
 text = "\n".join(L) + "\n"
-assert "\r" not in text and "`" not in text
+assert "\r" not in text and chr(96) not in text
 os.makedirs(OUT, exist_ok=True)
 open(LOG_PATH, "w", encoding="utf-8", newline="\n").write(text)
 print(text)

@@ -118,7 +118,7 @@ def find_function(install_addr):
     s = idx
     while s > 0 and insns[s][3] not in ("ret", "retf"):
         s -= 1
-    start_idx = s + 1 if (s == 0 or insns[s][3] not in ("ret", "retf")) else s
+    start_idx = s if (s == 0 or insns[s][3] not in ("ret", "retf")) else s + 1
     # A function-ending ret followed by alignment nops is not an executable
     # function start; report the first executable instruction after padding.
     if s >= 0 and insns[s][3] in ("ret", "retf"):
@@ -290,7 +290,7 @@ emit("[E7] conclusion")
 distinct = len({funcs[a][3] for a in INSTALLS if a in funcs}) == 3
 if distinct and not any(sigs[a] == sigs[b] for i, a in enumerate(INSTALLS) for b in INSTALLS[i+1:] if a in sigs and b in sigs):
     emit("result=supported")
-    emit("statement=Three installs lie in three distinct function boundaries with distinct post-install instruction signatures; static evidence supports three distinct construction/reinitialization paths. No shared call chain can be proven statically from these bytes alone, and no runtime object allocation, new size, or dynamic call landing points are inferred.")
+    emit("statement=Three installs lie in three distinct function boundaries with distinct post-install instruction signatures; static evidence supports three distinct construction/reinitialization paths. A shared call chain is statically undetermined: direct call and raw rel32 references exist into two function starts but none into the third, and indirect/shared upstream callers cannot be resolved from these bytes alone. No runtime object allocation, new size, or dynamic call landing points are inferred.")
 else:
     emit("result=statically_undetermined")
     emit("statement=Static evidence does not cleanly separate the three paths.")

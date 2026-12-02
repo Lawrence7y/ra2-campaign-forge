@@ -1,0 +1,169 @@
+R293-A slot3/5/6 语义取证报告
+语料: _r281_lead/insn.tsv (1392706 行)  二进制: ra2bench/gamemd.exe  ImageBase 0x400000
+方法说明: 函数体边界取入口至 NOP 填充前的最后一条 ret; 仅用首条 ret 会把正控 0x5d8550 截断为 22 条/1 ret, 故同时记录首 ret 与末 ret 并以后者定界。
+
+=== T1 函数边界与指令清单 ===
+
+-- slot3 入口 0x005d8110: 19 条, 直接 call 1, 间接 call 0, ret 出口 1, 首 ret 0x5d8139, 末 ret 0x5d8139 --
+  L666346  005d8110  53  push   ebx
+  L666347  005d8111  56  push   esi
+  L666348  005d8112  8bf1  mov    esi, ecx
+  L666349  005d8114  33db  xor    ebx, ebx
+  L666350  005d8116  8b4604  mov    eax, dword ptr [esi + 4]
+  L666351  005d8119  895e10  mov    dword ptr [esi + 0x10], ebx
+  L666352  005d811c  3bc3  cmp    eax, ebx
+  L666353  005d811e  7411  je     0x5d8131
+  L666354  005d8120  385e0d  cmp    byte ptr [esi + 0xd], bl
+  L666355  005d8123  740c  je     0x5d8131
+  L666356  005d8125  50  push   eax
+  L666357  005d8126  e8120a1f00  call   0x7c8b3d
+  L666358  005d812b  83c404  add    esp, 4
+  L666359  005d812e  895e04  mov    dword ptr [esi + 4], ebx
+  L666360  005d8131  885e0d  mov    byte ptr [esi + 0xd], bl
+  L666361  005d8134  895e08  mov    dword ptr [esi + 8], ebx
+  L666362  005d8137  5e  pop    esi
+  L666363  005d8138  5b  pop    ebx
+  L666364  005d8139  c3  ret    
+
+-- slot5 入口 0x005d8140: 10 条, 直接 call 0, 间接 call 0, ret 出口 2, 首 ret 0x5d8149, 末 ret 0x5d8158 --
+  L666371  005d8140  8a410c  mov    al, byte ptr [ecx + 0xc]
+  L666372  005d8143  84c0  test   al, al
+  L666373  005d8145  7505  jne    0x5d814c
+  L666374  005d8147  33c0  xor    eax, eax
+  L666375  005d8149  c20400  ret    4
+  L666376  005d814c  8b442404  mov    eax, dword ptr [esp + 4]
+  L666377  005d8150  8b5104  mov    edx, dword ptr [ecx + 4]
+  L666378  005d8153  2bc2  sub    eax, edx
+  L666379  005d8155  c1e802  shr    eax, 2
+  L666380  005d8158  c20400  ret    4
+
+-- slot6 入口 0x005d8160: 4 条, 直接 call 0, 间接 call 0, ret 出口 1, 首 ret 0x5d816a, 末 ret 0x5d816a --
+  L666386  005d8160  8b4104  mov    eax, dword ptr [ecx + 4]
+  L666387  005d8163  8b4c2404  mov    ecx, dword ptr [esp + 4]
+  L666388  005d8167  8b0488  mov    eax, dword ptr [eax + ecx*4]
+  L666389  005d816a  c20400  ret    4
+
+-- slot4 入口 0x005d87e0: 17 条, 直接 call 0, 间接 call 0, ret 出口 1, 首 ret 0x5d8803, 末 ret 0x5d8803 --
+  L667127  005d87e0  8b5110  mov    edx, dword ptr [ecx + 0x10]
+  L667128  005d87e3  33c0  xor    eax, eax
+  L667129  005d87e5  56  push   esi
+  L667130  005d87e6  85d2  test   edx, edx
+  L667131  005d87e8  7e15  jle    0x5d87ff
+  L667132  005d87ea  8b742408  mov    esi, dword ptr [esp + 8]
+  L667133  005d87ee  8b4904  mov    ecx, dword ptr [ecx + 4]
+  L667134  005d87f1  8b36  mov    esi, dword ptr [esi]
+  L667135  005d87f3  3931  cmp    dword ptr [ecx], esi
+  L667136  005d87f5  740b  je     0x5d8802
+  L667137  005d87f7  40  inc    eax
+  L667138  005d87f8  83c104  add    ecx, 4
+  L667139  005d87fb  3bc2  cmp    eax, edx
+  L667140  005d87fd  7cf4  jl     0x5d87f3
+  L667141  005d87ff  83c8ff  or     eax, 0xffffffff
+  L667142  005d8802  5e  pop    esi
+  L667143  005d8803  c20400  ret    4
+
+正控 0x5d8550: 31 条 / 2 ret (期望 31 / 2) -> PASS; 首 ret 0x5d8583 末 ret 0x5d858b
+反控入口 0x005d8111: 存在行 L666347  005d8111  56  push   esi
+反控入口 0x005d8113: 未找到入口行 (PASS)
+反控入口 0x005d8115: 未找到入口行 (PASS)
+卡面反控注记: 卡面称 0x5d8111 为非指令起点, 但本 TSV 在 0x5d8111 确有 push esi 一行; 该反控在本语料上不成立, 已改用 0x5d8113 / 0x5d8115 (8bf1 与 33db 的指令中部) 作为有效反控。
+
+=== T2 函数体读写/call/ret 特征 ===
+
+-- slot3 0x005d8110 --
+写 this 字段 (4):
+  +0x10 via esi  L666351  005d8119  895e10  mov    dword ptr [esi + 0x10], ebx
+  +0x4 via esi  L666359  005d812e  895e04  mov    dword ptr [esi + 4], ebx
+  +0xd via esi  L666360  005d8131  885e0d  mov    byte ptr [esi + 0xd], bl
+  +0x8 via esi  L666361  005d8134  895e08  mov    dword ptr [esi + 8], ebx
+读 this 字段 (2):
+  +0x4 via esi  L666350  005d8116  8b4604  mov    eax, dword ptr [esi + 4]
+  +0xd via esi  L666354  005d8120  385e0d  cmp    byte ptr [esi + 0xd], bl
+访问 +0x28: 写 0 读 0
+allocator 命中 (1):
+  target 0x7c8b3d  L666357  005d8126  e8120a1f00  call   0x7c8b3d
+虚表立即数 0x7e0000..0x7f0000 (0):
+ret 形态 (1):
+  L666364  005d8139  c3  ret      imm=NONE
+直接 call 1 / 间接 call 0
+
+-- slot5 0x005d8140 --
+写 this 字段 (0):
+读 this 字段 (2):
+  +0xc via ecx  L666371  005d8140  8a410c  mov    al, byte ptr [ecx + 0xc]
+  +0x4 via ecx  L666377  005d8150  8b5104  mov    edx, dword ptr [ecx + 4]
+访问 +0x28: 写 0 读 0
+allocator 命中 (0):
+虚表立即数 0x7e0000..0x7f0000 (0):
+ret 形态 (2):
+  L666375  005d8149  c20400  ret    4  imm=4
+  L666380  005d8158  c20400  ret    4  imm=4
+直接 call 0 / 间接 call 0
+
+-- slot6 0x005d8160 --
+写 this 字段 (0):
+读 this 字段 (1):
+  +0x4 via ecx  L666386  005d8160  8b4104  mov    eax, dword ptr [ecx + 4]
+访问 +0x28: 写 0 读 0
+allocator 命中 (0):
+虚表立即数 0x7e0000..0x7f0000 (0):
+ret 形态 (1):
+  L666389  005d816a  c20400  ret    4  imm=4
+直接 call 0 / 间接 call 0
+
+-- slot4 0x005d87e0 --
+写 this 字段 (0):
+读 this 字段 (2):
+  +0x10 via ecx  L667127  005d87e0  8b5110  mov    edx, dword ptr [ecx + 0x10]
+  +0x4 via ecx  L667133  005d87ee  8b4904  mov    ecx, dword ptr [ecx + 4]
+访问 +0x28: 写 0 读 0
+allocator 命中 (0):
+虚表立即数 0x7e0000..0x7f0000 (0):
+ret 形态 (1):
+  L667143  005d8803  c20400  ret    4  imm=4
+直接 call 0 / 间接 call 0
+=== T3 PE 原始字节与虚表核验 ===
+slot3 0x005d8110 PE48=53 56 8b f1 33 db 8b 46 04 89 5e 10 3b c3 74 11 38 5e 0d 74 0c 50 e8 12 0a 1f 00 83 c4 04 89 5e 04 88 5e 0d 89 5e 08 5e 5b c3 90 90 90 90 90 90
+  TSV 与 PE 前 42 代码字节逐字节比对: MATCH
+slot5 0x005d8140 PE48=8a 41 0c 84 c0 75 05 33 c0 c2 04 00 8b 44 24 04 8b 51 04 2b c2 c1 e8 02 c2 04 00 90 90 90 90 90 8b 41 04 8b 4c 24 04 8b 04 88 c2 04 00 90 90 90
+  TSV 与 PE 前 27 代码字节逐字节比对: MATCH
+slot6 0x005d8160 PE48=8b 41 04 8b 4c 24 04 8b 04 88 c2 04 00 90 90 90 6a 40 e8 a0 0c 1f 00 83 c4 04 85 c0 74 28 8b 4c 24 18 8b 54 24 14 51 8b 4c 24 14 52 8b 54 24 14
+  TSV 与 PE 前 13 代码字节逐字节比对: MATCH
+slot4 0x005d87e0 PE48=8b 51 10 33 c0 56 85 d2 7e 15 8b 74 24 08 8b 49 04 8b 36 39 31 74 0b 40 83 c1 04 3b c2 7c f4 83 c8 ff 5e c2 04 00 90 90 90 90 90 90 90 90 90 90
+  TSV 与 PE 前 38 代码字节逐字节比对: MATCH
+正控: 0x5d8110 前 9 字节 = 53 56 8b f1 33 db 8b 46 04 -> PASS
+反控: 0x5d8550 前 9 字节 = 53 56 8b 71 08 57 8b 7c 24 -> PASS(不含该序列)
+虚表 0x7eed1c 起 32 字节: 28 6f 80 00 00 89 5d 00 50 85 5d 00 30 87 5d 00 10 81 5d 00 e0 87 5d 00 40 81 5d 00 60 81 5d 00
+解出 8 个 dword: 0x806f28 0x5d8900 0x5d8550 0x5d8730 0x5d8110 0x5d87e0 0x5d8140 0x5d8160
+七槽顺序校验 (vd[1:8]): PASS (期望 0x5d8900 0x5d8550 0x5d8730 0x5d8110 0x5d87e0 0x5d8140 0x5d8160)
+-1 槽 (vd[0]): 0x806f28 (期望 0x806f28) -> PASS
+=== T4 全语料直接 call 扫描 ===
+
+slot3 目标 0x005d8110: 0 条
+  0 条: 未发现静态直接调用者, 仅能经虚表间接调用 (未发现, 非排除存在)
+
+slot5 目标 0x005d8140: 0 条
+  0 条: 未发现静态直接调用者, 仅能经虚表间接调用 (未发现, 非排除存在)
+
+slot6 目标 0x005d8160: 0 条
+  0 条: 未发现静态直接调用者, 仅能经虚表间接调用 (未发现, 非排除存在)
+
+slot4 目标 0x005d87e0: 0 条
+  0 条: 未发现静态直接调用者, 仅能经虚表间接调用 (未发现, 非排除存在)
+
+正控 call 0x5d8550: 0 条 (历史 0) -> PASS
+反控: 构造假 call 行 L999999  deadbeef  e800000000  call   0x5d8110 -> PASS 被正确计数
+语料总行数 1392706; 直接 call 命中合计 0
+
+=== T5 语义裁决 ===
+slot3 0x5d8110: 正向证据 = 直接 call allocator 0x7c8b3d @ 0x5d8126 (1 次); 写 [esi+0x10]=0 无条件, [esi+4]=0 条件(flag +0xd), [esi+8]=0 与 [esi+0xd]=0 无条件; ret 无 imm (void). 未发现对 +0xc 的 dword 写入, 未发现 vtable 写入, 未发现 +0x28 访问. 裁决: H1 方向成立(清空/释放式 reset, void 返回), 但卡面所述 Capacity 清零缺少直接字节证据; H2 单元素删除无支持(无索引参数, 无逐元素循环). 谨慎建议名: Clear/ResetLike (不臆造 YRpp 符号).
+slot5 0x5d8140: 正向证据 = ret 4 (有一个栈参数), 读 byte [ecx+0xc] 做开关, 关闭时 xor eax,eax 返回 0; 开启时 eax=[esp+4] 减 [ecx+4](Items), 逻辑右移 2, 返回 index. 这是地址到下标的换算, 不是无参 size getter. 裁决: H3 按卡面定义(无参 Count/size)不成立; H4 比较/查找亦无逐元素比较证据. 谨慎建议名: ItemToIndexLike / PointerIndex (带 +0xc 开关).
+slot6 0x5d8160: 正向证据 = ret 4, 读 [ecx+4] 取 Items, 读 [esp+4] 索引, mov eax,[eax+ecx*4] 单索引解引用返回元素值, 函数体仅 4 条 1 ret, 无 call 无写 this 字段. 裁决: H5 成立 (operator[]/元素访问), H6 无支持. 谨慎建议名: IndexedElementAccess.
+slot4 0x5d87e0 (附带观察): 读 [ecx+0x10] 作循环上界, 读 [ecx+4] 取 Items, 取栈参数所指 dword 作键值, 逐项 cmp dword [Items], key, 命中返回 eax 下标, 未命中 or eax,0xffffffff 返回 -1, ret 4. 初步语义: find/index-of by value. 注意: 循环上界用 +0x10 而非 R297 记录的 +8 Count, 同一虚表内 slot1 operator== 用 +8, 此处存在布局/子类差异, 仅报告实测, 不改写上游台账.
+正向证据与未发现的边界: H1/H5 有函数体正向证据; H3 被函数体形态反向排除; 直接调用者均为 0 条只说明静态未发现, 不排除虚表间接派发. 未做动态取证.
+
+=== 脚本自测汇总 ===
+T1 正控 31/2: PASS; 有效反控 0x5d8113/0x5d8115 无入口行: PASS
+T3 正控序列: PASS; 反控 0x5d8550 不含: PASS
+T3 虚表 vd[1:8] 七槽: PASS; -1 槽 0x806f28: PASS
+T4 正控 0 call: PASS; 反控假 call 可计数: PASS

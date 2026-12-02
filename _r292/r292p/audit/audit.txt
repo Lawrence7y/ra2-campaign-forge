@@ -1,0 +1,306 @@
+# R292 AUDIT - deepseek-v4.1-flash - cross-family read-only review
+
+Role: audit (non-primary family). Static only. gamemd.exe was not started.
+No harness/server/guardian sources, no control-character census, no mtime or
+slot-byte inspection. Exactly one file written: this audit.txt.
+
+## SUBSTRATE (hashed before and after the review)
+
+| artifact | sha256 | size |
+|---|---|---|
+| ra2bench/gamemd.exe | 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 | 4825360 |
+| _r281_lead/insn.tsv | 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e | 41996367 |
+| out/reverse/symbols.json | 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 | 531890 |
+| _r292/r292p/cardA/cardA.txt | 72a123e09e0961739c1f39acb7c6af2983b5790e88ced8c8bb3532a809cf4658 | 11063 |
+| _r292/r292p/cardB/cardB.txt | 4ca2831aef3fd0796cea73c91dfda2f9db02a70129215785e7ad080e624917fa | 7887 |
+| _r292/r292p/lead_recalc.txt | 679da17ba6dfd05a3ede247babafb84271fb3691ac4d982b6015142337769bcc | 5177 |
+| _r292/r292p/lead_recalc2.txt | f6fc0cbcb1d3f077cea0a4691937ba3727adda17e060ab9bed3268c4c3d9b54a | 4573 |
+| _r292/r292p/card_verify.txt | 800b2f4a20c9ec4b6553ef882f90432d456988fb9627dce4f19619d82a2b5ed2 | 1863 |
+
+PE: ImageBase 0x400000, 5 sections, PE32 magic 0x10b.
+.text rva 0x1000 vsz 0x3df38d rsz 0x3e0000.
+insn.tsv: 1392706 data rows, 1392706 LF, 0 CR, 0 strictly-ascending violations,
+0 duplicate addresses, final LF present.
+
+## VERDICT TABLE
+
+| # | claim | verdict | anchor |
+|---|---|---|---|
+| 1 | sha256 and 1392706 ascending rows | CONFIRMED | hash above; 1392706 rows, 0 descents, 0 dups |
+| 2 | vtable 0x7e1af4 to slot 0, not +0x38 | CONFIRMED | 0x5d5c23 c707f41a7e00 mov [edi],0x7e1af4; 0x5d6826 c706f41a7e00 mov [esi],0x7e1af4; 0x5d5c32 897e38; 0x5d6839 897738 |
+| 3 | 7 direct callers + 2 lazy callers | CONFIRMED | 7 E8 rel32 sites, 0 E9; 2 E8 rel32 sites, 0 E9; brute scan agrees |
+| 4 | lazy gate on [edi+0x38] with ebx=0 | CONFIRMED | 0x5d67b7 33db; 0x5d67b5 8bf9; 0x5d67bd 395f38; 0x5d67c0 0f85bf000000 to 0x5d6885 |
+| 5 | 3 generic matches, only 0x5d67bd uses 0x58 + 0x7e1af4 | CONFIRMED | 3 hits reproduce; sizes 0x5c/0x58/0x54 from PE 6a5c/6a58/6a54 |
+| 6 | 0x7c8e17 is a 6-instruction wrapper | CONFIRMED | 6a01ff742408e8200600005959c3; ret 0x7c8e24; ret bound 0x7c8e16; 0x7c8e25 55 / 0x7c8e26 8bec |
+| 7 | 0x7c9442 allocator wrapper sequence | CONFIRMED | full 16-instruction sequence byte-exact 0x7c9442..0x7c946d |
+| 8 | both sites cdecl caller-clean | PARTIAL | add esp,4 confirmed at 0x5d5c00 and 0x5d67d0; but 0x5d67c6 push esi is a second push, cleanup of only 1 dword |
+| 9 | 2832 call refs, 0x7c8e18=0, 0x7e1af5=0 | CONFIRMED | 2832 by TSV operand and by alignment-independent E8 scan; both negatives 0 |
+| 10 | no store to [reg+0x39] in either interval | PARTIAL | true as encoding; four dword stores at +0x38 do write byte +0x39 |
+
+Tally: 8 CONFIRMED, 2 PARTIAL, 0 REFUTED.
+
+## PER-CLAIM EVIDENCE
+
+### Claim 1 - CONFIRMED
+sha256 hashed twice, identical to the claimed digest.
+1392706 rows parsed; every address strictly greater than its predecessor; 0 dups.
+
+### Claim 2 - CONFIRMED
+0x5d5c23 TSV c707f41a7e00 mov dword ptr [edi], 0x7e1af4 ; PE c707f41a7e00
+0x5d6826 TSV c706f41a7e00 mov dword ptr [esi], 0x7e1af4 ; PE c706f41a7e00
+Both install into displacement 0 of the allocated object, not +0x38.
+The two +0x38 installs:
+0x5d5c32 897e38 mov dword ptr [esi + 0x38], edi
+0x5d6839 897738 mov dword ptr [edi + 0x38], esi
+Enumeration note: these are the two *installing* stores. The intervals contain
+4 stores to displacement 0x38 in total; the other two are zero-initializations
+at 0x5d5bde (895e38) and 0x5d681d (895e38). The claim must not be read as an
+exhaustive count of +0x38 stores.
+symbols.json maps 007E1AF4 to class CCINIClass (single occurrence);
+007EED60 to MultiplayerGameMode; 007E1AFC to the INISection list class.
+
+### Claim 3 - CONFIRMED
+Constructor 0x5d5b60, 7 callers, each byte-verified as E8 rel32 landing exactly
+on 0x5d5b60, and each TSV operand literally 0x5d5b60:
+  0x5c0df3 e8684d0100 ; 0x5c1494 e8c7460100 ; 0x5c5d03 e858fe0000
+  0x5c6173 e8e8f90000 ; 0x5c9403 e858c70000 ; 0x5ca653 e808b50000
+  0x5cb3c3 e898a70000
+Lazy 0x5d67b0, 2 callers:
+  0x668ba0 e80bdcf6ff ; 0x679dc6 e8e5c9f5ff
+Zero jmp references to either start. An alignment-independent scan of every byte
+offset in .text found exactly 7 and 2 E8 targets and 0 E9 targets, so no
+misaligned aliases and no jump-table entries exist.
+
+### Claim 4 - CONFIRMED
+0x5d67b5 8bf9 mov edi, ecx        (this captured)
+0x5d67b7 33db xor ebx, ebx        (zero register)
+0x5d67bd 395f38 cmp dword ptr [edi + 0x38], ebx
+0x5d67c0 0f85bf000000 jne 0x5d6885   (0x5d67c0 + 6 + 0xbf = 0x5d6885)
+zero path: 0x5d67c6 56 push esi ; 0x5d67c7 6a58 push 0x58 ;
+0x5d67c9 e849261f00 call 0x7c8e17 ; 0x5d67ce 8bf0 mov esi, eax ;
+0x5d67d0 83c404 add esp, 4
+Nonzero target 0x5d6885 8b4738 mov eax, dword ptr [edi + 0x38] returns the
+existing pointer. Every element of the claim matches byte for byte.
+
+### Claim 5 - CONFIRMED
+Definition reproduced exactly (cmp [base+0x38], zeroReg with zeroReg zeroed by
+xor/sub reg,reg within the previous 16 instructions; call 0x7c8e17 within 6;
+same-base store before the next ret). Result: exactly 3 matches.
+  0x438ea3 cmp [eax + 0x38], ebx ; 0x438ead 6a5c push 0x5c ; store 0x438f8f
+  0x5d67bd cmp [edi + 0x38], ebx ; 0x5d67c7 6a58 push 0x58 ; store 0x5d6839
+  0x5f1710 cmp [edi + 0x38], ebp ; 0x5f1723 6a54 push 0x54 ; store 0x5f1750
+Sizes 0x5c, 0x58, 0x54 verified from PE bytes, not only from TSV text.
+Only the 0x5d67bd site reaches a 0x7e1af4 store: 0x5d6826, distance 0x69
+within the same function. The other two are 0x2abb2 and 0xa22f away from any
+0x7e1af4 operand, so they are not CCINIClass installs.
+Base-register nuance: the cmp base is edi (owner) while the 0x7e1af4 store at
+0x5d6826 targets esi (the allocation result). The pairing therefore runs
+through the allocation result, not through the same base register. Same shape
+holds in the constructor: cmp/owner is esi, vtable 0x5d5c23 target is edi.
+CardA reports call offsets 3/3/4; that is a 0-based convention from the
+instruction after the cmp. My 1-based distances are 4/4/5 and are the same fact.
+
+### Claim 6 - CONFIRMED
+0x7c8e17 6a01 push 1
+0x7c8e19 ff742408 push dword ptr [esp + 8]
+0x7c8e1d e820060000 call 0x7c9442
+0x7c8e22 59 pop ecx
+0x7c8e23 59 pop ecx
+0x7c8e24 c3 ret
+6 instructions; PE bytes 0x7c8e17..0x7c8e24 = 6a01ff742408e8200600005959c3.
+Nearest preceding ret is 0x7c8e16 (c3, preceded by leave at 0x7c8e15).
+Next instruction 0x7c8e25 is 55 push ebp with 0x7c8e26 8bec mov ebp, esp,
+so a new function starts there. The callee returns with a bare c3: no ret imm16.
+
+### Claim 7 - CONFIRMED
+0x7c9442 837c2404e0 cmp dword ptr [esp + 4], -0x20
+0x7c9447 7722 ja 0x7c946b
+0x7c9449 ff742404 push dword ptr [esp + 4]
+0x7c944d e81c000000 call 0x7c946e
+0x7c9452 85c0 test eax, eax
+0x7c9454 59 pop ecx
+0x7c9455 7516 jne 0x7c946d
+0x7c9457 39442408 cmp dword ptr [esp + 8], eax
+0x7c945b 7410 je 0x7c946d
+0x7c945d ff742404 push dword ptr [esp + 4]
+0x7c9461 e882720000 call 0x7d06e8
+0x7c9466 85c0 test eax, eax
+0x7c9468 59 pop ecx
+0x7c9469 75de jne 0x7c9449
+0x7c946b 33c0 xor eax, eax
+0x7c946d c3 ret
+The retry loop returns to 0x7c9449, not to 0x7c9442 (0x7c946b - 0xde = 0x7c9449),
+which matters: the size guard at 0x7c9442 is not re-executed on retry.
+The label heap allocator is an inference from this shape (huge-size guard at
+-0x20, retry, null return), not a byte-level fact; the instruction sequence
+itself is exact.
+
+### Claim 8 - PARTIAL
+Confirmed parts: the callee ends with a bare c3 at 0x7c8e24, so no
+callee-removes-argument encoding; both callers do add esp,4 immediately after
+copying eax (0x5d5c00 83c404 after 0x5d5bfe 8bf8 mov edi, eax; 0x5d67d0 83c404
+after 0x5d67ce 8bf0 mov esi, eax). The hedged sentence about 0x58 being only an
+immediate argument is correct and appropriate.
+Why not CONFIRMED: the blanket wording both call sites are cdecl caller-clean
+overstates what is proven, because at 0x5d67c9 exactly one dword is cleaned
+while two dwords were pushed:
+  0x5d67c6 56 push esi        (register spill, esi is callee-saved)
+  0x5d67c7 6a58 push 0x58     (the argument)
+  0x5d67c9 call 0x7c8e17
+  0x5d67d0 83c404 add esp, 4  (removes the argument only)
+The spill at 0x5d67c6 is restored much later by 0x5d684d 5e pop esi, and the
+path between contains four more pushes (0x5d67d7, 0x5d67f7, 0x5d6838, 0x5d6841)
+and at least two calls of undetermined convention (0x473a30, 0x473c50). Net
+frame balance for the whole caller therefore cannot be closed statically from
+the add esp,4 alone. What is proven is narrower: the single immediate argument
+of each of the two calls is caller-cleaned in cdecl style. The same caveat
+applies to 0x5d5bf9 only mildly, since there the 0x58 push at 0x5d5bd9 is the
+sole push before the call and 8 non-stack instructions intervene.
+An additional static fact that the claim does not state: the callee pops twice
+(0x7c8e22, 0x7c8e23), which exactly cancels its own two pushes and leaves the
+caller's pushed argument untouched for the caller to clean. That is consistent
+with the claim but is the actual mechanism, and it is what makes the cdecl
+reading safe here.
+
+### Claim 9 - CONFIRMED
+Exact call references to 0x7c8e17: 2832, by two independent methods - TSV rows
+with mnemonic call and full operand 0x7c8e17, and a scan of every byte offset in
+.text for E8 whose rel32 target resolves to 0x7c8e17 (again 2832, zero E9).
+0x7c8e18 as a whole operand token: 0. 0x7e1af5 as a whole operand token: 0.
+0x7e1af4 as a whole operand token: 39.
+
+### Claim 10 - PARTIAL
+No instruction in either interval 0x5d5b60..0x5d5d1d or 0x5d67b0..0x5d688d
+encodes a memory operand with displacement 0x39. Both intervals were also
+verified to tile exactly with no gaps and no byte mismatches against the PE
+(135 instructions / 448 bytes for 0x5d5b60..0x5d5d1d+3; 71 instructions /
+222 bytes for 0x5d67b0..0x5d688d+1), so no instruction is missing from the row
+set that could hide a 0x39 operand.
+Why not CONFIRMED: the claim is true only as a statement about encodings. The
+byte at +0x39 is in fact written, because every verified store is a dword:
+  0x5d5bde 895e38 mov dword ptr [esi + 0x38], ebx
+  0x5d5c32 897e38 mov dword ptr [esi + 0x38], edi
+  0x5d681d 895e38 mov dword ptr [esi + 0x38], ebx
+  0x5d6839 897738 mov dword ptr [edi + 0x38], esi
+Each covers bytes 0x38, 0x39, 0x3a, 0x3b. Anyone who reads claim 10 as the
++0x39 byte is untouched would be wrong. No byte-granular store (mov byte
+[reg+0x38] or [reg+0x39]) exists in either interval, so this is the only sense
+in which the statement holds.
+
+## SUPPLEMENTARY FINDINGS (outside the 10 claims, both cards checked)
+
+S1. cardB.txt E5 is REFUTED. It reports RAW_PUSH58_THEN_CALL_COUNT 0,
+FIRST_20_PAIRS empty, SITE_5D5BF9_IN_E5 False, SITE_5D67C9_IN_E5 False.
+The true count of calls to 0x7c8e17 with push 0x58 within the 6 preceding
+instructions is 11: 0x48be9c, 0x52cbfd, 0x52ccdd, 0x52cdf3, 0x52cf48, 0x59820c,
+0x5d67c9, 0x6c103e, 0x6c14be, 0x6f4136, 0x7274e4.
+0x5d67c7 6a58 is directly followed by 0x5d67c9 call 0x7c8e17, so the
+push-immediately-then-call pattern the card claims to search for is present at
+that very site. cardB E5 is internally inconsistent with cardB E4, which
+correctly lists PRECEDED_PUSH_58_COUNT 11 including 0x5d67c9.
+
+S2. cardA.txt E5 callOffsets 3/3/4 versus my distances 4/4/5 and cardB values
+2/1 are convention differences (0-based from the instruction after the cmp),
+not errors. Recorded so a later reader does not mistake them for a discrepancy.
+
+S3. cardB calls 0x7c8e17 a heap allocation wrapper and asserts cdecl; the static
+record supports the instruction-level claim but the semantic label remains an
+inference. This matches the hedge already present in cardB E7.
+
+## REPRODUCE (minimal, read-only, one command each)
+
+R1. hash and row sanity
+python3 -c 'import hashlib;a=[int(l.split("\t")[0],16) for l in open("_r281_lead/insn.tsv")];print(hashlib.sha256(open("ra2bench/gamemd.exe","rb").read()).hexdigest(),len(a),all(x<y for x,y in zip(a,a[1:])))'
+
+R2. PE bytes at four anchors plus the 0x7c8e17 body
+python3 -c 'import struct;d=open("ra2bench/gamemd.exe","rb").read();p=struct.unpack_from("<I",d,0x3c)[0];n=struct.unpack_from("<H",d,p+6)[0];o=p+24+struct.unpack_from("<H",d,p+20)[0];ib=struct.unpack_from("<I",d,p+52)[0];S=[struct.unpack_from("<IIII",d,o+i*40+8) for i in range(n)];f=lambda a,k:[d[r+a-ib-v:r+a-ib-v+k].hex() for vs,v,rs,r in S if v<=a-ib<v+max(vs,rs)][0];print(f(0x5d5c23,6),f(0x5d6826,6),f(0x5d5c32,3),f(0x5d6839,3),f(0x7c8e17,14))'
+Expected c707f41a7e00 c706f41a7e00 897e38 897738 6a01ff742408e8200600005959c3
+
+R3. instruction window for the 0x7c8e17 wrapper and its neighbours
+python3 -c 'print("".join(l for l in open("_r281_lead/insn.tsv") if 0x7c8e16<=int(l.split("\t")[0],16)<=0x7c8e26))'
+
+R4. claim 5 census
+python3 -c '
+import re
+s=[]
+for l in open("_r281_lead/insn.tsv"):
+    p=l.rstrip("\n").split("\t")
+    if len(p)>=4: s.append((int(p[0],16),p[2].strip(),p[3].strip()))
+pat=re.compile(r"^(?:(?:dword|word|byte) ptr )?\[(\w+) \+ 0x38\]$")
+for i,(a,m,o) in enumerate(s):
+    if m=="cmp" and ", " in o and pat.match(o.split(", ")[0]):
+        zr=o.split(", ")[1].strip()
+        if not [x for x in s[max(0,i-16):i] if x[1] in ("xor","sub") and x[2].replace(" ","")==zr+","+zr]: continue
+        for d in range(1,7):
+            if i+d<len(s) and s[i+d][1]=="call" and s[i+d][2].split()[0]=="0x7c8e17":
+                print(hex(a),o,"calloff",d,"push",[x[2] for x in s[max(0,i+d-2):i+d] if x[1]=="push"])
+                break
+'
+Expected exactly three lines: 0x438ea3 push 0x5c, 0x5d67bd push 0x58, 0x5f1710 push 0x54.
+
+R5. claim 9 census
+python3 -c '
+c=[0,0,0]
+for l in open("_r281_lead/insn.tsv"):
+    p=l.rstrip("\n").split("\t")
+    if len(p)<4: continue
+    m=p[2].strip(); o=p[3].strip(); t=[x.strip() for x in o.split(",")]
+    if m=="call" and o.startswith("0x7c8e17"): c[0]+=1
+    if "0x7c8e18" in t: c[1]+=1
+    if "0x7e1af5" in t: c[2]+=1
+print(c)
+'
+Expected [2832, 0, 0]
+
+R6. claim 10 displacement census
+python3 -c '
+for lo,hi in ((0x5d5b60,0x5d5d1d),(0x5d67b0,0x5d688d)):
+    r=[l.split("\t")[0] for l in open("_r281_lead/insn.tsv") if lo<=int(l.split("\t")[0],16)<=hi and "+ 0x39]" in l]
+    print(hex(lo),len(r),r)
+'
+Expected 0 and 0
+
+## SELF-CHECK
+
+PASS sha256 of gamemd.exe equals 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PASS insn.tsv has 1392706 data rows
+PASS insn.tsv strictly ascending with 0 descents and 0 duplicates
+PASS insn.tsv contains 0 CR bytes
+PASS PE ImageBase is 0x400000 with 5 sections
+PASS 0x5d5c23 PE bytes are c707f41a7e00
+PASS 0x5d6826 PE bytes are c706f41a7e00
+PASS 0x5d5c32 PE bytes are 897e38
+PASS 0x5d6839 PE bytes are 897738
+PASS four dword stores to +0x38 enumerated, two zeroing and two installing
+PASS 0x5d5b60 has exactly 7 E8 callers with rel32 landing on the target
+PASS 0x5d67b0 has exactly 2 E8 callers with rel32 landing on the target
+PASS zero E9 references to either function start, aligned scan and brute scan
+PASS 0x5d67b7 is 33db xor ebx,ebx
+PASS 0x5d67b5 is 8bf9 mov edi,ecx
+PASS 0x5d67bd is 395f38 cmp dword ptr [edi + 0x38], ebx
+PASS 0x5d67c0 0f85bf000000 resolves to 0x5d6885
+PASS zero path is push esi, push 0x58, call 0x7c8e17, mov esi,eax, add esp,4
+PASS claim 5 census yields exactly 3 sites 0x438ea3, 0x5d67bd, 0x5f1710
+PASS sizes 0x5c, 0x58, 0x54 verified from PE push immediates
+PASS only 0x5d67bd reaches a 0x7e1af4 store, at 0x5d6826 distance 0x69
+PASS 0x7c8e17 body is exactly 6 instructions
+PASS 0x7c8e17 PE bytes are 6a01ff742408e8200600005959c3
+PASS nearest preceding ret is 0x7c8e16 and next instruction 0x7c8e25 is push ebp
+PASS 0x7c9442 sequence reproduced in full through ret at 0x7c946d
+PASS 0x7c9442 retry loop targets 0x7c9449 not 0x7c9442
+PASS both callers execute add esp,4 after copying eax
+PASS lazy site has a second push at 0x5d67c6, so caller-clean covers only one dword
+PASS exact call references to 0x7c8e17 equal 2832 by TSV and by raw scan
+PASS exact operand 0x7c8e18 count is 0
+PASS exact operand 0x7e1af5 count is 0
+PASS exact operand 0x7e1af4 count is 39
+PASS zero displacement-0x39 operands in both intervals
+PASS both intervals tile exactly with sum of instruction lengths equal to span
+PASS cardB E5 push-0x58-then-call count is 11 not 0
+PASS symbols.json maps 007E1AF4 to CCINIClass
+FAIL none
+SELF-CHECK total 36 PASS, 0 FAIL
+
+Verdict summary: 8 CONFIRMED, 2 PARTIAL (claims 8 and 10), 0 REFUTED.
+Neither PARTIAL overturns the operative assertions of its claim; both narrow
+the wording to what the bytes actually support.

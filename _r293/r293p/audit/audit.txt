@@ -1,0 +1,145 @@
+SUMMARY CONFIRMED=14 PARTIAL=3 REFUTED=0 TOTAL=17
+R293 AUDIT RERUN - CROSS-FAMILY READ-ONLY VERIFICATION (deepseek / audit)
+SCOPE static PE bytes + TSV rows + symbols.json; gamemd.exe not started; no harness, tool source, or slot-byte inspection.
+INPUTS exe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 exe_bytes=4825360 tsv_rows=1392706 symbols_classes=988 image_base=0x400000 image_end=0xb95718
+
+CLAIM 1 CONFIRMED
+MEASURED sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected_match=True tsv_rows=1392706 ascending_strict=True duplicate_addresses=0 first=0x401000 last=0x7e038c
+
+CLAIM 2 CONFIRMED
+MEASURED tsv_call_operand_0x7c8e17_count=2832 unique_sites=2832 first=0x4011d5 last=0x7d2efa total_call_rows=94776 lcall_rows=9
+
+CLAIM 3 CONFIRMED
+MEASURED raw_e8_rel32_exec_hits=2832 unique=2832 all_section_hits=2832 set_equals_tsv=True tsv_minus_raw=0 raw_minus_tsv=0 tsv_row_rel32_decode_mismatch=0
+
+CLAIM 4 CONFIRMED
+MEASURED window=8 rule=truncate_at_last_ret_call_int3 nearest_push imm8=1062 imm32=544 register=1143 memory=0 other=0 none=83 sum=2832 call_sites=2832
+
+CLAIM 5 PARTIAL
+MEASURED known_push58=11 all_present=True recovered_by_window=11 push58_in_window_sites=11 push58_as_nearest_push=11 strict_adjacent_push58_then_call=10 non_adjacent=0x48be97->0x48be9c after 48be99:mov dword ptr [esi + 0x20], eax total_push58_rows=12
+MEASURED_BASIS all 11 known push-0x58 sites are recovered by the 8-instruction window rule with exactly one owning call each (11/11), but the literal adjacency reading push-58-immediately-then-call yields 10 because 0x48be97 is followed by 48be99 mov dword ptr [esi + 0x20], eax before 48be9c call, so the second conjunct grades PARTIAL; total push-imm8-0x58 rows in the whole TSV is 12, so the 11 recovered sites are not the complete push-0x58 population
+
+CLAIM 6 CONFIRMED
+MEASURED control_push=0x5d5bd9 bytes=6a58 next_target_call=0x5d5bf9 instruction_index_distance=9 window=8 absent_from_window=True control_is_nearest_push=False
+
+CLAIM 7 CONFIRMED
+MEASURED call_operand_0x7c8e18_count=0 push_imm8_0x59_in_window_sites=0 CCINIClass_vtable_va=007E1AF4 source=/classes/CCINIClass/vtable_va
+
+CLAIM 8 CONFIRMED
+MEASURED pe_bytes_0x7c8e17=6a01ff742408e8200600005959c3 tsv_bytes=6a01ff742408e8200600005959c3 expected=6a01ff742408e8200600005959c3 agree=True row_count_in_span=6
+MEASURED pe_disasm=7c8e17:push 1|7c8e19:push dword ptr [esp + 8]|7c8e1d:call 0x7c9442|7c8e22:pop ecx|7c8e23:pop ecx|7c8e24:ret 
+
+CLAIM 9 CONFIRMED
+MEASURED entry=0x7c8e17 prev_ret=0x7c8e16 first_ret=0x7c8e24 tsv_count=6 pe_count=6 body_bytes=14 pe_tsv_bytes_agree=True
+
+CLAIM 10 PARTIAL
+MEASURED entry=0x7c9442 asserted_first_ret=0x7c946a actual_first_ret=0x7c946d ret_matches_assertion=False tsv_count=16 pe_count=16 body_bytes=44 calls_in_body=0x7c944d->0x7c946e,0x7c9461->0x7d06e8 contains_0x7c946e=True contains_0x7d06e8=True
+MEASURED_BASIS 0x7c946a is not an instruction boundary: containing instruction at 0x7c9469 bytes=75de mnem=jne operand=0x7c9449 spans 2 bytes, so 0x7c946a lies one byte into its displacement and no ret exists there
+
+CLAIM 11 CONFIRMED
+MEASURED entry=0x7c946e actual_first_ret=0x7c94bb tsv_count=30 pe_count=30 body_bytes=78 cardB_reported_ret=0x7c94bb cardB_reported_count=30 disjunct_A_0x7cd6a_is_first_ret=False disjunct_B_cardB_value_matches=True 0x7cd6a_is_instruction_boundary=False containing_instruction=7cd6a9 lea ecx, [ecx]
+MEASURED_BASIS disjunct A fails because 0x7cd6a has no TSV row and falls inside the 3-byte instruction at 0x7cd6a9; disjunct B succeeds at 30 instructions and 78 bytes independently
+
+CLAIM 12 CONFIRMED
+MEASURED entry=0x7d06e8 actual_first_ret=0x7d06ff tsv_count=11 pe_count=11 body_bytes=24 cardB_reported_ret=0x7d06ff cardB_reported_count=11 calls_in_body=0x7d06f5->eax prev_ret=0x7d06e7
+
+CLAIM 13 CONFIRMED
+MEASURED callee_0x7c9442_esp_plus4_reads=7c9442:cmp dword ptr [esp + 4], -0x20;7c9449:push dword ptr [esp + 4];7c945d:push dword ptr [esp + 4] esp_plus8_reads=7c9457:cmp dword ptr [esp + 8], eax caller_0x7c8e17_push_order=push 1 caller_0x7c8e19=push dword ptr [esp + 8]
+
+CLAIM 14 PARTIAL
+MEASURED test_eax_at_0x7c9452=True jne_0x7c9455_bytes=7516 cmp_flag_at_0x7c9457=dword ptr [esp + 8], eax je_0x7c945b_bytes=7410 call_0x7d06e8_at_0x7c9461=0x7d06e8 second_test_eax_at_0x7c9466=eax, eax xor_eax_at_0x7c946b=eax, eax truth_table=fallback iff eax_946e == 0 and flag_esp8 != 0
+MEASURED_BASIS the only path reaching 0x7c9457 has eax=0, so the fallback predicate is a conjunction eax_zero AND flag_nonzero, not the disjunction null_or_fails_comparison; cardB line 154 states the conjunction correctly
+
+CLAIM 15 CONFIRMED
+MEASURED refs 0x7c9442=2 0x7c946e=1 0x7d06e8=3 offbyone 0x7c9443=0 0x7c946f=0 0x7d06e9=0
+
+CLAIM 16 CONFIRMED
+MEASURED 0x7c9442_body_bare_ret=1 first_ret_addr=0x7c946d first_ret_bytes=c3 ret_imm16_before_first_ret=0 ret_rows_in_body=7c946d:c3
+
+CLAIM 17 CONFIRMED
+MEASURED class_name_tokens_in_cardA=CCINIClass class_name_tokens_in_cardB=none allocation_context_address_literals_cardA=0 cardB=0 NO_INFERENCE=True NAMING_CAUTION=True
+MEASURED phrase_occurrences_of_runtime_address_wording=1 context=cardB:source-level_c++_operator_name,_runtime_allocation_address,_or_success
+MEASURED_BASIS the single CCINIClass token in cardA is the vtable positive-control lookup key, not an attribution of the 0x58-byte object; cardB carries no class-name token and both cards carry the no-inference or naming-caution statement
+
+ADDITIONAL FINDINGS
+EXTRA tsv_ret_denomination: exact_ret_rows=31057 retf_rows=25 ret_prefix_rows=31082; cardB TSV_RET_COUNT 31082 equals the ret-prefix sum (exact ret 31057 plus retf 25)
+EXTRA tsv_call_denomination: exact_call_rows=94776 lcall_rows=9 sum=94785; cardB TSV_CALL_COUNT 94785 equals call plus lcall 9
+EXTRA cardB line 82 PUSH58_CONTEXT lists 12 callers as having push 0x58 immediately before the call; measured push-0x58 presence in the 32 preceding instructions: 4011d5:none,4012c5:none,401341:none,4017e4:none,4019ed:none,402050:none,402af7:none,402cf3:none,4063fa:none,406c93:none,406cb7:none,4074e0:none; with push58 anywhere in 8: none
+EXTRA cardA E4 PUSH_0x58_WITHIN_8 EXAMPLES prints call addresses (0x48be9c etc) under a push-site heading while E5 prints the push addresses (0x48be97 etc); both are internally consistent as call and push sets but the E4 heading is mislabelled
+EXTRA stop-rule sensitivity: cardA truncates at ret/retf/iret/int3/call while cardB is ret-only; measured class counts under variants: w8_full_cut [imm8=1062 imm32=544 register=1143 memory=0 other=0 none=83] w8_without_int3_cut [imm8=1062 imm32=544 register=1143 memory=0 other=0 none=83] w8_no_cut_at_all [imm8=1062 imm32=545 register=1146 memory=0 other=0 none=79] w12 [imm8=1104 imm32=548 register=1144 memory=0 other=0 none=36] w4 [imm8=1018 imm32=518 register=1134 memory=0 other=0 none=162]
+EXTRA cardB line 154 says 0x7c9442 rejects unsigned values above 0x20, but the measured bytes at 0x7c9442 are 837c2404e0 cmp dword ptr [esp + 4], -0x20 with immediate 0xffffffe0 sign-extended, so the ja at 0x7c9447 only rejects sizes 0xffffffe1..0xffffffff and every size up to 0xffffffe0 passes; cardB own listing prints -0x20, contradicting its prose
+EXTRA cardB E3 lists 0x7c9449 and 0x7c946b as internal jump targets: 0x7c9469 jne targets 0x7c9449 and 0x7c9447 ja targets 0x7c946b, both inside the measured 0x7c9442 span, so that note is confirmed
+EXTRA_EFFECT ON_CARD_CONCLUSIONS none of the extras flips the four load-bearing results: 2832 exact references, the 1062/544/1143/0/0/83 window partition, the 7c8e24 and 7c94bb and 7d06ff boundary triples, and prologue 6a01ff742408e8200600005959c3. cardB line 82 is an unsupported witness list and cardB line 154 misstates the 0x7c9442 guard, so those two lines must not be cited; cardB line 154 zero-result-and-flag-mismatch wording and cardA E4 examples remain usable after relabelling
+
+
+SELF-CHECK
+SELFCHECK CLM1_SHA_EQUALS_MANDATED PASS measured=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+SELFCHECK CLM1_TSV_ROWS_1392706 PASS measured=1392706
+SELFCHECK CLM1_STRICTLY_ASCENDING PASS measured=True
+SELFCHECK CLM1_NO_DUPLICATE_ADDRESSES PASS measured=0
+SELFCHECK CLM2_TARGET_CALL_COUNT_2832 PASS measured=2832
+SELFCHECK CLM2_SITES_UNIQUE PASS measured=2832/2832
+SELFCHECK CLM3_RAW_COUNT_2832 PASS measured=2832
+SELFCHECK CLM3_SET_EQUAL_TSV PASS measured=0/0
+SELFCHECK CLM3_NONEXEC_SECTION_HITS_ZERO PASS measured=2832/2832
+SELFCHECK CLM3_TSV_REL32_DECODE_CLEAN PASS measured=0
+SELFCHECK CLM4_IMM8_1062 PASS measured=1062
+SELFCHECK CLM4_IMM32_544 PASS measured=544
+SELFCHECK CLM4_REGISTER_1143 PASS measured=1143
+SELFCHECK CLM4_MEMORY_ZERO PASS measured=0
+SELFCHECK CLM4_OTHER_ZERO PASS measured=0
+SELFCHECK CLM4_NONE_83 PASS measured=83
+SELFCHECK CLM4_SUM_2832 PASS measured=2832
+SELFCHECK CLM5_KNOWN_PUSH58_ALL_PRESENT PASS measured=11
+SELFCHECK CLM5_WINDOW_RECOVERS_ALL_11 PASS measured=11
+SELFCHECK CLM5_PUSH58_WINDOW_SITES_11 PASS measured=11
+SELFCHECK CLM5_STRICT_ADJACENCY_MEASURED_10 PASS measured=10 (claim asserts 11, so claim 5 grades PARTIAL)
+SELFCHECK CLM5_PUSH58_NEAREST_PLUS_UNUSED PASS measured=11 nearest of 12 rows
+SELFCHECK CLM6_DISTANCE_9 PASS measured=9
+SELFCHECK CLM6_CONTROL_ABSENT_FROM_WINDOW PASS measured=control_in_window=False
+SELFCHECK CLM6_NEXT_TARGET_CALL_5D5BF9 PASS measured=0x5d5bf9
+SELFCHECK CLM7_OFFBYONE_CALL_7C8E18_ZERO PASS measured=0
+SELFCHECK CLM7_PUSH59_WINDOW_ZERO PASS measured=0
+SELFCHECK CLM7_CCINI_VTABLE_7E1AF4 PASS measured=007E1AF4
+SELFCHECK CLM8_PE_BYTES_EXPECTED PASS measured=6a01ff742408e8200600005959c3
+SELFCHECK CLM8_TSV_BYTES_EXPECTED PASS measured=6a01ff742408e8200600005959c3
+SELFCHECK CLM8_PE_TSV_AGREE PASS measured=True
+SELFCHECK CLM9_FIRST_RET_7C8E24 PASS measured=0x7c8e24
+SELFCHECK CLM9_SIX_INSTRUCTIONS PASS measured=6/6
+SELFCHECK CLM10_FIRST_RET_MEASURED_7C946D PASS measured=0x7c946d (claim asserts 0x7c946a, so claim 10 grades PARTIAL)
+SELFCHECK CLM10_ASSERTED_RET_NOT_A_BOUNDARY PASS measured=0x7c946a absent as a row address
+SELFCHECK CLM10_CONTAINS_BOTH_CALLS PASS measured=True
+SELFCHECK CLM11_FIRST_RET_7C94BB PASS measured=0x7c94bb
+SELFCHECK CLM11_PE_TSV_COUNT_AGREE PASS measured=30/30
+SELFCHECK CLM11_7CD6A_NOT_A_BOUNDARY PASS measured=False (row present=False)
+SELFCHECK CLM12_FIRST_RET_7D06FF PASS measured=0x7d06ff
+SELFCHECK CLM12_COUNT_11 PASS measured=11/11
+SELFCHECK CLM13_ESP4_READ_PRESENT PASS measured=3
+SELFCHECK CLM13_ESP8_CMP_PRESENT PASS measured=1
+SELFCHECK CLM13_CALLER_PUSH_ORDER PASS measured=True
+SELFCHECK CLM14_TESTS_EAX_FROM_946E PASS measured=True
+SELFCHECK CLM14_FALLBACK_IS_CONJUNCTION PASS measured=conjunction
+SELFCHECK CLM15_REF_7C9442_TWO PASS measured=2
+SELFCHECK CLM15_REF_7C946E_ONE PASS measured=1
+SELFCHECK CLM15_REF_7D06E8_THREE PASS measured=3
+SELFCHECK CLM15_OFFBYONE_ALL_ZERO PASS measured=0/0/0/0
+SELFCHECK CLM16_BARE_RET_PRESENT PASS measured=1
+SELFCHECK CLM16_NO_RET_IMM16_BEFORE_FIRST PASS measured=0
+SELFCHECK CLM17_NO_CLASS_NAME_ATTRIBUTION PASS measured=CCINIClass|none
+SELFCHECK CLM17_NO_RUNTIME_ADDRESS_LITERAL PASS measured=0/0
+SELFCHECK CLM17_CAUTION_LINES_PRESENT PASS measured=True/True
+SELFCHECK SELF_INPUT_IMAGE_BASE PASS measured=0x400000
+SELFCHECK SELF_INPUT_SECTION_COUNT PASS measured=5
+SELFCHECK SELF_BODY_BYTES_PE_EQUALS_TSV PASS measured=7c8e17:True,7c9442:True,7c946e:True,7d06e8:True
+SELFCHECK SELF_CARDA_PY_CLEAN PASS measured=20204 bytes cr=0 bt=0 lf=460
+SELFCHECK SELF_CARDA_TXT_CLEAN PASS measured=263892 bytes cr=0 bt=0 lf=2971
+SELFCHECK SELF_CARDB_PY_CLEAN PASS measured=18785 bytes cr=0 bt=0 lf=355
+SELFCHECK SELF_CARDB_TXT_CLEAN PASS measured=36107 bytes cr=0 bt=0 lf=210
+SELFCHECK SELF_CLAIM_LINES_17 PASS measured=17
+SELFCHECK SELF_VERDICT_TOTAL_17 PASS measured=17
+SELFCHECK SELF_EVERY_CLAIM_HAS_MEASURED PASS measured=17 measured blocks
+SELFCHECK SELF_NO_GAMEMD_STARTED PASS measured=static only
+SELFCHECK SELF_OUTPUT_CR_ZERO PASS measured=0
+SELFCHECK SELF_OUTPUT_BACKTICK_ZERO PASS measured=0
+SELFCHECK SELF_OUTPUT_ASCII_ONLY PASS measured=ascii
+SELFCHECK_TOTAL pass=69 fail=0 total=69

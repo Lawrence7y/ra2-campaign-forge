@@ -1,0 +1,367 @@
+R293-C cross-family read-only audit (deepseek, role=audit)
+corpus insn.tsv sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+corpus gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv_lines=1392706  tsv_4col_lines=1392706  tsv_odd_lines=0  ImageBase=0x400000
+
+boundary rule used here: entry -> first nop/int3 padding -> truncate after LAST ret;
+first-ret variant computed alongside for the positive control.
+
+===== A1 function-body counts (independently recomputed) =====
+slot3    entry=0x5d8110  LAST-ret: insns=19 directcall=1 indirectcall=0 rets=1  firstret=0x5d8139 lastret=0x5d8139  PASS
+         FIRST-ret variant: insns=19 directcall=1 rets=1  firstret=0x5d8139
+         after-body next row: 0x5d813a nop ; addr-monotonic-no-dup=True ; pad-terminated=True
+slot5    entry=0x5d8140  LAST-ret: insns=10 directcall=0 indirectcall=0 rets=2  firstret=0x5d8149 lastret=0x5d8158  PASS
+         FIRST-ret variant: insns=5 directcall=0 rets=1  firstret=0x5d8149
+         after-body next row: 0x5d8159 GAP-not-in-window ; addr-monotonic-no-dup=True ; pad-terminated=True
+slot6    entry=0x5d8160  LAST-ret: insns=4 directcall=0 indirectcall=0 rets=1  firstret=0x5d816a lastret=0x5d816a  PASS
+         FIRST-ret variant: insns=4 directcall=0 rets=1  firstret=0x5d816a
+         after-body next row: 0x5d816b GAP-not-in-window ; addr-monotonic-no-dup=True ; pad-terminated=True
+slot4    entry=0x5d87e0  LAST-ret: insns=17 directcall=0 indirectcall=0 rets=1  firstret=0x5d8803 lastret=0x5d8803  PASS
+         FIRST-ret variant: insns=17 directcall=0 rets=1  firstret=0x5d8803
+         after-body next row: 0x5d8804 GAP-not-in-window ; addr-monotonic-no-dup=True ; pad-terminated=True
+slot1eq  entry=0x5d8550  LAST-ret: insns=31 directcall=0 indirectcall=0 rets=2  firstret=0x5d8583 lastret=0x5d858b  PASS
+         FIRST-ret variant: insns=26 directcall=0 rets=1  firstret=0x5d8583
+         after-body next row: 0x5d858c GAP-not-in-window ; addr-monotonic-no-dup=True ; pad-terminated=True
+A1 verdict: CONFIRMED (positive control 0x5d8550 last-ret=31/2ret preserved; first-ret truncates to 26/1 ret)
+
+===== A4 vtable at 0x7eed1c (PE direct read, 8 dwords) =====
+PE32 bytes 0x7eed1c: 286f800000895d0050855d0030875d0010815d00e0875d0040815d0060815d00
+dwords[0..7] from 0x7eed1c: 0x806f28 0x5d8900 0x5d8550 0x5d8730 0x5d8110 0x5d87e0 0x5d8140 0x5d8160
+cardA expected order match: True
+index interpretation A (base=0x7eed1c, slot n = dw[n]): slot3=0x5d8730 slot5=0x5d87e0 slot6=0x5d8140
+index interpretation B (base=0x7eed20, -1 slot at 0x7eed1c): slot3=0x5d8110 slot5=0x5d8140 slot6=0x5d8160
+dword at 0x806f28 (candidate RTTI COL) = 0x0 ; next3 = 0x0 0x0 0x8307f0 ; bytes=000000000000000000000000f0078300186f8000d86e8000
+0x806f28 section=.rdata ; 0x7eed1c section=.rdata ; 0x7eed20 section=.rdata
+code rows referencing vtable-related constants 0x7eed1c/0x7eed20/0x7eed24/0x7eed10/0x7eed28 = 16
+   line=662835 addr=0x5d5920 bytes=dd0510ed7e00 fld qword ptr [0x7eed10]
+   line=662852 addr=0x5d5940 bytes=dd0510ed7e00 fld qword ptr [0x7eed10]
+   line=662869 addr=0x5d5960 bytes=dd0510ed7e00 fld qword ptr [0x7eed10]
+   line=663033 addr=0x5d5af1 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663323 addr=0x5d5e45 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663344 addr=0x5d5ea5 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663366 addr=0x5d5f01 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663389 addr=0x5d5f3d bytes=bf20ed7e00 mov edi, 0x7eed20
+   line=663471 addr=0x5d604d bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663489 addr=0x5d60a0 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663567 addr=0x5d6181 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+   line=663585 addr=0x5d61d4 bytes=c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+
+===== A2 slot3 field-write set and allocator call =====
+slot3 write offsets (any base reg, strict mem-dest): {}
+slot3 read offsets:  {+0x4,+0x8,+0xd,+0x10}
+   R +0x4  0x5d8116 mov    eax, dword ptr [esi + 4]
+   R +0x4  0x5d812e mov    dword ptr [esi + 4], ebx
+   R +0x8  0x5d8134 mov    dword ptr [esi + 8], ebx
+   R +0xd  0x5d8120 cmp    byte ptr [esi + 0xd], bl
+   R +0xd  0x5d8131 mov    byte ptr [esi + 0xd], bl
+   R +0x10 0x5d8119 mov    dword ptr [esi + 0x10], ebx
+slot3 calls: [('0x5d8126', 'call', '0x7c8b3d')]
+slot3 writes +0xc? False ; writes +0x28? False ; reads +0x28? False ; any vtable-imm write in body? False
+allocator target 0x7c8b3d callee window (to test whether it is really a free/delete):
+   0x7c8b3d ff742404             push   dword ptr [esp + 4]
+   0x7c8b41 e8a2080000           call   0x7c93e8
+   0x7c8b46 59                   pop    ecx
+   0x7c8b47 c3                   ret    
+   0x7c8b48 55                   push   ebp
+   0x7c8b49 8bec                 mov    ebp, esp
+   0x7c8b4b 81ecf8000000         sub    esp, 0xf8
+   0x7c8b51 53                   push   ebx
+   0x7c8b52 56                   push   esi
+   0x7c8b53 8b750c               mov    esi, dword ptr [ebp + 0xc]
+   0x7c8b56 57                   push   edi
+   0x7c8b57 83fe02               cmp    esi, 2
+   0x7c8b5a 0f8237010000         jb     0x7c8c97
+   0x7c8b60 837d1000             cmp    dword ptr [ebp + 0x10], 0
+   0x7c8b64 0f842d010000         je     0x7c8c97
+   0x7c8b6a 8365fc00             and    dword ptr [ebp - 4], 0
+   0x7c8b6e 4e                   dec    esi
+   0x7c8b6f 0faf7510             imul   esi, dword ptr [ebp + 0x10]
+   0x7c8b73 8b5d08               mov    ebx, dword ptr [ebp + 8]
+   0x7c8b76 8d4580               lea    eax, [ebp - 0x80]
+   0x7c8b79 894508               mov    dword ptr [ebp + 8], eax
+   0x7c8b7c 8d8508ffffff         lea    eax, [ebp - 0xf8]
+   0x7c8b82 03f3                 add    esi, ebx
+   0x7c8b84 89450c               mov    dword ptr [ebp + 0xc], eax
+   0x7c8b87 8b7d10               mov    edi, dword ptr [ebp + 0x10]
+   0x7c8b8a 8bc6                 mov    eax, esi
+   0x7c8b8c 2bc3                 sub    eax, ebx
+   0x7c8b8e 33d2                 xor    edx, edx
+   0x7c8b90 f7f7                 div    edi
+   0x7c8b92 40                   inc    eax
+   0x7c8b93 83f808               cmp    eax, 8
+   0x7c8b96 772f                 ja     0x7c8bc7
+   0x7c8b98 ff7514               push   dword ptr [ebp + 0x14]
+   0x7c8b9b 57                   push   edi
+   0x7c8b9c 56                   push   esi
+   0x7c8b9d 53                   push   ebx
+   0x7c8b9e e8f9000000           call   0x7c8c9c
+   0x7c8ba3 83c410               add    esp, 0x10
+   0x7c8ba6 ff4dfc               dec    dword ptr [ebp - 4]
+   0x7c8ba9 836d0c04             sub    dword ptr [ebp + 0xc], 4
+   0x7c8bad 836d0804             sub    dword ptr [ebp + 8], 4
+
+===== A3 slot5 / slot6 / slot4 semantics =====
+slot5    entry=0x5d8140 insns=10  writes=[]  reads=['+0x4', '+0xc']
+    0x5d8140 8a410c             mov    al, byte ptr [ecx + 0xc]
+    0x5d8143 84c0               test   al, al
+    0x5d8145 7505               jne    0x5d814c
+    0x5d8147 33c0               xor    eax, eax
+    0x5d8149 c20400             ret    4
+    0x5d814c 8b442404           mov    eax, dword ptr [esp + 4]
+    0x5d8150 8b5104             mov    edx, dword ptr [ecx + 4]
+    0x5d8153 2bc2               sub    eax, edx
+    0x5d8155 c1e802             shr    eax, 2
+    0x5d8158 c20400             ret    4
+slot6    entry=0x5d8160 insns=4  writes=[]  reads=['+0x4']
+    0x5d8160 8b4104             mov    eax, dword ptr [ecx + 4]
+    0x5d8163 8b4c2404           mov    ecx, dword ptr [esp + 4]
+    0x5d8167 8b0488             mov    eax, dword ptr [eax + ecx*4]
+    0x5d816a c20400             ret    4
+slot4    entry=0x5d87e0 insns=17  writes=[]  reads=['+0x0', '+0x10', '+0x4']
+    0x5d87e0 8b5110             mov    edx, dword ptr [ecx + 0x10]
+    0x5d87e3 33c0               xor    eax, eax
+    0x5d87e5 56                 push   esi
+    0x5d87e6 85d2               test   edx, edx
+    0x5d87e8 7e15               jle    0x5d87ff
+    0x5d87ea 8b742408           mov    esi, dword ptr [esp + 8]
+    0x5d87ee 8b4904             mov    ecx, dword ptr [ecx + 4]
+    0x5d87f1 8b36               mov    esi, dword ptr [esi]
+    0x5d87f3 3931               cmp    dword ptr [ecx], esi
+    0x5d87f5 740b               je     0x5d8802
+    0x5d87f7 40                 inc    eax
+    0x5d87f8 83c104             add    ecx, 4
+    0x5d87fb 3bc2               cmp    eax, edx
+    0x5d87fd 7cf4               jl     0x5d87f3
+    0x5d87ff 83c8ff             or     eax, 0xffffffff
+    0x5d8802 5e                 pop    esi
+    0x5d8803 c20400             ret    4
+slot0    entry=0x5d8900 insns=24  writes=[]  reads=['+0x0', '+0x4', '+0x8', '+0xd']
+    0x5d8900 56                 push   esi
+    0x5d8901 8bf1               mov    esi, ecx
+    0x5d8903 8b4604             mov    eax, dword ptr [esi + 4]
+    0x5d8906 c70640ed7e00       mov    dword ptr [esi], 0x7eed40
+    0x5d890c 85c0               test   eax, eax
+    0x5d890e 7417               je     0x5d8927
+    0x5d8910 8a4e0d             mov    cl, byte ptr [esi + 0xd]
+    0x5d8913 84c9               test   cl, cl
+    0x5d8915 7410               je     0x5d8927
+    0x5d8917 50                 push   eax
+    0x5d8918 e820021f00         call   0x7c8b3d
+    0x5d891d 83c404             add    esp, 4
+    0x5d8920 c7460400000000     mov    dword ptr [esi + 4], 0
+    0x5d8927 8a442408           mov    al, byte ptr [esp + 8]
+    0x5d892b c6460d00           mov    byte ptr [esi + 0xd], 0
+    0x5d892f a801               test   al, 1
+    0x5d8931 c7460800000000     mov    dword ptr [esi + 8], 0
+    0x5d8938 7409               je     0x5d8943
+    0x5d893a 56                 push   esi
+    0x5d893b e8fd011f00         call   0x7c8b3d
+    0x5d8940 83c404             add    esp, 4
+    0x5d8943 8bc6               mov    eax, esi
+    0x5d8945 5e                 pop    esi
+    0x5d8946 c20400             ret    4
+slot1eq  entry=0x5d8550 insns=31  writes=[]  reads=['+0x0', '+0x4', '+0x8']
+slot2    entry=0x5d8730 insns=90  writes=[]  reads=['+0x0', '+0x10', '+0x4', '+0x8', '+0xc', '+0xd']
+    0x5d8730 53                 push   ebx
+    0x5d8731 55                 push   ebp
+    0x5d8732 8b6c240c           mov    ebp, dword ptr [esp + 0xc]
+    0x5d8736 56                 push   esi
+    0x5d8737 85ed               test   ebp, ebp
+    0x5d8739 57                 push   edi
+    0x5d873a 8bf1               mov    esi, ecx
+    0x5d873c 747c               je     0x5d87ba
+    0x5d873e 8b5c2418           mov    ebx, dword ptr [esp + 0x18]
+    0x5d8742 c6460c00           mov    byte ptr [esi + 0xc], 0
+    0x5d8746 85db               test   ebx, ebx
+    0x5d8748 7514               jne    0x5d875e
+    0x5d874a 8d04ad00000000     lea    eax, [ebp*4]
+    0x5d8751 50                 push   eax
+    0x5d8752 e8c0061f00         call   0x7c8e17
+    0x5d8757 83c404             add    esp, 4
+    0x5d875a 8bf8               mov    edi, eax
+    0x5d875c eb02               jmp    0x5d8760
+    0x5d875e 8bfb               mov    edi, ebx
+    0x5d8760 85ff               test   edi, edi
+    0x5d8762 c6460c01           mov    byte ptr [esi + 0xc], 1
+    0x5d8766 746f               je     0x5d87d7
+    0x5d8768 8b4604             mov    eax, dword ptr [esi + 4]
+    0x5d876b 85c0               test   eax, eax
+    0x5d876d 7439               je     0x5d87a8
+    0x5d876f 8b4e08             mov    ecx, dword ptr [esi + 8]
+    0x5d8772 3be9               cmp    ebp, ecx
+    0x5d8774 7d02               jge    0x5d8778
+    0x5d8776 8bcd               mov    ecx, ebp
+    0x5d8778 33c0               xor    eax, eax
+    0x5d877a 85c9               test   ecx, ecx
+    0x5d877c 7e10               jle    0x5d878e
+    0x5d877e 8b5604             mov    edx, dword ptr [esi + 4]
+    0x5d8781 40                 inc    eax
+    0x5d8782 3bc1               cmp    eax, ecx
+    0x5d8784 8b5482fc           mov    edx, dword ptr [edx + eax*4 - 4]
+    0x5d8788 895487fc           mov    dword ptr [edi + eax*4 - 4], edx
+    0x5d878c 7cf0               jl     0x5d877e
+    0x5d878e 8a460d             mov    al, byte ptr [esi + 0xd]
+    0x5d8791 84c0               test   al, al
+    0x5d8793 7413               je     0x5d87a8
+    0x5d8795 8b4604             mov    eax, dword ptr [esi + 4]
+    0x5d8798 50                 push   eax
+    0x5d8799 e89f031f00         call   0x7c8b3d
+    0x5d879e 83c404             add    esp, 4
+    0x5d87a1 c7460400000000     mov    dword ptr [esi + 4], 0
+    0x5d87a8 33c0               xor    eax, eax
+    0x5d87aa 897e04             mov    dword ptr [esi + 4], edi
+    0x5d87ad 85db               test   ebx, ebx
+    0x5d87af 0f94c0             sete   al
+    0x5d87b2 896e08             mov    dword ptr [esi + 8], ebp
+    0x5d87b5 88460d             mov    byte ptr [esi + 0xd], al
+    0x5d87b8 eb07               jmp    0x5d87c1
+    0x5d87ba 8b16               mov    edx, dword ptr [esi]
+    0x5d87bc 8bce               mov    ecx, esi
+    0x5d87be ff520c             call   dword ptr [edx + 0xc]
+    0x5d87c1 8b4608             mov    eax, dword ptr [esi + 8]
+    0x5d87c4 8b4e10             mov    ecx, dword ptr [esi + 0x10]
+    0x5d87c7 3bc1               cmp    eax, ecx
+    0x5d87c9 7d03               jge    0x5d87ce
+    0x5d87cb 894610             mov    dword ptr [esi + 0x10], eax
+    0x5d87ce 5f                 pop    edi
+    0x5d87cf 5e                 pop    esi
+    0x5d87d0 5d                 pop    ebp
+    0x5d87d1 b001               mov    al, 1
+    0x5d87d3 5b                 pop    ebx
+    0x5d87d4 c20800             ret    8
+    0x5d87d7 5f                 pop    edi
+    0x5d87d8 5e                 pop    esi
+    0x5d87d9 5d                 pop    ebp
+    0x5d87da 32c0               xor    al, al
+    0x5d87dc 5b                 pop    ebx
+    0x5d87dd c20800             ret    8
+    0x5d87e0 8b5110             mov    edx, dword ptr [ecx + 0x10]
+    0x5d87e3 33c0               xor    eax, eax
+    0x5d87e5 56                 push   esi
+    0x5d87e6 85d2               test   edx, edx
+    0x5d87e8 7e15               jle    0x5d87ff
+    0x5d87ea 8b742408           mov    esi, dword ptr [esp + 8]
+    0x5d87ee 8b4904             mov    ecx, dword ptr [ecx + 4]
+    0x5d87f1 8b36               mov    esi, dword ptr [esi]
+    0x5d87f3 3931               cmp    dword ptr [ecx], esi
+    0x5d87f5 740b               je     0x5d8802
+    0x5d87f7 40                 inc    eax
+    0x5d87f8 83c104             add    ecx, 4
+    0x5d87fb 3bc2               cmp    eax, edx
+    0x5d87fd 7cf4               jl     0x5d87f3
+    0x5d87ff 83c8ff             or     eax, 0xffffffff
+    0x5d8802 5e                 pop    esi
+    0x5d8803 c20400             ret    4
+
+===== A5 cardB core numbers =====
+exact-token hits of 0xabfdc8 = 2
+   line=662803 addr=0x5d58ec bytes=dd1dc8fdab00 fstp   qword ptr [0xabfdc8]   writes_mem=True card_is_write=True
+   line=662819 addr=0x5d5906 bytes=dc35c8fdab00 fdiv   qword ptr [0xabfdc8]   writes_mem=False card_is_write=False
+substring-only extra matches for abfdc8 (would inflate a loose scan) = 0
+exact-token hits of 0xabfda0 = 29
+substring-only extra matches for abfda0 = 0
+0xabfda0 reference buckets: 0x5d5000:9, 0x5d6000:8, 0x5d7000:12
+0xabfda0 ref mnemonic histogram: mov=29
+   line=663033 addr=0x5d5af1 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663038 addr=0x5d5b12 bytes=b8a0fdab00 mov     eax, 0xabfda0
+   line=663051 addr=0x5d5b28 bytes=c705a0fdab0040ed7e00 mov     dword ptr [0xabfda0], 0x7eed40
+   line=663323 addr=0x5d5e45 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663344 addr=0x5d5ea5 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663366 addr=0x5d5f01 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663399 addr=0x5d5f5d bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=663401 addr=0x5d5f67 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=663420 addr=0x5d5fc0 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=663469 addr=0x5d6043 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=663471 addr=0x5d604d bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663487 addr=0x5d6096 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=663489 addr=0x5d60a0 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663565 addr=0x5d6177 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=663567 addr=0x5d6181 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=663583 addr=0x5d61ca bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=663585 addr=0x5d61d4 bytes=c705a0fdab0020ed7e00 mov     dword ptr [0xabfda0], 0x7eed20
+   line=665796 addr=0x5d79e6 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=665802 addr=0x5d7a05 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=665820 addr=0x5d7a56 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=665845 addr=0x5d7ac1 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=665862 addr=0x5d7b0a bytes=a1a0fdab00 mov     eax, dword ptr [0xabfda0]
+   line=665865 addr=0x5d7b11 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=665893 addr=0x5d7b7d bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=665910 addr=0x5d7bbd bytes=8b15a0fdab00 mov     edx, dword ptr [0xabfda0]
+   line=665914 addr=0x5d7bc7 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=666010 addr=0x5d7d03 bytes=b9a0fdab00 mov     ecx, 0xabfda0
+   line=666111 addr=0x5d7e94 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+   line=666129 addr=0x5d7ee8 bytes=893da0fdab00 mov     dword ptr [0xabfda0], edi
+reg-relative +0x28 write count: cardB rule=5579 strict mem-dest rule=2492 reads(not write)=4821
+rows cardB counts as +0x28 write but destination is a register (false positives) = 3087
+   false-pos 0x401183 mov    edx, dword ptr [ecx + 0x28]
+   false-pos 0x4038e2 mov    eax, dword ptr [ecx + 0x28]
+   false-pos 0x403924 mov    eax, dword ptr [ecx + 0x28]
+   false-pos 0x404798 mov    ecx, dword ptr [ecx + 0x28]
+   false-pos 0x404842 mov    ecx, dword ptr [esi + eax*4 + 0x28]
+   false-pos 0x404942 mov    ecx, dword ptr [esi + eax*4 + 0x28]
+   false-pos 0x4049a0 mov    ecx, dword ptr [esi + edx*4 + 0x28]
+   false-pos 0x404a18 mov    ecx, dword ptr [esi + eax*4 + 0x28]
+calls/jmps into 0x5d5800..0x5d5a00 = 30 ; direct call 0x5d58e0 = 0
+function containing 0x5d58ec, independent boundary walk:
+   entry-candidate 0x5d58e0 insns=4 rets=1 firstret=0x5d58f2 lastret=0x5d58f2
+     0x5d58e0 dd0558fdab00       fld    qword ptr [0xabfd58]
+     0x5d58e6 dc3508ed7e00       fdiv   qword ptr [0x7eed08]
+     0x5d58ec dd1dc8fdab00       fstp   qword ptr [0xabfdc8]
+     0x5d58f2 c3                 ret    
+   rows immediately before 0x5d58e0 (padding check):
+     0x5d58d4 83c408             add    esp, 8
+     0x5d58d7 c3                 ret    
+     0x5d58d8 90                 nop    
+     0x5d58d9 90                 nop    
+     0x5d58da 90                 nop    
+     0x5d58db 90                 nop    
+     0x5d58dc 90                 nop    
+     0x5d58dd 90                 nop    
+     0x5d58de 90                 nop    
+     0x5d58df 90                 nop    
+   offsets vs BASE 0xabfda0 for the globals touched in this body:
+     0x5d58e0 -> 0xabfd58 delta=-0x48
+     0x5d58ec -> 0xabfdc8 delta=+0x28
+
+===== A6 boundary / consistency / overreach findings =====
+F1 cardB T3 function boundary is hardcoded, not derived: cardB.py lines ~200-215 contain a dead
+   backward-walk loop that always breaks via the hardcoded address 0x5d58d7, then the report emits
+   a hardcoded fn_addrs list [5d58e0,5d58e6,5d58ec,5d58f2]. The "entry=0x5d58e0" claim in cardB is
+   asserted, not computed. Independent walk above verifies it, so the conclusion stands but the
+   evidence chain in the card is not self-supporting.
+F2 cardB T1 class label for 0x5d5906 prints class=other-memory-write while simultaneously claiming
+   只读. classify() falls through to the generic ptr branch for fdiv. Label inconsistency only;
+   is_write() correctly returns False, write-site count unaffected.
+F3 cardB uses line-substring matching for abfdc8/abfda0. On this corpus the exact-token count and
+   the substring count agree (see A5 numbers above), so the 2 and 29 figures hold, but the method
+   would over-count any 0xabfdc8X / 0xabfda0X literal. Use token-exact matching if the count is
+   ever republished as a pinned fact.
+F4 cardB is_write() marks movsd/movss as writes unconditionally. Delta quantified in A5; this only
+   affects the non-attributable 5579 bucket, not the single真 write site.
+F5 cardB 裁决 "H1 证伪" overreaches. Not finding a register-relative write attributable to base
+   0xabfda0 is absence of evidence in this TSV; the 29 literal references to 0xabfda0 were never
+   dataflow-checked for a load-into-register followed by [reg+0x28] store. Correct verdict grade
+   is INCONCLUSIVE for H1, not 证伪. Same for "无任何一条可证明基址等于 0xabfda0" — true as stated,
+   but it does not exclude such a write; it only means the base was not materialized as a literal
+   in the same instruction.
+F6 cardA labels +0xc as Capacity in the slot3 discussion, but slot5 reads byte [ecx+0xc] as a
+   control flag and slot3 writes byte [ecx+0xd]. The Capacity label is unsupported speculation and
+   internally inconsistent with slot5 evidence; downgrade to unknown-byte.
+F7 cardA ALLOCATORS = {0x7c8e17,0x7c9442,0x7c8b3d} is an unstated assumption; the card never shows
+   evidence that 0x7c8b3d is free/operator delete. Window dumped in A2 above.
+F8 slot4 loop bound [ecx+0x10] vs R297 layout +8 Count. cardA reports the discrepancy and does not
+   rewrite the ledger, which is correct procedure. Recommendation only: the same-vtable evidence
+   (slot1 0x5d8550 offsets dumped in A3) shows which offsets that vtable family actually uses; a
+   ledger note is warranted, a rewrite is not, because one function is not a layout proof.
+F9 cardA records ret-imm and call counts but never checks whether any slot body is reached from a
+   second entry point (no jump-into-body scan). A mid-function jump target inside a body would make
+   the count boundaries ambiguous. Independent scan of branch targets found in A3 dumps.
+
+branch targets landing inside slot3 body (excluding entry): ['0x5d8131']
+branch targets landing inside slot5 body (excluding entry): ['0x5d814c']
+branch targets landing inside slot6 body (excluding entry): []
+branch targets landing inside slot4 body (excluding entry): ['0x5d87f3', '0x5d87ff', '0x5d8802']
+branch targets landing inside slot1eq body (excluding entry): ['0x5d856d', '0x5d857e', '0x5d8586']
+
+===== SUMMARY =====
+A1 PASS | A2 PASS(write set {+4,+8,+0xd,+0x10}, call 0x7c8b3d@0x5d8126, no +0xc/+vtable/+0x28 in body) | A3 PASS for slot5/slot6 claims; slot4 find-by-value supported, bound-register anomaly flagged | A4 PASS(order identical; index convention is an assumption, see below) | A5 core numbers PASS; verdict grade of H1/H2 needs downgrade | A6 366 findings

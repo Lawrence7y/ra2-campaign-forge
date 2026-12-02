@@ -52280,3 +52280,16 @@ R291E 静态取证：0x5d79d0 call [edx+4] 的 edx 来自 0x5d7590 入参（栈�
 ## §1436（R291N · 第 291 轮第八次静态本体推进）
 
 开局两问：0x5d5d20 七直接 call 是否七函数七虚表七类一一对应，0x5d5d20 是否公共基类隐藏虚槽或共享析构尾代码。判据：逐站 ret 边界加 mov [esi],IMM 安装、三通道 vfunc 与 PE 槽与 RTTI 基类链零命中加函数体形态。结论 H1 与 H0：七站点 0x5c0fe9/0x5c5e49/0x5c61a9/0x5c9449/0x5cabd9/0x5cb549/0x5c179a 分别映射 MultiplayerBattle 0x7ee184、FreeForAll 0x7ee424、MultiplayerManBattle 0x7ee50c、Megawealth 0x7ee5f4、MultiplayerSiege 0x7ee6fc、UnholyAlliance 0x7ee814、VectorClass of CoopCampaignClass 0x7ee3b0，七函数七虚表七类全异、每类一 call，前六标量析构 52 槽第七 7 槽。全库 13204 vfunc 中 005D5D20 零命中，954 PE 虚表槽零命中，七类三层 RTTI 基类链零命中；函数体 55 指令含 3 寄存器间接 call、首装 0x7eed60 后遍历元素调虚析构，为共享尾代码。0x7eed60 实测 vfunc 零命中、vtable_va 一项 MultiplayerGameMode、操作数安装三处，纠正调度卡措辞。反控八错位全 0，灵敏度 Megawealth 成立。卡 task 1161 hy4 实跑 6 轮 24/24 H1、task 1162 hy4 实跑 11 轮 22/22 H0、task 1163 deepseek 审计 13.28 分 OVERTIME 交付 11 PASS/1 FAIL，唯一 FAIL cardB.py 反引号已备份修复。主会话 22/22 PASS。证据 _r291/r291n/EVIDENCE_R291N.md。
+
+## §1437（R291O：共享析构尾 +0xc/+0x18/+8/+0x38 字段归属）
+静态可判：+0xc/+0x18 为 vector-like 指针数组与计数；+8 为 VectorClass<MultiplayerTeam *> 子对象；+0x38 为 CCINIClass 指针，安装点 0x5d5c23/0x5d6826。静态不可判：元素精确 C++ 类型、运行期实例、new size、共享上游调用链。cardB 负控 0x7edf60=3 属 fld 指令误报，严格 store 计数为 0；cardA C5 经 deepseek D1 审计后已订正。
+## §1438（R291P：+0x38 两路径与 +8 VectorClass 字段实证）
+静态可判：0x5d5c23 构造路径与 0x5d6826 条件惰性填充路径分属两函数，0x7c8e17 为可执行调用目标（2832 call）；+8 构造装 0x7eee34 slot3=0x5d80b0，0x5d5d56 间接 slot3 调用先于 0x5d5d89 重装 0x7eee54 slot3=0x5d83e0，动态落点不可静态固定；0x7eee54 精确 store 4 处，0x5c0e50/0x5d7f20 直接分支引用 0。静态不可判：运行期分配地址、new size、对象实例、动态落点。审计 D1/L1 经主会话复算成立并订正。证据 _r291/r291p/EVIDENCE_R291P.md。
+
+
+
+## §1439（R292P：+0x38 写站点订正 + 0x7c8e17 分配器包装）
+静态可判：0x5d5c23/0x5d6826 是 CCINIClass vptr slot0 安装，非 +0x38 存储；+0x38 四写站点 0x5d5bde/0x5d5c32/0x5d681d/0x5d6839，构造 7 调用方与惰性 2 调用方全表双证。0x7c8e17 为 6 指令分配包装转调 0x7c9442（含 0x7c946e/0x7d06e8 分配链），两调用点单次实参 cdecl caller-clean，callee 裸 ret 且自身两 pop ecx。静态不可判：0x58 是否字节数、运行期地址、完整调用者栈平衡（push esi 至 pop esi 中间 4 次 push 与约定不明调用）、其他调用者的源码类名。审计 8 CONFIRMED/2 PARTIAL，cardB E5 imm32 判据误报 0 已备份订正为 11 对，重跑 32/32 PASS。证据 _r292/r292p/EVIDENCE_R292P.md。
+
+## §1440（R293P：0x7c8e17 调用点形态全表 + 0x7c9442 分配链边界）
+静态可判：0x7c8e17 的 2832 精确调用点由 TSV 与 PE E8 双证；8 指令窗口 imm8=1062/imm32=544/register=1143/none=83；11 个 push 0x58 窗口恢复但紧邻仅 10；四函数边界与 0x7c946a 非指令边界实测；0x7c9442 的 cmp -0x20/ja 与 eax 零且 flag 非零 conjunction 有字节证据。静态不可判：其余调用点业务语义、运行期 size、全局空闲表头、间接落点与分配地址。审计 1180 三条 PARTIAL 经主会话复算成立并订正；门禁 C16b unpinned 11 节仍 FAIL。

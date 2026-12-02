@@ -1,0 +1,150 @@
+R291O AUDIT - deepseek - readonly cross-family verification
+AUDITOR=deepseek model=work/cn/deepseek-v4.1-flash role=audit readonly=1
+TARGET_DIR=_r291/r291o
+DATA_SOURCES=_r281_lead/insn.tsv, out/reverse/symbols.json, ra2bench/gamemd.exe
+METHOD=independent recomputation. Every number below was recomputed by this auditor from the TSV, the JSON and raw PE bytes. No number was copied from either card. Regexes below are anchored to the complete immediate with a left boundary and a right boundary, and store form is checked separately from mere operand mention.
+
+AUDIT_TARGET_IDENTITY (measured, bytes and hashes recomputed by this auditor)
+cardA.py  sha256 0bc6662d1b2748d27793e7a31f6ff9adc13a5ff4d9acd58629bcb105f67cdcbf size 11634 CR 0 BT 0 LF-terminated yes
+cardA.txt sha256 96eb87882ecd96855fda5f37e2b4772615685250a9df19f0ac2d0f9fc5df44e3 size 9382 CR 0 BT 0 LF-terminated yes
+cardB.py  sha256 1b1dfa25f920410da14aa1f3f0cd390f05c910e3cf11248dc98aedf7705efd35 size 13925 CR 0 BT 0 LF-terminated yes
+cardB.txt sha256 ec69e28af7c1fe4270db501d8d6ea297b3d3ec821b279361f06ea9fba0025475 size 11765 CR 0 BT 0 LF-terminated yes
+DRIFT_NOTE=cardA.py was 77e0a208 (11630 bytes, mtime 18:14) and cardB.txt was e6647074 (11618 bytes, mtime 18:21) at first read; both were rewritten inside the audit window (mtime 18:22:41 and 18:22:16). cardA.txt and cardB.py were stable for the whole audit. All cited cardB.txt lines are byte-identical in both cardB.txt states, so the drift does not change any finding below.
+
+=== CHECK 1 - PE SHA256 and insn.tsv row count ===
+PASS
+MEASURED_PE_SHA256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 size 4825360
+cardA.txt EXE_SHA256 equals measured: TRUE
+cardB.txt exe_sha256 equals measured: TRUE
+MEASURED_TSV_ROWS=1392706 (counted independently, newline count)
+cardA.txt INSN_TSV_ROWS=1392706 equals measured: TRUE
+cardB.txt insn_tsv_rows=1392706 equals measured: TRUE
+SECTION_TABLE (measured, 5 sections, fields name/rva/vsize/rawptr): .text 0x1000/0x3df38d/0x1000 ; .rdata 0x3e1000/0x30074/0x3e1000 ; .data 0x412000/0x367be4/0x412000 ; .rsrc 0x77a000/0x18128/0x47e000 ; .detour 0x793000/0x2718/0x497000. For .text rva equals raw pointer (both 0x1000), so rva minus 0x400000 is the file offset for all code addresses used here. cardB.txt sections= line reproduces all four fields of all five sections exactly.
+.text raw sha256=c0368a179f6e1a0f85bf94ebeb3a3e62efc8b1a2000abe164e5e1c61714eb738 equals symbols.json text_sha256 (TRUE), and differs from the file sha256, so cardA self-check line "file SHA256 differs from stored .text sha256" is a true statement.
+
+=== CHECK 2 - vtable 0x7eed60 and 0x7eee54 in symbols.json, cross-read against PE vtable bytes ===
+PASS on all claimed values.
+0x7eed60: classes with vtable_va 007EED60 = 1, exact class name = MultiplayerGameMode, vfunc_count = 52, len(vfuncs) = 52, bases = [MultiplayerGameMode]
+  slot0 = 005D7F20  slot3 = 005C0E50  (also slot7 005D67A0, slot31 005D6790, slot32 005D6BE0, slot51 005D70F0)
+  PE read at rva 0x7eed60 in .rdata, 52 dwords, equals the JSON vfuncs list exactly: TRUE
+0x7eee54: classes with vtable_va 007EEE54 = 1, exact class name = ?$VectorClass@PAVMultiplayerTeam@@, vfunc_count = 7, len(vfuncs) = 7, bases = [?$VectorClass@PAVMultiplayerTeam@@]
+  slot0 = 005D8810  slot3 = 005D83E0
+  PE read at rva 0x7eee54 in .rdata, 7 dwords, equals the JSON vfuncs list exactly: TRUE
+Also read for later checks: 0x7eee34 = ?$DynamicVectorClass@PAVMultiplayerTeam@@ vfunc_count 7 slot0 005D8860 slot3 005D80B0; 0x7e1af4 = CCINIClass vfunc_count 1 slot0 0040E4A0; 0x7e1b04 = GenericList; 0x7e1b0c = GenericNode. All PE dword reads equal the JSON lists.
+cardA.txt SELF-CHECK line renders the mangled name as VectorClass<MultiplayerTeam *>; that is the correct human demangling of ?$VectorClass@PAVMultiplayerTeam@@. Harmless labeling, not a value error.
+
+=== CHECK 3 - install counts with an exact anchored operand regex ===
+FAIL (one count in cardB.txt is a false positive). The 0x7eed60 and 0x7eee54 counts are correct.
+REGEX_USED=left boundary (?<![0-9a-fA-F]), literal 0x, zero-or-more 0 digits, exact hex value, right boundary (?![0-9a-fA-F]). Store form tested separately as ^(dword|byte|word) ptr [ ... ] , 0x<value>$ .
+IMM 0x7eed60 anchored_operand_hits=3 strict_vtable_store_hits=3 raw_LE32_in_PE=3
+  0x5d5be1 c70660ed7e00 mov dword ptr [esi], 0x7eed60  STRICT_STORE
+  0x5d5d29 c70660ed7e00 mov dword ptr [esi], 0x7eed60  STRICT_STORE
+  0x5d7f26 c70660ed7e00 mov dword ptr [esi], 0x7eed60  STRICT_STORE
+  cardA INSTALL_COUNT=3 TRUE, cardB positive_install_count=3 TRUE
+IMM 0x7eee54 anchored_operand_hits=4 strict_vtable_store_hits=4 raw_LE32_in_PE=4
+  0x5d5d89 c70754ee7e00 mov dword ptr [edi], 0x7eee54  STRICT_STORE
+  0x5d7f86 c70754ee7e00 mov dword ptr [edi], 0x7eee54  STRICT_STORE
+  0x5d8816 c70654ee7e00 mov dword ptr [esi], 0x7eee54  STRICT_STORE
+  0x5d8866 c70654ee7e00 mov dword ptr [esi], 0x7eee54  STRICT_STORE
+  cardA INSTALL_COUNT=4 TRUE
+IMM 0x7eed61 anchored_operand_hits=0 strict_vtable_store_hits=0 raw_LE32_in_PE=0
+IMM 0x7eee55 anchored_operand_hits=0 strict_vtable_store_hits=0 raw_LE32_in_PE=0
+  cardA NEG lines TSV_OPERAND_HITS=0 EXACT_JSON_HITS=0 TRUE for both; JSON classes with vtable_va 007EED61 007EED62 007EEE55 007EDF60 all = 0
+IMM 0x7edf60 anchored_operand_hits=3 strict_vtable_store_hits=0 raw_LE32_in_PE=3
+  0x5b4830 dd0560df7e00 fld qword ptr [0x7edf60]  NOT_A_STORE
+  0x5b4850 dd0560df7e00 fld qword ptr [0x7edf60]  NOT_A_STORE
+  0x5b4870 dd0560df7e00 fld qword ptr [0x7edf60]  NOT_A_STORE
+  These three are x87 double loads from address 0x7edf60, unrelated to vtable 0x7eed60; 0x7edf60 is a different address (offset 0x1000 lower) and is not a vtable in symbols.json (0 classes).
+EXPLICIT_ANSWER: cardB.txt negative_install_count_7edf60=3 IS A FALSE POSITIVE. It is not an install count. Cause: cardB.py line 258 and line 273 use re.search(r"0x%x\b" % w, operand) with no left boundary and no store-form test, so any instruction whose operand merely ends in the literal 0x7edf60 matches; the three fld rows match because 0x7edf60 ends with the digits edf60. The label names them installs, which they are not. Correct value is 0 installs, 3 unrelated non-store operand mentions.
+TRIVIALITY_NOTE: cardB.py line 323 asserts count >= 0 for the same value, which can never fail; see anomaly A2.
+
+=== CHECK 4 - all 13 direct references to 0x5d5d20, call/jmp split, and the three install addresses ===
+PASS
+TSV direct refs to 0x5d5d20 total=13 calls=7 jmps=6 (split confirmed both ways)
+  0x5c0e16 jmp   0x5c0fe9 call  0x5c179a call  0x5c5d26 jmp   0x5c5e49 call
+  0x5c6196 jmp   0x5c61a9 call  0x5c9426 jmp   0x5c9449 call  0x5ca676 jmp
+  0x5cabd9 call  0x5cb3e6 jmp   0x5cb549 call
+INDEPENDENT_RAW_SCAN=full PE scan of every E8/E9 byte at every alignment, target computed as 0x400000 + off + 5 + rel32, yields exactly 13 hits for 0x5d5d20. TSV and raw PE agree exactly.
+cardA.txt POS line DIRECT_CALL_JMP=13 CALLS=7 JMPS=6 TRUE. cardB.txt tsv_refs target=5d5d20 count=13 TRUE with matching rows.
+Plus-one control: 0x5d5d21 direct refs 0, 0x5d7f21 direct refs 0, 0x5c0e51 direct refs 0, raw E8/E9 scan for each of those = 0.
+Slot0 and slot3: 0x5d7f20 direct call/jmp refs = 0 (TSV and raw scan agree, 0). 0x5c0e50 direct call/jmp refs = 0 (TSV and raw agree). So both slot entries are reachable only through the vtable. cardA STEP 3 lines TRUE.
+Install addresses verified independently by opcode bytes in the PE: c70660ed7e00 at 0x5d5be1, 0x5d5d29, 0x5d7f26, and 0x5d5b60 (the constructor entry) has 7 call references, all call, matching cardB E2.
+
+=== CHECK 5 - function boundaries of the three install sites and post-install signature identity ===
+PASS for boundaries and for the non-identical signature verdict. One cardA statistic in the same windows is wrong; see 5b.
+Boundary rule used by this auditor: nearest preceding ret row and nearest following ret row in the TSV itself.
+site 0x5d5be1 -> preceding ret 0x5d5b5a, following ret 0x5d5d1d, function body start 0x5d5b60 (5 nops at 0x5d5b5b..0x5d5b5f separate them), 135 instructions from 0x5d5b60 through 0x5d5d1d, install is instruction index 37 from the function start
+  cardB.txt says function_start=5d5b60 function_end=5d5d1d instruction_count=135 install_index=37 -> all four values reproduced exactly
+site 0x5d5d29 -> preceding ret 0x5d5d1d (ret 0x18), following ret 0x5d5dad, function start 0x5d5d20, 55 instructions, install index 6
+  cardB.txt says function_start=5d5d20 function_end=5d5dad instruction_count=55 install_index=6 -> reproduced exactly
+site 0x5d7f26 -> preceding ret 0x5d7f1e, following ret 0x5d7fc7, function start 0x5d7f20, 60 instructions, install index 4
+  cardB.txt says function_start=5d7f20 function_end=5d7fc7 instruction_count=60 install_index=4 -> reproduced exactly
+Three distinct function starts, three distinct bodies: TRUE. Each install is at function interior, not at the entry: TRUE.
+cardA.txt windows are ret-to-ret inclusive and are labelled RET_BEFORE / RET_AFTER, which is honest labelling, not a start-of-function claim: 0x5d5b5a..0x5d5d1d = 141 rows (claim 141 TRUE), 0x5d5d1d..0x5d5dad = 56 rows (claim 56 TRUE), 0x5d7f1e..0x5d7fc7 = 62 rows (claim 62 TRUE).
+POST_INSTALL_NORMALIZED_SIGNATURES (20 instructions from the install, mnemonic|operand lowercased) are pairwise NON-identical: TRUE
+  0x5d5be1 vs 0x5d5d29 first difference at index 1: mov byte ptr [esi + 4], bl  vs  mov eax, dword ptr [esi + 0x18]
+  0x5d5be1 vs 0x5d7f26 first difference at index 1: same as above
+  0x5d5d29 vs 0x5d7f26 first difference at index 2: cmp eax, ebx  vs  test eax, eax
+cardB.txt signature_pairwise_identical=False TRUE and the two dtor bodies differ only in cmp-against-zero vs test form, which the auditor confirms is the only structural difference there.
+5b DISPLACEMENT-COUNT CROSS-CHECK IN THE SAME WINDOWS: FAIL for cardA step 2B +0x8 counts.
+  The TSV renders small displacements in bare decimal, never as 0x hex: pattern "[esi + 0x8]" occurs 0 times, "[esi + 8]" occurs 4863 times; "+ 0x8]" 0 times, "+ 8]" 21416 times. cardA.py line 83 builds its displacement regex as r"\[\s*(\w+)\s*\+\s*0x%x\s*\]" so it can only ever match hex rendering, and for offset 8 it can never match anything.
+  Measured with a regex that accepts both renderings, over cardA's own ret-to-ret windows:
+    0x5d5b5a..0x5d5d1d: +0x8 COUNT=2 (0x5d5b80 mov dword ptr [esi + 8], 0x7eee34 ; 0x5d5c0d mov dword ptr [edi + 8], ebx) cardA.txt claims 0
+    0x5d5d1d..0x5d5dad: +0x8 COUNT=3 (0x5d5d4e mov eax, dword ptr [esi + 8] ; 0x5d5d51 lea edi, [esi + 8] ; 0x5d5da7 mov dword ptr [edi + 8], ebx) cardA.txt claims 0
+    0x5d7f1e..0x5d7fc7: +0x8 COUNT=3 (0x5d7f4b mov eax, dword ptr [esi + 8] ; 0x5d7f4e lea edi, [esi + 8] ; 0x5d7fb1 mov dword ptr [edi + 8], 0) cardA.txt claims 0
+  The other three offsets are unaffected and correct in all three windows: +0xc 2/2/3, +0x18 1/2/2, +0x38 8/1/1, matching cardA.txt exactly.
+
+=== CHECK 6 - PE byte anchors ===
+PASS, 8 of 8 anchors. Section .text, RVA equals file offset.
+0x5d5d29 file 0x1d5d29 PE c70660ed7e00 TSV c70660ed7e00 MATCH
+0x5d5d2f file 0x1d5d2f PE 8b4618 TSV 8b4618 MATCH
+0x5d5d36 file 0x1d5d36 PE 8b460c TSV 8b460c MATCH
+0x5d5d39 file 0x1d5d39 PE 8b0cb8 TSV 8b0cb8 MATCH
+0x5d5d4e file 0x1d5d4e PE 8b4608 TSV 8b4608 MATCH
+0x5d5d56 file 0x1d5d56 PE ff500c TSV ff500c MATCH
+0x5d5d59 file 0x1d5d59 PE 8b4e38 TSV 8b4e38 MATCH
+0x5d5d89 file 0x1d5d89 PE c70754ee7e00 TSV c70754ee7e00 MATCH
+Extended anchors used by cardB also match: 0x5d5be1 c70660ed7e00, 0x5d7f26 c70660ed7e00, 0x5d5b60 8b442404, 0x5d5d20 53, 0x5d7f20 56, all PE equals TSV.
+cardA.txt STEP 4 and cardB.txt E5 agree with all of the above.
+
+=== CHECK 7 - literal backtick bytes and CR bytes in all four evidence files ===
+PASS
+cardA.py  backtick 0  CR 0  LF 272
+cardA.txt backtick 0  CR 0  LF 206
+cardB.py  backtick 0  CR 0  LF 340
+cardB.txt backtick 0  CR 0  LF 277
+All four are LF-terminated with no CR anywhere, and none contains a backtick byte.
+Also checked out/reverse/symbols.json for the same class of problem: CR 0, backtick 0.
+
+=== CHECK 8 - runtime claims that cannot be supported statically ===
+PASS. Neither card states an unsupportable runtime fact as fact.
+cardA: C6 states explicitly that element type, runtime allocation, heap ownership and source-level field names are statically undetermined and that no runtime fact is inferred. C4 ends with the same restriction. The only operational-sounding sentence, C5 sentence about lazy allocation at 0x7c8e17 inside 0x5d67b0, is a static description of bytes that this auditor reproduced: 0x5d67c7 push 0x58, 0x5d67c9 call 0x7c8e17, 0x5d6826 mov dword ptr [esi], 0x7e1af4, and 0x5d67bd cmp dword ptr [edi + 0x38], ebx with jne guarding the block, which is a static null guard, not a runtime claim. Also reproduced in the constructor: 0x5d5bf9 call 0x7c8e17 with push 0x58, then 0x5d5c23 mov dword ptr [edi], 0x7e1af4 and 0x5d5c32 mov dword ptr [esi + 0x38], edi.
+cardB: E7 states that no runtime object allocation, new size or dynamic call landing points are inferred. No new size, no runtime instance and no dynamic dispatch target is asserted anywhere in cardB.txt.
+No allocator size is asserted as an object size in either card; the pushed immediate 0x58 appears only as a call argument in the byte listings.
+
+=== FINAL CONCLUSION - CONFIRMED DEFECTS THAT CHANGE A CARD CONCLUSION ===
+D1 cardA.txt conclusion C5 says the C++ type of the +0x38 owned pointer is not named by symbols.json in this evidence set. That is refuted by an exact lookup: vtable 0x7e1af4 is named CCINIClass in symbols.json (vfunc_count 1, slot0 0040E4A0, bases CCINIClass and INIClass), and the object built at both allocation sites installs exactly 0x7e1af4 as its vtable (constructor 0x5d5c23, lazy builder 0x5d6826, both after push 0x58 and call 0x7c8e17). Because the type name does exist and is unambiguous, C5 conclusion "not named" is wrong and should read CCINIClass pointer, with the pointer and ownership parts of C5 unchanged. This is the only confirmed defect that changes a card conclusion.
+
+=== RECORDED ANOMALIES THAT DO NOT CHANGE CARD CONCLUSIONS ===
+A1 cardB.txt negative_install_count_7edf60=3 is a false positive (see CHECK 3). It is never used in cardB E7, whose result rests on the three distinct function starts and three distinct post-install signatures that this auditor reproduced, so the cardB conclusion survives. The line must be relabelled as non-store operand mentions or fixed with a store-form and left-boundary anchored regex, and it must not be cited downstream as evidence of anything.
+A2 cardB.txt self-check SC19_wrong_vt_7edf60_count_reported asserts count >= 0, which is vacuously true. Harmless tautological self-check, but it does not independently verify anything.
+A3 cardA.txt step 2B reports OFFSET +0x8 USE_COUNT=0 in all three windows; measured values are 2, 3 and 3 (see CHECK 5b). Cause is cardA.py line 83 accepting only hex displacement rendering. The conclusion is unaffected because cardA C4 already asserts, correctly, that +8 holds a separate embedded subobject with vtable 0x7eee34 installed by the constructor at 0x5d5b80 and base vtable 0x7eee54 installed by the destructors at 0x5d5d89 and 0x5d7f86. The printed zero contradicts the card s own C4 text, so it is an internal inconsistency in a printed statistic, not a reversal of any conclusion.
+A4 cardA.txt self-check renders the mangled name as VectorClass<MultiplayerTeam *>. Correct demangling, harmless labeling.
+A5 cardA.txt RET_BEFORE for the 0x5d5be1 site is 0x5d5b5a, which is the ret of the preceding function, so that window starts six rows before the real entry 0x5d5b60. The label RET_BEFORE is accurate and the row counts are correct for that definition, so this is a defensible window choice, not an error; the real function size is 135 instructions as cardB states.
+A6 cardA.txt self-check line "file SHA256 differs from stored .text sha256" is true: file sha256 73201cc0... versus .text raw sha256 c0368a17..., and the .text value matches symbols.json exactly.
+
+=== MINIMAL REPRODUCIBLE COMMANDS (from the repo root) ===
+C1  sha256sum ra2bench/gamemd.exe ; wc -l < _r281_lead/insn.tsv
+C2  python3 -c "import json;c=json.load(open('out/reverse/symbols.json'))['classes'];[print(k,v['vtable_va'],v['vfunc_count'],v['vfuncs'][0],v['vfuncs'][3]) for k,v in c.items() if v['vtable_va'].upper() in ('007EED60','007EEE54','007E1AF4')]"
+C3  rg -N -c '0x7eed60$' _r281_lead/insn.tsv ; rg -N -c '0x7eee54$' _r281_lead/insn.tsv ; rg -N '0x7edf60$' _r281_lead/insn.tsv
+C4  rg -N -c '\t(call|jmp)\t0x5d5d20$' _r281_lead/insn.tsv ; rg -N -c '\tcall\t0x5d5d20$' _r281_lead/insn.tsv ; rg -N -c '\tjmp\t0x5d5d20$' _r281_lead/insn.tsv ; rg -N -c '\t(call|jmp)\t0x5d7f20$' _r281_lead/insn.tsv
+C5  rg -N -A19 '^(5d5be1|5d5d29|5d7f26)\t' _r281_lead/insn.tsv ; rg -N -B6 '\tmov\tdword ptr \[esi\], 0x7eed60$' _r281_lead/insn.tsv
+C5b rg -N -c '\+ 8\]' _r281_lead/insn.tsv ; rg -N -c '\+ 0x8\]' _r281_lead/insn.tsv ; rg -N '\[esi \+ 8\], 0x7eee34$' _r281_lead/insn.tsv
+C6  python3 -c "d=open('ra2bench/gamemd.exe','rb').read();[print(a,d[int(a,16)-0x400000:int(a,16)-0x400000+8].hex()) for a in ('5d5d29','5d5d2f','5d5d36','5d5d39','5d5d4e','5d5d56','5d5d59','5d5d89')]"
+C7  for f in _r291/r291o/cardA/cardA.py _r291/r291o/cardA/cardA.txt _r291/r291o/cardB/cardB.py _r291/r291o/cardB/cardB.txt; do printf '%s ' $f; grep -cP '\x60' $f; grep -cP '\r' $f; done
+NOTE For C6 the .text section has rva 0x1000 and raw pointer 0x1000, so address minus 0x400000 is the file offset for these code addresses.
+
+=== AUDIT TALLY ===
+CHECKS_TOTAL=8 PASS=6 FAIL=2 (CHECK 3 false positive count in cardB, CHECK 5b displacement counts in cardA)
+CONCLUSION_CHANGING_DEFECTS=1 (D1)
+CONFIRMED_CORRECT_CORE=0x7eed60 MultiplayerGameMode 52 slots slot0 0x5d7f20 slot3 0x5c0e50; 0x7eee54 VectorClass 7 slots; 3 installs of 0x7eed60 and 4 of 0x7eee54; 13 references to 0x5d5d20 split 7 call and 6 jmp; three distinct functions with three non-identical post-install signatures; 8 of 8 PE byte anchors exact; zero backticks and zero CR in all four files; no unsupported runtime fact asserted as fact.

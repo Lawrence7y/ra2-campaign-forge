@@ -1,0 +1,88 @@
+R293-B x28global 独立取证报告 (hy4 exec, static-only)
+语料 insn.tsv sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+二进制 gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+目标对象基址 0xabfda0, +0x28 = 0xabfdc8
+总指令行数 1392706
+
+## T1 全语料 0xabfdc8 直接写站点扫描
+命中 0xabfdc8 字面引用总数 = 2
+其中判定写站点 = 1, 只读 = 1
+  line=662803 addr=0x5d58ec bytes=dd1dc8fdab00 mnem=fstp ops=qword ptr [0xabfdc8] write=True class=scalar-float
+  上下文 prev5:
+    5d58dd	90	nop	
+    5d58de	90	nop	
+    5d58df	90	nop	
+    5d58e0	dd0558fdab00	fld	qword ptr [0xabfd58]
+    5d58e6	dc3508ed7e00	fdiv	qword ptr [0x7eed08]
+  上下文 next5:
+    5d58f2	c3	ret	
+    5d58f3	90	nop	
+    5d58f4	90	nop	
+    5d58f5	90	nop	
+    5d58f6	90	nop	
+  line=662819 addr=0x5d5906 bytes=dc35c8fdab00 mnem=fdiv ops=qword ptr [0xabfdc8] write=False class=other-memory-write
+  上下文 prev5:
+    5d58fc	90	nop	
+    5d58fd	90	nop	
+    5d58fe	90	nop	
+    5d58ff	90	nop	
+    5d5900	dd0518177e00	fld	qword ptr [0x7e1718]
+  上下文 next5:
+    5d590c	dd1d98fdab00	fstp	qword ptr [0xabfd98]
+    5d5912	c3	ret	
+    5d5913	90	nop	
+    5d5914	90	nop	
+    5d5915	90	nop	
+正控 0x5d58ec fstp qword 被判写站点: True
+反控 0x5d5906 fdiv qword 只读未被判写站点: True
+
+## T2 写站点宽度分类、PE 字节窗口与一致性校验
+寄存器相对 +0x28 写形态总数(全语料, 非特指本对象) = 5579
+寄存器 +0x28 写分类统计: byte=130, other-memory-write=188, pointer/dword=5154, scalar-float=107
+注意: 这些 +0x28 写均为其它对象/结构体(如 Vector 元素), 无任何一条可证明基址等于 0xabfda0。
+本对象精确写站点数 = 1
+  addr=0x5d58ec class=scalar-float mnem=fstp ops=qword ptr [0xabfdc8] insn_bytes=dd1dc8fdab00
+    PE16=dd1dc8fdab00c3909090909090909090 字节一致性=True
+正控 0x5d58ec PE16 期望前缀 dd1dc8fdab00 实测=dd1dc8fdab00c3909090909090909090 一致=True
+反控 0x5d5906 指令=fdiv qword ptr [0xabfdc8] 判写=False (应为 False)
+
+## T3 0x5d58ec 所在函数边界与同对象字段访问
+函数边界: 入口 0x5d58e0, 唯一 ret 0x5d58f2, 栈调整=无(叶子函数)
+  5d58e0	dd0558fdab00	fld	qword ptr [0xabfd58]
+  5d58e6	dc3508ed7e00	fdiv	qword ptr [0x7eed08]
+  5d58ec	dd1dc8fdab00	fstp	qword ptr [0xabfdc8]
+  5d58f2	c3	ret	
+函数体内 ret 条数 = 1 (0x5d58f2)
+函数体内访问 ±对象字段:
+  5d58e0	dd0558fdab00	fld	qword ptr [0xabfd58]
+  5d58e6	dc3508ed7e00	fdiv	qword ptr [0x7eed08]
+  5d58ec	dd1dc8fdab00	fstp	qword ptr [0xabfdc8]
+  5d58f2	c3	ret	
+偏移核算:
+  0xabfd58 - 0xabfda0 = 0x-48
+  0xabfdc8 - 0xabfda0 = 0x28
+  0xabfd98 - 0xabfda0 = 0x-8
+  0xabfd90 - 0xabfda0 = 0x-10
+结论: 这些均为 BASE 之前的独立全局 double 槽位, 不在 0xabfda0 对象 +0..+0x30 内
+正控: ret 唯一且位于 0x5d58f2; 反控: 0x5d5906(fdiv) 与 0x5d58f3+ nop 不计入本函数
+
+## T4 直接调用者扫描与 0xabfda0 引用聚类
+直接 call 0x5d58e0 的调用者数 = 0
+口径说明: 全语料无 call/jmp 到 0x5d58xx-0x5d59xx 区域; 该叶子函数疑似导出供外部/虚表间接调用, 静态语料无直接调用者。
+0xabfda0 字面引用总数 = 29 (R292 历史=29)
+  段 0x5d5000: 9 条
+  段 0x5d6000: 8 条
+  段 0x5d7000: 12 条
+symbols.json 顶层类型=dict 条目数=5
+脚本自测: 构造假引用含 abfdc8 被识别=True (应 True)
+脚本自测: 只读 fdiv [0xabfdc8] 未被识别为写=True (应 True)
+
+## T5 裁决
+T1: 全语料精确 0xabfdc8 字面命中 2 条, 写站点 1 条 (0x5d58ec fstp), 只读 1 条 (0x5d5906 fdiv)。
+T2: 写站点唯一, 分类=scalar-float(fstp qword); 无任何 mov dword/qword 指针型写。
+T3: 0x5d58ec 属于叶子函数 0x5d58e0..0x5d58f2, 读写的是 0xabfd58/0xabfdc8 等独立全局 double, 不在 0xabfda0 对象内。
+T4: 0xabfda0 字面 29 条与历史一致; 寄存器 +0x28 写 5579 条均属其它对象。
+裁决: H2 成立。+0x28 (0xabfdc8) 在静态语料中仅为 double 标量写, 无指针型写证据。
+谨慎语义: 0xabfdc8 是一个与 0xabfda0 对象相邻的独立全局 double 槽位, 由 fld/fdiv/fstp 序列写入,
+         语义上疑似某比率/系数计算结果; 不能臆造为 YRpp 字段名, 也不能视为 0xabfda0 对象成员。
+H1 证伪: 不存在可归因于 0xabfda0+0x28 的 dword/qword 指针写。

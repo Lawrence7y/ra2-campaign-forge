@@ -1,0 +1,270 @@
+R291P CARD A - READONLY CROSS-FAMILY AUDIT (deepseek / magpie-anthropic / work/cn:deepseek-v4.1-flash)
+Role: audit. Family: deepseek. Audited family: hy4 (exec). Round budget: 50 turns, readonly.
+Scope honoured: no gamemd.exe launch, no dynamic sampling, no writes outside _r291/r291p/audit.
+
+AUDIT WINDOW
+  start  2026-12-02T18:38:04+08:00
+  close  2026-12-02T18:46:09+08:00
+  PINNED evidence files (this audit applies to these exact bytes):
+    _r291/r291p/cardA/cardA.py   18325 bytes  sha256 5c1cfccda30375b07483d33538ec5b4a7f96dd6da4e997fc4c26ad753a4a2a87
+    _r291/r291p/cardA/cardA.txt 114944 bytes  sha256 693a134e24cdfd2af5f1136aabce61a8a9e739e051a1bc96c7a46abdf398464c
+    _r291/r291p/cardB/cardB.py  17152 bytes  sha256 a0005f62aa2b77ec2e1e243cd534e2943c1f8d50b081cf75d67ad069baf901c0
+    _r291/r291p/cardB/cardB.txt 10538 bytes  sha256 4aedb961f1342e419351b220d7f52dae4b632fd564960ecd337597236b56a37d
+  CAVEAT: at 18:38 both cardA/ and cardB/ were empty; cardB landed 18:42:31, cardA landed
+  18:42:37 and was rewritten again at 18:45:51 while this audit was running. The hash table
+  above is the final pinned state. Every numeric claim below was re-measured against the
+  binary/TSV, not merely re-read from the cards, so the audit is valid for the pinned bytes
+  and was re-verified after the last rewrite.
+
+GROUND TRUTH SOURCES (independently measured, not taken from the cards)
+  ra2bench/gamemd.exe 4825360 bytes sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  _r281_lead/insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  out/reverse/symbols.json sha256 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+  image_base 0x400000; sections .text 0x401000 vsize 0x3df38d exec, .rdata 0x7e1000, .data 0x812000, .rsrc 0xb7a000, .detour 0xb93000
+
+====================================================================
+CHECK 1 - PE SHA256 AND insn.tsv ROW COUNT vs DIRECT MEASUREMENT
+====================================================================
+PASS 1a  PE SHA256 stated by both cards equals the direct measurement.
+          measured 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+          cardA.txt states it at the E1 block; cardB.txt states it at E1 and at self-check SC.1.
+PASS 1b  insn.tsv row count stated by both cards equals the direct measurement.
+          measured total lines 1392706, 4-column rows 1392706 (so no malformed rows),
+          inversions 0, first address 0x00401000, last address 0x007e038c.
+          cardA: "TSV row count (4-column rows): 1392706", last 0x7e038c.
+          cardB: "insn_row_count 1392706", inversions 0, last 0x007e038c.
+PASS 1c  TSV is a clean, strictly ascending 4-column dump: max field count 4 for all rows.
+MINIMAL RECOMPUTE
+  awk 'END{print NR}' _r281_lead/insn.tsv
+  sha256sum ra2bench/gamemd.exe _r281_lead/insn.tsv
+  awk -F'\t' 'NF!=4{bad++} {print $1}' _r281_lead/insn.tsv | sort -c && echo sorted
+
+====================================================================
+CHECK 2 - CLASS IDENTITY OF 0x7e1af4 AND 0x7eee54, AND PE DWORD ANCHORS
+====================================================================
+PASS 2a  0x7e1af4 exact vtable_va hits in symbols.json = 1.
+          name CCINIClass, vfunc_count 1, slot0 0040E4A0, bases CCINIClass / INIClass,
+          type_descriptor 008174C8, col_va 007FAC88.
+          PE dword LE at 0x7e1af4 = 0x0040e4a0; PE vftable[-1] at 0x7e1af0 = 0x007fac88.
+          cardA E2 states exactly these values.
+PASS 2b  0x7eee54 exact vtable_va hits in symbols.json = 1.
+          name ?$VectorClass@PAVMultiplayerTeam@@, vfunc_count 7, slot0 005D8810,
+          slot3 005D83E0, bases ?$VectorClass@PAVMultiplayerTeam@@ only,
+          type_descriptor 00830830, col_va 00807020.
+          PE words at 0x7eee54: 005d8810 005d82f0 005d8330 005d83e0 005d8410 005d8450 005d8100
+          and PE vftable[-1] at 0x7eee50 = 0x00807020 (matches col_va).
+          cardA E2 and cardB E2 both state these values.
+PASS 2c  Related identity cross-checked because both cards use it:
+          0x7eed60 hits 1, MultiplayerGameMode, vfunc_count 52, slot0 005D7F20, slot3 005C0E50,
+          bases MultiplayerGameMode, col_va 00806F88 (PE vftable[-1] at 0x7eed5c = 0x00806f88).
+          0x7eee34 hits 1, ?$DynamicVectorClass@PAVMultiplayerTeam@@, vfunc_count 7,
+          slot0 005D8860, slot3 005D80B0, bases DynamicVectorClass / VectorClass,
+          PE vftable[-1] at 0x7eee30 = 0x00807020.
+PASS 2d  PE dword anchors at the three install instructions all match both cards.
+          0x5d6826 bytes c706f41a7e00  mov dword ptr [esi], 0x7e1af4
+          0x5d5c23 bytes c707f41a7e00  mov dword ptr [edi], 0x7e1af4
+          0x5d5d89 bytes c70754ee7e00  mov dword ptr [edi], 0x7eee54
+          The TSV rows at those three addresses carry byte-identical operand encodings.
+MINIMAL RECOMPUTE
+  python3 -c "import json;d=json.load(open('out/reverse/symbols.json'))['classes'];[print(str(v.get('vtable_va') or '').upper(),v['name'],v['vfunc_count'],v['vfuncs'][0],'/'.join(v['bases'])) for v in d.values() if str(v.get('vtable_va') or '').upper() in ('007E1AF4','007EEE54','007EED60','007EEE34')]"
+  python3 -c "import pefile;p=pefile.PE('ra2bench/gamemd.exe',fast_load=True);[print(hex(a),p.get_data(a-0x400000,6).hex()) for a in (0x5d6826,0x5d5c23,0x5d5d89)]"
+  python3 -c "import pefile;p=pefile.PE('ra2bench/gamemd.exe',fast_load=True);[print(hex(v),'slot0=0x%08x'%p.get_dword_at_rva(v-0x400000),'slot3=0x%08x'%p.get_dword_at_rva(v-0x400000+0xc)) for v in (0x7eed60,0x7eee54,0x7eee34)]"
+
+====================================================================
+CHECK 3 - CARD A CLAIMS ABOUT THE TWO +0x38 CONSTRUCTION PATHS
+====================================================================
+PASS 3a  Function boundaries. Neither 0x5d5c23 nor 0x5d6826 is a function start: each has
+          exactly 0 direct call/jmp references, and both sit mid-function. Card A correctly
+          labels them "install site", not function entry.
+          Path A containing function: 0x5d5b60 .. 0x5d5d1d (last row ret 0x18), 135 instructions.
+          Path B containing function: 0x5d67b0 .. 0x5d688d (last row ret), 71 instructions.
+          cardA states start 0x5d5b60 / 135 and start 0x5d67b0 / 71. Measured identical.
+PASS 3b  Immediate call targets inside each function match exactly.
+          Path A (17 immediate calls): 5d5b91 0x7b6720, 5d5ba1 0x7b6720, 5d5bbd 0x7b4690,
+            5d5bcd 0x7b4690, 5d5bf9 0x7c8e17, 5d5c10 0x49e8e0, 5d5c18 0x49ea10,
+            5d5c35 0x473a30, 5d5c3f 0x473c50, 5d5c52 0x4741f0, 5d5c67 0x43ae50,
+            5d5c78 0x431b80, 5d5c8f 0x526810, 5d5cb0 0x5295f0, 5d5cca 0x5295f0,
+            5d5ce5 0x5295f0, 5d5d00 0x5295f0. Plus 3 indirect: 5d5d44 [edx], 5d5d56 [eax+0xc],
+            5d5d64 [edx].
+          Path B (8 immediate calls): 5d67c9 0x7c8e17, 5d67f2 0x40e320, 5d6801 0x40e340,
+            5d683c 0x473a30, 5d6846 0x473c50, 5d685a 0x4741f0, 5d686f 0x43ae50, 5d6880 0x431b80.
+          cardA lists the same 17 and the same 8 with the same targets.
+PASS 3c  Direct call/jmp references to each function start match.
+          0x5d5b60 -> 7 callers: 5c0df3, 5c1494, 5c5d03, 5c6173, 5c9403, 5ca653, 5cb3c3.
+          0x5d67b0 -> 2 callers: 668ba0, 679dc6.
+          cardA states 7 and 2 with the same address lists.
+PASS 3d  0x7c8e17 is an executable call target, not merely a memory constant.
+          It has its own instruction row "7c8e17 6a01 push 1" starting a well-formed function
+          (previous function ends in ret at 0x7c8e16), it lies in .text (executable), and it is
+          the exact target of 2832 direct call instructions and 0 jmp, 0 data-operand uses.
+          cardA states exactly this (instruction row True, 2832 exact-operand refs, all calls).
+PASS 3e  Allocation immediates agree with the measured layout.
+          Path B: 005d67c7 push 0x58 is immediately followed by 005d67c9 call 0x7c8e17.
+          Guarded by 005d67bd cmp dword ptr [edi + 0x38], ebx / 005d67c0 jne 0x5d6885.
+          Path A: 005d5bd9 push 0x58 then 005d5bf9 call 0x7c8e17, both inside 0x5d5b60.
+          The only push 0x58 in function 0x5d5b60 is at 0x5d5bd9. There is no push 0x58 anywhere
+          in the 0x5d5c23..0x5d5c2a window itself (that window is mov [edi],0x7e1af4 ; jmp).
+          So the statement that 0x5d5c23 has no such allocation in its own function holds in the
+          only defensible reading: 0x5d5c23 owns no function at all, and the allocation for its
+          object precedes it in the containing function 0x5d5b60.
+PASS 3f  Initializer-call assignment. Card A assigns 0x49e8e0 and 0x49ea10 to Path A and
+          0x40e320 and 0x40e340 to Path B. The binary agrees: 0x49e8e0 / 0x49ea10 are called
+          only at 0x5d5c10 / 0x5d5c18 (inside 0x5d5b60, i.e. Path A, on the object returned by the
+          allocator, at [edi+0xc] and [edi+0x28]); 0x40e320 / 0x40e340 are called only at
+          0x5d67f2 / 0x5d6801 (Path B). The dispatch-card premise that path2 uses 0x49e8e0 and
+          0x49ea10 is inverted; the evidence files are correct and the premise is not.
+MINIMAL RECOMPUTE
+  awk -F'\t' '$4=="0x5d5b60"||$4=="0x5d67b0"{print $1,$3,$4}' _r281_lead/insn.tsv
+  awk -F'\t' '$1>="5d5b60"&&$1<="5d5d1d"{a++} $1>="5d67b0"&&$1<="5d688d"{b++} END{print "pathA="a,"pathB="b}' _r281_lead/insn.tsv
+  grep -P '^5d67c[0-9a-f]\t' _r281_lead/insn.tsv
+  grep -P '^5d5bd9\t|^5d5bf9\t|^5d5c10\t|^5d5c18\t|^5d5c23\t|^5d5c32\t' _r281_lead/insn.tsv
+  grep -P '^7c8e17\t' _r281_lead/insn.tsv
+  awk -F'\t' '$4=="0x7c8e17"{n++} END{print "exact_calls="n}' _r281_lead/insn.tsv
+  awk -F'\t' '$4=="0x5d5c23"||$4=="0x5d6826"{n++} END{print "refs_to_install_sites="n+0}' _r281_lead/insn.tsv
+
+====================================================================
+CHECK 4 - CARD B CLAIMS ABOUT THE +8 EMBEDDED VectorClass
+====================================================================
+PASS 4a  slot3 address 0x5c0e50 belongs to 0x7eed60: PE dword at 0x7eed60+0xc = 0x005c0e50,
+          and 0x5c0e50 is real code "b001 c2 04 00" = mov al,1 ; ret 4 ending at 0x5c0e54.
+          Expected from symbols slot3 of MultiplayerGameMode. cardB states it at E2.
+PASS 4b  vtable install 0x5d5d89 writes 0x7eee54: bytes c70754ee7e00, mov dword ptr [edi],0x7eee54.
+          cardB states the address, the bytes and the PE/TSV byte equality.
+PASS 4c  All exact-operand stores of 0x7eee54 = exactly 4, at 5d5d89, 5d7f86, 5d8816, 5d8866.
+          cardB reports exactly these four and no others.
+PASS 4d  Field accesses within the two claimed functions are complete and correctly classified.
+          Function 0x5d5d20..0x5d5dad (55 instructions):
+            5d5d4e mov eax,[esi+8]        read of the +8 vtable word
+            5d5d51 lea edi,[esi+8]        address-of +8
+            5d5d54 mov ecx, edi           this for the virtual call
+            5d5d56 call dword ptr [eax+0xc]  slot3 dispatch through the +8 vtable
+            5d5da7 mov [edi+8], ebx       write of +8+8
+          Function 0x5d5b60..0x5d5d1d: 5d5b80 mov [esi+8],0x7eee34 ; 5d5c0d mov [edi+8],ebx.
+          No other [reg+8] access exists in either function (all bases scanned: only esi, edi,
+          plus one stack frame access [esp+8] at 0x5d67b9, which is not an object field).
+          cardB reports the same three tail sites and the same two ctor sites.
+PASS 4e  Direct call/jmp fans into 0x5c0e50 and 0x5d7f20 are both zero.
+          Scanned all direct branch mnemonics (call, jmp, jcc, loop family) by exact operand
+          text: 0x5c0e50 -> 0, 0x5d7f20 -> 0. Both are reachable only as PE/symbols vtable entries.
+          cardB E5 states 0 and 0, and its separate note that 0x5d5d20 itself has 13 direct
+          references (13 measured) is also correct.
+PASS 4f  Negative controls are zero under exact operand matching.
+          0x7eee55 -> 0 exact-operand hits, 0 substring hits.
+          0x5c0e51 -> 0 exact-operand hits, 0 substring hits (and 0x5c0e51 is not an instruction start).
+          0x5d7f21 -> 0 exact-operand hits, 0 substring hits (0x5d7f21 is an instruction start, so the
+          control is non-trivial in the alignment sense, yet still has zero references).
+MINIMAL RECOMPUTE
+  awk -F'\t' '$4 ~ /, 0x7eee54$/{print $1,$3,$4}' _r281_lead/insn.tsv
+  awk -F'\t' '$1>="5d5d20"&&$1<="5d5dad"&&($4~/\[esi \+ 8\]/||$4~/\[edi \+ 8\]/){print $1,$3,$4}' _r281_lead/insn.tsv
+  awk -F'\t' '$4=="0x5c0e50"||$4=="0x5d7f20"||$4=="0x7eee55"||$4=="0x5c0e51"||$4=="0x5d7f21"{c++} END{print "hits="c+0}' _r281_lead/insn.tsv
+  grep -P '^5d5d(4e|51|54|56|89|a7)\t' _r281_lead/insn.tsv
+
+====================================================================
+CHECK 5 - LITERAL BACKTICK BYTES AND CR BYTES IN ALL FOUR EVIDENCE FILES
+====================================================================
+PASS 5a  Backtick bytes = 0 in all four pinned files.
+          cardA.py 0, cardA.txt 0, cardB.py 0, cardB.txt 0.
+          Transient note: an intermediate cardA.py snapshot at 18:41..18:43 contained exactly one
+          backtick byte, inside its own hygiene self-assertion. The 18:45:51 rewrite removed it
+          (the assertion was rewritten without the literal). Final state is clean.
+PASS 5b  CR bytes = 0 in all four pinned files; all files LF only, no CRLF, no lone CR.
+          Non-ASCII bytes = 0 in all four files, so no encoding ambiguity.
+MINIMAL RECOMPUTE
+  for f in _r291/r291p/cardA/cardA.py _r291/r291p/cardA/cardA.txt _r291/r291p/cardB/cardB.py _r291/r291p/cardB/cardB.txt; do printf "%s bt=%s cr=%s\n" "$f" "$(tr -dc '\140' <$f|wc -c)" "$(tr -dc '\015' <$f|wc -c)"; done
+
+====================================================================
+CHECK 6 - RUNTIME CLAIMS STATED AS FACT
+====================================================================
+FAIL 6a  cardB.txt states a dynamic virtual-dispatch landing point as fact.
+          Location: cardB.txt E4 field table, row 005d5d56, interpretation column, verbatim:
+            "slot3 virtual call: vtable pointer in EAX, this in ECX, target 0x5d83e0 via 0x7eee54"
+          Why this is a fact claim and why it is wrong to state it as fact:
+            At 0x5d5d56 the dispatch target is whatever vtable word 3 currently sits in the +8
+            subobject, i.e. it is load-dependent. The only +8 vtable install statically
+            established BEFORE this call is 0x5d5b80 mov [esi+8], 0x7eee34, whose slab is
+            DynamicVectorClass with slot3 = 0x5d80b0. The 0x7eee54 reinstall by the same tail
+            happens AFTER the call, at 0x5d5d89. cardB itself reports the 0x7eee34 install
+            (E4 row 005d5b80), so the card is internally inconsistent on this point.
+            Correct static statement: the call is an indirect slot3 dispatch through the current
+            +8 vtable; 0x5d83e0 is reached only if the +8 vtable is 0x7eee54 at that instant, which
+            the ctor path at 0x5d5b80 does not establish.
+          Consequence: this is the only claim in either card that reads a runtime landing point as
+          proven. The rest of cardB E7 is properly hedged ("Statically undecidable: runtime element
+          instance, heap allocation state ... No such inference is made"), which makes the E4 line
+          the single inconsistent statement.
+PASS 6b  cardA states no runtime allocation address, heap instance, element-type instantiation or
+          parameter count as fact. Its E7 explicitly lists as statically undecidable: the runtime
+          allocation address returned by the helper, whether both paths ever run on the same object
+          instance, source-level field names for +0x38, and whether 0x7c8e17 is an allocator at all
+          versus another helper taking a size-like argument. The section label "E4 ALLOCATOR TARGET"
+          is a heading, not a claim, and is retired by that explicit hedging; see the labelling note
+          below, it is not counted as a defect.
+PASS 6c  Neither card claims an element type instantiation as fact. cardB names
+          VectorClass<MultiplayerTeam *> only as the symbols.json class name attached to
+          0x7eee54, which is a static symbol-table reading, not a runtime instantiation claim.
+MINIMAL RECOMPUTE
+  grep -n 'target 0x5d83e0' _r291/r291p/cardB/cardB.txt
+  grep -n '7eee34' _r291/r291p/cardB/cardB.txt
+  grep -n 'Statically undecidable' _r291/r291p/cardA/cardA.txt _r291/r291p/cardB/cardB.txt
+  python3 -c "import pefile;p=pefile.PE('ra2bench/gamemd.exe',fast_load=True);print('0x7eee34 slot3=0x%08x'%p.get_dword_at_rva(0x7eee34-0x400000+0xc),'0x7eee54 slot3=0x%08x'%p.get_dword_at_rva(0x7eee54-0x400000+0xc))"
+
+====================================================================
+LABELLING ANOMALIES - HARMLESS, NOT CONCLUSION-CHANGING
+====================================================================
+L1  cardA "nearest preceding ret: 0x5d674c" for Path B is not the nearest preceding ret.
+    The nearest preceding ret above 0x5d6826 is 0x5d67a2 (ret 4), with padding nops
+    0x5d67a5..0x5d67af, then the true entry 0x5d67b0. Between 0x5d674c and 0x5d67b0 there are
+    three additional function boundaries (rets at 0x5d6780, 0x5d679e, 0x5d67a2). The card
+    reaches the correct entry 0x5d67b0 anyway, so no Path B conclusion moves. Note that the
+    card's own self-check line "PASS path B preceding ret == 0x5d674c" validates a hard-coded
+    constant rather than the data, so that self-check item proves nothing either way.
+L2  cardB "function_bounds start=0x005d5b5b end_ret=0x005d5d1d rows=140" uses the nop padding as
+    the start. The real entry is 0x5d5b60 (7 callers); 0x5d5b5b..0x5d5b5f are 5 nops, hence
+    rows 140 instead of 135. All windows, field sites and slot3 evidence cardB derives from this
+    function lie at or after 0x5d5b73, so the +8 conclusion is unaffected.
+L3  cardA and cardB disagree on the entry of the same function (0x5d5b60 vs 0x5d5b5b). Same root
+    cause as L2. Both are internally used consistently; only the label differs.
+L4  cardA section heading "E4 ALLOCATOR TARGET 0x7c8e17" names a role for 0x7c8e17 that the card
+    itself declares undecidable in E7. Heading-level wording only; the body and conclusion are
+    correctly hedged.
+L5  cardA E7 describes Path B as building "two nested vtables 0x7e1b0c and 0x7e1b04/0x7e1afc".
+    Measured, the three constants land at two offsets: 0x7e1b0c into [edi] (edi = esi+0x10),
+    0x7e1b04 then 0x7e1afc into [esi+0xc], then 0x7e1af4 into [esi]. This is vtable progression
+    across a chained construction, not necessarily two nested objects. Wording imprecision, not
+    a factual error about any address.
+
+====================================================================
+CONFIRMED DEFECTS THAT CHANGE CARD CONCLUSIONS
+====================================================================
+D1  cardB.txt, E4 field row 005d5d56, interpretation column:
+    "target 0x5d83e0 via 0x7eee54" is asserted as fact for an indirect slot3 dispatch.
+    This changes the card's conclusion because it converts a load-dependent dispatch into a
+    determined target, and it contradicts the card's own evidence 14 lines below (0x5d5b80
+    installs 0x7eee34, slot3 = 0x5d80b0) and the same tail's later reinstall (0x5d5d89 sets
+    0x7eee54, after the call). On the ctor path from 0x5d5b60 the dispatch at 0x5d5d56 lands on
+    0x5d80b0, not 0x5d83e0.
+    Required correction: replace the asserted target with a conditional statement, for example
+    that the call is an indirect slot3 dispatch through the +8 vtable, that slot3 of 0x7eee54 is
+    0x5d83e0, that the only +8 install preceding this call in the ctor path is 0x7eee34 with
+    slot3 0x5d80b0, and that the runtime landing point is statically undetermined.
+
+No other defect changing a card conclusion was found. Specifically, all of the following survive
+independent recomputation: the two PE/TSV identity numbers; the CCINIClass and
+VectorClass-PAVMultiplayerTeam@@ class identities with vfunc counts, slot0, slot3 and bases; the
+three PE dword anchors; both function boundaries and instruction counts; the 17 and 8 immediate
+call target sets; the 7 and 2 caller fans; the executable-target status of 0x7c8e17 with 2832
+exact call references; the push 0x58 placement in each path; the four exact stores of 0x7eee54;
+the complete [esi+8] / [edi+8] access sets in both functions; the zero direct-reference fans for
+0x5c0e50 and 0x5d7f20; and the zero-count negative controls 0x7eee55, 0x5c0e51 and 0x5d7f21.
+
+====================================================================
+REPRODUCTION ARTIFACTS (all under _r291/r291p/audit, written by this audit)
+====================================================================
+  audit_measure.py   / audit_measure.txt    pass 1: hashes, PE map, symbols identity, anchors, window rows
+  audit_measure2.py  / audit_measure2.txt   pass 2: presence, exact-operand counts, region layout, +8 sets
+  audit_measure3.py  / audit_measure3.txt   pass 3: xref fans, vtable constants, capstone alignment, 0x7c8e17 shape
+  audit_measure4.py  / audit_measure4.txt   pass 4: hygiene, exact instruction counts, cardB E4-E7 extraction
+  audit_measure5.py  / audit_measure5.txt   pass 5: TSV shape, vector vtable family, +8 base census
+  audit_measure6.py  / audit_measure6.txt   pass 6: 28 mechanical card-claim assertions (27 PASS, 1 FAIL)
+  All measurement was streaming over insn.tsv; capstone was used only with detail disabled on
+  at most 0x60 bytes at a single address, so no bulk disassembly object was ever resident.

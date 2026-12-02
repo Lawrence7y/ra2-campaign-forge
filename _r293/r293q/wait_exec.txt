@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1182,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 28,
+      "elapsed_sec": 308,
+      "elapsed_min": 5.13,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R293Q Card A complete. Only the two authorized files were written under `_r293/r293q/cardA/`: `cardA.py` and `cardA.txt`. Both are LF-only, zero CR, zero backticks.\n\n**Final run: PASS 40, FAIL 0.**\n\n关键静态结论：\n\n- **EXE SHA256** 实测 `73201cc0...f67476`，与预期一致；image base `0x400000`，5 个段，TSV 1,392,706 行且地址严格递增，symbols.json 988 类。\n- **函数边界**：`0x5d5b60` 首 ret 在 `0x5d5d1d`（135 条）；`0x5d67b0` 首 ret 在 `0x5d688d`（71 条）；206 条指令字节与 PE 原始字节零差异。\n- **+0x38 是容器/成员指针字段，不是第二个多态 vptr**：\n  - 四处 dword 写入：`5d5bde`/`5d681d` 用 `ebx` 写 0，`5d5c32` 用 `edi`、`5d6839` 用 `esi` 写寄存器指针；无一处写 vtable 立即数。\n  - 两处 slot-0 vptr 安装：`5d5be1` 写 `0x7eed60`，`5d5c23` 与 `5d6826` 写 `0x7e1af4`。\n  - 9 次 +0x38 读（含 `5d67bd` 判空、多次作调用参数、`5d6885` 作返回值），零次用作间接调用目标或变址缩放。\n- **lazy guard** `5d67b7 xor ebx,ebx` / `5d67bd cmp [edi+0x38],ebx` / `5d67c0 jne 0x5d6885` 字节与分支目标独立复算确认；被保护路径内含两处 +0x38 写入。\n- **调度卡 E7 前提被实测证伪**：`c70620ed7e00` 并不在 `0x5d6839`（该处实为 `897738 mov [edi+0x38], esi`），它实际位于 VA `0x5d8713`（PE 与 TSV 一致），在两个函数体外。`0x7eed20` 作为 slot-0 立即数写入在两函数体内为 0 次；全 TSV 无 `call 0x7eed20`。\n- 未断言源码级类名、堆地址或运行时对象类型；这些在无运行时采样时不可判定。",
+      "error": null
+    },
+    {
+      "task_id": 1183,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 50,
+      "elapsed_sec": 529,
+      "elapsed_min": 8.82,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 8.82' vs 预算 8.0']",
+      "result": "已完成 R293Q Card B，仅写入指定目录：\n\n- `/home/t628/projects/ra2-campaign-forge/_r293/r293q/cardB/cardB.py`\n- `/home/t628/projects/ra2-campaign-forge/_r293/r293q/cardB/cardB.txt`\n\n最终运行 `cardB.py`：\n\n```text\nPASS_COUNT 46 FAIL_COUNT 0 TOTAL 46\n```\n\n产物为主机字符码，校验结果：`cardB.py` 与 `cardB.txt` 均为零 CR、零反引号。\n\n核心静态结论：\n\n- `0x7eed20` 的 7 个函数槽与 `symbols.json` 中 `?$DynamicVectorClass@PAVMultiplayerGameMode@@` 的 vfunc 列表完全一致；第 8 个 dword 是相邻基类 vtable 的 COL 头 `0x806f58`，不是第 8 个槽。\n- `0x7eed18` 的 dword 指向 ASCII 字符串 `MultiplayerDialogSettings`，不是 COL；`0x7eed14` 的 dword `0x3f91df46` 不是本 PE 可映射 VA。真正的 RTTI 链在 `vtable-4`：`COL 0x806f28 -> TD 0x8307f0 -> name ?$DynamicVectorClass@PAVMultiplayerGameMode@@@@`。\n- `0x5d8713` 将 `0x7eed20` 写入新对象偏移 `0`；CCINIClass 自身 vptr 在 `0x5d6826` 被写为 `0x7e1af4`。`+0x38` 被独立清零、赋值为分配结果，并在 `0x5d685a` 作为 `ecx` 传给 `0x4741f0`。\n- 证据支持的表述：`+0x38` 保存一个独立分配成员对象的指针，该对象首 dword 是 vtable；它不是 CCINIClass 自身 vptr。未把 `+0x38` 静态断言为 vector、vptr 或具体 YRpp 类型。\n- 未运行时不可判定：任意位置 `+0x38` 的动态类型，以及全 TSV 中 125 处 `[reg+0x38]` 间接调用是否实际经过该成员。",
+      "error": null
+    }
+  ]
+}

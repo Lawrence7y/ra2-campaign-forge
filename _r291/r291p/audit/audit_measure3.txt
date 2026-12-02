@@ -1,0 +1,197 @@
+=== A. CARD DIR STATE (final check) ===
+now=2026-12-02T18:41:16
+_r291/r291p/cardA entries=['cardA.py', 'cardA.txt']
+   cardA.py bytes=18161 bt=1 cr=0 sha256=56a841a1ccd50f9c
+   cardA.txt bytes=114422 bt=0 cr=0 sha256=8ef3028e1c6baab4
+_r291/r291p/cardB entries=['cardB.py']
+   cardB.py bytes=17148 bt=1 cr=0 sha256=22229d58523a9399
+--- fallback r291o hygiene (informational) ---
+_r291/r291o/cardA/cardA.py bytes=11634 bt=0 cr=0 lines=272
+_r291/r291o/cardA/cardA.txt bytes=10214 bt=0 cr=0 lines=213
+_r291/r291o/cardB/cardB.py bytes=13925 bt=0 cr=0 lines=340
+_r291/r291o/cardB/cardB.txt bytes=11765 bt=0 cr=0 lines=277
+=== B. PE BYTES / DWORD ANCHORS ===
+va=0x007e1af4 bytes=a0e4400020ac7f00c0e4400018ad7f00 dwords=0x0040e4a0,0x007fac20,0x0040e4c0,0x007fad18
+va=0x007eee54 bytes=10885d00f0825d0030835d00e0835d0010845d0050845d0000815d0068708000 dwords=0x005d8810,0x005d82f0,0x005d8330,0x005d83e0
+va=0x007eed60 bytes=207f5d00300e5c00400e5c00500e5c00 dwords=0x005d7f20,0x005c0e30,0x005c0e40,0x005c0e50
+va=0x005d6826 bytes=c706f41a7e00 dwords=0x1af406c7
+va=0x005d5c23 bytes=c707f41a7e00 dwords=0x1af407c7
+va=0x005d5d89 bytes=c70754ee7e00 dwords=0xee5407c7
+va=0x005c0e50 bytes=b001c20400909090 dwords=0x04c201b0,0x90909000
+va=0x005c0e30 bytes=32c0c39090909090909090909090909032c0c390909090909090909090909090b001c204009090909090909090909090 dwords=0x90c3c032,0x90909090,0x90909090,0x90909090
+va=0x007c8e17 bytes=6a01ff742408e8200600005959c3558bec8b45105356578d dwords=0x74ff016a,0x20e80824,0x59000006,0x8b55c359
+va=0x005d7f20 bytes=568bf15733ffc70660ed7e008b461885 dwords=0x57f18b56,0x06c7ff33,0x007eed60,0x8518468b
+=== C. CAPSTONE ALIGNMENT CHECK AT CONTROLS ===
+va=0x005c0e50 first=mov al, 1; ret 4; nop 
+va=0x005c0e51 first=add edx, eax; add al, 0; nop 
+va=0x005d7f20 first=push esi; mov esi, ecx; push edi
+va=0x005d7f21 first=mov esi, ecx; push edi; xor edi, edi
+va=0x007c8e17 first=push 1; push dword ptr [esp + 8]; call 0x7c9442
+va=0x005d5b60 first=mov eax, dword ptr [esp + 4]; sub esp, 0x6c; push ebx
+va=0x005d5d20 first=push ebx; push esi; mov esi, ecx
+va=0x005d67b0 first=sub esp, 0x70; push ebx; push edi
+=== D. FUNCTION 0x7c8e17 SHAPE (raw scan backwards for padding) ===
+bytes_7c8de0=13e8704c000083c4048bc35b5e5fc9c3558bec578b7d0833c083c9fff2ae41f7d94f8a450cfdf2ae473807740433c0eb028bc7fc5fc9c36a01ff742408e8200600005959c3558bec8b45105356578d78ff8b4d0c0faf7d1403f9894d0c3bcf77
+  007c8de0 adc     ebp, eax
+  007c8de2 jo      0x7c8e30
+  007c8de4 add     byte ptr [eax], al
+  007c8de6 add     esp, 4
+  007c8de9 mov     eax, ebx
+  007c8deb pop     ebx
+  007c8dec pop     esi
+  007c8ded pop     edi
+  007c8dee leave   
+  007c8def ret     
+  007c8df0 push    ebp
+  007c8df1 mov     ebp, esp
+  007c8df3 push    edi
+  007c8df4 mov     edi, dword ptr [ebp + 8]
+  007c8df7 xor     eax, eax
+  007c8df9 or      ecx, 0xffffffff
+  007c8dfc repne scasb al, byte ptr es:[edi]
+  007c8dfe inc     ecx
+  007c8dff neg     ecx
+  007c8e01 dec     edi
+  007c8e02 mov     al, byte ptr [ebp + 0xc]
+  007c8e05 std     
+  007c8e06 repne scasb al, byte ptr es:[edi]
+  007c8e08 inc     edi
+  007c8e09 cmp     byte ptr [edi], al
+  007c8e0b je      0x7c8e11
+  007c8e0d xor     eax, eax
+  007c8e0f jmp     0x7c8e13
+  007c8e11 mov     eax, edi
+  007c8e13 cld     
+  007c8e14 pop     edi
+  007c8e15 leave   
+  007c8e16 ret     
+  007c8e17 push    1
+  007c8e19 push    dword ptr [esp + 8]
+  007c8e1d call    0x7c9442
+  007c8e22 pop     ecx
+  007c8e23 pop     ecx
+  007c8e24 ret     
+  007c8e25 push    ebp
+  007c8e26 mov     ebp, esp
+  007c8e28 mov     eax, dword ptr [ebp + 0x10]
+  007c8e2b push    ebx
+  007c8e2c push    esi
+  007c8e2d push    edi
+  007c8e2e lea     edi, [eax - 1]
+  007c8e31 mov     ecx, dword ptr [ebp + 0xc]
+  007c8e34 imul    edi, dword ptr [ebp + 0x14]
+  007c8e38 add     edi, ecx
+  007c8e3a mov     dword ptr [ebp + 0xc], ecx
+  007c8e3d cmp     ecx, edi
+=== E. STREAM: xrefs + vtable-base constants ===
+--- xref fans (direct branch to address) ---
+xref 0x005d5b60 count=7 005c0df3/call,005c1494/call,005c5d03/call,005c6173/call,005c9403/call,005ca653/call,005cb3c3/call
+xref 0x005d5d20 count=13 005c0e16/jmp,005c0fe9/call,005c179a/call,005c5d26/jmp,005c5e49/call,005c6196/jmp,005c61a9/call,005c9426/jmp,005c9449/call,005ca676/jmp,005cabd9/call,005cb3e6/jmp,005cb549/call
+xref 0x005d67b0 count=2 00668ba0/call,00679dc6/call
+xref 0x005d5c23 count=0 
+xref 0x005d6826 count=0 
+xref 0x005c0e50 count=0 
+xref 0x005d7f20 count=0 
+xref 0x005d8810 count=0 
+xref 0x0040e4a0 count=0 
+xref 0x0049e8e0 count=10 0049be81/call,0049c2a0/call,0049c642/call,0049d164/call,0049d3d3/call,00553515/call,0059977c/call,005d5c10/call,006996b0/call,00699745/call
+xref 0x0049ea10 count=16 0049be8a/call,0049c2a9/call,0049c64b/call,0049d170/call,0049d3df/call,00553521/call,00599785/call,005d5c18/call,0065f561/call,00686784/call,00686c69/call,00687d0d/call,006996bc/call,00699751/call,0069a83f/call,007695aa/call
+xref 0x0040e320 count=33 0040dfda/call,0040e08a/call,0040e13a/call,0040e1ea/call,0040e29a/call,0049b3a4/call,0049b3ae/call,004f1bf7/call,00528708/call,00545175/call,0054517e/call,00597dce/call,00597dd7/call,005c132d/call,005c1336/call,005d67f2/call,005e658b/call,005e6594/call,00668a86/call,00668a8f/call,00764a58/call,00764a61/call,00765038/call,00765041/call,007651e9/call
+xref 0x0040e340 count=33 0040dff3/call,0040e0a3/call,0040e153/call,0040e203/call,0040e2b3/call,0049b3c7/call,004f1c0d/call,0052873b/call,00528982/call,00545194/call,005977d3/call,00597a9a/call,00597ded/call,005c134c/call,005d6801/call,005e65aa/call,00668aa5/call,00764a77/call,00765057/call,00765208/call,00765457/call,007787c8/call,00778aed/call,007797a6/call,007798b0/call
+--- exact-operand occurrences of vtable/allocator constants ---
+const 0x007eed60 count=3 005d5be1/mov,005d5d29/mov,005d7f26/mov
+const 0x007eee54 count=4 005d5d89/mov,005d7f86/mov,005d8816/mov,005d8866/mov
+const 0x007eee34 count=1 005d5b80/mov
+const 0x007e1af4 count=39 0040e031/mov,0040e0e1/mov,0040e191/mov,0040e241/mov,0040e2f1/mov,0049b405/mov,0049bea5/mov,0049c2c4/mov,0049c667/mov,0049d192/mov,0049d400/mov,0049daea/mov,0052c745/mov,0052cc36/mov,0052cd1f/mov,0052ce0b/mov,0052cf60/mov,0052d267/mov,00533d3f/mov,00535bba/mov,005451c6/mov,00553541/mov,00598225/mov,0059979e/mov,005d5c23/mov
+const 0x007e1afc count=54 0040dffd/mov,0040e0ad/mov,0040e15d/mov,0040e20d/mov,0040e2bd/mov,0049b3d1/mov,0049dacc/mov,0049e947/mov,004f1c16/mov,0052cc1b/mov,0052ccff/mov,00535b0c/mov,00535b9c/mov,005451a0/mov,005977da/mov,00597aa9/mov,00597dfc/mov,005c1355/mov,005cef20/mov,005d680a/mov,005d75e8/mov,005e52dc/mov,005e65b9/mov,005fb919/mov,0065f559/mov
+const 0x007e1b04 count=45 0040dfe9/mov,0040e099/mov,0040e149/mov,0040e1f9/mov,0040e2a9/mov,0040e3e6/mov,0040e4c6/mov,0049b3bd/mov,0049da8d/mov,0049e907/mov,004f1c05/mov,0052571e/mov,0052ac1a/mov,0052ad07/mov,0052af77/mov,0052afc6/mov,00535acd/mov,00535b5d/mov,0054518c/mov,005977cb/mov,00597a92/mov,00597de5/mov,005b3b2b/mov,005b46e6/mov,005c1344/mov
+const 0x007e1b0c count=54 0040dfd0/mov,0040e080/mov,0040e130/mov,0040e1e0/mov,0040e290/mov,0040e32a/mov,0040e397/mov,0040e427/mov,0040e454/mov,0040e507/mov,0040e534/mov,0049da78/mov,0049da84/mov,0049e8f5/mov,0049e901/mov,004f1bef/mov,00525760/mov,0052578d/mov,0052ab54/mov,0052ac5c/mov,0052ac89/mov,0052acb3/mov,0052acf5/mov,0052ad01/mov,0052adb4/mov
+const 0x007c8e17 count=2832 004011d5/call,004012c5/call,00401341/call,004017e4/call,004019ed/call,00402050/call,00402af7/call,00402cf3/call,004063fa/call,00406c93/call,00406cb7/call,004074e0/call,004078a1/call,00407bb3/call,00407bf5/call,00408467/call,00408495/call,004087f7/call,00408b7b/call,00408b9c/call,00408d8a/call,00408db3/call,0040a269/call,0040b1a7/call,0040b766/call
+--- requested address rows ---
+row 005c0e40 xor     al, al
+row 005c0e42 ret     
+row 005c0e43 nop     
+row 005c0e44 nop     
+row 005c0e45 nop     
+row 005c0e46 nop     
+row 005c0e47 nop     
+row 005c0e48 nop     
+row 005c0e49 nop     
+row 005c0e4a nop     
+row 005c0e4b nop     
+row 005c0e4c nop     
+row 005c0e4d nop     
+row 005c0e4e nop     
+row 005c0e4f nop     
+row 005c0e50 mov     al, 1
+row 005c0e52 ret     4
+row 005c0e55 nop     
+row 005c0e56 nop     
+row 005c0e57 nop     
+row 005c0e58 nop     
+row 005c0e59 nop     
+row 005c0e5a nop     
+row 005c0e5b nop     
+row 005c0e5c nop     
+row 005c0e5d nop     
+row 005c0e5e nop     
+row 005c0e5f nop     
+row 005c0e60 ret     
+row 005c0e61 nop     
+row 005c0e62 nop     
+row 005c0e63 nop     
+row 005c0e64 nop     
+row 005c0e65 nop     
+row 005c0e66 nop     
+row 005c0e67 nop     
+row 005c0e68 nop     
+row 005c0e69 nop     
+row 005c0e6a nop     
+row 005c0e6b nop     
+row 005c0e6c nop     
+row 005c0e6d nop     
+row 005c0e6e nop     
+row 005c0e6f nop     
+row 005d5d18 pop     ebp
+row 005d5d19 pop     ebx
+row 005d5d1a add     esp, 0x6c
+row 005d5d1d ret     0x18
+row 005d5d20 push    ebx
+row 005d5d21 push    esi
+row 005d5d22 mov     esi, ecx
+row 005d5de0 mov     al, byte ptr [ecx + 0x3f]
+row 005d5de3 test    al, al
+row 005d5de5 mov     eax, dword ptr [esp + 4]
+row 005d5de9 je      0x5d5df5
+row 005d5deb cmp     eax, -2
+row 005d5dee jne     0x5d5df5
+row 005d5df0 xor     al, al
+row 005d5df2 ret     4
+row 005d5df5 test    eax, eax
+row 005d5df7 jl      0x5d5e06
+row 005d5df9 cmp     eax, 3
+row 005d5dfc jg      0x5d5e06
+row 005d5dfe mov     eax, 1
+row 005d5e03 ret     4
+row 005d5e06 xor     eax, eax
+row 005d5e08 ret     4
+row 005d5e0b nop     
+row 005d5e0c nop     
+row 005d5e0d nop     
+row 005d5e0e nop     
+row 005d5e0f nop     
+row 005d7f20 push    esi
+row 005d7f21 mov     esi, ecx
+row 005d7f23 push    edi
+row 005d7f24 xor     edi, edi
+row 005d7f26 mov     dword ptr [esi], 0x7eed60
+row 005d7f2c mov     eax, dword ptr [esi + 0x18]
+row 005d7f2f test    eax, eax
+row 005d7f31 jle     0x5d7f4b
+row 005d7f33 mov     eax, dword ptr [esi + 0xc]
+row 005d7f36 mov     ecx, dword ptr [eax + edi*4]
+row 005d7f39 test    ecx, ecx
+row 005d7f3b je      0x5d7f43
+row 005d7f3d mov     edx, dword ptr [ecx]
+row 005d7f3f push    1
+=== DONE ===
