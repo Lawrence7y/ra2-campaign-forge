@@ -1,0 +1,573 @@
+R293AN-B 静态本体取证报告（正本；单次流式 + deque(12)）
+角色=exec 家族=hy4；只读静态取证；产物仅写 _r293/r293an/cardB/
+说明: TSV 每个 VA 唯一行，call 目标按裸字节小端 rel32 = VA+5+signed_disp 解出，并与操作数列表交叉校验。
+## 任务1 基线
+EXE sha=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True
+TSV sha=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=True
+TSV 行数=1392706 expect=1392706 match=True
+ImageBase=0x400000
+SECTION .text    VA=0x401000 RAW=0x1000 SizeOfRawData=0x3e0000 MiscVirtualSize=0x3df38d
+SECTION .rdata   VA=0x7e1000 RAW=0x3e1000 SizeOfRawData=0x31000 MiscVirtualSize=0x30074
+SECTION .data    VA=0x812000 RAW=0x412000 SizeOfRawData=0x6c000 MiscVirtualSize=0x367be4
+SECTION .rsrc    VA=0xb7a000 RAW=0x47e000 SizeOfRawData=0x19000 MiscVirtualSize=0x18128
+SECTION .detour  VA=0xb93000 RAW=0x497000 SizeOfRawData=0x3000 MiscVirtualSize=0x2718
+0x7e195c offset=0x3e195c 32 dwords:
+   0.. 7 0x6d1770 0x7fab38 0x4f4240 0x40d230 0x40d240 0x5656d0 0x40d290 0x5bdf30
+   8..15 0x4f42b0 0x5bdf50 0x40d270 0x4f4320 0x5bddc0 0x4f43f0 0x4f4410 0x4f4450
+  16..23 0x4f42f0 0x4f4480 0x6d0a20 0x4f45b0 0x5bda80 0x5bdc80 0x5bdaa0 0x5bdab0
+  24..31 0x565aa0 0x565b00 0x565bc0 0x577920 0x693060 0x56bbe0 0x653f50 0x654490
+写点 4:
+  40d1bc c705004d88005c197e00 mov dword ptr [0x884d00], 0x7e195c
+  40d29b c783185500005c197e00 mov dword ptr [ebx + 0x5518], 0x7e195c
+  5bda68 c786185500005c197e00 mov dword ptr [esi + 0x5518], 0x7e195c
+  5be0b4 c785185500005c197e00 mov dword ptr [ebp + 0x5518], 0x7e195c
+LOAD8(b9b8e88700)=28 LOAD7(b9e8f78700)=3691 ecx写者指令=139383
+LE 40100a e8f1600000 -> 0x407100 (ops=0x407100)
+LE 401019 e8e2600000 -> 0x407100 (ops=0x407100)
+LE 401028 e8d3600000 -> 0x407100 (ops=0x407100)
+## 任务2/3 S8 五目标全部 E8 caller 回溯（前 12 条指令）
+S8 总 caller=27 分组={'b9_87e8b8': 27}
+
+=== 0x42a6d0 caller=1 groups={'b9_87e8b8': 1} categories={'b9_87e8b8': 1} win_b98=1 win_b97=0 ===
+  CALLER 40afa5 e826f70100 -> 0x42a6d0 ops=0x42a6d0 wlen=12 b98=True b97=False recent=40afa0 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 40af91 a344f58700 mov dword ptr [0x87f544], eax
+      [02] 40af96 c3 ret 
+      [03] 40af97 90 nop 
+      [04] 40af98 90 nop 
+      [05] 40af99 90 nop 
+      [06] 40af9a 90 nop 
+      [07] 40af9b 90 nop 
+      [08] 40af9c 90 nop 
+      [09] 40af9d 90 nop 
+      [10] 40af9e 90 nop 
+      [11] 40af9f 90 nop 
+      [12] 40afa0 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+
+=== 0x42ac00 caller=2 groups={'b9_87e8b8': 2} categories={'b9_87e8b8': 2} win_b98=2 win_b97=0 ===
+  CALLER 5671a5 e8563aecff -> 0x42ac00 ops=0x42ac00 wlen=12 b98=True b97=False recent=5671a0 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 567180 33c0 xor eax, eax
+      [02] 567182 894668 mov dword ptr [esi + 0x68], eax
+      [03] 567185 8b466c mov eax, dword ptr [esi + 0x6c]
+      [04] 567188 8d0480 lea eax, [eax + eax*4]
+      [05] 56718b d1e0 shl eax, 1
+      [06] 56718d 50 push eax
+      [07] 56718e e8841c2600 call 0x7c8e17
+      [08] 567193 83c404 add esp, 4
+      [09] 567196 8d8eec000000 lea ecx, [esi + 0xec]
+      [10] 56719c 894670 mov dword ptr [esi + 0x70], eax
+      [11] 56719f 51 push ecx
+      [12] 5671a0 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 6851a7 e8545adaff -> 0x42ac00 ops=0x42ac00 wlen=12 b98=True b97=False recent=68519c b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 685181 740e je 0x685191
+      [02] 685183 8bc6 mov eax, esi
+      [03] 685185 2bc2 sub eax, edx
+      [04] 685187 3bc1 cmp eax, ecx
+      [05] 685189 7d04 jge 0x68518f
+      [06] 68518b 2bc8 sub ecx, eax
+      [07] 68518d eb02 jmp 0x685191
+      [08] 68518f 33c9 xor ecx, ecx
+      [09] 685191 890d88eab000 mov dword ptr [0xb0ea88], ecx
+      [10] 685197 68d4f88700 push 0x87f8d4
+      [11] 68519c b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [12] 6851a1 893580eab000 mov dword ptr [0xb0ea80], esi
+
+=== 0x42c1c0 caller=4 groups={'b9_87e8b8': 4} categories={'b9_87e8b8': 4} win_b98=4 win_b97=0 ===
+  CALLER 56721f e89c4fecff -> 0x42c1c0 ops=0x42c1c0 wlen=12 b98=True b97=False recent=56721a b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 5671fc 8daebc000000 lea ebp, [esi + 0xbc]
+      [02] 567202 8b5500 mov edx, dword ptr [ebp]
+      [03] 567205 8bcd mov ecx, ebp
+      [04] 567207 ff520c call dword ptr [edx + 0xc]
+      [05] 56720a 57 push edi
+      [06] 56720b 8bce mov ecx, esi
+      [07] 56720d e87ead0100 call 0x581f90
+      [08] 567212 4f dec edi
+      [09] 567213 83ed18 sub ebp, 0x18
+      [10] 567216 3bfb cmp edi, ebx
+      [11] 567218 7de8 jge 0x567202
+      [12] 56721a b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 581f7c e83fa2eaff -> 0x42c1c0 ops=0x42c1c0 wlen=12 b98=True b97=False recent=581f77 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 581f5a 8dbbbc000000 lea edi, [ebx + 0xbc]
+      [02] 581f60 8b07 mov eax, dword ptr [edi]
+      [03] 581f62 8bcf mov ecx, edi
+      [04] 581f64 ff500c call dword ptr [eax + 0xc]
+      [05] 581f67 56 push esi
+      [06] 581f68 8bcb mov ecx, ebx
+      [07] 581f6a e821000000 call 0x581f90
+      [08] 581f6f 4e dec esi
+      [09] 581f70 83ef18 sub edi, 0x18
+      [10] 581f73 85f6 test esi, esi
+      [11] 581f75 7de9 jge 0x581f60
+      [12] 581f77 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 584d8b e83074eaff -> 0x42c1c0 ops=0x42c1c0 wlen=12 b98=True b97=False recent=584d86 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 584d69 8dbbbc000000 lea edi, [ebx + 0xbc]
+      [02] 584d6f 8b17 mov edx, dword ptr [edi]
+      [03] 584d71 8bcf mov ecx, edi
+      [04] 584d73 ff520c call dword ptr [edx + 0xc]
+      [05] 584d76 56 push esi
+      [06] 584d77 8bcb mov ecx, ebx
+      [07] 584d79 e812d2ffff call 0x581f90
+      [08] 584d7e 4e dec esi
+      [09] 584d7f 83ef18 sub edi, 0x18
+      [10] 584d82 85f6 test esi, esi
+      [11] 584d84 7de9 jge 0x584d6f
+      [12] 584d86 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 584e30 e88b73eaff -> 0x42c1c0 ops=0x42c1c0 wlen=12 b98=True b97=False recent=584e2b b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 584e06 8b742410 mov esi, dword ptr [esp + 0x10]
+      [02] 584e0a 46 inc esi
+      [03] 584e0b 8d4508 lea eax, [ebp + 8]
+      [04] 584e0e 3bf0 cmp esi, eax
+      [05] 584e10 89742410 mov dword ptr [esp + 0x10], esi
+      [06] 584e14 0f8c09ffffff jl 0x584d23
+      [07] 584e1a 8b4c2454 mov ecx, dword ptr [esp + 0x54]
+      [08] 584e1e 47 inc edi
+      [09] 584e1f 3bf9 cmp edi, ecx
+      [10] 584e21 897c2414 mov dword ptr [esp + 0x14], edi
+      [11] 584e25 0f8ceafeffff jl 0x584d15
+      [12] 584e2b b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+
+=== 0x42c900 caller=2 groups={'b9_87e8b8': 2} categories={'b9_87e8b8': 2} win_b98=2 win_b97=0 ===
+  CALLER 4cbc31 e8ca0cf6ff -> 0x42c900 ops=0x42c900 wlen=12 b98=True b97=False recent=4cbc2c b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4cbc13 8b442434 mov eax, dword ptr [esp + 0x34]
+      [02] 4cbc17 8b4c2420 mov ecx, dword ptr [esp + 0x20]
+      [03] 4cbc1b 50 push eax
+      [04] 4cbc1c 6aff push -1
+      [05] 4cbc1e 6aff push -1
+      [06] 4cbc20 89542414 mov dword ptr [esp + 0x14], edx
+      [07] 4cbc24 57 push edi
+      [08] 4cbc25 56 push esi
+      [09] 4cbc26 8d54241c lea edx, [esp + 0x1c]
+      [10] 4cbc2a 51 push ecx
+      [11] 4cbc2b 52 push edx
+      [12] 4cbc2c b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 504dae e84d7bf2ff -> 0x42c900 ops=0x42c900 wlen=12 b98=True b97=False recent=504da9 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 504d90 745b je 0x504ded
+      [02] 504d92 53 push ebx
+      [03] 504d93 53 push ebx
+      [04] 504d94 8d8c2494000000 lea ecx, [esp + 0x94]
+      [05] 504d9b 6aff push -1
+      [06] 504d9d 51 push ecx
+      [07] 504d9e 8d542478 lea edx, [esp + 0x78]
+      [08] 504da2 56 push esi
+      [09] 504da3 8d442470 lea eax, [esp + 0x70]
+      [10] 504da7 52 push edx
+      [11] 504da8 50 push eax
+      [12] 504da9 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+
+=== 0x42d170 caller=18 groups={'b9_87e8b8': 18} categories={'b9_87e8b8': 18} win_b98=18 win_b97=4 ===
+  CALLER 4d3c9c e8cf94f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=True recent=4d3c97 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d3c73 b9e8f78700 mov ecx, 0x87f7e8
+      [02] 4d3c78 e8231b0900 call 0x5657a0
+      [03] 4d3c7d 8b8040010000 mov eax, dword ptr [eax + 0x140]
+      [04] 4d3c83 8d8c24b81f0000 lea ecx, [esp + 0x1fb8]
+      [05] 4d3c8a c1e808 shr eax, 8
+      [06] 4d3c8d 2401 and al, 1
+      [07] 4d3c8f 8d542418 lea edx, [esp + 0x18]
+      [08] 4d3c93 50 push eax
+      [09] 4d3c94 55 push ebp
+      [10] 4d3c95 51 push ecx
+      [11] 4d3c96 52 push edx
+      [12] 4d3c97 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d4401 e86a8df5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d43fc b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d43e4 8b16 mov edx, dword ptr [esi]
+      [02] 4d43e6 50 push eax
+      [03] 4d43e7 53 push ebx
+      [04] 4d43e8 8bce mov ecx, esi
+      [05] 4d43ea ff92bc000000 call dword ptr [edx + 0xbc]
+      [06] 4d43f0 50 push eax
+      [07] 4d43f1 8d442430 lea eax, [esp + 0x30]
+      [08] 4d43f5 56 push esi
+      [09] 4d43f6 8d4c2438 lea ecx, [esp + 0x38]
+      [10] 4d43fa 50 push eax
+      [11] 4d43fb 51 push ecx
+      [12] 4d43fc b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d4727 e8448af5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d4722 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d4705 ff92bc000000 call dword ptr [edx + 0xbc]
+      [02] 4d470b 50 push eax
+      [03] 4d470c 8b8340010000 mov eax, dword ptr [ebx + 0x140]
+      [04] 4d4712 c1e808 shr eax, 8
+      [05] 4d4715 2401 and al, 1
+      [06] 4d4717 8d4c2424 lea ecx, [esp + 0x24]
+      [07] 4d471b 50 push eax
+      [08] 4d471c 56 push esi
+      [09] 4d471d 83c324 add ebx, 0x24
+      [10] 4d4720 51 push ecx
+      [11] 4d4721 53 push ebx
+      [12] 4d4722 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d4828 e84389f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d4823 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d4805 ff90bc000000 call dword ptr [eax + 0xbc]
+      [02] 4d480b 8b8b40010000 mov ecx, dword ptr [ebx + 0x140]
+      [03] 4d4811 50 push eax
+      [04] 4d4812 c1e908 shr ecx, 8
+      [05] 4d4815 80e101 and cl, 1
+      [06] 4d4818 8d542428 lea edx, [esp + 0x28]
+      [07] 4d481c 51 push ecx
+      [08] 4d481d 56 push esi
+      [09] 4d481e 83c324 add ebx, 0x24
+      [10] 4d4821 52 push edx
+      [11] 4d4822 53 push ebx
+      [12] 4d4823 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d48e3 e88888f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d48de b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d48c5 6aff push -1
+      [02] 4d48c7 8b8840010000 mov ecx, dword ptr [eax + 0x140]
+      [03] 4d48cd 83c024 add eax, 0x24
+      [04] 4d48d0 c1e908 shr ecx, 8
+      [05] 4d48d3 80e101 and cl, 1
+      [06] 4d48d6 83c524 add ebp, 0x24
+      [07] 4d48d9 51 push ecx
+      [08] 4d48da 53 push ebx
+      [09] 4d48db 56 push esi
+      [10] 4d48dc 50 push eax
+      [11] 4d48dd 55 push ebp
+      [12] 4d48de b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d4907 e86488f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d48fe b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d48e8 8b9740010000 mov edx, dword ptr [edi + 0x140]
+      [02] 4d48ee 6aff push -1
+      [03] 4d48f0 c1ea08 shr edx, 8
+      [04] 4d48f3 80e201 and dl, 1
+      [05] 4d48f6 83c724 add edi, 0x24
+      [06] 4d48f9 52 push edx
+      [07] 4d48fa 53 push ebx
+      [08] 4d48fb 56 push esi
+      [09] 4d48fc 57 push edi
+      [10] 4d48fd 55 push ebp
+      [11] 4d48fe b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [12] 4d4903 8944242c mov dword ptr [esp + 0x2c], eax
+  CALLER 4d4a5e e80d87f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d4a59 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d4a3b ff90bc000000 call dword ptr [eax + 0xbc]
+      [02] 4d4a41 8b8b40010000 mov ecx, dword ptr [ebx + 0x140]
+      [03] 4d4a47 50 push eax
+      [04] 4d4a48 c1e908 shr ecx, 8
+      [05] 4d4a4b 80e101 and cl, 1
+      [06] 4d4a4e 8d542434 lea edx, [esp + 0x34]
+      [07] 4d4a52 51 push ecx
+      [08] 4d4a53 56 push esi
+      [09] 4d4a54 83c324 add ebx, 0x24
+      [10] 4d4a57 52 push edx
+      [11] 4d4a58 53 push ebx
+      [12] 4d4a59 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d679e e8cd69f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d6799 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d677a 8b8c2484000000 mov ecx, dword ptr [esp + 0x84]
+      [02] 4d6781 c1ea08 shr edx, 8
+      [03] 4d6784 6aff push -1
+      [04] 4d6786 80e201 and dl, 1
+      [05] 4d6789 51 push ecx
+      [06] 4d678a 52 push edx
+      [07] 4d678b 8d84248c000000 lea eax, [esp + 0x8c]
+      [08] 4d6792 53 push ebx
+      [09] 4d6793 8d4c2424 lea ecx, [esp + 0x24]
+      [10] 4d6797 50 push eax
+      [11] 4d6798 51 push ecx
+      [12] 4d6799 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4d684a e82169f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4d6845 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4d682b 80e101 and cl, 1
+      [02] 4d682e 51 push ecx
+      [03] 4d682f 6a00 push 0
+      [04] 4d6831 8bcb mov ecx, ebx
+      [05] 4d6833 ff92bc000000 call dword ptr [edx + 0xbc]
+      [06] 4d6839 50 push eax
+      [07] 4d683a 8d442420 lea eax, [esp + 0x20]
+      [08] 4d683e 53 push ebx
+      [09] 4d683f 8d4c2454 lea ecx, [esp + 0x54]
+      [10] 4d6843 50 push eax
+      [11] 4d6844 51 push ecx
+      [12] 4d6845 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 4dcda8 e8c303f5ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=4dcda3 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 4dcd8c 6aff push -1
+      [02] 4dcd8e c1ea08 shr edx, 8
+      [03] 4dcd91 80e201 and dl, 1
+      [04] 4dcd94 2401 and al, 1
+      [05] 4dcd96 52 push edx
+      [06] 4dcd97 50 push eax
+      [07] 4dcd98 8d4c2444 lea ecx, [esp + 0x44]
+      [08] 4dcd9c 56 push esi
+      [09] 4dcd9d 8d542424 lea edx, [esp + 0x24]
+      [10] 4dcda1 51 push ecx
+      [11] 4dcda2 52 push edx
+      [12] 4dcda3 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 504b6a e80186f2ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=504b61 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 504b4c e8cf900600 call 0x56dc20
+      [02] 504b51 8b10 mov edx, dword ptr [eax]
+      [03] 504b53 56 push esi
+      [04] 504b54 56 push esi
+      [05] 504b55 56 push esi
+      [06] 504b56 8d442430 lea eax, [esp + 0x30]
+      [07] 504b5a 56 push esi
+      [08] 504b5b 8d4c2470 lea ecx, [esp + 0x70]
+      [09] 504b5f 50 push eax
+      [10] 504b60 51 push ecx
+      [11] 504b61 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [12] 504b66 8954243c mov dword ptr [esp + 0x3c], edx
+  CALLER 522314 e857aef0ff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=True recent=52230f b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 5222ef b9e8f78700 mov ecx, 0x87f7e8
+      [02] 5222f4 e8a7340400 call 0x5657a0
+      [03] 5222f9 8b8040010000 mov eax, dword ptr [eax + 0x140]
+      [04] 5222ff 8a8b8c000000 mov cl, byte ptr [ebx + 0x8c]
+      [05] 522305 c1e808 shr eax, 8
+      [06] 522308 2401 and al, 1
+      [07] 52230a 50 push eax
+      [08] 52230b 51 push ecx
+      [09] 52230c 53 push ebx
+      [10] 52230d 56 push esi
+      [11] 52230e 57 push edi
+      [12] 52230f b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 587e84 e8e752eaff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=587e76 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 587e68 57 push edi
+      [02] 587e69 e89252feff call 0x56d100
+      [03] 587e6e 84c0 test al, al
+      [04] 587e70 7454 je 0x587ec6
+      [05] 587e72 8b542418 mov edx, dword ptr [esp + 0x18]
+      [06] 587e76 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [07] 587e7b 52 push edx
+      [08] 587e7c 6a00 push 0
+      [09] 587e7e 6a00 push 0
+      [10] 587e80 6a00 push 0
+      [11] 587e82 56 push esi
+      [12] 587e83 57 push edi
+  CALLER 587f0a e86152eaff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=587efc b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 587eee 57 push edi
+      [02] 587eef e80c52feff call 0x56d100
+      [03] 587ef4 84c0 test al, al
+      [04] 587ef6 744e je 0x587f46
+      [05] 587ef8 8b542418 mov edx, dword ptr [esp + 0x18]
+      [06] 587efc b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [07] 587f01 52 push edx
+      [08] 587f02 6a01 push 1
+      [09] 587f04 6a01 push 1
+      [10] 587f06 6a00 push 0
+      [11] 587f08 56 push esi
+      [12] 587f09 57 push edi
+  CALLER 587f7a e8f151eaff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=587f6c b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 587f5e 57 push edi
+      [02] 587f5f e89c51feff call 0x56d100
+      [03] 587f64 84c0 test al, al
+      [04] 587f66 744e je 0x587fb6
+      [05] 587f68 8b542418 mov edx, dword ptr [esp + 0x18]
+      [06] 587f6c b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [07] 587f71 52 push edx
+      [08] 587f72 6a01 push 1
+      [09] 587f74 6a00 push 0
+      [10] 587f76 6a00 push 0
+      [11] 587f78 56 push esi
+      [12] 587f79 57 push edi
+  CALLER 587ff2 e87951eaff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=False recent=587fe4 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 587fd6 57 push edi
+      [02] 587fd7 e82451feff call 0x56d100
+      [03] 587fdc 84c0 test al, al
+      [04] 587fde 7454 je 0x588034
+      [05] 587fe0 8b542418 mov edx, dword ptr [esp + 0x18]
+      [06] 587fe4 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+      [07] 587fe9 52 push edx
+      [08] 587fea 6a00 push 0
+      [09] 587fec 6a01 push 1
+      [10] 587fee 6a00 push 0
+      [11] 587ff0 56 push esi
+      [12] 587ff1 57 push edi
+  CALLER 64d64b e820fbddff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=True recent=64d646 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 64d625 b9e8f78700 mov ecx, 0x87f7e8
+      [02] 64d62a e87181f1ff call 0x5657a0
+      [03] 64d62f 8b8040010000 mov eax, dword ptr [eax + 0x140]
+      [04] 64d635 8d4c241c lea ecx, [esp + 0x1c]
+      [05] 64d639 c1e808 shr eax, 8
+      [06] 64d63c 2401 and al, 1
+      [07] 64d63e 8d542424 lea edx, [esp + 0x24]
+      [08] 64d642 50 push eax
+      [09] 64d643 55 push ebp
+      [10] 64d644 51 push ecx
+      [11] 64d645 52 push edx
+      [12] 64d646 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+  CALLER 7460dd e88e70ceff -> 0x42d170 ops=0x42d170 wlen=12 b98=True b97=True recent=7460d8 b9b8e88700 mov ecx, 0x87e8b8 [b9_87e8b8/b9_87e8b8]
+      [01] 7460b9 b9e8f78700 mov ecx, 0x87f7e8
+      [02] 7460be e8ddf6e1ff call 0x5657a0
+      [03] 7460c3 8b8040010000 mov eax, dword ptr [eax + 0x140]
+      [04] 7460c9 8b4c2414 mov ecx, dword ptr [esp + 0x14]
+      [05] 7460cd c1e808 shr eax, 8
+      [06] 7460d0 2401 and al, 1
+      [07] 7460d2 50 push eax
+      [08] 7460d3 6a00 push 0
+      [09] 7460d5 51 push ecx
+      [10] 7460d6 56 push esi
+      [11] 7460d7 57 push edi
+      [12] 7460d8 b9b8e88700 mov ecx, 0x87e8b8 <== RECENT
+## 任务4 S7 正控 0x5bda80
+caller=12 b97_recent=12 groups={'b9_87f7e8': 12} categories={'b9_87f7e8': 12} win_b97=12
+  CALLER 52c394 e8e7160900 -> 0x5bda80 recent=52c38f b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 52c372 a1f0bcb000 mov eax, dword ptr [0xb0bcf0]
+      [02] 52c377 894c2414 mov dword ptr [esp + 0x14], ecx
+      [03] 52c37b 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [04] 52c381 53 push ebx
+      [05] 52c382 50 push eax
+      [06] 52c383 8b11 mov edx, dword ptr [ecx]
+      [07] 52c385 8d442418 lea eax, [esp + 0x18]
+      [08] 52c389 50 push eax
+      [09] 52c38a ff5204 call dword ptr [edx + 4]
+      [10] 52c38d 53 push ebx
+      [11] 52c38e 53 push ebx
+      [12] 52c38f b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 52daf4 e887ff0800 -> 0x5bda80 recent=52daef b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 52dac7 891df8b1a800 mov dword ptr [0xa8b1f8], ebx
+      [02] 52dacd 891ddcb1a800 mov dword ptr [0xa8b1dc], ebx
+      [03] 52dad3 33c0 xor eax, eax
+      [04] 52dad5 8b0d88d5a800 mov ecx, dword ptr [0xa8d588]
+      [05] 52dadb 8d1408 lea edx, [eax + ecx]
+      [06] 52dade 83c01c add eax, 0x1c
+      [07] 52dae1 83f870 cmp eax, 0x70
+      [08] 52dae4 892c953cd2a800 mov dword ptr [edx*4 + 0xa8d23c], ebp
+      [09] 52daeb 7ce8 jl 0x52dad5
+      [10] 52daed 53 push ebx
+      [11] 52daee 53 push ebx
+      [12] 52daef b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 560da9 e8d2cc0500 -> 0x5bda80 recent=560da4 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 560d88 894c2420 mov dword ptr [esp + 0x20], ecx
+      [02] 560d8c 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [03] 560d92 53 push ebx
+      [04] 560d93 50 push eax
+      [05] 560d94 8954242c mov dword ptr [esp + 0x2c], edx
+      [06] 560d98 8b11 mov edx, dword ptr [ecx]
+      [07] 560d9a 8d442428 lea eax, [esp + 0x28]
+      [08] 560d9e 50 push eax
+      [09] 560d9f ff5204 call dword ptr [edx + 4]
+      [10] 560da2 53 push ebx
+      [11] 560da3 53 push ebx
+      [12] 560da4 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 5610bf e8bcc90500 -> 0x5bda80 recent=5610ba b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 56109e 53 push ebx
+      [02] 56109f 894c2424 mov dword ptr [esp + 0x24], ecx
+      [03] 5610a3 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [04] 5610a9 50 push eax
+      [05] 5610aa 895c242c mov dword ptr [esp + 0x2c], ebx
+      [06] 5610ae 8b11 mov edx, dword ptr [ecx]
+      [07] 5610b0 8d442428 lea eax, [esp + 0x28]
+      [08] 5610b4 50 push eax
+      [09] 5610b5 ff5204 call dword ptr [edx + 4]
+      [10] 5610b8 53 push ebx
+      [11] 5610b9 53 push ebx
+      [12] 5610ba b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 63a727 e85433f8ff -> 0x5bda80 recent=63a722 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 63a6f9 e822340000 call 0x63db20
+      [02] 63a6fe 84c0 test al, al
+      [03] 63a700 0f84d8feffff je 0x63a5de
+      [04] 63a706 a1cc4cac00 mov eax, dword ptr [0xac4ccc]
+      [05] 63a70b 3bc7 cmp eax, edi
+      [06] 63a70d 89442464 mov dword ptr [esp + 0x64], eax
+      [07] 63a711 0f84cbfeffff je 0x63a5e2
+      [08] 63a717 3bc6 cmp eax, esi
+      [09] 63a719 0f84c3feffff je 0x63a5e2
+      [10] 63a71f 6a01 push 1
+      [11] 63a721 57 push edi
+      [12] 63a722 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 63aa59 e82230f8ff -> 0x5bda80 recent=63aa54 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 63aa2e 03d0 add edx, eax
+      [02] 63aa30 3bca cmp ecx, edx
+      [03] 63aa32 0f8de2feffff jge 0x63a91a
+      [04] 63aa38 a1cc4cac00 mov eax, dword ptr [0xac4ccc]
+      [05] 63aa3d 3bc7 cmp eax, edi
+      [06] 63aa3f 89442410 mov dword ptr [esp + 0x10], eax
+      [07] 63aa43 0f84d5feffff je 0x63a91e
+      [08] 63aa49 3bc6 cmp eax, esi
+      [09] 63aa4b 0f85cdfeffff jne 0x63a91e
+      [10] 63aa51 6a01 push 1
+      [11] 63aa53 57 push edi
+      [12] 63aa54 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 63ac4e e82d2ef8ff -> 0x5bda80 recent=63ac49 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 63ac32 7511 jne 0x63ac45
+      [02] 63ac34 32c0 xor al, al
+      [03] 63ac36 5b pop ebx
+      [04] 63ac37 83c434 add esp, 0x34
+      [05] 63ac3a c20800 ret 8
+      [06] 63ac3d 3bc3 cmp eax, ebx
+      [07] 63ac3f 7404 je 0x63ac45
+      [08] 63ac41 6a00 push 0
+      [09] 63ac43 eb02 jmp 0x63ac47
+      [10] 63ac45 6a01 push 1
+      [11] 63ac47 6a00 push 0
+      [12] 63ac49 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 653d6a e8119df6ff -> 0x5bda80 recent=653d65 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 653d44 8d442420 lea eax, [esp + 0x20]
+      [02] 653d48 52 push edx
+      [03] 653d49 8d4c2448 lea ecx, [esp + 0x48]
+      [04] 653d4d 50 push eax
+      [05] 653d4e 51 push ecx
+      [06] 653d4f b9e8f78700 mov ecx, 0x87f7e8
+      [07] 653d54 896c2458 mov dword ptr [esp + 0x58], ebp
+      [08] 653d58 e8537ce5ff call 0x4ab9b0
+      [09] 653d5d e961010000 jmp 0x653ec3
+      [10] 653d62 6a01 push 1
+      [11] 653d64 55 push ebp
+      [12] 653d65 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+  CALLER 6856ff e87c83f3ff -> 0x5bda80 recent=6856f6 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 6856d8 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [02] 6856de a10c738800 mov eax, dword ptr [0x88730c]
+      [03] 6856e3 6a00 push 0
+      [04] 6856e5 50 push eax
+      [05] 6856e6 8b11 mov edx, dword ptr [ecx]
+      [06] 6856e8 ff5240 call dword ptr [edx + 0x40]
+      [07] 6856eb 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [08] 6856f1 8b11 mov edx, dword ptr [ecx]
+      [09] 6856f3 ff5214 call dword ptr [edx + 0x14]
+      [10] 6856f6 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+      [11] 6856fb 6a00 push 0
+      [12] 6856fd 6a00 push 0
+  CALLER 685e4f e82c7cf3ff -> 0x5bda80 recent=685e46 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 685e28 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [02] 685e2e a10c738800 mov eax, dword ptr [0x88730c]
+      [03] 685e33 6a00 push 0
+      [04] 685e35 50 push eax
+      [05] 685e36 8b11 mov edx, dword ptr [ecx]
+      [06] 685e38 ff5240 call dword ptr [edx + 0x40]
+      [07] 685e3b 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [08] 685e41 8b11 mov edx, dword ptr [ecx]
+      [09] 685e43 ff5214 call dword ptr [edx + 0x14]
+      [10] 685e46 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+      [11] 685e4b 6a00 push 0
+      [12] 685e4d 6a00 push 0
+  CALLER 6864d8 e8a375f3ff -> 0x5bda80 recent=6864cf b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 6864a9 6a01 push 1
+      [02] 6864ab b9103da800 mov ecx, 0xa83d10
+      [03] 6864b0 8944240c mov dword ptr [esp + 0xc], eax
+      [04] 6864b4 e8e7a90900 call 0x720ea0
+      [05] 6864b9 e8c209d8ff call 0x406e80
+      [06] 6864be e8ddaa0c00 call 0x750fa0
+      [07] 6864c3 b101 mov cl, 1
+      [08] 6864c5 e8d6c40c00 call 0x7529a0
+      [09] 6864ca e8d1c70c00 call 0x752ca0
+      [10] 6864cf b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+      [11] 6864d4 6a00 push 0
+      [12] 6864d6 6a00 push 0
+  CALLER 6865ee e88d74f3ff -> 0x5bda80 recent=6865e7 b9e8f78700 mov ecx, 0x87f7e8 [b9_87f7e8]
+      [01] 6865ca 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [02] 6865d0 a10c738800 mov eax, dword ptr [0x88730c]
+      [03] 6865d5 53 push ebx
+      [04] 6865d6 50 push eax
+      [05] 6865d7 8b11 mov edx, dword ptr [ecx]
+      [06] 6865d9 ff5240 call dword ptr [edx + 0x40]
+      [07] 6865dc 8b0d40768800 mov ecx, dword ptr [0x887640]
+      [08] 6865e2 8b11 mov edx, dword ptr [ecx]
+      [09] 6865e4 ff5214 call dword ptr [edx + 0x14]
+      [10] 6865e7 b9e8f78700 mov ecx, 0x87f7e8 <== RECENT
+      [11] 6865ec 53 push ebx
+      [12] 6865ed 53 push ebx
+## 任务5 正控 12
+  exe_sha256                           PASS 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  tsv_sha256                           PASS 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  tsv_lines                            PASS 1392706
+  pe_sections_3                        PASS .text VA=0x401000 raw=0x1000 rawsize=0x3e0000; .rdata VA=0x7e1000 raw=0x3e1000 rawsize=0x31000; .data VA=0x812000 raw=0x412000 rawsize=0x6c000
+  base_table_32dwords                  PASS 0x6d1770 0x7fab38 0x4f4240 0x40d230 0x40d240 0x5656d0 0x40d290 0x5bdf30 0x4f42b0 0x5bdf50 0x40d270 0x4f4320 0x5bddc0 0x4f43f0 0x4f4410 0x4f4450 0x4f42f0 0x4f4480 0x6d0a20 0x4f45b0 0x5bda80 0x5bdc80 0x5bdaa0 0x5bdab0 0x565aa0 0x565b00 0x565bc0 0x577920 0x693060 0x56bbe0 0x653f50 0x654490
+  base_table_4_writepoints             PASS ['0x40d1bc', '0x40d29b', '0x5bda68', '0x5be0b4']
+  s8_five_nonempty                     PASS 0x42a6d0=1; 0x42ac00=2; 0x42c1c0=4; 0x42c900=2; 0x42d170=18
+  s8_0x42d170_18_callers               PASS count=18 match=True
+  s7_posctl_0x5bda80_exists            PASS 12
+  load8_b9b8e88700                     PASS 28
+  load7_b9e8f78700                     PASS 3691
+  rel32_le_matches_ops                 PASS [{'va': '40100a', 'raw': 'e8f1600000', 'target': '0x407100', 'ops_target': '0x407100'}, {'va': '401019', 'raw': 'e8e2600000', 'target': '0x407100', 'ops_target': '0x407100'}, {'va': '401028', 'raw': 'e8d3600000', 'target': '0x407100', 'ops_target': '0x407100'}]
+## 任务5 负控 5
+  random_target_0x12345678_zero        PASS 0
+  unaligned_0x42d171_zero              PASS 0
+  random_caller_no_b9_loader           PASS {"va": "40100a", "raw": "e8f1600000", "target": "0x407100", "window_has_b9": false, "window_len": 5}
+  pseudo_targets_outside_text          PASS 0x7e195c=0 0x500123=0
+  unaligned_loader_0x87e8b9_zero       PASS 0
+## 结论
+S8 总 caller=27；最近 ecx 写者 b9b8e88700=27, mov ecx,[reg]=0, other=0, none=0。
+判定: 最近 ecx 写者中 b9b8e88700 达半数（实为全部），S8 由 0x87e8b8 全局对象触发有静态证据。
+S7 正控 0x5bda80 caller=12 最近 b9e8f78700=12。
+未决项: 运行期触发路径、对象类型、间接分派须 win-main；本卡只覆盖静态直接 E8 caller。
+DONE

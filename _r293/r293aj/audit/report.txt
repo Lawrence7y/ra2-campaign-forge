@@ -1,0 +1,201 @@
+R293AJ-AUDIT 跨家族只读复核（audit, deepseek）— 复核对象 cardA(1272)/cardB(1273)
+只读：未修改 _r293/r293aj/cardA|cardB 任何文件；未写 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE。
+所有数字均由 ra2bench/gamemd.exe + _r281_lead/insn.tsv 独立复算；exe sha 73201cc0...fcf67476 一致，tsv sha 3677ef4c...3555bd6e 一致，tsv 1392706 行。
+
+判定汇总：C1 PARTIAL  C2 CONFIRMED  C3 CONFIRMED  C4 CONFIRMED  C5 CONFIRMED  C6 CONFIRMED
+          C7 CONFIRMED  C8 PARTIAL  C9 CONFIRMED  C10 CONFIRMED  C11 PARTIAL
+
+================================================================================
+C1 越界与 DONE 状态 —— PARTIAL
+================================================================================
+实测：
+- 只写各自目录：_r293 内 04:14..04:26 窗口被改动文件仅 6 个 =
+  cardA/report.txt(04:17:59.50) cardA/summary.json(04:17:59.51)
+  cardB/report.txt(04:23:15.71) cardB/summary.json(04:23:15.72)
+  lead_recalc.py(04:25:38) lead_recalc.txt(04:25:52)
+  前 4 个属两卡各自目录，后 2 个时间戳晚于 cardB 完成，属主会话复算产物，不计入卡越界。
+- 未启动 EXE / 未动态采样：两卡正文均声明「未启动 gamemd.exe / 未启动 EXE」「只读静态取证」，全文无 wine/注入/Ghidra/窗口采样字样（rg 0 命中）；当前 ps 无 gamemd/wine 进程。
+- 未整段 detail 反汇编：两卡产物规模 34 KB / 16 KB 文本 + 70 KB / 13 KB JSON，与全段 detail 反汇编产物量级不符，且均以 TSV 行流式扫描取证。
+- 孤儿进程声明：两卡正文均无任何进程/孤儿/后台/PID/timeout 声明（rg 孤儿|orphan|后台|background|timeout|PID 命中 0）。此项只能由外部现状佐证（无残留进程），卡内无显式声明。
+- DONE：
+  cardA report.txt 末行 = DONE；cardA summary.json 有 final_line 键且值 = "DONE"。
+  cardB report.txt 末行 = DONE；cardB summary.json 无 final_line 键、全文无 "DONE" 字符串（已实测 'DONE' in json = False）。
+结论：仅「cardB summary.json 缺 final_line/DONE」与「无显式孤儿进程声明」两处不满足，其余越界项全部满足 -> PARTIAL。
+复算最小命令：python3 -c "import json;d=json.load(open('_r293/r293aj/cardB/summary.json'));print('final_line' in d,'DONE' in json.dumps(d))"
+
+================================================================================
+C2 输入与段表 —— CONFIRMED
+================================================================================
+实测（PE 头独立解析，ImageBase=0x400000，magic=0x10b，5 段）：
+  .text   VA=0x401000 VSize=0x3df38d raw=0x1000   RawSize=0x3e0000
+  .rdata  VA=0x7e1000 VSize=0x30074  raw=0x3e1000 RawSize=0x31000
+  .data   VA=0x812000 VSize=0x367be4 raw=0x412000 RawSize=0x6c000
+  .rsrc   VA=0xb7a000 VSize=0x18128  raw=0x47e000 RawSize=0x19000
+  .detour VA=0xb93000 VSize=0x2718   raw=0x497000 RawSize=0x3000
+  EXE size=4825360
+- sha256(EXE)=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，两卡一致。
+- sha256(TSV)=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，两卡一致。
+- wc -l TSV = 1392706，与两卡一致；TSV 地址域 0x401000..0x7e038c。
+- 0x7e195c -> raw 0x3e195c，落在 .rdata raw [0x3e1000,0x3e41000) 内，成立。
+两卡段表数字逐项吻合（cardA 行 12-18、cardB 行 8-15）。
+复算最小命令：python3 -c "import struct;b=open('ra2bench/gamemd.exe','rb').read();p=struct.unpack_from('<I',b,0x3c)[0];o=p+24+struct.unpack_from('<H',b,p+20)[0];import sys;[print(b[o+i*40:o+i*40+8].rstrip(bytes([0])),hex(struct.unpack_from('<IIII',b,o+i*40+8)[0])) for i in range(struct.unpack_from('<H',b,p+6)[0])]"
+
+================================================================================
+C3 32 项表（raw 0x3e195c）—— CONFIRMED
+================================================================================
+实测 32 dword：
+6d1770 7fab38 4f4240 40d230 40d240 5656d0 40d290 5bdf30 4f42b0 5bdf50 40d270 4f4320 5bddc0 4f43f0 4f4410 4f4450 4f42f0 4f4480
+6d0a20 4f45b0 5bda80 5bdc80 5bdaa0 5bdab0 565aa0 565b00 565bc0 577920 693060 56bbe0 653f50 654490
+- slot18..31 与卡面 14 目标逐一相等（14/14 全等）。
+- slot1 = 0x7fab38 成立；slot0=0x6d1770，slot16=0x4f42f0（cardA task3 的 e8_to_4f42f0 基准）。
+- raw128 hex 复算与 cardA summary.task2.raw128_hex 完全一致（128 字节逐字节相等）。
+- 槽地址：slot18 起始 = 0x7e195c+0x48 = 0x7e19a4，与 cardA 打印一致。
+复算最小命令：python3 -c "import struct;b=open('ra2bench/gamemd.exe','rb').read();print([hex(x) for x in struct.unpack_from('<32I',b,0x3e195c)])"
+
+================================================================================
+C4 直接 E8/E9 引用 —— CONFIRMED
+================================================================================
+方法 A（TSV 指令边界，逐行）：E8 指令 68245 条、E9 指令 3293 条；对每条取 bytes[1:5] 小端 rel32、target = addr+5+rel。
+  0x5bda80=12  0x5bdc80=11  0x654490=8  0x565b00=3  0x5bdaa0=2  0x577920=2  0x653f50=2  0x56bbe0=1
+  0x6d0a20=0  0x4f45b0=0  0x5bdab0=0  0x565aa0=0  0x565bc0=0  0x693060=0
+  合计 41；E9 命中 14 目标 = 0；E8->0x7e195c 与 E9->0x7e195c 均 0。
+方法 B（raw 任意字节位置 E8/E9 超集扫描，含指令中间误命中）：14 目标计数与 A 完全相同（12/11/8/3/2/2/2/1/0/0/0/0/0/0，合计 41），E9 全 0 -> 无「指令中间 E8」伪命中污染。
+旁证：E8->0x4f42f0 = 113（超集与 TSV 两法一致），与 cardA task3.e8_to_4f42f0 一致。
+与 cardA report [3]/[7] 节、cardB 无涉；两卡引用计数一致。
+复算最小命令：awk -F'\t' '$2 ~ /^(e8|e9)/ && length($2)==10{print}' _r281_lead/insn.tsv | python3 -c "
+import sys
+T={0x6d0a20,0x4f45b0,0x5bda80,0x5bdc80,0x5bdaa0,0x5bdab0,0x565aa0,0x565b00,0x565bc0,0x577920,0x693060,0x56bbe0,0x653f50,0x654490}
+from collections import Counter
+c=Counter();e9=0
+for l in sys.stdin:
+    a,b=l.split('\t')[:2];a=int(a,16);b=b.lower()
+    t=a+5+int.from_bytes(bytes.fromhex(b[2:]),'little',signed=True)
+    if b[:2]=='e8':
+        if t in T: c[t]+=1
+    else:
+        if t in T: e9+=1
+print({hex(k):v for k,v in c.items()},'sum',sum(c.values()),'e9',e9)"
+
+================================================================================
+C5 ecx 分布（41 直接 caller）—— CONFIRMED
+================================================================================
+实测：对 41 个 caller，各向前取最近一条 ecx 定义（定义集：mov/lea ecx,..；xor ecx,ecx；pop ecx；and/or/add/sub/imul/sar/shl/shr/movzx/movsx/movsxd/inc/dec ecx,..）：
+  imm/b9e8f78700（mov ecx,0x87f7e8）= 41 / 41，regmem = 0，caller-provided = 0。
+  最近定义与 call 之间的指令距离分布：0->24, 1->7, 2->8, 3->1, 4->1，最大距离 = 4。
+- 卡A 窗口大小实测全为 6 条（summary.task4.caller_windows 41 项，size Counter {6:41}），每个窗口内均含 b9e8f78700（缺命中项 = 0）。
+- 因此「6 条窗口导致漏检」不成立：最大需要距离 4 < 6，41/41 全命中；即便收紧到 5 条也不漏。
+- cardA ecx_stats {imm:41, regmem:0, other:0} 与实测一致。
+复算最小命令：见 C4 命令基础上对每个 caller 地址回溯 TSV 前 10 行取最近 ecx 定义。
+
+================================================================================
+C6 零直接引用 6 目标解释 —— CONFIRMED
+================================================================================
+实测：6 个零直接引用目标 = 0x6d0a20,0x4f45b0,0x5bdab0,0x565aa0,0x565bc0,0x693060（E8=0 且 E9=0，超集扫描同样 0）。
+- cardA report 行 622 原文：「14 目标中 6 个零直接引用者 (slot18/19/23/24/26/28) 更符合经 0x7e195c 表间接分派(虚调用)的候选，但 disp 为对象字段偏移而非表索引，静态不可闭合，须 win-main 动态确认」——仅列为候选，未定名，且明确否定「disp 当表索引」的解释。
+- report [5] 节标题含「ROUGH ONLY / 禁止定名」，行 623 未决项含「禁止定名」。
+- 全文 rg RTTI|vtable|虚表|vftable|字段名 命名式表述 0 处（仅「字段名」出现在「禁止定名任何运行期字段名」的禁止句内）。
+- 未见把 [obj+0x5518] 的 0x5518 当表索引的推断；两卡均未给 0x7e195c 贴 RTTI 标签（summary.json 中 RTTI/vtable 出现 0 次）。
+-> 无强行定名、无无证据的索引推断。CONFIRMED。
+复算最小命令：rg -n 'RTTI|vtable|虚表|字段名|索引' _r293/r293aj/cardA/report.txt _r293/r293aj/cardB/report.txt
+
+================================================================================
+C7 imm32 八处写 —— CONFIRMED
+================================================================================
+实测（TSV 指令边界裸字节）：
+  5c197e00 = 4 处，指令起点 0x40d1bc / 0x40d29b / 0x5bda68 / 0x5be0b4
+    c705004d88005c197e00 mov dword ptr [0x884d00], 0x7e195c
+    c783185500005c197e00 mov dword ptr [ebx + 0x5518], 0x7e195c
+    c786185500005c197e00 mov dword ptr [esi + 0x5518], 0x7e195c
+    c785185500005c197e00 mov dword ptr [ebp + 0x5518], 0x7e195c
+  64197e00 = 4 处，指令起点 0x40d1b2 / 0x40d295 / 0x5bda4a / 0x5be0ad
+    c705e8f7870064197e00 mov dword ptr [0x87f7e8], 0x7e1964
+    c70364197e00 mov dword ptr [ebx], 0x7e1964
+    c70664197e00 mov dword ptr [esi], 0x7e1964
+    c7450064197e00 mov dword ptr [ebp], 0x7e1964
+- 8 个 dest 地址与卡面逐一相等；8 条全在 TSV 指令边界。
+- raw 字节位置（imm 字段偏移）为 0x40d1c2/0x40d2a1/0x5bda6e/0x5be0ba 与 0x40d1b8/0x40d297/0x5bda4c/0x5be0b0，与 cardB 打印的 immVA 列一致；raw 命中集合与 TSV immVA 集合互为对应，无落在指令中间的多余命中。
+- 写地址差：0x40d29b-0x40d295=6；0x5bda68-0x5bda4a=0x1e(30)；0x5be0b4-0x5be0ad=7 -> 6/0x1e/7 成立。
+- 伪命中剔除：0x40d1bf 不在 TSV 边界，落在 0x40d1bc 指令（c705004d88005c197e00）的 disp32 内，字节=0x4d，剔除正确。
+- 附：raw 中 5c197e00/64197e00 各恰 4 次，无指令外残余命中。
+复算最小命令：python3 -c "
+b=open('ra2bench/gamemd.exe','rb').read()[0x1000:0x1000+0x3e0000]
+for p in ('5c197e00','64197e00'):
+    o=[i for i in range(len(b)) if b[i:i+4]==bytes.fromhex(p)];print(p,len(o),[hex(0x401000+i) for i in o])"
+
+================================================================================
+C8 this 来源与写间区域 —— PARTIAL
+================================================================================
+实测三方函数体（TSV 逐条）：
+- G1 entry 0x40d290：53 push ebx / 8bd9 mov ebx,ecx -> this=入口 ecx 存 ebx；0x40d295 c70364197e00；0x40d29b c783185500005c197e00。严格之间指令数 0，call/ret 0。
+- G2 entry 0x5bda40：56 push esi / 8bf1 mov esi,ecx -> this=入口 ecx 存 esi；0x5bda43 e848480d00 call 0x692290（该目标 E8 caller 全域仅 0x5bda43 一处）；0x5bda4a c70664197e00；0x5bda68 c786185500005c197e00。
+  严格之间（0x5bda4a < a < 0x5bda68）指令数 = 4：0x5bda50 [esi+0x555c]、0x5bda56 [esi+0x5560]、0x5bda5c [esi+0x5564]、0x5bda62 [esi+0x5568]；call 0 / ret 0 / esi 重定义 0。
+- G3 entry 0x5bdf70：83ec30 / 53 / 55 / 8be9 mov ebp,ecx -> this=入口 ecx 存 ebp；0x5be0ad c7450064197e00；0x5be0b4 c785185500005c197e00。严格之间指令数 0，call/ret 0。
+- 0x5bda43 call 0x692290 位于第一写 0x5bda4a 之前（而非两写之间）——成立。
+- 入口边界：0x40d290 前一条 0x40d286 ret + nop 0x40d287..0x40d28f（9 个 90）-> cardB 描述正确；0x5bda40 前一条 0x5bda34 ret + nop 0x5bda35..0x5bda3f（11 个 90）-> 正确；
+  0x5bdf70 前一条实际是 0x5bdf67 ret + nop 0x5bdf68..0x5bdf6f（8 个 90）；cardB 行 47 写「prev ret 5bdf2a + nops 5bdf2d..5bdf6f」不准确——0x5bdf2a 与 0x5bdf70 之间还夹着 0x5bdf30..0x5bdf44（另一函数，含 call 0x6d0260/0x4a38d0）与 0x5bdf50..0x5bdf67（另一函数，含 call 0x6a5030），nop 只覆盖 0x5bdf2d..0x5bdf2f、0x5bdf4a..0x5bdf4f、0x5bdf68..0x5bdf6f。结论仍是 ROUGH ONLY，不改变判定。
+卡面待核的「其它 this 字段读写均为 0」：G1/G3 = 0 成立，G2 = 4 处（[esi+0x555c] byte、[esi+0x5560]/[0x5564]/[0x5568] dword），不成立。
+cardB report 行 218 打印「严格之间 其它[this]/[this+0x5518]读写=[]」，与同段紧随列出的 4 条 [esi+其它偏移] 写自相矛盾（标签口径歧义，应为 [this] 与 [this+0x5518] 两处为 0，其它偏移 4 处）。
+cardB report 行 297「两写之间 5 条」与自己的 strictly_between_count=4 不一致（实测 4，cardB 行 218 的 4 才正确）。
+cardB 结论本身（同一 this 连续双写候选、两写之间无改指向）在「esi/ebp 未重定义、无 call/ret、无第二 vptr 改指向」证据下成立；G2 的 4 条写是同一 this 的其它字段清零（al=0/eax=0 由 0x5bda48 xor eax,eax 保证），不改指向。
+-> 因「其它 this 字段读写 = 0」（G2）与两处文本/口径瑕疵，判 PARTIAL；this 来源、严格之间指令数 0/4/0、call 位置三项 CONFIRMED。
+复算最小命令：awk -F'\t' '$1>="40d290" && $1<="5be0c0"' _r281_lead/insn.tsv | rg '40d28|40d29|5bda4|5bda5|5bda6|5be0a|5be0b'
+
+================================================================================
+C9 直接 caller 与 0x42d170 基线 —— CONFIRMED
+================================================================================
+实测（E8 rel32 全域任意字节位置超集扫描 + TSV 边界双路，两路地址集合一致）：
+- 0x40d290 直接 caller = 0。
+- 0x5bda40 直接 caller = 1：0x40d195（e8a6081b00），最近 ecx 定义 = 0x40d190 b9e8f78700 mov ecx,0x87f7e8。
+- 0x5bdf70 直接 caller = 1：0x67e870（e8fbf6f3ff），最近 ecx 定义 = 0x67e86b b9e8f78700 mov ecx,0x87f7e8。
+- 0x42d170 直接 caller = 18，与 TSV 操作数形式 'call 0x42d170' 计数 18 完全一致，地址集合相等：
+  4d3c9c 4d4401 4d4727 4d4828 4d48e3 4d4907 4d4a5e 4d679e 4d684a 4dcda8 504b6a 522314 587e84 587f0a 587f7a 587ff2 64d64b 7460dd
+  18/18 的最近 ecx 定义均为 b9b8e88700 mov ecx,0x87e8b8。
+- 窗口敏感性：18 个基线 caller 到最近 ecx 定义的距离分布 1->14, 6->4；恰为 0x587e84/0x587f0a/0x587f7a/0x587ff2 四个距离 = 6，6 条窗口（回溯 6 条）实测这 4 个查不到 b9b8e88700（all-have=False），必须 >=7 条窗口，cardB 用 10 条窗口正确。
+- imm 辨析：0x87f7e8 与 0x87e8b8 不同值；TSV 操作数引 0x87f7e8 = 3698 处、0x87e8b8 = 28 处，互不重叠。
+- 方法学提示（不影响判定）：错误做法「逐字节遇 E8 即跳 5」在 .text 上对 0x42d170 只得 6/18、对 0x5bda40/0x5bdf70 得 0/0；两卡实测数字与正确方法一致，说明其扫描未失步。
+复算最小命令：python3 -c "
+import struct;b=open('ra2bench/gamemd.exe','rb').read()[0x1000:0x1000+0x3e0000]
+for w in (0x40d290,0x5bda40,0x5bdf70,0x42d170):
+    h=[0x401000+i for i in range(len(b)-4) if b[i]==0xE8 and 0x401000+i+5+struct.unpack_from('<i',b,i+1)[0]==w]
+    print(hex(w),len(h),[hex(x) for x in h])"
+
+================================================================================
+C10 0x5518 引用与字段辨析 —— CONFIRMED
+================================================================================
+实测 [reg+0x5518] TSV 操作数引用 8 处：
+  写 0x7e195c 3 处：0x40d29b [ebx+0x5518] / 0x5bda68 [esi+0x5518] / 0x5be0b4 [ebp+0x5518]
+  写 0x7e1fbc 1：0x5be9bd [esi+0x5518]，0x7edfac 1：0x5be9cd，0x7f108c 1：0x6922cb
+  lea 2：0x6cfe30 8dbe18550000 lea edi,[esi+0x5518]；0x6d0239 8d8618550000 lea eax,[esi+0x5518]
+- 非 [reg+0x5518] 的 5518 字面命中：0x68cbcc fstp qword [0xb05518]、0x68cc06 fsub qword [0xb05518]（外加 cardB 另列的 0x755866 mov ecx,0xb45518），均为绝对地址字面/其它形式，排除正确。
+- divmod(0x5518,0x84) = (0xa5, 0x4) = (165,4)，余 4 != 0，成立。
+- 0x42d204 实测 ff9284000000 call dword ptr [edx+0x84]，是 vptr 槽（vtable slot）间接调用，非数据字段偏移；「0x5518 与 0x84 非同一字段」结论成立。
+  但两卡用 divmod 余数作为「非同字段」的推理是弱论证：0x84 属 vtbl 槽索引而非对象字段偏移，本不可比；结论对而理由不成立，建议下轮改为「操作数形态不同（disp 字段 vs vptr 槽）」。
+- 未发现臆造字段名：两卡无任何字段命名（rg 字段名 仅出现于禁止句）；0x7e195c 未被说成 RTTI（RTTI 出现 0 次），cardB 行 268 明确「禁止把 [obj+0x5518] 定名为任何运行期字段名」。
+复算最小命令：rg -n '0x5518\]' _r281_lead/insn.tsv
+
+================================================================================
+C11 正反控与文本质量 —— PARTIAL
+================================================================================
+正控可复算性：
+- cardA 9 项：SHA(EXE)/SHA(TSV)/TSV 行数/段表/DW_14_SLOTS/DUAL_PATH_GE3(14)/E8_REL32_SELFCHECK(0x40100a e8f1600000 -> 0x407100)/IMM32_WRITECHAIN_ANCHORS(4+4, dest 逐一相等)/CALLER_WINDOW_BYTES(41 窗口)。9/9 全部由原始数据复现 -> 9/9 成立。
+- cardA 4 项负控：0x7e195d-0x7e195c=1 非 4 整除；0x7e19a5 不在 TSV 边界；E8/E9->0x7e195c=0（超集扫描亦 0）；0x884d01 操作数引用 0、0x884d00 字面 1、0x87f7e8 字面 3698，raw 子串 884d01 仅 1 次且位于 0x6fd229（0x6fd228 8a884d010000 = mov cl,[eax+0x14d]，modrm+disp 巧合）。4/4 成立。
+- cardB 12 项：P1..P4 复现；P5 8 处 imm 双路集合一致；P6 4x0x7e1964+4x0x7e195c 全在边界；P7 差 6/30/7；P8 三链 ecx->ebx/esi/ebp；P9 0/1/1 + 18 且集合一致；P10 8 处；P11 18/18 = 0x87e8b8；P12 divmod=(0xa5,0x4)。12/12 复现成立。
+- cardB 5 项负控：N1 0x40d1bf 非边界、落在 0x40d1bc 内（字节 0x4d）；N2 0x7e195d 无操作数引用、raw 5d197e00 计数 0；N3 0x87f7e9 非边界且 > TSV max VA(0x7e038c)；N4 divmod 余 4；N5 raw imm32 无指令中间伪命中。5/5 复现成立（N4/P12 理由偏弱，见 C10）。
+文本质量逐条：
+1) cardA report 的 FAIL 字样仅出现在汇总计数行「POS total=9 PASS=9 FAIL=0」「NEG total=4 PASS=4 FAIL=0」共 2 处，属于 FAIL 计数=0 的正常表述，非残留失败项；但两卡均未使用字面「POSITIVE」段头（cardA/cardB 用「正控/负控」或「[6] 正反控」），与卡面措辞不完全一致。
+2) cardB report 全文 FAIL 出现 0 次。
+3) summary.json 键：cardA 有 final_line="DONE"；cardB 无 final_line、无 DONE（见 C1），且 cardB summary 无 family 键（family=None）、role="exec/hy4 static-only" 与 cardA role/family 字段规范不一致。
+4) 884d01 字节子串巧合在 cardA report 行 597 用 NOTE 明确标注「raw-byte substring 884d01 appears 1x in 0x6fd228 ... modrm+disp coincidence, not an address ref」，标注清楚。
+5) cardB 三处文本瑕疵：行 47「prev ret 5bdf2a + nops 5bdf2d..5bdf6f」（实际 0x5bdf67 ret + 0x5bdf68..0x5bdf6f nop，中间夹两个函数）；行 297「两写之间 5 条」（实测 4）；行 218/224/229「其它[this]/[this+0x5518]读写=[]」标签口径与 G2 的 4 条 [esi+偏移] 写冲突。
+6) cardA 行 622 的「6 个零引用者更符合虚调用候选」有明确候选语气与「静态不可闭合」限定，不构成定名。
+7) 两卡均无反引号字符（grep -c 结果 0/0）。
+-> 核心结论均可由原始数据复算；因 cardB summary 缺 DONE/final_line、cardB 3 处文本瑕疵、两卡缺失字面 POSITIVE 段头与孤儿进程显式声明，判 PARTIAL。
+复算最小命令：rg -n 'FAIL|POSITIVE|DONE|final_line' _r293/r293aj/cardA/report.txt _r293/r293aj/cardB/report.txt && python3 -c "import json;[print(c,'final_line' in json.load(open('_r293/r293aj/%s/summary.json'%c))) for c in ('cardA','cardB')]"
+
+================================================================================
+未决与建议
+================================================================================
+- 建议主会话要求 cardB 补 summary.json 的 final_line="DONE" 与 family 键，并修正行 47/297/218 三处文本。
+- 建议下轮把控件的「同一字段」论证从 divmod 余数改为操作数形态对比（disp 字段 vs vptr 槽）。
+- 本审计未做动态取证；对象运行期类型、0x5be9bd/0x5be9cd/0x6922cb 三处兄弟 vptr 的触发路径仍需 win-main。
+DONE

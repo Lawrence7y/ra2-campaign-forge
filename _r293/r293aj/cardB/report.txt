@@ -1,0 +1,305 @@
+R293AJ-B · 静态本体：三处 this+0x5518 兄弟 vptr 写的独立解释检验
+执行员：R293AJ-B (exec/hy4)。只读静态取证；未启动 EXE；未做整段 detail 反汇编。
+
+## 0. 输入标识与校验
+EXE: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+TSV: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+SHA256(EXE) = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+SHA256(TSV) = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+TSV raw lines = 1392706 ; parsed instruction rows = 1392706
+ImageBase = 0x400000
+PE sections (name, VA, VirtualSize, RawSize, RawPtr):
+  .text    0x401000 0x3df38d 0x3e0000 0x1000
+  .rdata   0x7e1000 0x30074 0x31000 0x3e1000
+  .data    0x812000 0x367be4 0x6c000 0x412000
+  .rsrc    0xb7a000 0x18128 0x19000 0x47e000
+  .detour  0xb93000 0x2718 0x3000 0x497000
+
+## 1. imm32 5c197e00 / 64197e00 全部写点：TSV 指令边界 + raw 双路复算
+TSV 裸字节 imm32 子串命中（仅指令边界命中保留）：
+  addr      bytes                    mnem ops                                      immVA    boundary
+  40d1b2    c705e8f7870064197e00     mov   dword ptr [0x87f7e8], 0x7e1964                   40d1b8  True
+  40d1bc    c705004d88005c197e00     mov   dword ptr [0x884d00], 0x7e195c                   40d1c2  True
+  40d295    c70364197e00             mov   dword ptr [ebx], 0x7e1964                        40d297  True
+  40d29b    c783185500005c197e00     mov   dword ptr [ebx + 0x5518], 0x7e195c               40d2a1  True
+  5bda4a    c70664197e00             mov   dword ptr [esi], 0x7e1964                        5bda4c  True
+  5bda68    c786185500005c197e00     mov   dword ptr [esi + 0x5518], 0x7e195c               5bda6e  True
+  5be0ad    c7450064197e00           mov   dword ptr [ebp], 0x7e1964                        5be0b0  True
+  5be0b4    c785185500005c197e00     mov   dword ptr [ebp + 0x5518], 0x7e195c               5be0ba  True
+计数：5c197e00 = 4，64197e00 = 4，合计 8
+raw 字节命中（按 PE 文件偏移→VA）：
+  5c197e00 count=4 VAs=0x40d1c2,0x40d2a1,0x5bda6e,0x5be0ba
+  64197e00 count=4 VAs=0x40d1b8,0x40d297,0x5bda4c,0x5be0b0
+TSV immVA 集合 == raw VA 集合：True
+落在指令中间的伪命中（raw VA 不在 TSV immVA 集合）：[]
+imm 值分布：0x7e1964 = 4 处，0x7e195c = 4 处
+
+## 2. 三组写点：函数入口（ROUGH ONLY）、逐条指令、this 来源链、写地址差
+--- G1 entry=0x40d290 ROUGH ONLY (prev ret 40d286 + nops 40d287..40d28f)
+  w1=40d295 w2=40d29b delta=6 (0x6)
+  入口至写点逐条 TSV：
+    40d290	53	push	ebx
+    40d291	8bd9	mov	ebx, ecx
+    40d293	56	push	esi
+    40d294	57	push	edi
+    40d295	c70364197e00	mov	dword ptr [ebx], 0x7e1964
+    40d29b	c783185500005c197e00	mov	dword ptr [ebx + 0x5518], 0x7e195c
+  this 来源链（mov reg,ecx）：40d291 8bd9 ebx, ecx
+  写点裸字节：w1=c70364197e00  w2=c783185500005c197e00
+
+--- G2 entry=0x5bda40 ROUGH ONLY (prev ret 5bda34 + nops 5bda35..5bda3f)
+  w1=5bda4a w2=5bda68 delta=30 (0x1e)
+  入口至写点逐条 TSV：
+    5bda40	56	push	esi
+    5bda41	8bf1	mov	esi, ecx
+    5bda43	e848480d00	call	0x692290
+    5bda48	33c0	xor	eax, eax
+    5bda4a	c70664197e00	mov	dword ptr [esi], 0x7e1964
+    5bda50	88865c550000	mov	byte ptr [esi + 0x555c], al
+    5bda56	898660550000	mov	dword ptr [esi + 0x5560], eax
+    5bda5c	898664550000	mov	dword ptr [esi + 0x5564], eax
+    5bda62	898668550000	mov	dword ptr [esi + 0x5568], eax
+    5bda68	c786185500005c197e00	mov	dword ptr [esi + 0x5518], 0x7e195c
+  this 来源链（mov reg,ecx）：5bda41 8bf1 esi, ecx
+  写点裸字节：w1=c70664197e00  w2=c786185500005c197e00
+
+--- G3 entry=0x5bdf70 ROUGH ONLY (prev ret 5bdf2a + nops 5bdf2d..5bdf6f)
+  w1=5be0ad w2=5be0b4 delta=7 (0x7)
+  入口至写点逐条 TSV：
+    5bdf70	83ec30	sub	esp, 0x30
+    5bdf73	53	push	ebx
+    5bdf74	55	push	ebp
+    5bdf75	8be9	mov	ebp, ecx
+    5bdf77	56	push	esi
+    5bdf78	57	push	edi
+    5bdf79	8b855c110000	mov	eax, dword ptr [ebp + 0x115c]
+    5bdf7f	8d8d5c110000	lea	ecx, [ebp + 0x115c]
+    5bdf85	ff500c	call	dword ptr [eax + 0xc]
+    5bdf88	8b95d4000000	mov	edx, dword ptr [ebp + 0xd4]
+    5bdf8e	8d8dd4000000	lea	ecx, [ebp + 0xd4]
+    5bdf94	ff520c	call	dword ptr [edx + 0xc]
+    5bdf97	8b742444	mov	esi, dword ptr [esp + 0x44]
+    5bdf9b	8bcd	mov	ecx, ebp
+    5bdf9d	56	push	esi
+    5bdf9e	e82de60e00	call	0x6ac5d0
+    5bdfa3	33db	xor	ebx, ebx
+    5bdfa5	3bc3	cmp	eax, ebx
+    5bdfa7	0f8c0b070000	jl	0x5be6b8
+    5bdfad	8b06	mov	eax, dword ptr [esi]
+    5bdfaf	53	push	ebx
+    5bdfb0	8d4c2430	lea	ecx, [esp + 0x30]
+    5bdfb4	6a04	push	4
+    5bdfb6	51	push	ecx
+    5bdfb7	56	push	esi
+    5bdfb8	ff500c	call	dword ptr [eax + 0xc]
+    5bdfbb	3bc3	cmp	eax, ebx
+    5bdfbd	0f8cf5060000	jl	0x5be6b8
+    5bdfc3	c705f82c8200ffffffff	mov	dword ptr [0x822cf8], 0xffffffff
+    5bdfcd	8b5500	mov	edx, dword ptr [ebp]
+    5bdfd0	8bcd	mov	ecx, ebp
+    5bdfd2	ff525c	call	dword ptr [edx + 0x5c]
+    5bdfd5	8b4570	mov	eax, dword ptr [ebp + 0x70]
+    5bdfd8	50	push	eax
+    5bdfd9	e85fab2000	call	0x7c8b3d
+    5bdfde	8b4d68	mov	ecx, dword ptr [ebp + 0x68]
+    5bdfe1	895d70	mov	dword ptr [ebp + 0x70], ebx
+    5bdfe4	51	push	ecx
+    5bdfe5	e853ab2000	call	0x7c8b3d
+    5bdfea	8b7514	mov	esi, dword ptr [ebp + 0x14]
+    5bdfed	83c408	add	esp, 8
+    5bdff0	3bf3	cmp	esi, ebx
+    5bdff2	895d68	mov	dword ptr [ebp + 0x68], ebx
+    5bdff5	7415	je	0x5be00c
+    5bdff7	8b0e	mov	ecx, dword ptr [esi]
+    5bdff9	3bcb	cmp	ecx, ebx
+    5bdffb	7406	je	0x5be003
+    5bdffd	8b11	mov	edx, dword ptr [ecx]
+    5bdfff	6a03	push	3
+    5be001	ff12	call	dword ptr [edx]
+    5be003	56	push	esi
+    5be004	e834ab2000	call	0x7c8b3d
+    5be009	83c404	add	esp, 4
+    5be00c	895d14	mov	dword ptr [ebp + 0x14], ebx
+    5be00f	8db58c000000	lea	esi, [ebp + 0x8c]
+    5be015	bf03000000	mov	edi, 3
+    5be01a	8b06	mov	eax, dword ptr [esi]
+    5be01c	8bce	mov	ecx, esi
+    5be01e	ff500c	call	dword ptr [eax + 0xc]
+    5be021	83c618	add	esi, 0x18
+    5be024	4f	dec	edi
+    5be025	75f3	jne	0x5be01a
+    5be027	8d7518	lea	esi, [ebp + 0x18]
+    5be02a	bf0d000000	mov	edi, 0xd
+    5be02f	8b0e	mov	ecx, dword ptr [esi]
+    5be031	51	push	ecx
+    5be032	e806ab2000	call	0x7c8b3d
+    5be037	891e	mov	dword ptr [esi], ebx
+    5be039	83c404	add	esp, 4
+    5be03c	83c604	add	esi, 4
+    5be03f	4f	dec	edi
+    5be040	75ed	jne	0x5be02f
+    5be042	8dbd80000000	lea	edi, [ebp + 0x80]
+    5be048	bb03000000	mov	ebx, 3
+    5be04d	8b37	mov	esi, dword ptr [edi]
+    5be04f	85f6	test	esi, esi
+    5be051	741b	je	0x5be06e
+    5be053	8b0e	mov	ecx, dword ptr [esi]
+    5be055	85c9	test	ecx, ecx
+    5be057	7406	je	0x5be05f
+    5be059	8b11	mov	edx, dword ptr [ecx]
+    5be05b	6a03	push	3
+    5be05d	ff12	call	dword ptr [edx]
+    5be05f	56	push	esi
+    5be060	e8d8aa2000	call	0x7c8b3d
+    5be065	83c404	add	esp, 4
+    5be068	c70700000000	mov	dword ptr [edi], 0
+    5be06e	83c704	add	edi, 4
+    5be071	4b	dec	ebx
+    5be072	75d9	jne	0x5be04d
+    5be074	8b8538010000	mov	eax, dword ptr [ebp + 0x138]
+    5be07a	8d8d38010000	lea	ecx, [ebp + 0x138]
+    5be080	ff500c	call	dword ptr [eax + 0xc]
+    5be083	8b442444	mov	eax, dword ptr [esp + 0x44]
+    5be087	6a00	push	0
+    5be089	686c550000	push	0x556c
+    5be08e	55	push	ebp
+    5be08f	8b08	mov	ecx, dword ptr [eax]
+    5be091	50	push	eax
+    5be092	ff510c	call	dword ptr [ecx + 0xc]
+    5be095	85c0	test	eax, eax
+    5be097	0f8c1b060000	jl	0x5be6b8
+    5be09d	85ed	test	ebp, ebp
+    5be09f	741d	je	0x5be0be
+    5be0a1	8d542413	lea	edx, [esp + 0x13]
+    5be0a5	8bcd	mov	ecx, ebp
+    5be0a7	52	push	edx
+    5be0a8	e803090000	call	0x5be9b0
+    5be0ad	c7450064197e00	mov	dword ptr [ebp], 0x7e1964
+    5be0b4	c785185500005c197e00	mov	dword ptr [ebp + 0x5518], 0x7e195c
+  this 来源链（mov reg,ecx）：5bdf75 8be9 ebp, ecx
+  写点裸字节：w1=c7450064197e00  w2=c785185500005c197e00
+
+## 3. 三函数入口的 E8 rel32 直接调用者；与 0x42d170 的 18 caller 基线区分
+方法：对 .text 原始字节线性扫描 E8 rel32，回算 target；调用者 call 前最近 ecx 写者从 TSV 取。
+40d290 direct E8 callers = 0
+5bda40 direct E8 callers = 1
+  （静态证据修正：入口 5bda40 存在 1 个 E8 直接 caller 0x40d195，非“无 caller”；其 ecx=0x87f7e8 与 0x42d170 的 ecx=0x87e8b8 不同。）
+  caller 40d195 e8a6081b00 call 0x5bda40 ; nearest_ecx=40d190 b9e8f78700 mov ecx, 0x87f7e8
+5bdf70 direct E8 callers = 1
+  caller 67e870 e8fbf6f3ff call 0x5bdf70 ; nearest_ecx=67e86b b9e8f78700 mov ecx, 0x87f7e8
+0x42d170 基线：TSV 操作数形式 caller 数 = 18；raw E8 rel32 回算 caller 数 = 18；地址集合一致 = True
+  4d3c9c e8cf94f5ff call 0x42d170 ; nearest_ecx=4d3c97 b9b8e88700 mov ecx, 0x87e8b8
+  4d4401 e86a8df5ff call 0x42d170 ; nearest_ecx=4d43fc b9b8e88700 mov ecx, 0x87e8b8
+  4d4727 e8448af5ff call 0x42d170 ; nearest_ecx=4d4722 b9b8e88700 mov ecx, 0x87e8b8
+  4d4828 e84389f5ff call 0x42d170 ; nearest_ecx=4d4823 b9b8e88700 mov ecx, 0x87e8b8
+  4d48e3 e88888f5ff call 0x42d170 ; nearest_ecx=4d48de b9b8e88700 mov ecx, 0x87e8b8
+  4d4907 e86488f5ff call 0x42d170 ; nearest_ecx=4d48fe b9b8e88700 mov ecx, 0x87e8b8
+  4d4a5e e80d87f5ff call 0x42d170 ; nearest_ecx=4d4a59 b9b8e88700 mov ecx, 0x87e8b8
+  4d679e e8cd69f5ff call 0x42d170 ; nearest_ecx=4d6799 b9b8e88700 mov ecx, 0x87e8b8
+  4d684a e82169f5ff call 0x42d170 ; nearest_ecx=4d6845 b9b8e88700 mov ecx, 0x87e8b8
+  4dcda8 e8c303f5ff call 0x42d170 ; nearest_ecx=4dcda3 b9b8e88700 mov ecx, 0x87e8b8
+  504b6a e80186f2ff call 0x42d170 ; nearest_ecx=504b61 b9b8e88700 mov ecx, 0x87e8b8
+  522314 e857aef0ff call 0x42d170 ; nearest_ecx=52230f b9b8e88700 mov ecx, 0x87e8b8
+  587e84 e8e752eaff call 0x42d170 ; nearest_ecx=587e76 b9b8e88700 mov ecx, 0x87e8b8
+  587f0a e86152eaff call 0x42d170 ; nearest_ecx=587efc b9b8e88700 mov ecx, 0x87e8b8
+  587f7a e8f151eaff call 0x42d170 ; nearest_ecx=587f6c b9b8e88700 mov ecx, 0x87e8b8
+  587ff2 e87951eaff call 0x42d170 ; nearest_ecx=587fe4 b9b8e88700 mov ecx, 0x87e8b8
+  64d64b e820fbddff call 0x42d170 ; nearest_ecx=64d646 b9b8e88700 mov ecx, 0x87e8b8
+  7460dd e88e70ceff call 0x42d170 ; nearest_ecx=7460d8 b9b8e88700 mov ecx, 0x87e8b8
+ecx=0x87e8b8 计数 = 18 / 18
+结论：三入口中 40d290 无 E8 直接 caller（ecx 为 caller-provided）；5bda40 与 5bdf70 各有 1 个 E8 直接 caller，call 前最近 ecx 写者均为 mov ecx,0x87f7e8。0x42d170 的 18 个 caller 全部为 mov ecx,0x87e8b8。0x87f7e8 与 0x87e8b8 不同，故三入口的 caller 形态可与 0x42d170 基线区分。禁止将任何 imm 定名为运行期对象类型。
+
+## 4. 两写之间区域：改指向 / call / ret / 其它读写
+--- G1 w1=40d295 w2=40d29b strictly_between_count=0
+  reg=ebx 重定义=[]
+  between call=[] ret=[] 其它[this]/[this+0x5518]读写=[]
+  写前 call（在 w1 之前、入口之后）：NONE
+  判定：同一 this 连续双写候选（两写之间无改指向）
+--- G2 w1=5bda4a w2=5bda68 strictly_between_count=4
+  5bda50	88865c550000	mov	byte ptr [esi + 0x555c], al
+  5bda56	898660550000	mov	dword ptr [esi + 0x5560], eax
+  5bda5c	898664550000	mov	dword ptr [esi + 0x5564], eax
+  5bda62	898668550000	mov	dword ptr [esi + 0x5568], eax
+  reg=esi 重定义=[]
+  between call=[] ret=[] 其它[this]/[this+0x5518]读写=[]
+  写前 call（在 w1 之前、入口之后）：5bda43 e848480d00 0x692290
+  判定：同一 this 连续双写候选（两写之间无改指向）
+--- G3 w1=5be0ad w2=5be0b4 strictly_between_count=0
+  reg=ebp 重定义=[]
+  between call=[] ret=[] 其它[this]/[this+0x5518]读写=[]
+  写前 call（在 w1 之前、入口之后）：5bdf85 ff500c dword ptr [eax + 0xc] ; 5bdf94 ff520c dword ptr [edx + 0xc] ; 5bdf9e e82de60e00 0x6ac5d0 ; 5bdfb8 ff500c dword ptr [eax + 0xc] ; 5bdfd2 ff525c dword ptr [edx + 0x5c] ; 5bdfd9 e85fab2000 0x7c8b3d ; 5bdfe5 e853ab2000 0x7c8b3d ; 5be001 ff12 dword ptr [edx] ; 5be004 e834ab2000 0x7c8b3d ; 5be01e ff500c dword ptr [eax + 0xc] ; 5be032 e806ab2000 0x7c8b3d ; 5be05d ff12 dword ptr [edx] ; 5be060 e8d8aa2000 0x7c8b3d ; 5be080 ff500c dword ptr [eax + 0xc] ; 5be092 ff510c dword ptr [ecx + 0xc] ; 5be0a8 e803090000 0x5be9b0
+  判定：同一 this 连续双写候选（两写之间无改指向）
+
+## 5. [reg+0x5518] 全部 TSV 操作数引用（8 处）与 0x84 字段辨析
+addr      bytes                      mnem ops                                        class
+40d29b    c783185500005c197e00     mov   dword ptr [ebx + 0x5518], 0x7e195c               write_0x7e195c
+5bda68    c786185500005c197e00     mov   dword ptr [esi + 0x5518], 0x7e195c               write_0x7e195c
+5be0b4    c785185500005c197e00     mov   dword ptr [ebp + 0x5518], 0x7e195c               write_0x7e195c
+5be9bd    c78618550000bc1f7e00     mov   dword ptr [esi + 0x5518], 0x7e1fbc               write_0x7e1fbc
+5be9cd    c78618550000acdf7e00     mov   dword ptr [esi + 0x5518], 0x7edfac               write_0x7edfac
+6922cb    c786185500008c107f00     mov   dword ptr [esi + 0x5518], 0x7f108c               write_0x7f108c
+6cfe30    8dbe18550000             lea   edi, [esi + 0x5518]                              lea
+6d0239    8d8618550000             lea   eax, [esi + 0x5518]                              lea
+计数：write_0x7e195c=3, write_0x7e1fbc=1, write_0x7edfac=1, write_0x7f108c=1, lea=2, total=8
+含 5518 字面但不是 [reg+0x5518] 的排除项：
+  68cbcc dd1d1855b000 fstp qword ptr [0xb05518]
+  68cc06 dc251855b000 fsub qword ptr [0xb05518]
+  755866 b91855b400 mov ecx, 0xb45518
+divmod(0x5518,0x84) = (0xa5, 0x4) = (0xa5, 0x4)；余 4 ≠ 0，且 0x5518 ≠ 0x42d204，故两者非同一字段。
+0x42d204 邻域 TSV（0x42d1f0..0x42d220）：
+  42d1f3 83f8ff cmp eax, -1
+  42d1f6 894c2410 mov dword ptr [esp + 0x10], ecx
+  42d1fa 7518 jne 0x42d214
+  42d1fc 85ff test edi, edi
+  42d1fe 7412 je 0x42d212
+  42d200 8b17 mov edx, dword ptr [edi]
+  42d202 8bcf mov ecx, edi
+  42d204 ff9284000000 call dword ptr [edx + 0x84]
+  42d20a 8b80b4050000 mov eax, dword ptr [eax + 0x5b4]
+  42d210 eb02 jmp 0x42d214
+  42d212 33c0 xor eax, eax
+  42d214 57 push edi
+  42d215 50 push eax
+  42d216 8d442418 lea eax, [esp + 0x18]
+  42d21a 8d4c241c lea ecx, [esp + 0x1c]
+  42d21e 50 push eax
+  42d21f 51 push ecx
+  42d220 8bcb mov ecx, ebx
+禁止把 [obj+0x5518] 定名为任何运行期字段名。
+
+## 6. 正反控
+正控：
+  [PASS] P1 : SHA256(EXE) 实测 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  [PASS] P2 : SHA256(TSV) 实测 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  [PASS] P3 : TSV raw lines=1392706 / parsed rows=1392706
+  [PASS] P4 : PE 段表 5 段且含 .text/.rdata/.data
+  [PASS] P5 : 8 处 imm32 TSV/raw 双路 VA 集合一致
+  [PASS] P6 : imm32 值计数 4x0x7e1964 + 4x0x7e195c，且全在指令边界
+  [PASS] P7 : 三组写地址差 = 6 / 30 / 7
+  [PASS] P8 : 三组 this 来源链均为入口 ecx→reg
+  [PASS] P9 : 三入口 E8 caller 数实测为 0/1/1；0x42d170 TSV 操作数 caller 与 raw E8 caller 均 18 且集合一致；5bda40/5bdf70 的 caller ecx=0x87f7e8 与基线 0x87e8b8 可区分
+  [PASS] P10 : [reg+0x5518] 操作数引用 8 处并已逐条归类
+  [PASS] P11 : 0x42d170 的 18 caller 全部 ecx=0x87e8b8
+  [PASS] P12 : divmod(0x5518,0x84)=(0xa5,0x4)
+负控：
+  [PASS] N1 : 0x40d1bf 非 TSV 指令边界（落在 0x40d1bc 指令 disp32 内）
+    0x40d1bf in addrs=False; containing=40d1bc c705004d88005c197e00 mov dword ptr [0x884d00], 0x7e195c; byte=0x4d
+  [PASS] N2 : 0x7e195d 非槽起始：无 [0x7e195d] 操作数且无 raw 5d197e00
+    operand_ref=False raw_pattern=False
+  [PASS] N3 : 0x87f7e9 非指令边界（0x87f7e8 为 disp 值，+1 后不是边界；且 > TSV max VA）
+    in_addrs=False gt_max=True max=0x7e038c disp_row=40d1b2 c705e8f7870064197e00 disp_plus1=True
+  [PASS] N4 : 0x5518 与 0x42d204 的 0x84 非同字段（余数 4 ≠ 0）
+  [PASS] N5 : raw imm32 命中无落在指令中间的伪命中
+
+## 7. 结论与未决项
+问题一：三组写点在静态 TSV 下均为「同一 this 的连续双 vptr 写候选」。依据：
+  G1 delta=6，两写相邻，无中间指令/call/ret；
+  G2 delta=30，两写之间 5 条均为 [esi+其它偏移] 的清零写，无 call/ret、无 esi 重定义；
+  G3 delta=7，两写相邻，无中间指令/call/ret；
+  三处 this 均来自各自函数入口 ecx（ecx→ebx / ecx→esi / ecx→ebp）。
+  「两个无关对象被同一构造函数误关联」在两写之间无改指向的证据下不被支持。
+问题二：三入口中 40d290 无 E8 直接 caller；5bda40 与 5bdf70 各有 1 个 E8 直接 caller，且两者 call 前最近 ecx 写者均为 mov ecx,0x87f7e8。
+  0x42d170 的 18 个 caller 全部为 mov ecx,0x87e8b8。0x87f7e8 ≠ 0x87e8b8，故在「ecx 形态」上可区分；40d290 为无直接 caller 的 caller-provided 形态。
+  不将 0x87e8b8 或其它 imm 定名为运行期对象类型。
+未决项：见 summary.json unresolved。
+DONE

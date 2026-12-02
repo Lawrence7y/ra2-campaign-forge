@@ -1,0 +1,290 @@
+R293AL-AUDIT · 跨家族只读审计：虚表数组与 ret 边界结论
+角色 audit / 家族 deepseek / 只读复核；未启动 gamemd.exe，未整段 detail 反汇编，未修改任何托管文件。
+产物仅 _r293/r293al/audit/audit_report.txt 与 audit_summary.json。
+所有数字由本会话独立实测（pefile 段表 + 原始字节扫描 + TSV 单流解析 1392706 行），不照抄子代理报告。
+
+=== 0 审计标的与取证时序（先读这一节）===
+审计开始时（05:12 时间戳批次）读取的标的 SHA256：
+  cardA/report.txt   2df29f3e2c304fe3d6acaa46895c18c94617d8031c1b6dbe63ecbed467a11929
+  cardA/summary.json 889e11e68e6a1e89430fcc38e2702dba94eddc988b5bd50ec7af57bf1f03300d
+  cardB/report.txt   b64208fa17ec86e9c4319c9454c22311be067e8130cda404855fc230114bf684
+  cardB/summary.json 4e169f2f121081f3a271db75769c7f486ad424704b7062a552e42c333df60ac1
+  _cards/R293AL-A.md 9672961854199c73a3b494d441e25d15a4332dcbd83e87fec951615cb662f3c9
+  _cards/R293AL-B.md 7d2d89a8ef93c554a9c318c22f806ff99793d4225ae21b39d50455977c7062dd
+  ra2bench/gamemd.exe 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+审计过程中（05:20:42）cardB 两个产物被 exec 子代理自行重写，SHA256 变为：
+  cardB/report.txt   d06c56ae03ed91910de87e90be3ee1037a45dfbe5820f4218f8d98e21a61d24a (7283 B)
+  cardB/summary.json 75d6396ce7d6851a8f2e8fed90662f26bed191223bd00b1a69421b5f7e722a04 (12252 B)
+  旧版以 *.pre_r293al_b.bak 保留，其 SHA256 与本会话首读值逐一相同（b64208fa…/4e169f2f…），可证明审计对象未被替换。
+本报告对 cardB 的结论在"两个版本"上分别核对：T1-T5 数字在两版一致；差异只在目标集合（13 vs 10）、判定标签（AMBIGUOUS vs TRUE_BOUNDARY）与负控口径（见 §6、§7）。
+cardA 两产物资产本会话内未变（首尾 SHA256 相同）。
+
+=== 1 输入完整性三项（卡面基准复算）===
+EXE sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  [MATCH 卡面/两卡]
+TSV sha256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  [MATCH]
+TSV 行数 = 1392706（逐行解析计数，且地址列严格升序 monotonic=True）  [MATCH]
+PE：machine 0x14c / nsec 5 / magic 0x10b / ImageBase 0x400000 / EXE 文件大小 4825360 B
+段表（pefile 实测，VirtualSize 与 SizeOfRawData 并列）：
+  .text    VA=0x00401000 raw=0x001000 RawSize=0x3e0000 VSize=0x3df38d ch=0x60000020 RO
+  .rdata   VA=0x007e1000 raw=0x3e1000 RawSize=0x031000 VSize=0x030074 ch=0x40000040 RO
+  .data    VA=0x00812000 raw=0x412000 RawSize=0x06c000 VSize=0x367be4 ch=0xc0000040 RW
+  .rsrc    VA=0x00b7a000 raw=0x47e000 RawSize=0x019000 VSize=0x018128 ch=0x40000040
+  .detour  VA=0x00b93000 raw=0x497000 RawSize=0x003000 VSize=0x002718 ch=0xc0000040 RW
+判定：CONFIRMED。卡面写的 ".text size 0x3e0000 / .rdata 0x31000 / .data 0x6c000" 是 SizeOfRawData，不是 VirtualSize；
+两卡报告均按 pefile SizeOfRawData 打印，与卡面自洽。术语歧义（size=RawSize）应在后续卡面统一，但不构成数字错误。
+附带实测（卡面未列、用于后续判定）：.rdata 只读（0x40000040），.data RW 且 RawSize 0x6c000 < VSize 0x367be4，
+即 .data 尾部 0x47e000..0xb79be4 为 BSS（零填充，无 raw 字节）。
+
+=== 2 六个目标的对齐 dword 分布（原始字节独立复算）===
+目标      卡面基准  实测对齐  实测非对齐(off mod 4 = 1/2/3)  分段           命中 VA
+0x6d0a20   3          3         0                            .rdata:3      0x7e19a4 0x7edff4 0x7f10d4
+0x4f45b0   9          9         0                            .rdata:9      0x7e19a8 0x7e6158 0x7ea740 0x7ed448 0x7edff8 0x7eff98 0x7f0388 0x7f10d8 0x7f309c
+0x5bdab0   1          1         0                            .rdata:1      0x7e19b8
+0x565aa0   8          8         0                            .rdata:8      0x7e19bc 0x7e616c 0x7ed45c 0x7ee00c 0x7effac 0x7f039c 0x7f10ec 0x7f30b0
+0x565bc0   8          8         0                            .rdata:8      0x7e19c4 0x7e6174 0x7ed464 0x7ee014 0x7effb4 0x7f03a4 0x7f10f4 0x7f30b8
+0x693060   2          2         0                            .rdata:2      0x7e19cc 0x7f10fc
+合计 31 个对齐命中，全部 .rdata；.text/.data/OUTSIDE 命中均为 0；非对齐偏移 1/2/3 命中 0（六个 pattern 的 raw 全文件出现数恰等于对齐命中数，故非对齐恒为 0）。
+判定：CONFIRMED，与 cardA TASK2 逐项一致。
+
+0x7e195c 32 槽（raw 128B 实测 70176d00…90446500，与卡面 P07 基准逐字节相同）：
+  槽号: 目标值
+  0:6d1770 1:7fab38 2:4f4240 3:40d230 4:40d240 5:5656d0 6:40d290 7:5bdf30 8:4f42b0 9:5bdf50
+  10:40d270 11:4f4320 12:5bddc0 13:4f43f0 14:4f4410 15:4f4450 16:4f42f0 17:4f4480 18:6d0a20
+  19:4f45b0 20:5bda80 21:5bdc80 22:5bdaa0 23:5bdab0 24:565aa0 25:565b00 26:565bc0 27:577920
+  28:693060 29:56bbe0 30:653f50 31:654490
+  段分类 31 .text + 1 .rdata（槽1 = 0x7fab38）+ 0 .data + 0 OUTSIDE；32 个值互不相同（无重复槽值）。
+  六目标槽号 = 0x6d0a20:[18] 0x4f45b0:[19] 0x5bdab0:[23] 0x565aa0:[24] 0x565bc0:[26] 0x693060:[28]
+判定：CONFIRMED（槽号与卡面 18/19/23/24/26/28 完全一致）。
+
+=== 3 与 0x7e195c 值序列的重合区间（独立最长连续区间算法）===
+全 .rdata 以 4 字节步进做最长匹配，len>=2 的最长连续区间共 29 段，其中含六目标命中的 10 段：
+  0x7e195c-0x7e19d8 slot[0..31]  len=32
+  0x7e616c-0x7e6178 slot[24..27] len=4
+  0x7ed45c-0x7ed468 slot[24..27] len=4
+  0x7edfe0-0x7edff8 slot[13..19] len=7
+  0x7ee00c-0x7ee018 slot[24..27] len=4
+  0x7effac-0x7effb8 slot[24..27] len=4
+  0x7f039c-0x7f03a8 slot[24..27] len=4
+  0x7f10c0-0x7f10d8 slot[13..19] len=7
+  0x7f10ec-0x7f1108 slot[24..31] len=8
+  0x7f30b0-0x7f30bc slot[24..27] len=4
+另有 6 个孤立命中（只与槽19 单值相同，无相邻槽序列）：0x7e6158 0x7ea740 0x7ed448 0x7eff98 0x7f0388 0x7f309c。
+10 段 + 6 孤立 = 16 条，与 cardA overlap_runs 的 16 条逐条一致（cardA 的 6 条 len=1 即上述孤立命中）。
+判定：CONFIRMED（cardA 的区间表完全可复算，无漏项、无虚增）。
+
+家族表窗口（各打印 -8..+8 dword）：
+  0x7edff4 窗口：0x7edfd4:6d03a0  0x7edfd8:4f4320[S11]  0x7edfdc:6d0680  0x7edfe0:4f43f0[S13]
+                0x7edfe4:4f4410[S14]  0x7edfe8:4f4450[S15]  0x7edfec:4f42f0[S16]  0x7edff0:4f4480[S17]
+                0x7edff4:6d0a20[S18]  0x7edff8:4f45b0[S19]  0x7edffc..0x7ee008:4c9150 x4
+                0x7ee00c:565aa0[S24]  0x7ee010:565b00[S25]  0x7ee014:565bc0[S26]
+  0x7f10d4 窗口：0x7f10b4:40d270[S10] 0x7f10b8:4f4320[S11] 0x7f10bc:6922e0 0x7f10c0:4f43f0[S13]
+                0x7f10c4:4f4410[S14] 0x7f10c8:4f4450[S15] 0x7f10cc:4f42f0[S16] 0x7f10d0:4f4480[S17]
+                0x7f10d4:6d0a20[S18] 0x7f10d8:4f45b0[S19] 0x7f10dc..0x7f10e8:4c9150 x4
+                0x7f10ec:565aa0[S24] 0x7f10f0:565b00[S25] 0x7f10f4:565bc0[S26] 0x7f10f8:577920[S27]
+                0x7f10fc:693060[S28] 0x7f1100:56bbe0[S29] 0x7f1104:653f50[S30] 0x7f1108:654490[S31]
+两窗口结构相同：槽12 与槽20..23 被替换（0x6922e0 / 0x4c9150 x4），其余槽值沿用 0x7e195c 序列。
+判定：CONFIRMED（卡面"同表复制/别名"假设在数据层成立；运行期语义仍是未决项，静态不能升级为对象类型）。
+
+=== 4 cardA 写点复算（c7 /0 完整 ModRM 长度解码）===
+按 x86-32 ModRM/SIB 规则（含 mod00 rm101 = disp32 无基址、SIB base=101 特例）全文件扫描 c7 /0：
+  imm32=0x7e195c：4 处，全部在 TSV 指令边界，全部 .text
+    0x40d1bc c705 004d8800 5c197e00
+    0x40d29b c783 18550000 5c197e00
+    0x5bda68 c786 18550000 5c197e00
+    0x5be0b4 c785 18550000 5c197e00
+  imm32=0x7e1964：4 处，全部在 TSV 指令边界
+    0x40d1b2 c705 e8f78700 64197e00
+    0x40d295 c703 64197e00          (mod=3 寄存器写，无 disp)
+    0x5bda4a c706 64197e00          (mod=3)
+    0x5be0ad c74500 64197e00
+判定：CONFIRMED。cardA 报告的 imm32 计数 4/4 与 8 条实例逐条吻合（cardA 对 mod=3 项打印 disp=None 也与实测一致）。
+补充（cardA 未做、本审计补做）：全文件 c7 /0 中"位移恰好等于 32 个槽 VA 之一"的写点 = 0；"位移等于六目标 VA 之一"的写点 = 0。
+即：没有任何指令直接向该 32 槽表或六个目标代码地址写入 -> 支持 cardA 的 DATA ONLY 判定。
+
+=== 5 cardB 数字复算（0x87f7e8 / 0x87e8b8）===
+b9 imm32 装载（pattern b9 + imm32 小端）：
+  0x87f7e8：raw 全文件出现 3693；其中 3691 处是 TSV 指令边界且助记 = mov（无一例外）  [卡面 3691 CONFIRMED]
+            另 2 处落在 TSV 解码失步区：0x480ffe 与 0x4b0ffc，TSV 记为 .byte 0xb9 + .byte 0xe8 + 一条伪 test。
+            原始字节实测：0x480ff0 起 89442454 6689542456 8b442454 51 b9e8f78700 89442458 e89447
+            即真实代码为 push ecx; mov ecx,0x87f7e8; mov [esp+0x58],eax; call …，TSV 在此处解析失步。
+            结论：按 TSV 口径 3691 可精确复现；按原始字节口径该常量的装载点应为 3693（差 2，均为 TSV 失步）。
+  0x87e8b8：raw 出现 28；28 处全部 TSV 边界且助记 = mov，无失步  [卡面 28 CONFIRMED]
+c705 全局写：
+  0x87f7e8：raw 1 处 / TSV 边界 1 处 -> 0x40d1b2  [卡面 1 CONFIRMED]
+  0x87e8b8：raw 0 处 / TSV 0 处                  [卡面 0 CONFIRMED]
+写锚点字节：0x40d1b2 TSV 与 raw 均 = c705e8f7870064197e00  [CONFIRMED]
+  （解码义：mov dword ptr [0x87f7e8], 0x7e1964 —— 即把 32 槽表首槽地址写进该全局，与 §4 起点一致。）
+mov 锚点字节：0x40d190 = b9e8f78700 [CONFIRMED]；0x40afa0 = b9b8e88700 [CONFIRMED]
+最近前驱 ret 近似边界交集（以 ret 类全集 31082 为边界表，二分取每处 b9 装载的前驱 ret）：
+  0x87f7e8 装载点 -> 1399 个不同前驱 ret；0x87e8b8 -> 21 个不同前驱 ret；交集 = 10 个地址，
+  且顺序与卡面 prior_rough_list 完全相同：
+  0x4d399c 0x4d42eb 0x4d485d 0x4d5abb 0x4dc8b4 0x504aec 0x5222c2 0x64cd97 0x685116 0x74608c
+  逐项 f7/b8 装载计数（本审计实测 vs cardB overlap_detail）：
+  0x4d399c 14/1   0x4d42eb 3/1   0x4d485d 1/2   0x4d5abb 22/2  0x4dc8b4 9/1
+  0x504aec 3/2    0x5222c2 3/1   0x64cd97 13/1  0x685116 4/1   0x74608c 3/1
+  -> 10/10 项全部逐位相同。交集内 F7 装载点 75/3691，B8 装载点 13/28。
+判定：CONFIRMED（1399/21/10 与 cardB task3 一致；prior10_equal=True 成立）。
+ret 类全集分解（本审计）：ret 类指令 31082 = c3 14650 + c2 imm16 16407 + retf 25（cb 18、ca imm16 5、67cb 2）。
+  卡面 "C3_RET_UNIVERSE 14650 / RET_INSNS 31082" 两个数字均 CONFIRMED；注意 31082 含 25 条 retf，不是纯 near-ret。
+
+=== 6 cardB 13 个目标判定审计 ===
+逐项四路交叉（TSV 边界 / raw 字节 / E8-E9-EB 直接落点 / 对齐 dword 地址被引用）：
+  addr       TSV 记录          raw 头   边界  前指令结尾=I 后址=TSV 下一条  E8/E9/EB 落点  全文件对齐 dword 出现
+  0x40af96   c3 ret            c39090   True  True True                 0              0
+  0x40afb5   c3 ret            c39090   True  True True                 0              0
+  0x41430a   c2 04 00 ret 4    c20400   True  True True                 0              0
+  0x4d399c   c2 0c 00 ret 0xc  c20c00   True  True True                 0              0
+  0x4d42eb   c3 ret            c38d8e   True  True True                 0              0
+  0x4d485d   c3 ret            c38b06   True  True True                 0              0
+  0x4d5abb   c2 04 00 ret 4    c20400   True  True True                 0              0
+  0x4dc8b4   c2 08 00 ret 8    c20800   True  True True                 0              0
+  0x504aec   c2 04 00 ret 4    c20400   True  True True                 0              0
+  0x5222c2   c2 08 00 ret 8    c20800   True  True True                 0              0
+  0x64cd97   c2 0c 00 ret 0xc  c20c00   True  True True                 0              0
+  0x685116   c3 ret            c39090   True  True True                 0              0
+  0x74608c   c2 08 00 ret 8    c20800   True  True True                 0              0
+（E8/E9 落点索引：全 .text 71545 条 e8/e9 + eb 短跳，8536 个不同落点地址；13 个目标与"ret 末尾下一条地址"的落点均为 0。）
+判定：13/13 全部是 TSV 真实 ret 类指令边界，raw 字节与 TSV 记录逐字节一致，前一指令恰好在该地址结束，下一地址就是 TSV 的下一条指令，
+不存在 c3 立即数误读、不存在跨边界误读、不存在把数据当 ret。CONFIRMED。
+同时 13/13 无任何 E8/E9/EB 直接落点，也无任何 4 字节对齐 dword 指向它们 -> 无直接调用、无虚表取址 -> 静态不能升格为函数入口。
+
+但目标集合本身 over-inclusive（PARTIAL）：
+  R293AL-B 卡要求"从 EVIDENCE_R293AK.md 与 summary.json 解析所有 0x 十六进制地址，合并去重"。
+  旧版 cardB 严格照做，从 3837 个 0x 字符串里凑出 13 个"ret 近似候选"，其中 3 个与本任务的"前驱 ret 交集"无关：
+    0x40af96、0x40afb5 只出现在 0x87e8b8 的 21 个前驱 ret 组内（F7 组里没有），
+    0x41430a 只出现在 0x87f7e8 的 1399 个前驱 ret 组内（B8 组里没有）。
+  这三个来自"任一家族出现过"的宽松解析，不是两族交集。正确交集是 10 个（§5）。
+  另：0x40af96/0x40afb5/0x41430a 三者的来源字段只写 summary.json，EVIDENCE_R293AK.md 里实测并不包含这三个字符串
+  （证据文件中 0x4d399c / 0x4d42eb 存在，0x40af96 / 0x40afb5 / 0x41430a 不存在），旧版把来源标成 summary.json 属解析噪声。
+  新版 cardB（05:20 之后）已把目标收敛为 10 个并把判定改为 TRUE_BOUNDARY，与本审计的交集一致。
+  AMBIGUOUS 与 TRUE_BOUNDARY 两个标签本身都不算错：
+    旧版 AMBIGUOUS 的口径 = "是 ret 边界但无调用落点/无 ecx=对象写者，不主张函数入口"；
+    新版 TRUE_BOUNDARY 的口径 = "仅是 TSV 指令边界，不声称符号级函数入口"。
+    两者语义并不冲突，AMBIGUOUS 的措辞更容易被读成"边界可疑"，而实测边界并不可疑（13/13 为真）。建议统一为
+    BOUNDARY_TRUE / ENTRY_UNPROVEN 二维标注，避免下一轮误读为"边界不可靠"。
+判定：目标集合 PARTIAL（13 -> 正确 10）；边界判定 CONFIRMED（13/13 真边界）；AMBIGUOUS 标签 PARTIAL（措辞不当，数据无误）。
+
+局部字节不可区分性（补充，旧版未提）：
+  0x4d42eb 与 0x4d485d 的前 16 字节完全相同（005f5e5db8010000005b81c490000000），后继也都是读 esi 的代码，
+  属代码重复（孪生函数尾）。任何"按邻域字节区分两族"的方法在这两处必然失效，只能用装载计数/写链区分——与两卡最终结论一致。
+  13 个目标中 6 个（0x40af96 0x40afb5 0x41430a 0x4dc8b4 0x64cd97 0x685116）后继是 0x90 对齐填充，
+  填充后紧跟的新代码块（例如 0x40af97 连续 nop 后 0x40afa0 = b9b8e88700，正是 0x87e8b8 装载锚点）在静态上像一个新块起点，
+  但同样没有 E8/E9 落点。故"ret 之后是新函数"在字节层有弱支持、在引用层无支持 -> 维持不能断言。
+
+=== 7 负控 0x4d42ec 判定（重点复核项）===
+卡面 R293AL-B 任务 6 把 "0x4d42ec 非 TSV 边界" 列为负控；旧版 cardB 如实报了 FAILED（pass=false）。
+本审计判定：这是卡面负控假设写错，不是产物数据错。REFUTED（指卡面假设）。
+实测依据：
+  0x4d42eb 处是单字节 c3（raw 实测 c38d8e…，ret 无立即数），因此下一条指令起点就是 0x4d42ec。
+  TSV 在 0x4d42ec 有记录：8d8e9c000000 lea ecx,[esi+0x9c]，与 raw 6 字节一致；0x4d42ed 则无 TSV 记录（落在 lea 中间）。
+  对照正确写法：0x4d399c 是 c2 0c 00（3 字节），所以 0x4d399d 确实不是边界（TSV 无记录，落在 ret 立即数内）-> 该负控 PASS 成立。
+  即：对 c2 imm16 型 ret，"ret+1" 不是边界；对 c3 型 ret，"ret+1" 必然是边界。
+  卡面把 c2 的负控模板套到了 c3 的地址上，导致一条本应 PASS 的负控被判 FAIL。
+  附带：0x4d42ec 处虽然有 TSV 边界，但 E8/E9/EB 直接落点为 0（本审计实测），也不能作为函数入口证据；
+  断言"它是 TSV 边界"只是字节事实，不等于断言"它是函数入口"。
+  新版 cardB 已改为 "0x4d42ec 是 TSV 边界但为 lea（非 ret 指令边界）负控 PASS"，口径正确。
+  另注：旧版负控 "0x87e8b9_NOT_TSV_BOUNDARY" 用的是 .data BSS 地址（0x87e8b9 不在任何段 raw 范围），该负控近乎空转，
+  不能证明任何关于 ret 边界的事；判 PASS 无害但无信息量。
+
+=== 8 cardB 两族区分正对照的复核（含一条必须撤回的轴）===
+四条区分轴逐条判定：
+  装载计数 mov ecx,0x87f7e8 = 3691 vs mov ecx,0x87e8b8 = 28            CONFIRMED（§5；raw 口径 3693 的差 2 已说明）
+  c705 全局写 1 vs 0（0x40d1b2）                                        CONFIRMED
+  引用文本全量分解：0x87f7e8 共 3698 条 = mov 3695（b9e8 3691 + c705 1 + 8b15 2 + c702 1）+ push 3（68e8）；
+                    0x87e8b8 共 28 条 = 全部 mov（全部 b9b8）             CONFIRMED（两族在"是否被 push 立即数"上也不同）
+  data_init_f7 = 0x310030 / data_init_b8 = 0x409                        REFUTED
+    实测：0x310030 作为 VA 不属于任何段（.text 只到 0x7e1000）；它其实是 .text 的 raw 文件偏移（raw 0x310030 -> VA 0x710030）。
+          0x409 既不属于任何段的 VA 也不属于任何段的 raw 范围（0x409 小于 .text raw 起点 0x1000）。
+          且 0x87f7e8 / 0x87e8b8 都落在 .data 的 BSS 区（raw 0x47e000 之后，无静态初值），因此"静态初值"这一轴在 PE 里根本不存在。
+          这两个数来源于 hex 字符串解析噪声，被写进了 task5 的 data_init_f7/data_init_b8 字段。
+    结论：该轴必须撤回；两族区分只能靠"装载计数 / 全局写 / push 立即数 / 伴随 ff 调用"这些可复算轴。
+  旧版结论里的 "prior-round ff/2 关联 182 vs 0" 本审计未独立复算（不在卡面 6 项范围内），标记 UNVERIFIED，不得当作已证实数字引用。
+
+=== 9 结论汇总（CONFIRMED / PARTIAL / REFUTED）===
+C1 两卡 EXE/TSV SHA256、TSV 行数、pefile 段表与卡面基准一致                     CONFIRMED
+   （唯一注记：卡面 size 实为 SizeOfRawData，.text/.rdata/.data 的 VirtualSize 分别为 0x3df38d/0x30074/0x367be4）
+C2 六目标对齐 dword 计数 3/9/1/8/8/2，全部 .rdata，非对齐 1/2/3 零命中            CONFIRMED
+C3 0x7e195c 32 槽及目标槽号 18/19/23/24/26/28，表值 32 个互异、31 .text + 1 .rdata  CONFIRMED
+C4 .rdata 与表序列重合区间 16 条（10 段 len>=2 + 6 孤立），家族窗口 0x7edff4/0x7f10d4 结构一致  CONFIRMED
+C5 cardA 写点 imm32 0x7e195c=4、0x7e1964=4，8 条实例逐条吻合；且无写点以表槽/六目标为位移  CONFIRMED
+C6 cardB b9 装载 3691/28、c705 全局写 1/0、写锚点 0x40d1b2 字节 c705e8f7870064197e00            CONFIRMED
+   （caveat：3691 是 TSV 边界口径；原始字节口径 3693，2 处差异在 TSV 失步区 0x480ffe/0x4b0ffc）
+C7 前驱 ret 近似边界交集恰为 10 个地址且顺序一致，逐项 f7/b8 计数 10/10 位对位相同   CONFIRMED
+P1 cardB 13 个目标全部为真实 TSV ret 边界、无 E8/E9 落点、无对齐 dword 取址           CONFIRMED（13/13）
+P2 cardB 的"13 个 ret 近似候选"目标集合                                       PARTIAL（正确交集 10；0x40af96/0x40afb5/0x41430a 为解析噪声）
+P3 cardB AMBIGUOUS 判定标签                                                 PARTIAL（数据无误、措辞易被误读；建议 BOUNDARY_TRUE/ENTRY_UNPROVEN 二维标注）
+R1 卡面负控"0x4d42ec 非 TSV 边界"                                            REFUTED（卡面假设错：c3 单字节，0x4d42ec 就是 TSV 边界；产物报 FAILED 是正确的诚实行为）
+R2 cardB 两族区分轴 data_init_f7=0x310030 / data_init_b8=0x409                  REFUTED（非有效 VA/raw 偏移；两对象均在 BSS，无静态初值）
+U1 "ff /2 关联 182 vs 0"（旧版结论引用上轮数字）                                 UNVERIFIED（不在本次 6 项范围，未复算，禁止引用为实测值）
+
+=== 10 未决项（静态无法解决，须 win-main 动态）===
+- 六目标所在的多份数组是运行期对象虚表还是静态别名副本；是否经 0x7e195c 分派。
+- 13 个 ret 是否为符号级函数入口；0x4d42eb 与 0x4d485d 这对孪生尾部是否为同一源模板复制。
+- 0x87f7e8 / 0x87e8b8 的运行期类型、字段名与两族是否在运行期互斥。
+- TSV 两处解码失步（0x480ffd/0x480ffe 与 0x4b0ffb/0x4b0ffc）应在 _r281_lead/insn.tsv 重建时修正；
+  修正后 0x87f7e8 装载计数会由 3691 变为 3693，引用该数字的卡面需同步。
+
+=== 11 可复算最小命令 ===
+# C1 基准
+sha256sum ra2bench/gamemd.exe _r281_lead/insn.tsv; wc -l _r281_lead/insn.tsv
+python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True);print(hex(pe.OPTIONAL_HEADER.ImageBase),[(s.Name.rstrip(b'\0'),hex(s.VirtualAddress),hex(s.PointerToRawData),hex(s.SizeOfRawData),hex(s.Misc_VirtualSize)) for s in pe.sections])"
+# C2/C3（六目标 + 32 槽；.text 映射为 VA = 0x400000 + raw_offset）
+python3 -c "
+import struct;D=open('ra2bench/gamemd.exe','rb').read()
+for t in (0x6d0a20,0x4f45b0,0x5bdab0,0x565aa0,0x565bc0,0x693060):
+    p=struct.pack('<I',t);h=[];i=D.find(p)
+    while i!=-1:h.append(i);i=D.find(p,i+1)
+    al=[0x400000+o for o in h if o%4==0]
+    print(hex(t),'total',len(h),'aligned',len(al),'unaligned',sum(1 for o in h if o%4),[hex(a) for a in al])"
+python3 -c "
+import struct;D=open('ra2bench/gamemd.exe','rb').read()
+print([hex(struct.unpack('<I',D[0x3e195c+4*i:0x3e195c+4*i+4])[0]) for i in range(32)])"
+# C6（b9 装载与 c705 写，按 TSV 边界校验）
+python3 -c "
+import struct
+D=open('ra2bench/gamemd.exe','rb').read()
+S={}
+for l in open('_r281_lead/insn.tsv',errors='replace'):
+    q=l.rstrip('\n').split('\t')
+    if len(q)>=4: S[int(q[0],16)]=q[1].strip().lower()
+for imm in (0x87f7e8,0x87e8b8):
+    p=b'\xb9'+struct.pack('<I',imm);c=[];i=D.find(p)
+    while i!=-1: c.append(i); i=D.find(p,i+1)
+    va=lambda o:(0x400000+o) if 0x1000<=o<0x3e1000 else None
+    print(hex(imm),'raw',len(c),'tsv_boundary_mov',sum(1 for o in c if va(o) in S and S[va(o)]==p.hex()))"
+# C7（交集 + 逐项计数）
+python3 -c "
+import struct,bisect
+from collections import defaultdict
+D=open('ra2bench/gamemd.exe','rb').read()
+A=[];M=[]
+for l in open('_r281_lead/insn.tsv',errors='replace'):
+    q=l.rstrip('\n').split('\t')
+    if len(q)>=4: A.append(int(q[0],16));M.append(q[2].strip().lower())
+idx={a:i for i,a in enumerate(A)}
+R=[A[i] for i in range(len(A)) if M[i].startswith('ret')]
+def g(imm):
+    p=b'\xb9'+struct.pack('<I',imm);d=defaultdict(int);i=D.find(p)
+    while i!=-1:
+        va=(0x400000+i) if 0x1000<=i<0x3e1000 else None
+        if va in idx and M[idx[va]]=='mov': d[R[bisect.bisect_left(R,va)-1]]+=1
+        i=D.find(p,i+1)
+    return d
+a,b=g(0x87f7e8),g(0x87e8b8);i2=sorted(set(a)&set(b))
+print(len(a),len(b),len(i2),[(hex(k),a[k],b[k]) for k in i2])"
+# R1（0x4d42ec 字节）
+python3 -c "
+import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True);s=pe.sections[0]
+D=open('ra2bench/gamemd.exe','rb').read()
+for va in (0x4d399c,0x4d42eb,0x4d42ec): print(hex(va),D[s.PointerToRawData+(va-0x400000-s.VirtualAddress):][:8].hex())"
+# R2（两对象是否在 BSS）
+python3 -c "
+import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True)
+t=[s for s in pe.sections if s.Name.startswith(b'.data')][0]
+print(hex(t.VirtualAddress+0x400000),hex(t.PointerToRawData),hex(t.SizeOfRawData),hex(t.Misc_VirtualSize))"
+（以上四条命令本会话已逐一执行，输出与本报告 §2/§5/§7/§8 数字一致：六目标 3/9/1/8/8/2 全对齐；b9 装载 raw 3693 vs TSV 边界 mov 3691（0x87e8b8 为 raw 28 / TSV 28）；
+  前驱 ret 分组 1399/21，交集 10 项且计数 14/1、3/1、1/2、22/2、9/1、3/2、3/1、13/1、4/1、3/1；
+  0x4d42ec 原始字节 8d8e9c000000，0x4d399c 处为 c20c00 故 0x4d399d 落在立即数内；.data raw 0x412000/0x6c000，VSize 0x367be4。）
+
+判定口径说明：本审计只做静态字节与指令表复算，未启动 gamemd.exe、未动态采样、未修改任何托管文件（R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE 均未触碰）。
+DONE

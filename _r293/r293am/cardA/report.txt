@@ -1,0 +1,95 @@
+# R293AM-A · 家族虚表窗口 vptr 装载/写点独立取证
+generated_utc=2026-12-02T21:37:15.531103+00:00
+
+## TASK1 基线复算
+- EXE SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 (match=True)
+- TSV SHA256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e (match=True)
+- TSV 行数: 1392706 (match=True)
+- ImageBase: 0x400000
+- 段表: [{"name": ".text", "va": "0x401000", "raw": "0x1000", "size": "0x3e0000", "vsize": "0x3df38d"}, {"name": ".rdata", "va": "0x7e1000", "raw": "0x3e1000", "size": "0x31000", "vsize": "0x30074"}, {"name": ".data", "va": "0x812000", "raw": "0x412000", "size": "0x6c000", "vsize": "0x367be4"}]
+- 0x7e195c raw128: 70176d0038ab7f0040424f0030d2400040d24000d056560090d2400030df5b00b0424f0050df5b0070d2400020434f00c0dd5b00f0434f0010444f0050444f00f0424f0080444f00200a6d00b0454f0080da5b0080dc5b00a0da5b00b0da5b00a05a5600005b5600c05b56002079570060306900e0bb5600503f650090446500
+- 32 槽原始 dword:
+  [ 0] 0x7e195c = 0x006d1770
+  [ 1] 0x7e1960 = 0x007fab38
+  [ 2] 0x7e1964 = 0x004f4240
+  [ 3] 0x7e1968 = 0x0040d230
+  [ 4] 0x7e196c = 0x0040d240
+  [ 5] 0x7e1970 = 0x005656d0
+  [ 6] 0x7e1974 = 0x0040d290
+  [ 7] 0x7e1978 = 0x005bdf30
+  [ 8] 0x7e197c = 0x004f42b0
+  [ 9] 0x7e1980 = 0x005bdf50
+  [10] 0x7e1984 = 0x0040d270
+  [11] 0x7e1988 = 0x004f4320
+  [12] 0x7e198c = 0x005bddc0
+  [13] 0x7e1990 = 0x004f43f0
+  [14] 0x7e1994 = 0x004f4410
+  [15] 0x7e1998 = 0x004f4450
+  [16] 0x7e199c = 0x004f42f0
+  [17] 0x7e19a0 = 0x004f4480
+  [18] 0x7e19a4 = 0x006d0a20
+  [19] 0x7e19a8 = 0x004f45b0
+  [20] 0x7e19ac = 0x005bda80
+  [21] 0x7e19b0 = 0x005bdc80
+  [22] 0x7e19b4 = 0x005bdaa0
+  [23] 0x7e19b8 = 0x005bdab0
+  [24] 0x7e19bc = 0x00565aa0
+  [25] 0x7e19c0 = 0x00565b00
+  [26] 0x7e19c4 = 0x00565bc0
+  [27] 0x7e19c8 = 0x00577920
+  [28] 0x7e19cc = 0x00693060
+  [29] 0x7e19d0 = 0x0056bbe0
+  [30] 0x7e19d4 = 0x00653f50
+  [31] 0x7e19d8 = 0x00654490
+- 已知目标槽号独立复算: {"0x006d0a20": [18], "0x004f45b0": [19], "0x005bdab0": [23], "0x00565aa0": [24], "0x00565bc0": [26], "0x00693060": [28]}
+- 上轮目标槽号: {"0x006d0a20": [18], "0x004f45b0": [19], "0x005bdab0": [23], "0x00565aa0": [24], "0x00565bc0": [26], "0x00693060": [28]}
+- 基线一致: True
+
+## TASK2 流式扫描(子串+尾匹配)
+匹配方法: payload 小端字节在裸字节列做子串匹配, 并标注是否 raw 结尾(c705 imm32 尾).
+窗口集合(12): ['0x7e1900', '0x7e6100', '0x7ea700', '0x7ed400', '0x7edf00', '0x7edff4', '0x7ee000', '0x7eff00', '0x7f0300', '0x7f1000', '0x7f10d4', '0x7f3000']
+- 0x7e1900 payload=00197e00 命中=0 分类={}
+- 0x7e6100 payload=00617e00 命中=0 分类={}
+- 0x7ea700 payload=00a77e00 命中=0 分类={}
+- 0x7ed400 payload=00d47e00 命中=0 分类={}
+- 0x7edf00 payload=00df7e00 命中=0 分类={}
+- 0x7edff4 payload=f4df7e00 命中=0 分类={}
+- 0x7ee000 payload=00e07e00 命中=0 分类={}
+- 0x7eff00 payload=00ff7e00 命中=0 分类={}
+- 0x7f0300 payload=00037f00 命中=0 分类={}
+- 0x7f1000 payload=00107f00 命中=0 分类={}
+- 0x7f10d4 payload=d4107f00 命中=0 分类={}
+- 0x7f3000 payload=00307f00 命中=0 分类={}
+
+## 已知 5c197e00 写点
+命中=4 分类={"c705_write": 1, "known_5c197e00_tail": 4, "sec:.text": 4, "c783_write": 1, "c786_write": 1, "c785_write": 1}
+  KNOWN va=40d1bc raw=c705004d88005c197e00 mnem=mov ops=dword ptr [0x884d00], 0x7e195c tail=True sec=.text
+  KNOWN va=40d29b raw=c783185500005c197e00 mnem=mov ops=dword ptr [ebx + 0x5518], 0x7e195c tail=True sec=.text
+  KNOWN va=5bda68 raw=c786185500005c197e00 mnem=mov ops=dword ptr [esi + 0x5518], 0x7e195c tail=True sec=.text
+  KNOWN va=5be0b4 raw=c785185500005c197e00 mnem=mov ops=dword ptr [ebp + 0x5518], 0x7e195c tail=True sec=.text
+
+## TASK3 写点上下文(±40 insn.tsv 行)
+(无 c705/c783/c785/c786 写点或 b8-bf mov 装载命中)
+
+## TASK4 正负控
+POS exe_sha256: pass=True expect="73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476" actual="73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476"
+POS tsv_sha256: pass=True expect="3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e" actual="3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e"
+POS tsv_lines: pass=True expect=1392706 actual=1392706
+POS section_.text: pass=True expect={"name": ".text"} actual={"name": ".text", "va": "0x401000", "raw": "0x1000", "size": "0x3e0000", "vsize": "0x3df38d"}
+POS section_.rdata: pass=True expect={"name": ".rdata"} actual={"name": ".rdata", "va": "0x7e1000", "raw": "0x3e1000", "size": "0x31000", "vsize": "0x30074"}
+POS section_.data: pass=True expect={"name": ".data"} actual={"name": ".data", "va": "0x812000", "raw": "0x412000", "size": "0x6c000", "vsize": "0x367be4"}
+POS table_32_slots: pass=True expect=32 actual=32
+POS known_target_slots: pass=True expect={"0x006d0a20": [18], "0x004f45b0": [19], "0x005bdab0": [23], "0x00565aa0": [24], "0x00565bc0": [26], "0x00693060": [28]} actual={"0x006d0a20": [18], "0x004f45b0": [19], "0x005bdab0": [23], "0x00565aa0": [24], "0x00565bc0": [26], "0x00693060": [28]}
+POS known_5c197e00_c705_writes: pass=True expect="count>=1" actual=1
+POS window_payloads: pass=True expect=12 actual=12
+POS stream_lines_matched: pass=True expect=1392706 actual=1392706
+NEG 0x7edff5: pass=True count=0 note=aligned_non_window_unaligned_addr
+NEG 0x7e195d: pass=True count=0 note=unaligned_slot_mid
+NEG 0x12345678: pass=True count=0 note=random_addr
+NEG 0x7ea700: pass=True count=0 note=data_only_window_no_write
+POS total=11 pass=11 fail=0
+NEG total=4 pass=4 fail=0
+
+## 结论
+12 个家族窗口 imm32 小端字节在 insn.tsv 裸字节列(子串+尾匹配)共命中 0 条；c705 类写点 0 条，b8-bf mov reg,imm 装载 0 条。全部为零 -> 家族窗口无独立 vptr 装载/写点静态证据，只能标 DATA ONLY，禁止推断对象类型。
+未决项: 无静态证据不得推断族对象类型; 命中写点需结合函数段边界与 ecx 装载画像确认是否对象初始化 vptr 写.

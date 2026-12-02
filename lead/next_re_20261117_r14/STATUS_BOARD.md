@@ -1,34 +1,3 @@
-## R292 (2026-12-02) · 静态本体：0x7b5230 构造路径排除；slot2 深拷贝赋值 / slot0 初始化重置定名
-
-卡1112 hy4flash-free/exec 23/80 轮 H2（call [edx+4] 目标不可收敛，+0x28 写站点仍 0），卡1113 hy4flash-free/exec 22/80 轮（slot2 H1 字面/语义深拷贝，slot0 H3 主证据但 Capacity 未写），卡1114 deepseek/audit 回收中。0x7b5230 是字符串构造例程，108 条中 imm 内存写 4 条全为 0、虚表写 0；0xabfda0 29 条引用、+0x28 写 0。slot2 0x5d8730 73 条含 2 allocator call 与 1 间接 call [edx+0xc]，slot0 0x5d8900 24 条写 vtable 0x7eed40 与 Items/Count/flag 清零、Capacity 未写。三槽直接调用者均 0。主会话复算 sha 3677ef4c/73201cc0/4446f4f6，PE 小窗口逐字节一致，未开整段 detail。证据 _r292/slot_semantics/EVIDENCE_R292.md。
-
-补订：卡1114 deepseek/audit 18 轮 [OVERTIME]，主会话复算采纳 +0x28 写口径订正：0x5d58ec fstp qword ptr [0xabfdc8] 是绝对地址 0xabfda0+0x28 的真实标量写（qword 覆盖 +0x2c），卡1112 字面 +0x28 写 0 结论过窄；Q2 降级 INCONCLUSIVE，指针型 +0x28 写仍 0，Q1 与 slot2/slot0 定名不变。
-## R293 (2026-12-02) · 静态本体：虚表 slot3/5/6/4 正向定名；0xabfda0 +0x28 标量化裁决
-
-卡1116 hy4flash-free/exec 16/80 轮 +0x28 H2（写站点唯一 0x5d58ec fstp，无指针写），卡1117 hy4flash-free/exec 18/80 轮 slot3/5/6/4 定名，卡1118 deepseek/audit result 回传 killed、报告文件落盘。slot3 0x5d8110 清空/释放式 reset（19 条、1 allocator call、写 +4/+8/+0xd/+0x10），slot5 0x5d8140 地址转下标（非 size getter），slot6 0x5d8160 operator[]，slot4 0x5d87e0 find/index-of。四槽直接 call 0。0xabfdc8 字面 2 命中（写 fstp 唯一），叶子函数 0x5d58e0 做 ÷60（0x7eed08=60.0），审计降级 H1 为未发现、+0xc 为 unknown-byte。主会话复算 29+12 项 PASS，语料 sha 3677ef4c/exe 73201cc0，未开整段 detail。证据 _r293/EVIDENCE_R293.md。
-
-
-## R291D (2026-12-02) · 静态本体：0xabfda0 +0x28 全函数体复检仍无指针写；RTTI COL 归属链 PE 字节层不闭合
-
-卡1120 hy4flash-free/exec 15/80 轮、卡1121 hy4flash-free/exec 17/80 轮均无 OVERTIME；卡1122 deepseek/audit 回收中。10 处基址载入的完整函数体内 [reg+0x28] 写 0；0x5d58ec 为绝对地址 fstp qword 速率换算写、非对象成员。0x806f28 起 20 字节首 dword 为 0 非标准 COL，0x8307f0 指向 DynamicVectorClass<MultiplayerGameMode> 名字串；标准 COL 0x806ef0 与 -1 槽目标无 PE 字节链接。主会话独立复算 28/28 PASS，正控/反控全过，未开整段 detail。证据 _r291/r291d/EVIDENCE_R291D.md。
-
-## R291D 补订 (2026-12-02) · 卡1122 审计截断于 P4，主会话复算 20/20 PASS：采纳读计数订正，驳回 P6 推翻
-
-卡1122 deepseek 19 轮 [OVERTIME 14.98 分] P5..P8 未交付。源侧 +0x28 读漏计 12（0/1/1/1/9/0），T4 硬编码 NO 作废；ctor 最大 +0x14、对象 0x18、+0x28 越界 0x10 加固 H2。审计称 0x806f28 是标准 COL，实测 sig=0/pTD 在 +0xC 驳回；标准 COL 0x806ef0 无到虚表链接。H2 不变。证据 _r291/r291d/audit_adjudication.txt。
-
-
-## R291E · 第 291 轮（静态本体）
-
-- 派卡：1124 hy4flash-free/exec 55/80 轮 call edx+4 收敛性（H2 有界六元目标集：0x5d7590 入参 edx 经栈槽 -0xb0，6 调用者虚表常量解析 6 个 slot+4 .text 目标，ff5204 全语料 187 处）；1125 hy4flash-free/exec 34/80 轮 RTTI COL 结构链（0x806f28 sig=0/+C=0x8307f0，0x10 步长六节点，三条指针边，无操作数级代码引用，INCONCLUSIVE，正控失败）。
-- 主会话独立复算：exe/tsv sha 一致、6/6 slot+4 重算、187 次调用计数与唯一地址、节点字段/引用/指针边全 PASS；证据 _r291/r291e/EVIDENCE_R291E.md（76 行/CR0/反引号0）。未开整段 detail，无孤儿。
-- 四件套：R14 §2.373 / 台账 §1426 / LEAD_LOCK AAE / 看板 R291E；CR 1081/337/137/0 全绿。
-
-## R291E 审计后补订（card1126 落盘）
-
-- 审计卡1126 result cancelled（0 轮，35.12 分，OVERTIME），但 audit.txt 于 15:16 落盘；主会话独立复算 P1..P8：P5/P7 原述撤回、P8 证据强度上调、P3 地址笔误修正。
-- 订正：0x806f38 是 COL 0x806f28 的 +0x10 pCHD 字段（非独立节点），间隔 0x18/0x10×4；dword[0x806f28+0x10]=0x806f18、dword[0x806f58+0x10]=0x806f48；vtable 0x7eed20 [-1] 槽 0x7eed1c=0x806f28；pTD 0x8307f0 内联名 .?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@；结构已确证 MSVC RTTI，运行时比较静态不可判定。
-- 四件套订正条目：R14 §2.374 / 台账 §1427 / LEAD_LOCK AAF / 看板本条；CR 1081/337/137/0 保持，证据 _r291/r291e/EVIDENCE_R291E.md（89 行/CR0/反引号0）。
-
 ## R291（2026-12-02）· 六 Initializer 虚表 RTTI 归属与六种游戏模式工厂闭合
 - 问题与判据：承 0x5d79d0 的六元目标集，H1 为六种 MultiplayerGameMode Initializer 的同签名 Create 工厂，H2 为无关类；判据为 RTTI 链闭合、symbols.json 三重一致、六目标同构且构造函数安装对应模式虚表。H1 命中。
 - RTTI 链：0x7eeebc/0x7eeeb0/0x7eeea4/0x7eee98/0x7eee8c/0x7eee80 依次属 Initializer<MultiplayerBattle/ManBattle/Siege/UnholyAlliance/FreeForAll/MPCooperative>，pTD 0x830b40/0x830af8/0x830ab0/0x830a68/0x830a28/0x830b88。
@@ -253,3 +222,34 @@
 - 子代理：free 1268/1269 申请80实跑14/5轮无 OVERTIME；审计 1270 申请50实跑28轮 OVERTIME 8.03 vs 8.0，C2/C3/C4/C5/C6/C7/C8 CONFIRMED，C1/C9/C10 PARTIAL 为子代理报告文字瑕疵经主会话复算。主会话 lead_recalc 100 PASS/0 FAIL + 审计清单 12/13 PASS（自算窗口错重算订正）。
 - 写入：四件套 2.409/§1462/ABC/R293AI，wx 备份+sha/CR 断言，CR 1081/337/137/0/2952。证据 _r293/r293ai/EVIDENCE_R293AI.md。
 
+
+
+## R293AJ · 静态本体：0x7e195c 扩展槽调用者与三处双 vptr 写
+
+- 主攻：14 扩展槽中 8 目标 41 条 E8 直接引用（0x5bda80=12/0x5bdc80=11/0x654490=8/0x565b00=3/0x5bdaa0=2/0x577920=2/0x653f50=2/0x56bbe0=1），E9=0，全部 ecx=0x87f7e8；6 目标零直接引用。三处 [this]=0x7e1964 与 [this+0x5518]=0x7e195c 写为同一 this 连续双 vptr 写，三入口 E8 caller 0/1/1，0x42d170 的 18 caller 全为 ecx=0x87e8b8。
+- 子代理：free 1272/1273 申请80实跑16/23轮（1273 OVERTIME 8.6'），审计 1274 申请50实跑26轮 OVERTIME 14.18'；C2/C3/C4/C5/C6/C7/C9/C10 CONFIRMED、C1/C8/C11 PARTIAL 文字瑕疵经主会话复算订正。lead_recalc 43 PASS/0 FAIL。
+- 写入：四件套 2.410/§1463/ABD/R293AJ；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0，看板 257 行，归档 CR=2952。证据 _r293/r293aj/EVIDENCE_R293AJ.md。
+
+
+## R293AK · 静态本体：六目标零静态引用与两族 imm 引用画像
+
+- 主攻：六个零 E8/E9 扩展目标在 TSV 裸字节/操作数文本 0 命中、槽地址 imm 装载 0 处、EXE .text 内 0 处，.rdata 对齐虚表指针命中 3/9/1/8/8/2；0x87f7e8/0x87e8b8 的 mov ecx 为 3691/28、ff /2 伴随 182/0、全局写 1/0、.data 初值 0x310030/0x409，函数边界重合 10 处。cardB 把无全局写误标 FAIL 并写 CANNOT_TYPE，主会话复算订正为引用画像可区分但非函数级互斥。
+- 子代理：free 1276/1277 申请80实跑13/14轮（1277 OVERTIME 10.2'），审计 1278 申请50轮；主会话 lead_recalc 50 PASS/0 FAIL、audit_recalc 33 PASS/0 FAIL。
+- 写入：四件套 2.411/§1464/ABE/R293AK；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0，看板 255 行，归档 CR=2952。证据 _r293/r293ak/EVIDENCE_R293AK.md。
+
+
+## R293AL · .rdata 虚表数组归属与 ret 边界核验
+
+- 主攻：六目标 31 处 4 字节对齐出现全落 .rdata，0x7e195c 基表槽号 18/19/23/24/26/28，0x7edff4/0x7f10d4 等窗口仅部分槽重合且无写点/操作数引用；静态只固化虚表数据用途。10 处 ret 近似边界全为真 ret 类指令边界，E8/E9 落点 0，不能声称符号级函数入口；0x87f7e8/0x87e8b8 画像 3691/28、写点 1/0 可区分但不完全互斥。
+- 子代理：free 1280/1282 申请80实跑7/23轮（1282 OVERTIME 8.25 分），审计 1283 无产物；主会话 lead_recalc 14 PASS/0 FAIL。
+- 写入：四件套 2.412/§1465/ABF/R293AL；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0，看板 266 行，归档 CR=2952。证据 _r293/r293al/EVIDENCE_R293AL.md。
+
+## R293AM · 家族虚表窗口零写点与两族 E8 目标集合
+
+- 主攻：12 个家族窗口 imm32 零写点零装载，DATA ONLY；基表 0x7e195c 四条写点保留。mov ecx 3691/28 装载，S7=212/S8=5 交集 0，0x42d170 18 caller；cardB 循环失效产出无效；审计 1287 REFUTED 主会话 ff 口径标注，复算 k=9 为 543/4、k=5 为 182/0。
+- 子代理：free 1285 成功8轮、1286 OVERTIME 14.65分失败(-9)，审计 1287 申请50轮；cardB 无效由主会话 lead_recalc 9 POS/3 NEG 全 PASS 订正。
+- 写入：四件套 2.413/§1466/TR/R293AM；归档 2 段，wx 备份+sha/CR 断言+回读全过。证据 _r293/r293am/EVIDENCE_R293AM.md。
+
+## R293AN · 静态本体 + 跨家族审计
+
+- 0x40d1b2/0x40d1bc 双 vptr 写链闭合；S8 27/27 ecx=0x87e8b8。free 1289/1290 (7/10 轮)、audit 1291 (10 轮)，无 OVERTIME，主会话完整复算通过。证据 _r293/r293an/EVIDENCE_R293AN.md。

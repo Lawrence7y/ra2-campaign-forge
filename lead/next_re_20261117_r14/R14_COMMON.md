@@ -20563,3 +20563,28 @@ R293AH 静态本体：0x87f7e8 写入的 0x7e1964 虚表 16 项全部落 .text�
 ## 2.409
 
 R293AI 静态本体：0x7e195c 是 32 项表，raw 0x3e195c 起 128 字节解 32 dword，31 项落 .text（slot1 0x7e1960 -> 0x7fab38 落 .rdata，非代码），slot2..17 与 0x7e1964 的 16 项顺序全等，slot18..31 为 14 个额外 .text 目标。imm32 5c197e00 共 4 处写（0x40d1bc 写全局 [0x884d00]、另三处写 [this+0x5518]），与 64197e00 四处写相邻（0x40d1bc - 0x40d1b2 = 0xa）；[0x884d00] 操作数引用仅 1、无 reg 装载，未发现经第二 vptr 的分派。运行期类型与字段名留 win-main，禁止预估回填。free 卡 1268/1269 实跑 14/5 轮无 OVERTIME，审计 1270 28 轮 OVERTIME，主会话 100 PASS/0 FAIL。证据 _r293/r293ai/EVIDENCE_R293AI.md。
+
+
+## 2.410（R293AJ）
+
+R293AJ 静态本体：0x7e195c 表的 slot18..31 共 14 个扩展目标中 8 个有 E8 直接调用者（0x5bda80=12、0x5bdc80=11、0x654490=8、0x565b00=3、0x5bdaa0=2、0x577920=2、0x653f50=2、0x56bbe0=1），合计 41、E9=0，41 个 caller 最近 ecx 定义全部为 b9e8f78700 即 mov ecx,0x87f7e8。三处 this 首字段写 0x7e1964 与 [this+0x5518] 写 0x7e195c 的写点为 0x40d295/0x40d29b、0x5bda4a/0x5bda68、0x5be0ad/0x5be0b4，三组 this 均来自入口 ecx、两写之间无改指向无 call/ret，G2 之间 4 条 [esi+0x555c/0x5560/0x5564/0x5568] 清零写是审计订正；三入口直接 E8 caller 为 0/1/1，与 0x42d170 的 18 个 ecx=0x87e8b8 caller 形态可区分。free 卡 1272/1273 实跑 16/23 轮（1273 OVERTIME 8.6 分 vs 8.0 分），审计 1274 实跑 26 轮 OVERTIME 14.18 分，主会话 43 PASS/0 FAIL。证据 _r293/r293aj/EVIDENCE_R293AJ.md。
+
+
+## 2.411（R293AK）
+
+R293AK 静态本体：0x7e195c 表 slot18..31 的六个零 E8/E9 直接引用目标（0x6d0a20、0x4f45b0、0x5bdab0、0x565aa0、0x565bc0、0x693060）在 insn.tsv 裸字节与操作数文本均 0 命中，mov reg,imm32 装载六目标或 32 个槽地址 0 处；EXE 原始出现全部为 .rdata 中 dword 对齐指针（3/9/1/8/8/2 处），.text 内 0 处，静态仅能记为虚表数据用途，是否经表间接分派须 win-main 动态确认。0x87f7e8 与 0x87e8b8 的 mov ecx,imm 为 3691 vs 28，后 5 条内 ff /2 间接调用为 182 vs 0，全局 c705 写为 1（0x40d1b2）vs 0，.data 初值 0x310030 vs 0x409，静态引用画像可区分；但两组装载在 10 个 ret 近似函数边界内重合，不能声称函数级完全互斥。free 卡 1276/1277 申请80实跑13/14轮（1277 OVERTIME 10.2 分），审计 1278 申请50轮，主会话复算 50 PASS/0 FAIL + 审计复算 33 PASS/0 FAIL。证据 _r293/r293ak/EVIDENCE_R293AK.md。
+
+
+## 2.412（R293AL）
+
+R293AL 静态本体：六个零 E8/E9 目标在 .rdata 的 31 处 4 字节对齐出现全部按虚表数据窗口归类（0x6d0a20=3、0x4f45b0=9、0x5bdab0=1、0x565aa0=8、0x565bc0=8、0x693060=2），0x7e195c 基表槽号 18/19/23/24/26/28，家族窗口 0x7edff4/0x7f10d4 等仅部分槽重合；家族窗口无写点和操作数引用，静态只固化虚表数据用途，是否经表间接分派须 win-main。上轮 10 处 ret 近似边界经 TSV 复核为真 ret 指令边界（c3 或 c2 imm16），不是反汇编误读；但 10 处 E8/E9 落点均 0，不能声称符号级函数入口。0x87f7e8/0x87e8b8 画像仍为 3691/28 装载、c705 全局写 1/0，静态可区分但不作函数级完全互斥断言。free 卡 1280/1282 申请80实跑7/23轮（1282 OVERTIME 8.25 分），审计 1283 无产物由主会话 14 PASS/0 FAIL 代替。证据 _r293/r293al/EVIDENCE_R293AL.md。
+
+## 2.413 · R293AM 家族虚表窗口写点与两族 E8 目标集合
+
+- 静态本体主攻：12 个 .rdata 家族窗口 imm32 小端字节在 insn.tsv 裸字节列 0 命中，c705/c783/c785/c786 写点 0、b8-bf mov reg,imm 装载 0，DATA ONLY；基表 0x7e195c 四条写点保留。mov ecx,0x87f7e8/0x87e8b8 装载 3691/28，正确复算 S7=212、S8=5、交集 0、0x42d170 的 18 caller；cardB 循环失效产出 INVALID；审计订正 ff 口径 k=9 为 543/4。证据 _r293/r293am/EVIDENCE_R293AM.md。
+
+## 2.414 · R293AN 静态本体：全局实例双 vptr 写链闭合 + S8 27 caller ecx 可归因
+
+- 0x40d1b2 c705e8f7870064197e00 mov [0x87f7e8],0x7e1964 紧邻下一条指令 0x40d1bc c705004d88005c197e00 mov [0x884d00],0x7e195c，0x87f7e8+0x5518=0x884d00。与 0x40d295/0x5bda4a/0x5be0ad 三处 this 构造点同型：首字段 0x7e1964，+0x5518 为 0x7e195c。运行期对象类型与虚调用触发路径须 win-main。
+- S8 0x42a6d0/0x42ac00/0x42c1c0/0x42c900/0x42d170 E8 caller 分别 1/2/4/2/18=27，27/27 最近 ecx 写者为 b9b8e88700（mov ecx,0x87e8b8）；S7 正控 0x5bda80 的调用者均用 b9e8f78700。对象类型/间接分派仍须 win-main。
+- free 1289(A) 7 轮、1290(B) 10 轮、audit 1291(deepseek) 10 轮，均无 OVERTIME。证据 _r293/r293an/EVIDENCE_R293AN.md。

@@ -1,0 +1,106 @@
+# R293AL-B 静态本体：十处 ret 近似函数边界独立核验
+
+角色 exec / 家族 hy4 / 只读静态取证；未启动 gamemd.exe，未整段 detail 反汇编。
+产物仅本目录 report.txt 与 summary.json（前序同名文件已备份为 *.pre_r293al_b.bak）。
+
+## T1 输入完整性
+EXE SHA256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  [MATCH]
+TSV SHA256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  [MATCH]
+TSV 行数 = 1392706  [MATCH]
+pe machine 0x14c nsec 5 magic 0x10b imagebase 0x400000
+SECTION .text VA=0x401000 raw=0x1000 VirtualSize=0x3df38d RawSize=0x3e0000
+SECTION .rdata VA=0x7e1000 raw=0x3e1000 VirtualSize=0x30074 RawSize=0x31000
+SECTION .data VA=0x812000 raw=0x412000 VirtualSize=0x367be4 RawSize=0x6c000
+SECTION .rsrc VA=0xb7a000 raw=0x47e000 VirtualSize=0x18128 RawSize=0x19000
+SECTION .detour VA=0xb93000 raw=0x497000 VirtualSize=0x2718 RawSize=0x3000
+注意：上轮记录的 size 0x3e0000/0x31000/0x6c000 实为 RawSize；本表 VirtualSize 为 0x3df38d/0x30074/0x367be4。
+ret 类指令地址全集 = 31082；b9e8f78700 装载 3691；b9b8e88700 装载 28
+
+## T2 目标集合与来源（独立解析，非照抄）
+TARGET 0x4d399c <- EVIDENCE_R293AK.md,card-baseline(required),report.txt,summary.json
+TARGET 0x4d42eb <- EVIDENCE_R293AK.md,card-baseline(required),report.txt,summary.json
+TARGET 0x4d485d <- report.txt,summary.json
+TARGET 0x4d5abb <- report.txt,summary.json
+TARGET 0x4dc8b4 <- report.txt,summary.json
+TARGET 0x504aec <- report.txt,summary.json
+TARGET 0x5222c2 <- report.txt,summary.json
+TARGET 0x64cd97 <- report.txt,summary.json
+TARGET 0x685116 <- report.txt,summary.json
+TARGET 0x74608c <- report.txt,summary.json
+target_count = 10；0x4d399c 与 0x4d42eb 已纳入。
+
+## T3 一次流式重钉
+f7_boundary_count / b8_boundary_count / overlap_count = 1399 / 21 / 10
+overlap_list = 0x4d399c,0x4d42eb,0x4d485d,0x4d5abb,0x4dc8b4,0x504aec,0x5222c2,0x64cd97,0x685116,0x74608c
+prior10_equal = True
+各重合边界 f7/b8 计数与 E8/E9 落点：
+OVERLAP 0x4d399c f7=14 b8=1 e8_direct=0 e9_direct=0
+OVERLAP 0x4d42eb f7=3 b8=1 e8_direct=0 e9_direct=0
+OVERLAP 0x4d485d f7=1 b8=2 e8_direct=0 e9_direct=0
+OVERLAP 0x4d5abb f7=22 b8=2 e8_direct=0 e9_direct=0
+OVERLAP 0x4dc8b4 f7=9 b8=1 e8_direct=0 e9_direct=0
+OVERLAP 0x504aec f7=3 b8=2 e8_direct=0 e9_direct=0
+OVERLAP 0x5222c2 f7=3 b8=1 e8_direct=0 e9_direct=0
+OVERLAP 0x64cd97 f7=13 b8=1 e8_direct=0 e9_direct=0
+OVERLAP 0x685116 f7=4 b8=1 e8_direct=0 e9_direct=0
+OVERLAP 0x74608c f7=3 b8=1 e8_direct=0 e9_direct=0
+
+## T4 ret 边界四路交叉判定（TRUE_BOUNDARY = TSV 指令边界层，非符号级函数入口）
+addr | verdict | raw_head | tsv_raw | is_ret_byte | tsv_boundary | prev_insn | next_insn | e8/e9 | prev_ret
+0x4d399c | TRUE_BOUNDARY | c20c00 | c20c00 | True | True | 0x4d3996 | 0x4d399f | 0/0 | 0x4d3914
+0x4d42eb | TRUE_BOUNDARY | c38d8e | c3 | True | True | 0x4d42e5 | 0x4d42ec | 0/0 | 0x4d427d
+0x4d485d | TRUE_BOUNDARY | c38b06 | c3 | True | True | 0x4d4857 | 0x4d485e | 0/0 | 0x4d4786
+0x4d5abb | TRUE_BOUNDARY | c20400 | c20400 | True | True | 0x4d5aba | 0x4d5abe | 0/0 | 0x4d5a4a
+0x4dc8b4 | TRUE_BOUNDARY | c20800 | c20800 | True | True | 0x4dc8b3 | 0x4dc8b7 | 0/0 | 0x4dc803
+0x504aec | TRUE_BOUNDARY | c20400 | c20400 | True | True | 0x504ae6 | 0x504aef | 0/0 | 0x5049bc
+0x5222c2 | TRUE_BOUNDARY | c20800 | c20800 | True | True | 0x5222c1 | 0x5222c5 | 0/0 | 0x522290
+0x64cd97 | TRUE_BOUNDARY | c20c00 | c20c00 | True | True | 0x64cd96 | 0x64cd9a | 0/0 | 0x64cd27
+0x685116 | TRUE_BOUNDARY | c39090 | c3 | True | True | 0x685113 | 0x685117 | 0/0 | 0x684c2c
+0x74608c | TRUE_BOUNDARY | c20800 | c20800 | True | True | 0x74608b | 0x74608f | 0/0 | 0x746059
+raw 前后 16 字节窗口：
+0x4d399c window=050000ffffffff5e5d5b81c49c1f0000c20c000fbfb424ac1f00008b5500570f
+0x4d42eb window=005f5e5db8010000005b81c490000000c38d8e9c00000033db538b1189542434
+0x4d485d window=005f5e5db8010000005b81c490000000c38b066a008bcec786bc000000020000
+0x4d5abb window=00008b0850ff51088bc65f5e5b8be55dc204008b8bb40200008b11ff522c83f8
+0x4dc8b4 window=895c24128b5424108996240500005e5bc2080090909090909090909083ec4832
+0x504aec window=00e8deacf2ff5f5e5d5b81c47c200000c2040033ff3bc6897424308974243489
+0x5222c2 window=c17f028bc183f80175095f5e5d32c05bc2080083f8047d606a0157b9e8f78700
+0x64cd97 window=241c8b08890a8a40048842045f5e5d5bc20c00909090909090558bec83e4f881
+0x685116 window=88008b4a08e8405eedff5f5e5b83c410c390909090909090909056e82a03deff
+0x74608c window=7f028bc183f801750a5f5e5d32c05b59c2080083f80c7d606a0157b9e8f78700
+判定统计：TRUE_BOUNDARY=10 / FALSE=0 / AMBIGUOUS=0；10/10 的 E8 与 E9 直接落点均为 0。
+
+## T5 两族区分正对照
+mov ecx,0x87f7e8 = 3691；mov ecx,0x87e8b8 = 28
+c705_f7_tsv = [('0x40d1b2', 'c705e8f7870064197e00', 'mov', 'dword ptr [0x87f7e8], 0x7e1964')] raw_hits_va ['0x40d1b2']
+c705_b8_tsv = [] raw_hits_va []
+data_init_f7 = 0x310030；data_init_b8 = 0x409
+结论：静态引用画像可区分（写点有无、装载计数、初值、伴随 ff /2），但不能作完全互斥断言。
+
+## 正负控
+正控：
+PASS EXE SHA256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 MATCH
+PASS TSV SHA256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e MATCH
+PASS TSV 行数 1392706 MATCH
+PASS 段表 .text VA=0x401000 raw=0x1000 / .rdata VA=0x7e1000 raw=0x3e1000 / .data VA=0x812000 raw=0x412000 由 PE header 解析
+PASS 0x4d399c 在 TSV 边界，raw=c20c00（ret 0xc）
+PASS 0x4d42eb 在 TSV 边界，raw=c3（ret）
+PASS E8 rel32 回算 0x40100a/0x401019/0x401028 -> 0x407100 三条均 True
+PASS 0x87f7e8 写锚点 raw/TSV 0x40d1b2 c705e8f7870064197e00 一致
+负控：
+PASS 0x4d399d 非 TSV 边界（raw 0c000fbf，落在 c20c00 尾部 immediates）
+PASS 0x4d42ec 是 TSV 边界但为 lea（raw 8d8e9c000000），作为'非 ret 指令边界'负控 PASS
+PASS 随机地址 0x496245/0x419fce/0x4d027b E8 落点均为 0 且均非 TSV 边界
+PASS 0x4d399c 首字节 0xc2 而非 0xc3，证明 c2 imm16 类 ret 需按 TSV 原始字节判定
+
+## 结论与未决项
+are_the_10_ret_real_boundaries = 10/10 均为 TSV 指令边界 TRUE_BOUNDARY，raw 字节 c3 或 c2 imm16 与 TSV 记录一致，前一指令合法、后一地址为 TSV 下一条指令；不是 immediates 误读也不是跨边界误读。
+are_they_symbol_level_function_entries = 不能断言：10/10 的 E8/E9 直接落点均为 0；调度卡要求不声称符号级函数入口。'最近前驱 ret' 标记前一段代码结束，不是后继函数入口。
+does_overlap_invalidate_two_family_distinction = 不否定。重合是真实静态事实，但区分依据是装载/伴随调用/全局写/.data 初值四条独立画像，而非函数级互斥；同时因 ret 无调用落点，不能断言两族完全互斥，保留上轮'静态可区分但需 win-main 动态确认'的结论。
+classification = STATIC_DISTINCT_NOT_MUTUALLY_EXCLUSIVE
+未决项：
+- 10 处 ret 是否为符号级函数入口、0x87f7e8/0x87e8b8 运行期类型与字段名：须 win-main 动态取证。
+- 最近前驱 ret 近似边界的语义仅到 TSV 指令边界层，不能提升为函数级事实。
+- 未改仓库既有文件；前序同名产物备份为 *.pre_r293al_b.bak，正式产物仅 report.txt 与 summary.json。
+
+DONE
