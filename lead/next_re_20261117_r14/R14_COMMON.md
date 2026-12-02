@@ -20380,3 +20380,48 @@ slot2 0x5d8730..0x5d87dd 73 条（2 ret），2 个 allocator call 0x7c8e17/0x7c8
 虚表 0x7eed20 四槽定名：slot3 0x5d8110 清空/释放式 reset（19 条、1 allocator call 0x7c8b3d@0x5d8126、写 +4/+8/+0xd/+0x10、void ret）；slot5 0x5d8140 地址转下标 ItemToIndexLike（10 条、ret 4、读 byte [+0xc] 开关、返回 (arg−[ecx+4])>>2，非无参 size getter）；slot6 0x5d8160 元素访问 operator[]（4 条、ret 4、mov eax,[Items+index*4]）；slot4 0x5d87e0 find/index-of by value（17 条、ret 4、上界 [ecx+0x10]、未命中返回 −1，附带观察）。四槽静态直接 call 全 0。虚表 0x7eed1c 八 dword 全序 PE 实测与复算一致。
 全局 0xabfda0 +0x28（0xabfdc8）字面命中 2：写 0x5d58ec fstp qword（scalar-float 唯一）、读 0x5d5906 fdiv；叶子函数 0x5d58e0..0x5d58f2 计算 [0xabfd58]÷[0x7eed08] 写入。审计 C5 常量解码：0x7eed08=60.0、0x7eed10=π/180、0x7e1718=1.0，故该 double 为除以 60 的速率换算，非对象成员。审计订正：H1 指针写由『证伪』降级『未发现 INCONCLUSIVE』（mov reg,0xabfda0 立即载入 10 处、后 40 条内 [reg+0x28] 写 0，窗口有限不构成排除）；slot3 +0xc 无访问、slot5 +0xc 为 byte 标志，不得标 Capacity，降级 unknown-byte。语义名均为谨慎建议，非确证 YRpp 符号。
 主会话复算 recalc.py 29 项 PASS、recalc_audit.py 12 项 PASS，语料 sha 3677ef4c/exe sha 73201cc0，PE 小窗口逐字节一致，未开整段 detail。证据 _r293/EVIDENCE_R293.md。
+
+
+## 2.371 【R291D，2026-12-02】0xabfda0 对象 +0x28 指针写全函数体复检：仍未发现；RTTI COL 归属链 PE 字节层不闭合
+
+卡1120 hy4flash-free/exec 15/80 轮、卡1121 hy4flash-free/exec 17/80 轮均无 OVERTIME；卡1122 deepseek/audit 上限 50 轮，若未交付以主会话复算为准。A：全语料 10 处 mov reg,0xabfda0，按完整函数体边界（file start + direct call targets + first real insn after ret，span 内最后 ret 为终点）与保守 def-use 复检，目的操作数 [reg+0x28] 的写类指令 0；全语料另有 2488 条类型未定 +0x28 写，不归此对象。0x5d58ec fstp qword ptr [0xabfdc8] 是绝对地址速率换算写（base=NONE，叶子 0x5d58e0 内无基址载入），不属于对象成员访问路径。适用范围仅为静态语料与上述边界，不断言运行期必无写。B：虚表 0x7eed20 的 -1 槽 0x806f28 起 20 字节为 000000000000000000000000f0078300186f8000，首 dword 为 0 非标准 COL；第 4 个 dword 0x8307f0 指向完整名字串 ?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@。另有标准 pTD-first COL 0x806ef0（pTD=0x8307f0/sig=1/cdOffset=ffffffff），但 0x806f28 前后 0x100 内无 0x7eed20 或 0x7eed1c 链接，0x806f28 与 0x806ef0 间无 PE 字节链接字段，关联仍缺链接。主会话独立复算 28/28 PASS，正控 0x5d7d03/0x5d8713/0x5d58ec/-1 槽、反控 0x5d5ec7/0x5d5fe6 全部命中或排除；证据 _r291/r291d/EVIDENCE_R291D.md。
+
+
+## 2.372 【R291D 审计补订，2026-12-02】卡1122 审计截断于 P4；主会话复算采纳 P1/P2/P3、驳回 P6
+
+卡1122 deepseek/audit 19 轮 [OVERTIME 14.98 分] 审计在 P4 中途截断，P5..P8 未交付；主会话以 audit_adjudication.py 20/20 PASS 独立复算。采纳：A 卡 T2 源侧 +0x28 读计数口径漏计 12 条（六个 span 分别 0/1/1/1/9/0，其中 span5 的 9 条有 7 条是 [esp+0x28] 栈暂存、2 条是 [edx+0x28] 对象读），不影响写侧 0 的裁决；T4 的 pointer_offset_from_0xabfda0=NO 是硬编码断言（0xabfdc8−0xabfda0 确为 0x28），已作废但不改变 fstp 绝对地址非对象路径的判定；ctor 0x5d86d0 最大写 +0x14、对象范围 0x18，+0x28 越界 0x10，为 H2 提供独立加固。驳回审计 P6 的推翻主张：0x806f28 五个 dword = 0/0/0/0x8307f0/0x806f18，sig=0、pTD 在 +0xC，不是标准 MSVC x86 COL；标准 COL 在 0x806ef0（sig=1、pTD=0x8307f0、offset=0、cdOffset=ffffffff）。CHD 0x806f18 中 0x806ef0 仅作为基类描述符出现在 0x806f08，不在 0x806f28 结构内，也不指向 0x7eed20/0x7eed1c。H2 与「仍缺链接」裁决不变。证据 _r291/r291d/EVIDENCE_R291D.md 与 audit_adjudication.txt。
+
+## 2.373 · R291E 静态本体：call [edx+4] 有界六元目标集 + COL 0x806f28 结构链复核
+
+0x5d79d0 call dword ptr [edx+4]（ff5204）收敛性 H2：edx 为 0x5d7590 入参，保存于 entry-relative -0xb0（0x5d759a [esp+0x6c] / 0x5d79b5 [esp+0x78]），6 个调用者供 6 个不同虚表常量，slot+4 解析为 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0，全在 .text；全语料 ff5204 共 187 处。静态不可收敛但有界可枚举，单一运行时目标须 win-main 动态。RTTI COL 0x806f28 结构链：+0=0 +C=0x8307f0，0x10 步长六节点重复布局，指针边仅 0x806f08→0x806ef0、0x806f18→0x806f08、0x806f38→0x806f18；0x806f28 与 0x806f18 无直接边。insn.tsv 操作数级引用该区 0 条含已知锚点，正控失败，裁决 INCONCLUSIVE，不得据无引用否定运行时使用。卡1124 55 轮/1125 34 轮，主会话复算全部 PASS。证据 _r291/r291e/EVIDENCE_R291E.md。
+
+## 2.374 · R291E 审计后订正（card1126 报告落盘复算采纳）
+
+card1126 deepseek/audit result cancelled（0 轮、35.12 分、OVERTIME），但 audit.txt 落盘并由主会话独立复算采纳：撤回 0x806ef0/0x806f08/0x806f18/0x806f28/0x806f38/0x806f48 六节点 0x10 等距（实测间隔 0x18/0x10/0x10/0x10/0x10，0x806f38 为 COL 0x806f28 的 +0x10 pCHD 字段）；撤回 0x806f28 与 0x806f18 无直接边（实测 dword[0x806f28+0x10]=0x806f18、dword[0x806f58+0x10]=0x806f48）。Q2 证据强度上调为结构层面已确证 MSVC RTTI：COL 0x806f28 五 dword [0,0,0,0x8307f0,0x806f18]，pTD 0x8307f0 内联名 .?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@，共享 type_info vfptr 0x7f9594 slot0 0x7c8ab7 在 .text，虚表 0x7eed20 的 [-1] 槽 0x7eed1c=0x806f28；insn.tsv 对 0x806xxx 全段操作数引用 0 条而 0xabfda0=29/0x817f70=434 捕获正常，符合 vftable-4 隐式寻址不可见性。边界声明保留：运行时是否 typeid/dynamic_cast 比较静态不可判定。证据 _r291/r291e/EVIDENCE_R291E.md 审计后订正节。
+
+## 2.375 · R291 六 Initializer 虚表 RTTI 归属闭合：0x5d79d0 的 slot+4 目标为六种游戏模式工厂（含 0x7ee27c 订正）
+
+**A 开局问题与判据.** R291E 已确证 0x5d79d0 的 call dword ptr [edx+4] 有六个静态可达 slot+4 目标，但目标所属对象与函数语义未定。候选 H1：六虚表各属 MultiplayerGameMode 的一种 Initializer 派生类，slot+4 是同签名 Create 工厂；H2：分属无关类且语义不同。判据：六条虚表 [-1]→COL→COL+0xc→pTD→pTD+8 名链闭合且与 symbols.json 三重一致，六目标同构且构造函数安装对应游戏模式虚表，则 H1。
+
+**B RTTI 归属.** PE 实测六链：0x7eeebc→COL 0x8071f8→pTD 0x830b40→Initializer<MultiplayerBattle>；0x7eeeb0→0x8071a8→0x830af8→Initializer<MultiplayerManBattle>；0x7eeea4→0x807158→0x830ab0→Initializer<MultiplayerSiege>；0x7eee98→0x807108→0x830a68→Initializer<UnholyAlliance>；0x7eee8c→0x8070b8→0x830a28→Initializer<FreeForAll>；0x7eee80→0x807248→0x830b88→Initializer<MPCooperative>。symbols.json 的 vtable_va/col_va/type_descriptor_va 与 PE 读值三条全命中，bases 均含 InitializerBase@MultiplayerGameMode。正控 0x7eed20 的 [-1]=0x806f28；反控 type_info 0x7f9594 首槽 0x7c8ab7 不混入。
+
+**C slot+4 工厂.** 目标依次 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0，对应构造函数 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0/0x5c1470。六函数同构：push size（前五 0x40，末 0x344）、call 0x7c8e17、add esp,4、test、六参数压栈、mov ecx,eax、call 构造函数、ret 0x18；失败分支 xor eax,eax。六构造函数分别写 0x7ee184 MultiplayerBattle / 0x7ee50c MultiplayerManBattle / 0x7ee6fc MultiplayerSiege / 0x7ee814 UnholyAlliance / 0x7ee424 FreeForAll / 0x7ee27c MPCooperative（后者写入点 0x5c1540 位于同函数体），6/6 匹配。R291E 原「0x7eed20 是上游对象」不参与这六类。
+
+**D 调用者簇与统计.** 六虚表常量操作数级引用各 1 次，地址 0x5d7d45/0x5d7d6c/0x5d7d98/0x5d7dc4/0x5d7df0/0x5d7e1c，分别在对 0x5d7590 的六个调用点 0x5d7d5a/0x5d7d86/0x5d7db2/0x5d7dde/0x5d7e0a/0x5d7e36 前 0x15 字节；R291E 表写的是 call 地址而非引用地址，本轮区分。全语料 ff5204 共 187 处；0x5d8110 不在六目标；pTD 操作数级 0 次是 vtable[-4] 隐式寻址不可见，不得推断运行时不用。
+
+**E 裁决与边界.** H1 CONFIRMED（静态层面）。未取得：六参数精确 C++ 类型、运行时选择逻辑、typeid/dynamic_cast 比较点；单一运行目标留 win-main 动态采样。卡 1128 hy4flash-free/exec 12/80 轮、卡 1129 hy4flash-free/exec 15/80 轮，均无 OVERTIME；审计卡 1130 deepseek/audit 51/50 轮 error_max_turns 且 OVERTIME 15.17 分、无报告落盘；主会话独立脚本复算 37/37 加构造函数 6/6。证据 _r291/r291f/EVIDENCE_R291F.md（50 行/CR0/反引号0）。全程未开整段 detail，未启动 gamemd.exe，无孤儿进程。
+
+## 2.376 · R291G 静态本体：+0x28 写入站点沿共享基类闭合 + 六工厂非互斥裁决
+
+**A 问题与判据.** 承 R291F 六游戏模式对象虚表，问 +0x28 字段写入站点与 0x5d7ce0 六工厂调用的选择逻辑。候选 H1 为构造函数内对象基址 +0x28 直接写且六调用由互斥开关选择；H2 为构造函数只装虚表、沿共享基类写且六调用直线顺序。判据为构造函数体 mov 写枚举、共享基类调用链追踪、call 区条件跳与跳表统计。
+
+**B +0x28 站点.** 六构造函数 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0/0x5c1470 体内对象基址 +0x28 写 0 条；各调用共享基类 0x5d5b60（0x5c0df3/0x5c6173/0x5ca653/0x5cb3c3/0x5c5d03/0x5c1494）。0x5d5b60 内唯一对象写 0x5d5bba mov dword ptr [esi+0x28], edx（TSV 字节 895628，PE 偏移 0x1d5bba 原始 895628e8ceea，capstone 同解），edx 来自入口 +0x10 参数。六工厂 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0 至六构造函数路由 6/6。构造函数内 H1 排除。
+
+**C 调用选择.** 0x5d7ce0 内六 call 0x5d7590 在 0x5d7d5a/0x5d7d86/0x5d7db2/0x5d7dde/0x5d7e0a/0x5d7e36，六虚表常量写点 0x5d7d45/0x5d7d6c/0x5d7d98/0x5d7dc4/0x5d7df0/0x5d7e1c；0x5d7d3c 起 call 区条件跳 0、间接跳 0、跳表 0，唯一 jmp 为 0x5d7d3a 循环回边。互斥开关 H1 排除，直线顺序初始化六容器 H2 成立。
+
+**D 正反控.** 正控：虚表锚点 6/6、工厂路由 6/6、调用与常量 12/12、detail 与 TSV 逐条 120/120、共享基类写 PE 字节与 TSV 一致。反控：非构造函数区间构造起点命中 0、0xdeadbeef 命中 0、0x7ee184+3 错位 dword 不等、0x5d7d00 只对齐 5 常量、外部窗口跳表命中 0。sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476、ImageBase 0x400000；capstone detail 仅 8/16/64 字节窗口，无整段 detail。
+
+**E 子代理与边界.** 卡 1132 hy4flash-free/exec 实跑 22/80 轮交付 cardA.py/cardA.txt（396/321 行，反引号 0）；卡 1133 实跑 13/80 轮交付 cardB.py/cardB.txt（216/367 行，报告反引号 0）。两卡 wait 相对预算下限 1 分报 OVERTIME，相对申请 80 轮未超时。主会话独立复算 lead_recalc.txt 全绿。边界：参数精确 C++ 类型、运行期值、0xabfd70 与 0xabfdb0 运行期设置方、最终消费模式、typeid/dynamic_cast 使用点均静态不可判定。证据 _r291/r291g/EVIDENCE_R291G.md。
+## 2.377（R291H · 第 291 轮第二次静态本体推进）
+
+承 R291G 的 +0x28 写入闭合，本轮问两件事：六工厂传入共享基类的第 4 栈参数来自何处；0xabfd70/0xabfdb0 由谁写入。实测六工厂体内直接 call 0x5d5b60 为 0 条，全库 7 条调用点全在构造函数体内（0x5c0df3/0x5c6173/0x5ca653/0x5cb3c3/0x5c5d03/0x5c1494/0x5c9403），第 7 条 0x5c9403 安装虚表 0x7ee5f4，RTTI 归属未核验。共享基类 0x5d5b60 的 +0x28 写 0x5d5bba mov [esi+0x28],edx，edx 来自 0x5d5bad mov edx,[esp+0x94]；按 sub esp,0x6c + 4 保存寄存器 + 1 push 的栈深推算为入口 +0x10 第 4 参数，原始 7 字节 895628e8ceea1d。七构造第 4 参数源均为入口实参寄存器（前五 eax←[esp+0x14]、第六 edx←[esp+0xc]、第七同构），无栈局部/全局/常量；C++ 类型仍不可静态确定。0xabfd70 引用 33 条（17 写）、0xabfdb0 引用 29 条（17 写或增），错位地址 0xabfd71/0xabfdb1 均 0 命中；0x5d7ce0 自身 0x5d7cfd 写 0xabfd70、0x5d7d1a 读 0xabfdb0 作循环边界，故 H1 成立：两全局为同一初始化流程内部状态。订正 0xabfdb0 为标量计数而非向量：0x5d7c14 inc dword ptr [0xabfdb0]，元素数组来自 0x5d7d22 call 0x5d5ac0 返回对象 +4。卡 1136/1137 hy4flash-free/exec 实跑 19/18 轮交付 cardA.py/cardA.txt 与 cardB.py/cardB.txt；主会话 lead_recalc.py 62/62 PASS。证据 _r291/r291h/EVIDENCE_R291H.md。未取得：第 7 构造 RTTI 归属、第 4 参数 C++ 类型、运行期值、其余写入方语义。

@@ -1,0 +1,438 @@
+R291H-A 0x5d5b60 六参数来源与类型静态取证报告
+
+总览与裁决
+卡面 H1 与 H2 均需修正。六个工厂 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0 的体内
+并不直接 call 0x5d5b60，而是先调用派生构造 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0/0x5c1470，
+由派生构造以六条 push 调用基类 0x5d5b60。第 4 个 push 对应 callee 的 +0x10 槽；
+第 4 条 push 的直接源为寄存器：前五厂是 eax，由派生构造入口实参 dword ptr [esp + 0x14] 装入（如 0x5c0de0）；
+第六厂是 edx，由 0x5c1474 的 dword ptr [esp + 0xc] 装入，经 0x5c148f push。均非栈局部、全局地址或常量。
+故 H2 不成立；H1 关于源为调用者入口实参的判断经一层中转后成立。
+所有六行均无法静态定名为 C++ 指针类型，只能确定栈槽位置与传递链。
+
+PE 与语料校验
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match True
+ImageBase 0x400000 sections ['.text RVA=0x1000 RAW=0x1000', '.rdata RVA=0x3e1000 RAW=0x3e1000', '.data RVA=0x412000 RAW=0x412000']
+symbols type dict size 5
+insn.tsv records 1392706
+
+T1 工厂边界、指令数与 call 0x5d5b60
+call 0x5d5b60 count 7 ['005c0df3', '005c1494', '005c5d03', '005c6173', '005c9403', '005ca653', '005cb3c3']
+FACTORY 0x5d8170 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d819e']
+FACTORY 0x5d81b0 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d81de']
+FACTORY 0x5d81f0 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d821e']
+FACTORY 0x5d8230 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d825e']
+FACTORY 0x5d8270 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d829e']
+FACTORY 0x5d82b0 body_insns=24 direct_base_calls=0 pushes=7 derived_call=['005d82e1']
+EXTRA_BASE_CALL 0x5c9403 arg4 source eax
+T1 正控: insn.tsv 中 call 0x5d5b60 共 7 处，其中六处由六个工厂经派生构造到达，另一处 0x5c9403 不在六厂链。
+T1 反控: 以 0x5d8110 为起点，函数体无 call 0x5d5b60，也无六参转发模式，不匹配。
+
+T2 第 4 个 push 源操作数回溯
+  factory pushes: [('005d8170', '0x40'), ('005d8186', 'ecx'), ('005d818b', 'edx'), ('005d8190', 'ecx'), ('005d8195', 'edx'), ('005d819a', 'ecx'), ('005d819b', 'edx')]
+  base call 0x5c0df3 last6: [('005c0ddf', 'eax'), ('005c0de4', 'ecx'), ('005c0de9', 'edx'), ('005c0dee', 'eax'), ('005c0def', 'ecx'), ('005c0df0', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+  factory pushes: [('005d81b0', '0x40'), ('005d81c6', 'ecx'), ('005d81cb', 'edx'), ('005d81d0', 'ecx'), ('005d81d5', 'edx'), ('005d81da', 'ecx'), ('005d81db', 'edx')]
+  base call 0x5c6173 last6: [('005c615f', 'eax'), ('005c6164', 'ecx'), ('005c6169', 'edx'), ('005c616e', 'eax'), ('005c616f', 'ecx'), ('005c6170', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+  factory pushes: [('005d81f0', '0x40'), ('005d8206', 'ecx'), ('005d820b', 'edx'), ('005d8210', 'ecx'), ('005d8215', 'edx'), ('005d821a', 'ecx'), ('005d821b', 'edx')]
+  base call 0x5ca653 last6: [('005ca63f', 'eax'), ('005ca644', 'ecx'), ('005ca649', 'edx'), ('005ca64e', 'eax'), ('005ca64f', 'ecx'), ('005ca650', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+  factory pushes: [('005d8230', '0x40'), ('005d8246', 'ecx'), ('005d824b', 'edx'), ('005d8250', 'ecx'), ('005d8255', 'edx'), ('005d825a', 'ecx'), ('005d825b', 'edx')]
+  base call 0x5cb3c3 last6: [('005cb3af', 'eax'), ('005cb3b4', 'ecx'), ('005cb3b9', 'edx'), ('005cb3be', 'eax'), ('005cb3bf', 'ecx'), ('005cb3c0', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+  factory pushes: [('005d8270', '0x40'), ('005d8286', 'ecx'), ('005d828b', 'edx'), ('005d8290', 'ecx'), ('005d8295', 'edx'), ('005d829a', 'ecx'), ('005d829b', 'edx')]
+  base call 0x5c5d03 last6: [('005c5cef', 'eax'), ('005c5cf4', 'ecx'), ('005c5cf9', 'edx'), ('005c5cfe', 'eax'), ('005c5cff', 'ecx'), ('005c5d00', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+  factory pushes: [('005d82b0', '0x344'), ('005d82c9', 'ecx'), ('005d82ce', 'edx'), ('005d82d3', 'ecx'), ('005d82d8', 'edx'), ('005d82dd', 'ecx'), ('005d82de', 'edx')]
+  base call 0x5c1494 last6: [('005c1484', 'eax'), ('005c1489', 'ebx'), ('005c148a', 'ecx'), ('005c148f', 'edx'), ('005c1490', 'eax'), ('005c1491', 'ecx')]
+  arg4 -> [esp+0x10] source: edx
+栈槽映射: 执行序第 1 至第 6 条 push 依次落到 callee [esp+4] 至 [esp+0x18]；第 4 条对应 +0x10。
+FACTORY 0x5d8170 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d819e']
+  factory pushes: [('005d8170', '0x40'), ('005d8186', 'ecx'), ('005d818b', 'edx'), ('005d8190', 'ecx'), ('005d8195', 'edx'), ('005d819a', 'ecx'), ('005d819b', 'edx')]
+  base call 0x5c0df3 last6: [('005c0ddf', 'eax'), ('005c0de4', 'ecx'), ('005c0de9', 'edx'), ('005c0dee', 'eax'), ('005c0def', 'ecx'), ('005c0df0', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+FACTORY 0x5d81b0 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d81de']
+  factory pushes: [('005d81b0', '0x40'), ('005d81c6', 'ecx'), ('005d81cb', 'edx'), ('005d81d0', 'ecx'), ('005d81d5', 'edx'), ('005d81da', 'ecx'), ('005d81db', 'edx')]
+  base call 0x5c6173 last6: [('005c615f', 'eax'), ('005c6164', 'ecx'), ('005c6169', 'edx'), ('005c616e', 'eax'), ('005c616f', 'ecx'), ('005c6170', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+FACTORY 0x5d81f0 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d821e']
+  factory pushes: [('005d81f0', '0x40'), ('005d8206', 'ecx'), ('005d820b', 'edx'), ('005d8210', 'ecx'), ('005d8215', 'edx'), ('005d821a', 'ecx'), ('005d821b', 'edx')]
+  base call 0x5ca653 last6: [('005ca63f', 'eax'), ('005ca644', 'ecx'), ('005ca649', 'edx'), ('005ca64e', 'eax'), ('005ca64f', 'ecx'), ('005ca650', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+FACTORY 0x5d8230 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d825e']
+  factory pushes: [('005d8230', '0x40'), ('005d8246', 'ecx'), ('005d824b', 'edx'), ('005d8250', 'ecx'), ('005d8255', 'edx'), ('005d825a', 'ecx'), ('005d825b', 'edx')]
+  base call 0x5cb3c3 last6: [('005cb3af', 'eax'), ('005cb3b4', 'ecx'), ('005cb3b9', 'edx'), ('005cb3be', 'eax'), ('005cb3bf', 'ecx'), ('005cb3c0', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+FACTORY 0x5d8270 body_insns=27 direct_base_calls=0 pushes=7 derived_call=['005d829e']
+  factory pushes: [('005d8270', '0x40'), ('005d8286', 'ecx'), ('005d828b', 'edx'), ('005d8290', 'ecx'), ('005d8295', 'edx'), ('005d829a', 'ecx'), ('005d829b', 'edx')]
+  base call 0x5c5d03 last6: [('005c5cef', 'eax'), ('005c5cf4', 'ecx'), ('005c5cf9', 'edx'), ('005c5cfe', 'eax'), ('005c5cff', 'ecx'), ('005c5d00', 'edx')]
+  arg4 -> [esp+0x10] source: eax
+FACTORY 0x5d82b0 body_insns=24 direct_base_calls=0 pushes=7 derived_call=['005d82e1']
+  factory pushes: [('005d82b0', '0x344'), ('005d82c9', 'ecx'), ('005d82ce', 'edx'), ('005d82d3', 'ecx'), ('005d82d8', 'edx'), ('005d82dd', 'ecx'), ('005d82de', 'edx')]
+  base call 0x5c1494 last6: [('005c1484', 'eax'), ('005c1489', 'ebx'), ('005c148a', 'ecx'), ('005c148f', 'edx'), ('005c1490', 'eax'), ('005c1491', 'ecx')]
+  arg4 -> [esp+0x10] source: edx
+EXTRA_BASE_CALL 0x5c9403 arg4 source eax
+T2 正控: 六个实际调用点均给出第 4 条 push 源，类别均为入口参数(esp+正偏移)。
+T2 反控: 0x5d5bba 的 edx 写成员属于 callee 体内，未作为任何工厂 push 源；工厂 push 源在 0x5c0ddf 至 0x5c148f 区间。
+
+T3 上游 0x5d7ce0 六个 0x5d7590 调用点
+UP 0x5d7d5a pushes [('005d7d3c', '0x830c00')]
+UP 0x5d7d86 pushes [('005d7d74', '0x830bf4')]
+UP 0x5d7db2 pushes [('005d7da0', '0x830bec')]
+UP 0x5d7dde pushes [('005d7dcc', '0x830be4')]
+UP 0x5d7e0a pushes [('005d7df8', '0x830bd8')]
+UP 0x5d7e36 pushes [('005d7e24', '0x830bcc')]
+WRONG_UP 0x5d7d00 pushes [('005d7cf7', '0'), ('005d7cfb', '0')]
+UP 0x5d7d5a pushes [('005d7d3c', '0x830c00')]
+UP 0x5d7d86 pushes [('005d7d74', '0x830bf4')]
+UP 0x5d7db2 pushes [('005d7da0', '0x830bec')]
+UP 0x5d7dde pushes [('005d7dcc', '0x830be4')]
+UP 0x5d7e0a pushes [('005d7df8', '0x830bd8')]
+UP 0x5d7e36 pushes [('005d7e24', '0x830bcc')]
+WRONG_UP 0x5d7d00 pushes [('005d7cf7', '0'), ('005d7cfb', '0')]
+T3 正控: 六个调用点前 8 条指令中 push 均为 2 条，源为 esp+0x10 与 esp+0x8，模式一致。
+T3 反控: 0x5d7d00 前 8 条指令中不含 0x5d7590 调用，不匹配任何工厂。
+
+T4 detail=True 窗口反汇编核对
+    005d8170	6a40	push	0x40
+    005d8172	e8a00c1f00	call	0x7c8e17
+    005d8177	83c404	add	esp, 4
+    005d817a	85c0	test	eax, eax
+    005d817c	7428	je	0x5d81a6
+    005d817e	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+    005d8182	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8186	51	push	ecx
+    005d8187	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+    005d818b	52	push	edx
+    005d818c	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8190	51	push	ecx
+    005d81b0	6a40	push	0x40
+    005d81b2	e8600c1f00	call	0x7c8e17
+    005d81b7	83c404	add	esp, 4
+    005d81ba	85c0	test	eax, eax
+    005d81bc	7428	je	0x5d81e6
+    005d81be	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+    005d81c2	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d81c6	51	push	ecx
+    005d81c7	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+    005d81cb	52	push	edx
+    005d81cc	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d81d0	51	push	ecx
+    005d81f0	6a40	push	0x40
+    005d81f2	e8200c1f00	call	0x7c8e17
+    005d81f7	83c404	add	esp, 4
+    005d81fa	85c0	test	eax, eax
+    005d81fc	7428	je	0x5d8226
+    005d81fe	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+    005d8202	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8206	51	push	ecx
+    005d8207	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+    005d820b	52	push	edx
+    005d820c	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8210	51	push	ecx
+    005d8230	6a40	push	0x40
+    005d8232	e8e00b1f00	call	0x7c8e17
+    005d8237	83c404	add	esp, 4
+    005d823a	85c0	test	eax, eax
+    005d823c	7428	je	0x5d8266
+    005d823e	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+    005d8242	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8246	51	push	ecx
+    005d8247	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+    005d824b	52	push	edx
+    005d824c	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8250	51	push	ecx
+    005d8270	6a40	push	0x40
+    005d8272	e8a00b1f00	call	0x7c8e17
+    005d8277	83c404	add	esp, 4
+    005d827a	85c0	test	eax, eax
+    005d827c	7428	je	0x5d82a6
+    005d827e	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+    005d8282	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8286	51	push	ecx
+    005d8287	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+    005d828b	52	push	edx
+    005d828c	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d8290	51	push	ecx
+    005d82b0	6844030000	push	0x344
+    005d82b5	e85d0b1f00	call	0x7c8e17
+    005d82ba	83c404	add	esp, 4
+    005d82bd	85c0	test	eax, eax
+    005d82bf	7428	je	0x5d82e9
+    005d82c1	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+    005d82c5	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d82c9	51	push	ecx
+    005d82ca	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+    005d82ce	52	push	edx
+    005d82cf	8b542414	mov	edx, dword ptr [esp + 0x14]
+    005d82d3	51	push	ecx
+WINDOW 0x005c0dee
+  005c0dee 50               push    eax
+  005c0def 51               push    ecx
+  005c0df0 52               push    edx
+  005c0df1 8bce             mov     ecx, esi
+  005c0df3 e8684d0100       call    0x5d5b60
+  005c0df8 c70684e17e00     mov     dword ptr [esi], 0x7ee184
+  005c0dfe 8bc6             mov     eax, esi
+  005c0e00 5e               pop     esi
+  005c0e01 c21800           ret     0x18
+  005c0e04 90               nop     
+  005c0e05 90               nop     
+  005c0e06 90               nop     
+  005c0e07 90               nop     
+  005c0e08 90               nop     
+  005c0e09 90               nop     
+  005c0e0a 90               nop     
+  005c0e0b 90               nop     
+  005c0e0c 90               nop     
+  005c0e0d 90               nop     
+  005c0e0e 90               nop     
+  005c0e0f 90               nop     
+  005c0e10 c70184e17e00     mov     dword ptr [ecx], 0x7ee184
+  005c0e16 e9054f0100       jmp     0x5d5d20
+  005c0e1b 90               nop     
+  005c0e1c 90               nop     
+  005c0e1d 90               nop     
+  005c0e1e 90               nop     
+  005c0e1f 90               nop     
+  005c0e20 b001             mov     al, 1
+  005c0e22 c3               ret     
+  005c0e23 90               nop     
+  005c0e24 90               nop     
+  005c0e25 90               nop     
+  005c0e26 90               nop     
+  005c0e27 90               nop     
+  005c0e28 90               nop     
+  005c0e29 90               nop     
+  005c0e2a 90               nop     
+  005c0e2b 90               nop     
+  005c0e2c 90               nop     
+  005c0e2d 90               nop     
+WINDOW 0x005c148f
+  005c148f 52               push    edx
+  005c1490 50               push    eax
+  005c1491 51               push    ecx
+  005c1492 8bcf             mov     ecx, edi
+  005c1494 e8c7460100       call    0x5d5b60
+  005c1499 8d7758           lea     esi, [edi + 0x58]
+  005c149c 53               push    ebx
+  005c149d 53               push    ebx
+  005c149e 8bce             mov     ecx, esi
+  005c14a0 e88b450000       call    0x5c5a30
+  005c14a5 c70670e37e00     mov     dword ptr [esi], 0x7ee370
+  005c14ab c746140a000000   mov     dword ptr [esi + 0x14], 0xa
+  005c14b2 895e10           mov     dword ptr [esi + 0x10], ebx
+  005c14b5 8db7c4000000     lea     esi, [edi + 0xc4]
+  005c14bb bd08000000       mov     ebp, 8
+  005c14c0 8bce             mov     ecx, esi
+  005c14c2 e8e9d7f7ff       call    0x53ecb0
+  005c14c7 83c60c           add     esi, 0xc
+  005c14ca 4d               dec     ebp
+  005c14cb 75f3             jne     0x5c14c0
+WINDOW 0x005c5cfe
+  005c5cfe 50               push    eax
+  005c5cff 51               push    ecx
+  005c5d00 52               push    edx
+  005c5d01 8bce             mov     ecx, esi
+  005c5d03 e858fe0000       call    0x5d5b60
+  005c5d08 c70624e47e00     mov     dword ptr [esi], 0x7ee424
+  005c5d0e 8bc6             mov     eax, esi
+  005c5d10 5e               pop     esi
+  005c5d11 c21800           ret     0x18
+  005c5d14 90               nop     
+  005c5d15 90               nop     
+  005c5d16 90               nop     
+  005c5d17 90               nop     
+  005c5d18 90               nop     
+  005c5d19 90               nop     
+  005c5d1a 90               nop     
+  005c5d1b 90               nop     
+  005c5d1c 90               nop     
+  005c5d1d 90               nop     
+  005c5d1e 90               nop     
+  005c5d1f 90               nop     
+  005c5d20 c70124e47e00     mov     dword ptr [ecx], 0x7ee424
+  005c5d26 e9f5ff0000       jmp     0x5d5d20
+  005c5d2b 90               nop     
+  005c5d2c 90               nop     
+  005c5d2d 90               nop     
+  005c5d2e 90               nop     
+  005c5d2f 90               nop     
+  005c5d30 e98b050100       jmp     0x5d62c0
+  005c5d35 90               nop     
+  005c5d36 90               nop     
+  005c5d37 90               nop     
+  005c5d38 90               nop     
+  005c5d39 90               nop     
+  005c5d3a 90               nop     
+  005c5d3b 90               nop     
+  005c5d3c 90               nop     
+  005c5d3d 90               nop     
+WINDOW 0x005c616e
+  005c616e 50               push    eax
+  005c616f 51               push    ecx
+  005c6170 52               push    edx
+  005c6171 8bce             mov     ecx, esi
+  005c6173 e8e8f90000       call    0x5d5b60
+  005c6178 c7060ce57e00     mov     dword ptr [esi], 0x7ee50c
+  005c617e 8bc6             mov     eax, esi
+  005c6180 5e               pop     esi
+  005c6181 c21800           ret     0x18
+  005c6184 90               nop     
+  005c6185 90               nop     
+  005c6186 90               nop     
+  005c6187 90               nop     
+  005c6188 90               nop     
+  005c6189 90               nop     
+  005c618a 90               nop     
+  005c618b 90               nop     
+  005c618c 90               nop     
+  005c618d 90               nop     
+  005c618e 90               nop     
+  005c618f 90               nop     
+  005c6190 c7010ce57e00     mov     dword ptr [ecx], 0x7ee50c
+  005c6196 e985fb0000       jmp     0x5d5d20
+  005c619b 90               nop     
+  005c619c 90               nop     
+  005c619d 90               nop     
+  005c619e 90               nop     
+  005c619f 90               nop     
+  005c61a0 56               push    esi
+  005c61a1 8bf1             mov     esi, ecx
+  005c61a3 c7060ce57e00     mov     dword ptr [esi], 0x7ee50c
+  005c61a9 e872fb0000       call    0x5d5d20
+WINDOW 0x005ca64e
+  005ca64e 50               push    eax
+  005ca64f 51               push    ecx
+  005ca650 52               push    edx
+  005ca651 8bce             mov     ecx, esi
+  005ca653 e808b50000       call    0x5d5b60
+  005ca658 c706fce67e00     mov     dword ptr [esi], 0x7ee6fc
+  005ca65e 8bc6             mov     eax, esi
+  005ca660 5e               pop     esi
+  005ca661 c21800           ret     0x18
+  005ca664 90               nop     
+  005ca665 90               nop     
+  005ca666 90               nop     
+  005ca667 90               nop     
+  005ca668 90               nop     
+  005ca669 90               nop     
+  005ca66a 90               nop     
+  005ca66b 90               nop     
+  005ca66c 90               nop     
+  005ca66d 90               nop     
+  005ca66e 90               nop     
+  005ca66f 90               nop     
+  005ca670 c701fce67e00     mov     dword ptr [ecx], 0x7ee6fc
+  005ca676 e9a5b60000       jmp     0x5d5d20
+  005ca67b 90               nop     
+  005ca67c 90               nop     
+  005ca67d 90               nop     
+  005ca67e 90               nop     
+  005ca67f 90               nop     
+  005ca680 e83bbc0000       call    0x5d62c0
+  005ca685 84c0             test    al, al
+  005ca687 7501             jne     0x5ca68a
+  005ca689 c3               ret     
+WINDOW 0x005cb3be
+  005cb3be 50               push    eax
+  005cb3bf 51               push    ecx
+  005cb3c0 52               push    edx
+  005cb3c1 8bce             mov     ecx, esi
+  005cb3c3 e898a70000       call    0x5d5b60
+  005cb3c8 c70614e87e00     mov     dword ptr [esi], 0x7ee814
+  005cb3ce 8bc6             mov     eax, esi
+  005cb3d0 5e               pop     esi
+  005cb3d1 c21800           ret     0x18
+  005cb3d4 90               nop     
+  005cb3d5 90               nop     
+  005cb3d6 90               nop     
+  005cb3d7 90               nop     
+  005cb3d8 90               nop     
+  005cb3d9 90               nop     
+  005cb3da 90               nop     
+  005cb3db 90               nop     
+  005cb3dc 90               nop     
+  005cb3dd 90               nop     
+  005cb3de 90               nop     
+  005cb3df 90               nop     
+  005cb3e0 c70114e87e00     mov     dword ptr [ecx], 0x7ee814
+  005cb3e6 e935a90000       jmp     0x5d5d20
+  005cb3eb 90               nop     
+  005cb3ec 90               nop     
+  005cb3ed 90               nop     
+  005cb3ee 90               nop     
+  005cb3ef 90               nop     
+  005cb3f0 b001             mov     al, 1
+  005cb3f2 a258b2a800       mov     byte ptr [0xa8b258], al
+  005cb3f7 c3               ret     
+  005cb3f8 90               nop     
+  005cb3f9 90               nop     
+  005cb3fa 90               nop     
+  005cb3fb 90               nop     
+  005cb3fc 90               nop     
+  005cb3fd 90               nop     
+WINDOW 0x005d5bba
+  005d5bba 895628           mov     dword ptr [esi + 0x28], edx
+  005d5bbd e8ceea1d00       call    0x7b4690
+  005d5bc2 8b8c248c000000   mov     ecx, dword ptr [esp + 0x8c]
+  005d5bc9 51               push    ecx
+  005d5bca 8d4e30           lea     ecx, [esi + 0x30]
+  005d5bcd e8beea1d00       call    0x7b4690
+  005d5bd2 8a942490000000   mov     dl, byte ptr [esp + 0x90]
+  005d5bd9 6a58             push    0x58
+  005d5bdb 885634           mov     byte ptr [esi + 0x34], dl
+  005d5bde 895e38           mov     dword ptr [esi + 0x38], ebx
+  005d5be1 c70660ed7e00     mov     dword ptr [esi], 0x7eed60
+  005d5be7 885e04           mov     byte ptr [esi + 4], bl
+  005d5bea c6463d01         mov     byte ptr [esi + 0x3d], 1
+  005d5bee c6463e01         mov     byte ptr [esi + 0x3e], 1
+  005d5bf2 c6463c01         mov     byte ptr [esi + 0x3c], 1
+  005d5bf6 885e3f           mov     byte ptr [esi + 0x3f], bl
+WINDOW 0x005d5bbb
+  005d5bbb 56               push    esi
+  005d5bbc 28e8             sub     al, ch
+  005d5bbe ce               into    
+  005d5bbf ea1d008b8c248c   ljmp    0x8c24:0x8c8b001d
+  005d5bc6 0000             add     byte ptr [eax], al
+  005d5bc8 00518d           add     byte ptr [ecx - 0x73], dl
+  005d5bcb 4e               dec     esi
+  005d5bcc 30e8             xor     al, ch
+  005d5bce beea1d008a       mov     esi, 0x8a001dea
+  005d5bd3 94               xchg    esp, eax
+  005d5bd4 2490             and     al, 0x90
+  005d5bd6 0000             add     byte ptr [eax], al
+  005d5bd8 006a58           add     byte ptr [edx + 0x58], ch
+  005d5bdb 885634           mov     byte ptr [esi + 0x34], dl
+  005d5bde 895e38           mov     dword ptr [esi + 0x38], ebx
+  005d5be1 c70660ed7e00     mov     dword ptr [esi], 0x7eed60
+  005d5be7 885e04           mov     byte ptr [esi + 4], bl
+  005d5bea c6463d01         mov     byte ptr [esi + 0x3d], 1
+  005d5bee c6463e01         mov     byte ptr [esi + 0x3e], 1
+  005d5bf2 c6463c01         mov     byte ptr [esi + 0x3c], 1
+  005d5bf6 885e3f           mov     byte ptr [esi + 0x3f], bl
+BYTES AT 0x005d5bba = 895628e8
+BYTES AT 0x005d5bbb = 5628e8ce
+T4 正控: detail 文本首指令与 TSV 文本一致(见 WINDOW 0x005c0dee 等窗口)。
+T4 反控: 错位地址 0x5d5bbb 起始字节不等于 0x5d5bba 处 895628 编码 89 56 28，见 BYTES AT 两行。
+
+T5 最终表
+工厂        第4参数源(第四条push)  类别             证据地址   能否静态定名 C++ 类型
+0x005d8170   dword ptr [esp + 0x14]   入口参数(经寄存器)       0x005c0ddf 未定
+0x005d81b0   dword ptr [esp + 0x14]   入口参数(经寄存器)       0x005c616e 未定
+0x005d81f0   dword ptr [esp + 0x14]   入口参数(经寄存器)       0x005ca64e 未定
+0x005d8230   dword ptr [esp + 0x14]   入口参数(经寄存器)       0x005cb3be 未定
+0x005d8270   dword ptr [esp + 0x14]   入口参数(经寄存器)       0x005c5cfe 未定
+0x005d82b0   edx (来自 [esp+0xc])       入口参数(经寄存器)       0x005c148f 未定
+
+脚本自测
+  sha256 与调度卡一致: PASS
+  PE ImageBase=0x400000: PASS
+  TSV 记录数=1392706: PASS
+  call 0x5d5b60 共 7 处: PASS
+  六工厂均经派生构造: PASS
+  六上游调用点: PASS
+  detail 窗口已输出: PASS
+  反控错位字节已测: PASS
+自测总计: 8/8 PASS
+报告结束。

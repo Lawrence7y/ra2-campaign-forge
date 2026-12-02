@@ -1,0 +1,161 @@
+R291F-B 独立复算报告 / exec hy4 / 仅静态取证
+TASK: 六元 slot+4 目标集合的独立复算与候选解释交叉检验
+
+== 0. 输入与可复算基线 ==
+cwd = /home/t628/projects/ra2-campaign-forge
+exe  sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv  sha256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+sym  sha256 = 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+tsv lines = 1392706
+ImageBase = 0x400000
+  section .text    VA 0x401000..0x7e038d RVA 0x1000 raw 0x1000
+  section .rdata   VA 0x7e1000..0x811074 RVA 0x3e1000 raw 0x3e1000
+  section .data    VA 0x812000..0xb79be4 RVA 0x412000 raw 0x412000
+  section .rsrc    VA 0xb7a000..0xb92128 RVA 0x77a000 raw 0x47e000
+  section .detour  VA 0xb93000..0xb95718 RVA 0x793000 raw 0x497000
+
+TSV malformed lines = 0
+
+== T1. 六元集合独立复算 ==
+T1-a 调用点 0x5d79d0:
+  0x5d7590  81ec14010000 sub                    esp, 0x114
+  0x5d759a  8954246c     mov                    dword ptr [esp + 0x6c], edx
+  0x5d79b4  57           push                   edi
+  0x5d79b5  8b4c2478     mov                    ecx, dword ptr [esp + 0x78]
+  0x5d79be  8b11         mov                    edx, dword ptr [ecx]
+  0x5d79d0  ff5204       call                   dword ptr [edx + 4]
+  0x5d79d0 rows = 1; bytes=ff5204; mnemonic=call; operand=dword ptr [edx + 4]
+  PE bytes at 0x5d79d0 = ff5204 (ff5204 expected)
+  stack: write[esp+0x6c] at 5d759a, read[esp+0x78] at 5d79b5, delta=0xc, reg pushes before read=14 -> CONSISTENT(-0xb0)
+T1-b 六个调用者以及虚表常量:
+  CALLER 0x5d7d5a  VT-WRITE 0x5d7d45 dword ptr [esp + 0x10], 0x7eeebc  vt=0x7eeebc slot0=0x5d7ff0 slot4=0x5d8170 slot4_sec=.text
+  CALLER 0x5d7d86  VT-WRITE 0x5d7d6c dword ptr [esp + 0x10], 0x7eeeb0  vt=0x7eeeb0 slot0=0x5d8010 slot4=0x5d81b0 slot4_sec=.text
+  CALLER 0x5d7db2  VT-WRITE 0x5d7d98 dword ptr [esp + 0x14], 0x7eeea4  vt=0x7eeea4 slot0=0x5d8030 slot4=0x5d81f0 slot4_sec=.text
+  CALLER 0x5d7dde  VT-WRITE 0x5d7dc4 dword ptr [esp + 0x18], 0x7eee98  vt=0x7eee98 slot0=0x5d8050 slot4=0x5d8230 slot4_sec=.text
+  CALLER 0x5d7e0a  VT-WRITE 0x5d7df0 dword ptr [esp + 0x1c], 0x7eee8c  vt=0x7eee8c slot0=0x5d8070 slot4=0x5d8270 slot4_sec=.text
+  CALLER 0x5d7e36  VT-WRITE 0x5d7e1c dword ptr [esp + 0x20], 0x7eee80  vt=0x7eee80 slot0=0x5d8090 slot4=0x5d82b0 slot4_sec=.text
+  caller count = 6, target set size = 6, targets = 0x5d8170,0x5d81b0,0x5d81f0,0x5d8230,0x5d8270,0x5d82b0
+  all targets in .text = True
+  POS-CTRL T1: target set size 6 AND 0x5d79d0 unique -> PASS
+T1-c 反控 0x5d8713 / 0x7eed20:
+  0x5d8704 e80e071f00 call     0x7c8e17
+  0x5d8713 c70620ed7e00 mov      dword ptr [esi], 0x7eed20
+  0x5d8713 writes 0x7eed20 = True; appears in caller window = False; 0x7eed20 in target set = False -> NEG-CTRL PASS
+
+== T2. 六虚表 RTTI 链独立验证 (COL -> CHD -> pTD -> name) ==
+  vt=0x7eeebc  COL=0x8071f8(.rdata)  CHD=0x8071e8  pTD=0x830b40(.data)  name=.?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@
+      matches vt=['?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode'] col=['?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode'] pTD=['?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode']
+      chain=OK notes=[]
+  vt=0x7eeeb0  COL=0x8071a8(.rdata)  CHD=0x807198  pTD=0x830af8(.data)  name=.?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@
+      matches vt=['?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode'] col=['?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode'] pTD=['?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode']
+      chain=OK notes=[]
+  vt=0x7eeea4  COL=0x807158(.rdata)  CHD=0x807148  pTD=0x830ab0(.data)  name=.?AV?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@
+      matches vt=['?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode'] col=['?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode'] pTD=['?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode']
+      chain=OK notes=[]
+  vt=0x7eee98  COL=0x807108(.rdata)  CHD=0x8070f8  pTD=0x830a68(.data)  name=.?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@
+      matches vt=['?$Initializer@VUnholyAlliance@@@MultiplayerGameMode'] col=['?$Initializer@VUnholyAlliance@@@MultiplayerGameMode'] pTD=['?$Initializer@VUnholyAlliance@@@MultiplayerGameMode']
+      chain=OK notes=[]
+  vt=0x7eee8c  COL=0x8070b8(.rdata)  CHD=0x8070a8  pTD=0x830a28(.data)  name=.?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@
+      matches vt=['?$Initializer@VFreeForAll@@@MultiplayerGameMode'] col=['?$Initializer@VFreeForAll@@@MultiplayerGameMode'] pTD=['?$Initializer@VFreeForAll@@@MultiplayerGameMode']
+      chain=OK notes=[]
+  vt=0x7eee80  COL=0x807248(.rdata)  CHD=0x807238  pTD=0x830b88(.data)  name=.?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@
+      matches vt=['?$Initializer@VMPCooperative@@@MultiplayerGameMode'] col=['?$Initializer@VMPCooperative@@@MultiplayerGameMode'] pTD=['?$Initializer@VMPCooperative@@@MultiplayerGameMode']
+      chain=OK notes=[]
+  POS-CTRL T2: all 6 chains OK and names dotted+Initializer+MultiplayerGameMode -> PASS
+  NEG-CTRL T2: broken chain at any step must print FAIL (done per row; no guessed names)
+
+== T3. 六目标函数小窗反汇编 (objdump, 0x40 B each) ==
+  TARGET 0x5d8170 first 8 insns:
+      0x5d8170  push   $0x40
+      0x5d8172  call   0x7c8e17
+      0x5d8177  add    $0x4,%esp
+      0x5d817a  test   %eax,%eax
+      0x5d817c  je     0x5d81a6
+      0x5d817e  mov    0x18(%esp),%ecx
+      0x5d8182  mov    0x14(%esp),%edx
+      0x5d8186  push   %ecx
+      first push imm=0x40; call 0x7c8e17 at ['0x5d8172']; ctor call at ['0x5d819e']; ret [('0x5d81a3', 'ret    $0x18'), ('0x5d81a8', 'ret    $0x18')]
+  TARGET 0x5d81b0 first 8 insns:
+      0x5d81b0  push   $0x40
+      0x5d81b2  call   0x7c8e17
+      0x5d81b7  add    $0x4,%esp
+      0x5d81ba  test   %eax,%eax
+      0x5d81bc  je     0x5d81e6
+      0x5d81be  mov    0x18(%esp),%ecx
+      0x5d81c2  mov    0x14(%esp),%edx
+      0x5d81c6  push   %ecx
+      first push imm=0x40; call 0x7c8e17 at ['0x5d81b2']; ctor call at ['0x5d81de']; ret [('0x5d81e3', 'ret    $0x18'), ('0x5d81e8', 'ret    $0x18')]
+  TARGET 0x5d81f0 first 8 insns:
+      0x5d81f0  push   $0x40
+      0x5d81f2  call   0x7c8e17
+      0x5d81f7  add    $0x4,%esp
+      0x5d81fa  test   %eax,%eax
+      0x5d81fc  je     0x5d8226
+      0x5d81fe  mov    0x18(%esp),%ecx
+      0x5d8202  mov    0x14(%esp),%edx
+      0x5d8206  push   %ecx
+      first push imm=0x40; call 0x7c8e17 at ['0x5d81f2']; ctor call at ['0x5d821e']; ret [('0x5d8223', 'ret    $0x18'), ('0x5d8228', 'ret    $0x18')]
+  TARGET 0x5d8230 first 8 insns:
+      0x5d8230  push   $0x40
+      0x5d8232  call   0x7c8e17
+      0x5d8237  add    $0x4,%esp
+      0x5d823a  test   %eax,%eax
+      0x5d823c  je     0x5d8266
+      0x5d823e  mov    0x18(%esp),%ecx
+      0x5d8242  mov    0x14(%esp),%edx
+      0x5d8246  push   %ecx
+      first push imm=0x40; call 0x7c8e17 at ['0x5d8232']; ctor call at ['0x5d825e']; ret [('0x5d8263', 'ret    $0x18'), ('0x5d8268', 'ret    $0x18')]
+  TARGET 0x5d8270 first 8 insns:
+      0x5d8270  push   $0x40
+      0x5d8272  call   0x7c8e17
+      0x5d8277  add    $0x4,%esp
+      0x5d827a  test   %eax,%eax
+      0x5d827c  je     0x5d82a6
+      0x5d827e  mov    0x18(%esp),%ecx
+      0x5d8282  mov    0x14(%esp),%edx
+      0x5d8286  push   %ecx
+      first push imm=0x40; call 0x7c8e17 at ['0x5d8272']; ctor call at ['0x5d829e']; ret [('0x5d82a3', 'ret    $0x18'), ('0x5d82a8', 'ret    $0x18')]
+  TARGET 0x5d82b0 first 8 insns:
+      0x5d82b0  push   $0x344
+      0x5d82b5  call   0x7c8e17
+      0x5d82ba  add    $0x4,%esp
+      0x5d82bd  test   %eax,%eax
+      0x5d82bf  je     0x5d82e9
+      0x5d82c1  mov    0x18(%esp),%ecx
+      0x5d82c5  mov    0x14(%esp),%edx
+      0x5d82c9  push   %ecx
+      first push imm=0x344; call 0x7c8e17 at ['0x5d82b5']; ctor call at ['0x5d82e1']; ret [('0x5d82e6', 'ret    $0x18'), ('0x5d82eb', 'ret    $0x18')]
+  POS-CTRL T3: >=5 targets start with push 0x40 -> PASS (5/6)
+  NEG-CTRL T3: 0x5d82b0 first push = 0x344 (different size, call out separately) -> PASS
+
+== T4. 全语料统计 ==
+  ff5204 (call dword ptr [edx+4]) rows = 187 (distinct addresses = 187; forms = {'dword ptr [edx + 4]'})
+  0x5d79d0 in ff5204 set = True
+  other ff5?04 byte forms = [('ff5004', 400), ('ff5104', 42), ('ff5204', 187), ('ff5304', 3), ('ff5504', 8), ('ff5604', 11), ('ff5704', 6)]
+  pTD operand-level counts (exact 0x token in operand column):
+      0x830b40 -> 0
+      0x830af8 -> 0
+      0x830ab0 -> 0
+      0x830a68 -> 0
+      0x830a28 -> 0
+      0x830b88 -> 0
+  POS-CTRL T4: ff5204 total is 187 -> PASS
+  NEG-CTRL T4: pTD operand-level 0 does NOT imply unused at runtime (RTTI reached via vtable[-1] -> COL, implicit addressing)
+
+== T5. 交叉检验与裁决 ==
+  T1 六元集合+栈槽一致: PASS
+  T2 六链 RTTI 归属: PASS
+  T3 六目标同构工厂: PASS
+  T4 统计正控: PASS
+  E1 (六元集合正确、各属不同 Initializer 派生类、slot+4 同构分配): SUPPORTED
+  E2 (集合遗漏/归属错配/语义不同): REJECTED
+  仍缺证据: 运行时 typeid/dynamic_cast 比较点、win-main 动态采样、构造后返回对象类型是否来自 MultiplayerGameMode 派生链的完整 CFG（本卡仅看前 8 条 + ret 结构）。
+  静态边界: 操作数级 pTD 0 次属寻址形式不可见，不得写作运行时不用。
+
+== 脚本自测 ==
+  sha256(exe)=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  sha256(tsv)=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e lines=1392706
+  PE read u32(0x7eeebc)=0x5d7ff0 u32(0x7eeebc+4)=0x5d8170
+  windows captured: {'site': 295, 'callers': 71, 'neg': 24}
+  sorted target set = 0x5d8170,0x5d81b0,0x5d81f0,0x5d8230,0x5d8270,0x5d82b0
+  END static-only; no gamemd.exe launched.

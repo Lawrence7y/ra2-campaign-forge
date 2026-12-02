@@ -1,0 +1,321 @@
+R291G-A / cardA: static localization of +0x28 writes in six game-mode objects
+=== ENVIRONMENT AND PE RECHECK ===
+sha256实测 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sha256期望 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sha256_match = True
+ImageBase = 0x400000 expected 0x400000 match True
+sections = [('.text', 4096, 4096, 4060045, 4063232), ('.rdata', 4067328, 4067328, 196724, 200704), ('.data', 4268032, 4268032, 3570660, 442368), ('.rsrc', 7839744, 4710400, 98600, 102400), ('.detour', 7942144, 4812800, 10008, 12288)]
+text_rva_expected = 0x1000 text_rva_actual = 0x1000 match True
+tsv_lines = 1392706
+syntax = Intel (destination first); capstone detail=True used only on small windows
+
+=== T1 CONSTRUCTOR BODY BOUNDS ===
+MultiplayerBattle  start=0x5C0DD0 end=0x5C0E04 boundary=0x5C1470 insn_count=20 ret_count=1 first=8b442418 mov eax, dword ptr [esp + 0x18]
+ManBattle          start=0x5C6150 end=0x5C6184 boundary=0x5CA630 insn_count=20 ret_count=1 first=8b442418 mov eax, dword ptr [esp + 0x18]
+Siege              start=0x5CA630 end=0x5CA664 boundary=0x5CB3A0 insn_count=20 ret_count=1 first=8b442418 mov eax, dword ptr [esp + 0x18]
+UnholyAlliance     start=0x5CB3A0 end=0x5CB3D4 boundary=0x5CC3A0 insn_count=20 ret_count=1 first=8b442418 mov eax, dword ptr [esp + 0x18]
+FreeForAll         start=0x5C5CE0 end=0x5C5D14 boundary=0x5C6150 insn_count=20 ret_count=1 first=8b442418 mov eax, dword ptr [esp + 0x18]
+MPCooperative      start=0x5C1470 end=0x5C163F boundary=0x5C5CE0 insn_count=159 ret_count=1 first=8b442418 mov eax, dword ptr [esp + 0x18]
+T1 positive control: first instruction is mov [esp+imm],reg (stdcall argument spill) or push ebp/esp adjustment.
+  MultiplayerBattle  first=8b442418 mov eax, dword ptr [esp + 0x18] pass=True measured_kind=stdcall_arg_read (card expected push ebp or stack adjust; actual recorded)
+  ManBattle          first=8b442418 mov eax, dword ptr [esp + 0x18] pass=True measured_kind=stdcall_arg_read (card expected push ebp or stack adjust; actual recorded)
+  Siege              first=8b442418 mov eax, dword ptr [esp + 0x18] pass=True measured_kind=stdcall_arg_read (card expected push ebp or stack adjust; actual recorded)
+  UnholyAlliance     first=8b442418 mov eax, dword ptr [esp + 0x18] pass=True measured_kind=stdcall_arg_read (card expected push ebp or stack adjust; actual recorded)
+  FreeForAll         first=8b442418 mov eax, dword ptr [esp + 0x18] pass=True measured_kind=stdcall_arg_read (card expected push ebp or stack adjust; actual recorded)
+  MPCooperative      first=8b442418 mov eax, dword ptr [esp + 0x18] pass=True measured_kind=stdcall_arg_read (card expected push ebp or stack adjust; actual recorded)
+T1 negative control: interval 0x5D7590..0x5D7CC8 insn_count=471 constructor_start_hits=0 (must be 0)
+
+=== T2 CONSTRUCTOR WRITES TO +0x28 AND VTABLE ANCHORS ===
+-- MultiplayerBattle 0x5C0DD0..0x5C0E04 --
+  plus0x28 memory writes: NONE
+  vtable anchor addr=0x5C0DF8 bytes=c70684e17e00 text=mov dword ptr [esi], 0x7ee184
+  vtable_anchor_count=1 deadbeef_count=0
+-- ManBattle 0x5C6150..0x5C6184 --
+  plus0x28 memory writes: NONE
+  vtable anchor addr=0x5C6178 bytes=c7060ce57e00 text=mov dword ptr [esi], 0x7ee50c
+  vtable_anchor_count=1 deadbeef_count=0
+-- Siege 0x5CA630..0x5CA664 --
+  plus0x28 memory writes: NONE
+  vtable anchor addr=0x5CA658 bytes=c706fce67e00 text=mov dword ptr [esi], 0x7ee6fc
+  vtable_anchor_count=1 deadbeef_count=0
+-- UnholyAlliance 0x5CB3A0..0x5CB3D4 --
+  plus0x28 memory writes: NONE
+  vtable anchor addr=0x5CB3C8 bytes=c70614e87e00 text=mov dword ptr [esi], 0x7ee814
+  vtable_anchor_count=1 deadbeef_count=0
+-- FreeForAll 0x5C5CE0..0x5C5D14 --
+  plus0x28 memory writes: NONE
+  vtable anchor addr=0x5C5D08 bytes=c70624e47e00 text=mov dword ptr [esi], 0x7ee424
+  vtable_anchor_count=1 deadbeef_count=0
+-- MPCooperative 0x5C1470..0x5C163F --
+  plus0x28 write addr=0x5C15BC bytes=895c2428 text=mov dword ptr [esp + 0x28], ebx dst=dword ptr [esp + 0x28] src=ebx tag=non-object-base candidate
+  plus0x28 write addr=0x5C1630 bytes=89442428 text=mov dword ptr [esp + 0x28], eax dst=dword ptr [esp + 0x28] src=eax tag=non-object-base candidate
+  vtable anchor addr=0x5C1540 bytes=c7077ce27e00 text=mov dword ptr [edi], 0x7ee27c
+  vtable_anchor_count=1 deadbeef_count=0
+T2 positive control: six vtable constants each have at least one write instruction.
+  MultiplayerBattle  vtable=0x7EE184 anchor_count=1 pass=True
+  ManBattle          vtable=0x7EE50C anchor_count=1 pass=True
+  Siege              vtable=0x7EE6FC anchor_count=1 pass=True
+  UnholyAlliance     vtable=0x7EE814 anchor_count=1 pass=True
+  FreeForAll         vtable=0x7EE424 anchor_count=1 pass=True
+  MPCooperative      vtable=0x7EE27C anchor_count=1 pass=True
+T2 constructor full instruction bodies (short five; MPCooperative split by ranges):
+-- MultiplayerBattle full body --
+  0x5C0DD0 8b442418 mov eax, dword ptr [esp + 0x18]
+  0x5C0DD4 8b542410 mov edx, dword ptr [esp + 0x10]
+  0x5C0DD8 56 push esi
+  0x5C0DD9 8bf1 mov esi, ecx
+  0x5C0DDB 8b4c2418 mov ecx, dword ptr [esp + 0x18]
+  0x5C0DDF 50 push eax
+  0x5C0DE0 8b442414 mov eax, dword ptr [esp + 0x14]
+  0x5C0DE4 51 push ecx
+  0x5C0DE5 8b4c2414 mov ecx, dword ptr [esp + 0x14]
+  0x5C0DE9 52 push edx
+  0x5C0DEA 8b542414 mov edx, dword ptr [esp + 0x14]
+  0x5C0DEE 50 push eax
+  0x5C0DEF 51 push ecx
+  0x5C0DF0 52 push edx
+  0x5C0DF1 8bce mov ecx, esi
+  0x5C0DF3 e8684d0100 call 0x5d5b60
+  0x5C0DF8 c70684e17e00 mov dword ptr [esi], 0x7ee184
+  0x5C0DFE 8bc6 mov eax, esi
+  0x5C0E00 5e pop esi
+  0x5C0E01 c21800 ret 0x18
+-- MPCooperative 0x5C1470..0x5C1500 and 0x5C1500..0x5C163F --
+  0x5C1470 8b442418 mov eax, dword ptr [esp + 0x18]
+  0x5C1474 8b54240c mov edx, dword ptr [esp + 0xc]
+  0x5C1478 53 push ebx
+  0x5C1479 55 push ebp
+  0x5C147A 56 push esi
+  0x5C147B 57 push edi
+  0x5C147C 8bf9 mov edi, ecx
+  0x5C147E 33db xor ebx, ebx
+  0x5C1480 8b4c2420 mov ecx, dword ptr [esp + 0x20]
+  0x5C1484 50 push eax
+  0x5C1485 8b44241c mov eax, dword ptr [esp + 0x1c]
+  0x5C1489 53 push ebx
+  0x5C148A 51 push ecx
+  0x5C148B 8b4c2420 mov ecx, dword ptr [esp + 0x20]
+  0x5C148F 52 push edx
+  0x5C1490 50 push eax
+  0x5C1491 51 push ecx
+  0x5C1492 8bcf mov ecx, edi
+  0x5C1494 e8c7460100 call 0x5d5b60
+  0x5C1499 8d7758 lea esi, [edi + 0x58]
+  0x5C149C 53 push ebx
+  0x5C149D 53 push ebx
+  0x5C149E 8bce mov ecx, esi
+  0x5C14A0 e88b450000 call 0x5c5a30
+  0x5C14A5 c70670e37e00 mov dword ptr [esi], 0x7ee370
+  0x5C14AB c746140a000000 mov dword ptr [esi + 0x14], 0xa
+  0x5C14B2 895e10 mov dword ptr [esi + 0x10], ebx
+  0x5C14B5 8db7c4000000 lea esi, [edi + 0xc4]
+  0x5C14BB bd08000000 mov ebp, 8
+  0x5C14C0 8bce mov ecx, esi
+  0x5C14C2 e8e9d7f7ff call 0x53ecb0
+  0x5C14C7 83c60c add esi, 0xc
+  0x5C14CA 4d dec ebp
+  0x5C14CB 75f3 jne 0x5c14c0
+  0x5C14CD 8db7a4010000 lea esi, [edi + 0x1a4]
+  0x5C14D3 bd08000000 mov ebp, 8
+  0x5C14D8 53 push ebx
+  0x5C14D9 53 push ebx
+  0x5C14DA 8bce mov ecx, esi
+  0x5C14DC e8ff66ebff call 0x477be0
+  0x5C14E1 c706784e7e00 mov dword ptr [esi], 0x7e4e78
+  0x5C14E7 c746140a000000 mov dword ptr [esi + 0x14], 0xa
+  0x5C14EE 895e10 mov dword ptr [esi + 0x10], ebx
+  0x5C14F1 83c618 add esi, 0x18
+  0x5C14F4 4d dec ebp
+  0x5C14F5 75e1 jne 0x5c14d8
+  0x5C14F7 8db764020000 lea esi, [edi + 0x264]
+  0x5C14FD bd08000000 mov ebp, 8
+  0x5C15A0 8b16 mov edx, dword ptr [esi]
+  0x5C15A2 53 push ebx
+  0x5C15A3 55 push ebp
+  0x5C15A4 8bce mov ecx, esi
+  0x5C15A6 ff5208 call dword ptr [edx + 8]
+  0x5C15A9 8d442420 lea eax, [esp + 0x20]
+  0x5C15AD b918f58900 mov ecx, 0x89f518
+  0x5C15B2 50 push eax
+  0x5C15B3 e838cfedff call 0x49e4f0
+  0x5C15B8 8b442420 mov eax, dword ptr [esp + 0x20]
+  0x5C15BC 895c2428 mov dword ptr [esp + 0x28], ebx
+  0x5C15C0 3bc3 cmp eax, ebx
+  0x5C15C2 7e72 jle 0x5c1636
+  0x5C15C4 6a70 push 0x70
+  0x5C15C6 e84c782000 call 0x7c8e17
+  0x5C15CB 83c404 add esp, 4
+  0x5C15CE 3bc3 cmp eax, ebx
+  0x5C15D0 740b je 0x5c15dd
+  0x5C15D2 8bc8 mov ecx, eax
+  0x5C15D4 e837a0edff call 0x49b610
+  0x5C15D9 8be8 mov ebp, eax
+  0x5C15DB eb02 jmp 0x5c15df
+  0x5C15DD 33ed xor ebp, ebp
+  0x5C15DF 8b4c2428 mov ecx, dword ptr [esp + 0x28]
+  0x5C15E3 51 push ecx
+  0x5C15E4 8bcd mov ecx, ebp
+  0x5C15E6 e805b5edff call 0x49caf0
+  0x5C15EB 8b4608 mov eax, dword ptr [esi + 8]
+  0x5C15EE 8b4e10 mov ecx, dword ptr [esi + 0x10]
+  0x5C15F1 3bc8 cmp ecx, eax
+  0x5C15F3 7c21 jl 0x5c1616
+  0x5C15F5 8a4e0d mov cl, byte ptr [esi + 0xd]
+  0x5C15F8 84c9 test cl, cl
+  0x5C15FA 7504 jne 0x5c1600
+  0x5C15FC 3bc3 cmp eax, ebx
+  0x5C15FE 7525 jne 0x5c1625
+  0x5C1600 8b4e14 mov ecx, dword ptr [esi + 0x14]
+  0x5C1603 3bcb cmp ecx, ebx
+  0x5C1605 7e1e jle 0x5c1625
+  0x5C1607 8b16 mov edx, dword ptr [esi]
+  0x5C1609 03c8 add ecx, eax
+  0x5C160B 53 push ebx
+  0x5C160C 51 push ecx
+  0x5C160D 8bce mov ecx, esi
+  0x5C160F ff5208 call dword ptr [edx + 8]
+  0x5C1612 84c0 test al, al
+  0x5C1614 740f je 0x5c1625
+  0x5C1616 8b4610 mov eax, dword ptr [esi + 0x10]
+  0x5C1619 8b5604 mov edx, dword ptr [esi + 4]
+  0x5C161C 8d4801 lea ecx, [eax + 1]
+  0x5C161F 894e10 mov dword ptr [esi + 0x10], ecx
+  0x5C1622 892c82 mov dword ptr [edx + eax*4], ebp
+  0x5C1625 8b442428 mov eax, dword ptr [esp + 0x28]
+  0x5C1629 8b4c2420 mov ecx, dword ptr [esp + 0x20]
+  0x5C162D 40 inc eax
+  0x5C162E 3bc1 cmp eax, ecx
+  0x5C1630 89442428 mov dword ptr [esp + 0x28], eax
+  0x5C1634 7c8e jl 0x5c15c4
+  0x5C1636 8bc7 mov eax, edi
+  0x5C1638 5f pop edi
+  0x5C1639 5e pop esi
+  0x5C163A 5d pop ebp
+  0x5C163B 5b pop ebx
+  0x5C163C c21800 ret 0x18
+  (MPCooperative omitted middle is base-class construction and argument shuffling; scan covered full body)
+T2 negative control: 0xdeadbeef in constructor bodies hits=0 (must be 0)
+
+=== T3 FACTORY AND CALL-SITE FOLLOWING WRITES ===
+T3 positive control: call 0x5D7590 in caller interval 0x5D7CE0..0x5D7EC0
+  call_7590 addr=0x5D7D5A bytes=e831f8ffff text=call 0x5d7590
+  call_7590 addr=0x5D7D86 bytes=e805f8ffff text=call 0x5d7590
+  call_7590 addr=0x5D7DB2 bytes=e8d9f7ffff text=call 0x5d7590
+  call_7590 addr=0x5D7DDE bytes=e8adf7ffff text=call 0x5d7590
+  call_7590 addr=0x5D7E0A bytes=e881f7ffff text=call 0x5d7590
+  call_7590 addr=0x5D7E36 bytes=e855f7ffff text=call 0x5d7590
+  call_7590_count=6 expected=6 pass=True
+  call_site 0x5D7D5A writes_with_plus28_within_8_instructions=0 window_end=0x5D7D82
+  call_site 0x5D7D86 writes_with_plus28_within_8_instructions=0 window_end=0x5D7DAE
+  call_site 0x5D7DB2 writes_with_plus28_within_8_instructions=0 window_end=0x5D7DDA
+  call_site 0x5D7DDE writes_with_plus28_within_8_instructions=0 window_end=0x5D7E06
+  call_site 0x5D7E0A writes_with_plus28_within_8_instructions=0 window_end=0x5D7E32
+  call_site 0x5D7E36 writes_with_plus28_within_8_instructions=0 window_end=0x5D7E4B
+  factory_MultiplayerBattle    0x5D8170..0x5D81B0 insn_count=27 plus28_writes=0
+  factory_ManBattle            0x5D81B0..0x5D81F0 insn_count=27 plus28_writes=0
+  factory_Siege                0x5D81F0..0x5D8230 insn_count=27 plus28_writes=0
+  factory_UnholyAlliance       0x5D8230..0x5D8270 insn_count=27 plus28_writes=0
+  factory_FreeForAll           0x5D8270..0x5D82B0 insn_count=27 plus28_writes=0
+  factory_MPCooperative        0x5D82B0..0x5D82F0 insn_count=24 plus28_writes=0
+T3 negative control: 0x5D8110..0x5D8150 insn_count=31 factory_start_hits=0 (must be 0)
+
+=== T4 CAPSTONE DETAIL WINDOW VERIFICATION ===
+-- constructor head MultiplayerBattle 0x5C0DD0 (detail, first 8 instructions) --
+  0x5C0DD0 8b442418 mov eax,dwordptr[esp+0x18]
+  0x5C0DD4 8b542410 mov edx,dwordptr[esp+0x10]
+  0x5C0DD8 56 push esi
+  0x5C0DD9 8bf1 mov esi,ecx
+  0x5C0DDB 8b4c2418 mov ecx,dwordptr[esp+0x18]
+  0x5C0DDF 50 push eax
+  0x5C0DE0 8b442414 mov eax,dwordptr[esp+0x14]
+  0x5C0DE4 51 push ecx
+  head_detail_vs_tsv_match=True
+-- constructor head ManBattle 0x5C6150 (detail, first 8 instructions) --
+  0x5C6150 8b442418 mov eax,dwordptr[esp+0x18]
+  0x5C6154 8b542410 mov edx,dwordptr[esp+0x10]
+  0x5C6158 56 push esi
+  0x5C6159 8bf1 mov esi,ecx
+  0x5C615B 8b4c2418 mov ecx,dwordptr[esp+0x18]
+  0x5C615F 50 push eax
+  0x5C6160 8b442414 mov eax,dwordptr[esp+0x14]
+  0x5C6164 51 push ecx
+  head_detail_vs_tsv_match=True
+-- constructor head Siege 0x5CA630 (detail, first 8 instructions) --
+  0x5CA630 8b442418 mov eax,dwordptr[esp+0x18]
+  0x5CA634 8b542410 mov edx,dwordptr[esp+0x10]
+  0x5CA638 56 push esi
+  0x5CA639 8bf1 mov esi,ecx
+  0x5CA63B 8b4c2418 mov ecx,dwordptr[esp+0x18]
+  0x5CA63F 50 push eax
+  0x5CA640 8b442414 mov eax,dwordptr[esp+0x14]
+  0x5CA644 51 push ecx
+  head_detail_vs_tsv_match=True
+-- constructor head UnholyAlliance 0x5CB3A0 (detail, first 8 instructions) --
+  0x5CB3A0 8b442418 mov eax,dwordptr[esp+0x18]
+  0x5CB3A4 8b542410 mov edx,dwordptr[esp+0x10]
+  0x5CB3A8 56 push esi
+  0x5CB3A9 8bf1 mov esi,ecx
+  0x5CB3AB 8b4c2418 mov ecx,dwordptr[esp+0x18]
+  0x5CB3AF 50 push eax
+  0x5CB3B0 8b442414 mov eax,dwordptr[esp+0x14]
+  0x5CB3B4 51 push ecx
+  head_detail_vs_tsv_match=True
+-- constructor head FreeForAll 0x5C5CE0 (detail, first 8 instructions) --
+  0x5C5CE0 8b442418 mov eax,dwordptr[esp+0x18]
+  0x5C5CE4 8b542410 mov edx,dwordptr[esp+0x10]
+  0x5C5CE8 56 push esi
+  0x5C5CE9 8bf1 mov esi,ecx
+  0x5C5CEB 8b4c2418 mov ecx,dwordptr[esp+0x18]
+  0x5C5CEF 50 push eax
+  0x5C5CF0 8b442414 mov eax,dwordptr[esp+0x14]
+  0x5C5CF4 51 push ecx
+  head_detail_vs_tsv_match=True
+-- constructor head MPCooperative 0x5C1470 (detail, first 8 instructions) --
+  0x5C1470 8b442418 mov eax,dwordptr[esp+0x18]
+  0x5C1474 8b54240c mov edx,dwordptr[esp+0xc]
+  0x5C1478 53 push ebx
+  0x5C1479 55 push ebp
+  0x5C147A 56 push esi
+  0x5C147B 57 push edi
+  0x5C147C 8bf9 mov edi,ecx
+  0x5C147E 33db xor ebx,ebx
+  head_detail_vs_tsv_match=True
+-- candidate MPCooperative 0x5C15BC detail window --
+  >> 0x5C15BC 895c2428 mov dwordptr[esp+0x28],ebx
+  detail_vs_tsv_match=True operand_order=Intel(destination,first)
+-- candidate MPCooperative 0x5C1630 detail window --
+  >> 0x5C1630 89442428 mov dwordptr[esp+0x28],eax
+  detail_vs_tsv_match=True operand_order=Intel(destination,first)
+-- vtable anchor MultiplayerBattle 0x5C0DF8 detail=c70684e17e00 mov dwordptr[esi],0x7ee184 detail_vs_tsv_match=True --
+-- vtable anchor ManBattle 0x5C6178 detail=c7060ce57e00 mov dwordptr[esi],0x7ee50c detail_vs_tsv_match=True --
+-- vtable anchor Siege 0x5CA658 detail=c706fce67e00 mov dwordptr[esi],0x7ee6fc detail_vs_tsv_match=True --
+-- vtable anchor UnholyAlliance 0x5CB3C8 detail=c70614e87e00 mov dwordptr[esi],0x7ee814 detail_vs_tsv_match=True --
+-- vtable anchor FreeForAll 0x5C5D08 detail=c70624e47e00 mov dwordptr[esi],0x7ee424 detail_vs_tsv_match=True --
+-- vtable anchor MPCooperative 0x5C1540 detail=c7077ce27e00 mov dwordptr[edi],0x7ee27c detail_vs_tsv_match=True --
+-- call 0x5D7590 at 0x5D7D5A detail=e831f8ffff call 0x5d7590 --
+-- call 0x5D7590 at 0x5D7D86 detail=e805f8ffff call 0x5d7590 --
+-- call 0x5D7590 at 0x5D7DB2 detail=e8d9f7ffff call 0x5d7590 --
+-- call 0x5D7590 at 0x5D7DDE detail=e8adf7ffff call 0x5d7590 --
+-- call 0x5D7590 at 0x5D7E0A detail=e881f7ffff call 0x5d7590 --
+-- call 0x5D7590 at 0x5D7E36 detail=e855f7ffff call 0x5d7590 --
+T4 negative control: dword at 0x7EE187 = 0x5C0E3000 ; equals 0x7EE184 ? False (must be False)
+
+=== T5 VERDICT ===
+Constructor bodies with object-base +0x28 writes: 0
+H1 REJECTED: no constructor writes +0x28 to an object-like base.
+Final write-site table (address, function, destination, source, object-base, evidence):
+  0x5C15BC | MPCooperative | dword ptr [esp + 0x28] | ebx | False | static-TSV + detail-window; non-object stack base
+  0x5C1630 | MPCooperative | dword ptr [esp + 0x28] | eax | False | static-TSV + detail-window; non-object stack base
+Cannot determine statically from this evidence:
+  - runtime values, timing, and any writes outside the six constructor bodies and T3 windows.
+  - whether +0x28 is initialized through virtual calls or by another external function.
+  - semantic identity of stack-relative locals versus object fields.
+Verdict: undetermined; neither H1 nor H2 confirmed statically
+
+=== SCRIPT SELF-TEST ===
+PE identity: sha256 match=True, ImageBase match=True, .text RVA match=True.
+TSV four-column parse: pass (rows=1392706).
+Constructor boundaries: first ret before next constructor start, six bodies extracted.
+TSV/Capstone compare: normalized whitespace, Intel syntax, destination operand first.
+Controls evaluated: T1 positive/negative, T2 vtable/deadbeef, T3 call count/negative interval, T4 misaligned dword.
+Memory safety: full-text TSV scan only; detail=True limited to small 64/128-byte windows.

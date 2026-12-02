@@ -1,0 +1,209 @@
+R291F-C 跨家族只读审计报告
+身份 audit / 家族 deepseek / provider magpie-anthropic / model work/cn/deepseek-v4.1-flash
+只读，未修改任何托管文件，未启动 gamemd.exe，未做整段 .text detail 反汇编。
+
+== 0. 输入基线（可复算） ==
+cwd  /home/t628/projects/ra2-campaign-forge
+exe   sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv   sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  lines 1392706 malformed 0
+sym   sha256 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+cardA sha256 42a31565bd3d889dd5023bd7a137e017751a540eaaa93f22c10f72520ba68ead
+cardB sha256 a4c207cb5e6cc47f0bca0832d25545bac68fa253ed86ef4724068387cd73da73
+ImageBase 0x400000 align 0x1000
+  .text   VA 0x401000..0x7e038d raw 0x1000 rawsize 0x3e0000
+  .rdata  VA 0x7e1000..0x811074 raw 0x3e1000
+  .data   VA 0x812000..0xb79be4 raw 0x412000
+  .rsrc   VA 0xb7a000..0xb92128 raw 0x47e000
+  .detour VA 0xb93000..0xb95718 raw 0x497000
+provenance: ra2youli/gamemd.exe 与 ra2bench/gamemd.exe 同 inode（非软链，是同一文件）。
+symbols.json text_sha256 c0368a179f6e1a0f85bf94ebeb3a3e62efc8b1a2000abe164e5e1c61714eb738
+  等于 sha256(.text raw 0x1000 起 SizeOfRawData 0x3e0000 字节) —— 含尾部填充。
+  若按 VirtualSize 0x3df38d 复算会得到 bf9d56aea20a9e52432bbc152e8ff08d334712955e2689455770b8333779908e 并误判不一致。
+  主会话复算请用 raw 0x3e0000。
+
+== 1. 逐条裁决 ==
+P1 CONFIRMED
+  PE 直读六虚表（三路一致：PE dword、symbols.json vfuncs、反汇编 body）：
+    vt 0x7eeebc slot0 0x5d7ff0 slot4 0x5d8170
+    vt 0x7eeeb0 slot0 0x5d8010 slot4 0x5d81b0
+    vt 0x7eeea4 slot0 0x5d8030 slot4 0x5d81f0
+    vt 0x7eee98 slot0 0x5d8050 slot4 0x5d8230
+    vt 0x7eee8c slot0 0x5d8070 slot4 0x5d8270
+    vt 0x7eee80 slot0 0x5d8090 slot4 0x5d82b0
+  六个 slot4 全落 .text 且首字节 6a40 / 6a40 / 6a40 / 6a40 / 6a40 / 6844030000。
+  补强：该 12 字节步长记录run 0x7eee54..0x7eeec8 完整枚举为
+    0x7eee54 ?AV?$VectorClass@PAVMultiplayerTeam@@@@        slot4 0x5d82f0
+    0x7eee74 ?AVInitializerBase@MultiplayerGameMode@@       slot4 0x4c9150（xor eax,eax; ret，空工厂）
+    0x7eee80 Initializer@VMPCooperative@@                    slot4 0x5d82b0
+    0x7eee8c Initializer@VFreeForAll@@                       slot4 0x5d8270
+    0x7eee98 Initializer@VUnholyAlliance@@                   slot4 0x5d8230
+    0x7eeea4 Initializer@VMultiplayerSiege@@                 slot4 0x5d81f0
+    0x7eeeb0 Initializer@VMultiplayerManBattle@@             slot4 0x5d81b0
+    0x7eeebc Initializer@VMultiplayerBattle@@                slot4 0x5d8170
+  即该 run 内除 VectorClass 与 InitializerBase 两条外，其余六条恰为命题六元集合，无遗漏兄弟项。
+
+P2 CONFIRMED
+  MSVC 布局实测（PE 直读）：
+    COL(-1 槽) [+0]=sig 0  [+4]=attr 0  [+8]=0  [+0xc]=pTD  [+0x10]=pCHD
+    CHD [+0]=sig 0 [+4]=attr 0 [+8]=numBaseClasses=2 [+0xc]=pBCD数组指针
+    BCD [+0]=pTD [+4]=numContainedBases [+8]=mdisp [+0xc]=pdisp [+0x10]=vdisp [+0x14]=attr
+  六条链逐项：
+    0x7eeebc COL 0x8071f8 pTD 0x830b40 CHD 0x8071e8 nbase 2 bcd0 0x8071c0 name .?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@
+    0x7eeeb0 COL 0x8071a8 pTD 0x830af8 CHD 0x807198 nbase 2 bcd0 0x807170 name .?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@
+    0x7eeea4 COL 0x807158 pTD 0x830ab0 CHD 0x807148 nbase 2 bcd0 0x807120 name .?AV?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@
+    0x7eee98 COL 0x807108 pTD 0x830a68 CHD 0x8070f8 nbase 2 bcd0 0x8070d0 name .?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@
+    0x7eee8c COL 0x8070b8 pTD 0x830a28 CHD 0x8070a8 nbase 2 bcd0 0x807080 name .?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@
+    0x7eee80 COL 0x807248 pTD 0x830b88 CHD 0x807238 nbase 2 bcd0 0x807210 name .?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@
+  六条均满足：COL.pTD == BCD[0].pTD（同一 VA，逐条相等）、pTD+8 以点开头且形态为 .?AV?$Initializer@V<X>@@@MultiplayerGameMode@@、CHD sig 0、nbase 2、
+  BCD[1] 恒为 0x807038 -> .?AVInitializerBase@MultiplayerGameMode@@（numContainedBases 0，即真正基类）。
+  类型名顺序与命题给定的 MultiplayerBattle / MultiplayerManBattle / MultiplayerSiege / UnholyAlliance / FreeForAll / MPCooperative 完全一致（按 0x7eeebc 到 0x7eee80 降序取）。
+
+P3 CONFIRMED
+  symbols.json 顶层 classes 是 dict（988 条，键为 mangled 名），image_base 字段是字符串 "00400000"（注意不是 int，按 hex 解析）。
+  六条记录 by vtable_va 与 by col_va 各命中 1 条，两向互指；逐条：
+    vtable_va == PE vt、col_va == PE COL、type_descriptor_va == PE COL.pTD、vfunc_count 2、vfuncs[0..1] == PE slot0/slot4、
+    bases 恒为 [自身, InitializerBase@MultiplayerGameMode]。
+  vtable_va 索引 954 条、col_va 索引 954 条，均无重复冲突。
+  说明：bases 与 P2 同源（同一 RTTI 链），不构成独立第二证据；独立证据是 PE 的 BCD[1].pTD=0x8309c0 与 BCD[1] 名字，我在 P2 已直接读到。
+  symbols.json 与当前 exe 的绑定已用 .text raw sha256 证实（见 0 节），不是旧版残留。
+
+P4 CONFIRMED（措辞需两处收紧，不影响结论）
+  六个函数体均为 20 条指令、助记符序列完全相同：
+    push / call / add / test / je / mov / mov / push / mov / push / mov / push / mov / push / mov / push / push / mov / call / ret
+  首条 push 立即数：0x40 x5（0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270），0x5d82b0 为 0x344（opcode 68 44 03 00 00）。
+  第二条恒为 call 0x7c8e17（六个 site 0x5d8172/0x5d81b2/0x5d81f2/0x5d8232/0x5d8272/0x5d82b5），后接 add esp,4（单参数 cdecl）。
+  参数压栈：分配之后的 push 恰为 6 条（若连 push 0x40 一起数则是 7 条 push）——命题“六个参数压栈”指的是这 6 条，成立。
+  六个参数来自入口 [S+4]..[S+0x18]，以 arg6->arg1 的右到左顺序压入，与 ret 0x18 的 6 dword 清理一致（cdecl + callee pop）。
+  mov ecx,eax 在 0x5d819c/0x5d81dc/0x5d821c/0x5d825c/0x5d829c/0x5d82df 各一次，紧接着 call 各自 ctor。
+  六个 ctor 互异：0x5c0dd0 / 0x5c6150 / 0x5ca630 / 0x5cb3a0 / 0x5c5ce0 / 0x5c1470，且六者自身 ret 亦为 0x18（转发同样 6 参数）。
+  失败分支同构：je 到尾部后 xor eax,eax ; ret 0x18（返回空指针），每个函数有两个 ret 0x18。
+  语义补强（超出命题、但对“工厂定名”是决定性证据）：六个 ctor 安装的 vtable 与所属 Initializer 的模板实参逐一对应：
+    Initializer@VMultiplayerBattle   --ctor 0x5c0dd0--> 0x7ee184 .?AVMultiplayerBattle@@
+    Initializer@VMultiplayerManBattle--ctor 0x5c6150--> 0x7ee50c .?AVMultiplayerManBattle@@
+    Initializer@VMultiplayerSiege    --ctor 0x5ca630--> 0x7ee6fc .?AVMultiplayerSiege@@
+    Initializer@VUnholyAlliance      --ctor 0x5cb3a0--> 0x7ee814 .?AVUnholyAlliance@@
+    Initializer@VFreeForAll          --ctor 0x5c5ce0--> 0x7ee424 .?AVFreeForAll@@
+    Initializer@VMPCooperative       --ctor 0x5c1470--> 0x7ee27c .?AVMPCooperative@@
+  即 slot+4 = 创建模板实参对象 T 的工厂（Initializer<T>::Create），不是“未知载荷”。
+  0x344 异常亦获解释：0x5c1470 体长 159 条，安装 3 个 vtable（0x7ee370 DynamicVectorClass<NodeNameType*>、0x7ee350 DynamicVectorClass<CoopCampaignClass*>、0x7ee27c MPCooperative），
+  即 MPCooperative 内嵌子对象，故对象显著大于其余五个 0x40 的单 vtable 20 条 ctor。不是“不同形态的工厂”。
+
+P5 CONFIRMED
+  语料统计（一次流式扫描，1392706 行，malformed 0）：
+    地址 0x5d79d0 的行数 1；该行 bytes ff5204 / mnemonic call / operand dword ptr [edx + 4]；PE 该处字节 ff5204。
+    bytes == ff5204 的行 187；operand == dword ptr [edx + 4] 的行 187；两集合逐地址相等（不是仅计数相等）。
+    0x5d79d0 在 ff5204 集合中；0x5d7500..0x5d8000 窗口内 ff5204 仅 0x5d79d0 一处。
+    其它 ff5?04 家族：ff5004 400、ff5104 42、ff5304 3、ff5504 8、ff5604 11、ff5704 6。
+  六虚表常量操作数级引用各 1 次：
+    0x7eeebc 1 @0x5d7d45、0x7eeeb0 1 @0x5d7d6c、0x7eeea4 1 @0x5d7d98、
+    0x7eee98 1 @0x5d7dc4、0x7eee8c 1 @0x5d7df0、0x7eee80 1 @0x5d7e1c
+  与命题给定地址逐一相同。另以整镜像 raw LE dword 扫描复核：每常量全图亦仅 1 次，物理地址 0x5d7d49/0x5d7d70/0x5d7d9c/0x5d7dc8/0x5d7df4/0x5d7e20，
+  与操作数级地址差 +4，正对应 c7 44 24 xx imm32 指令内 imm 字段偏移，两者自洽，无“漏掉的引用”。
+  COL 指针 raw 扫描：六 COL 与正控 0x806f28 各仅 1 次，位置正是 vt-4，无他处引用。
+
+P6 CONFIRMED
+  正控 0x7eed20：[-1]=0x806f28（与命题一致），pTD 0x8307f0，name .?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@；该常量操作数级 13 次，与六元的 1 次形成对照。
+  反控 0x5d8110：不在六目标集合；且自身形态完全不同（push ebx / push esi / mov esi,ecx / 取 [esi+4] / call 0x7c8b3d / 清零 [esi+0x10] [esi+8] [esi+0xd] / 无操作数 ret），
+  体界 0x5d8110..0x5d8139，是容器释放/重置类函数，不含 call 0x7c8e17，也无 push 立即数。
+  错位反控 0x7eeebf：[-1] 读到 0x5d7ff000（越出 .rsrc 上界），链解析失败，说明校验对错位敏感。
+  pTD 操作数级 0 次：0x830b40/0x830af8/0x830ab0/0x830a68/0x830a28/0x830b88 各 0 次。
+  该 0 次只反映“pTD 从不作为指令立即数出现”，RTTI 运行期经由 COL+0xc 指针间接到达；raw dword 扫描显示每个 pTD 恰好出现 2 次（COL+0xc 与 BCD[0]+0），
+  因此不能据此推断运行时不使用。命题表述正确。
+
+== 2. 订正清单（均为上游卡措辞/边界问题，不改变任何结论） ==
+C1 CHD 布局：CHD+0xc 是 pBCD 数组指针，不是 pTD。CHD 侧的 pTD 要经 BCD[0].pTD 取得（六条均与 COL.pTD 同一 VA）。
+   任何把 CHD+0xc 当 pTD 的写法都应改为 BCD[0].pTD。
+C2 cardA 反控边界扫描不完整：cardA T3 称 “nearest function start 0x5d8170; 0x5d8110 falls in previous reset group”，
+   实际上 0x5d8110 之后还有两个独立函数起点 0x5d8140（mov al,[ecx+0xc]+cmp 系列）与 0x5d8160（数组越界访问器，ret 4），
+   0x5d8160 才是 0x5d8170 紧邻的前一个函数。0x5d8110 自身体界 0x5d8110..0x5d8139。
+   作为“不是工厂”的反控仍成立，但 cardA 的 forward-scan 描述需订正。
+C3 cardB 的 CALLER 标注混淆了两个层级：
+   真正执行 slot+4 调用的只有 0x5d7590 这一处（site 0x5d79d0，ff5204）；
+   0x5d7d45/0x5d7d6c/... 是静态初始化函数（起点 0x5d7ce0，体界到 0x5d7e49 ret）里写六个 vtable 常量的 mov 立即数地址；
+   0x5d7d5a/0x5d7d86/0x5d7db2/0x5d7dde/0x5d7e0a/0x5d7e36 是它连续 6 次 call 0x5d7590 的调用点。
+   三者是“静态初始化写 vt -> 调 helper -> helper 内 call [edx+4] -> 工厂”的传递关系，不是六元集合有六个直接调用者。
+C4 cardA T4 的 in_card_range 统计存在自相矛盾：0x7eeebc 的写点 0x5d7d45 被判 in_card_range 0，其余 5 个判 1，
+   这是 cardA 自身 window 下界（0x5d7d5a）定义过窄所致，数据本身无误（六个写点就是命题列的六个地址）。
+C5 0x7c8e17 的命名：其体为 push 1 / push [esp+8] / call 0x7c9442 / pop ecx / pop ecx / ret，是单参数分配包装（外层 cdecl 1 参 + 内层 2 参）。
+   cardA/cardB 写 operator new 属合理命名但未被本文证实；本审计只确认“六工厂共用同一分配包装 0x7c8e17”，不断言其符号身份。
+C6 cardB T1-a 的 “reg pushes before read = 14 / CONSISTENT(-0xb0)” 无法复现：我实测 0x5d7590 到 0x5d79b5 之间 push 指令 61 条，
+   esp 调整仅 sub esp,0x114（0x5d7590）与 sub esp,8（0x5d7971），要得到 [esp+0x78]-[esp+0x6c]=0xc 的同一槽必须做逐调用 esp 平衡模拟（各 call 自带 callee pop）。
+   该栈别名命题不属于本卡 P1..P6 范围，我既不确认也不否认；主会话若要用它，需重做 esp 仿真而不能引用 14 这个数。
+C7 symbols.json image_base 是字符串 "00400000"；按 int 直接格式化会抛异常，复算脚本需先按 16 进制解析。
+C8 附带上游观察（只读，非本卡产物）：_r291/r291f/EVIDENCE_R291F.md 写“六个虚表常量均在各自 call 0x5d7590 前 0x15 字节”，
+   实测只有第一处是 0x15（0x5d7d45 -> 0x5d7d5a），其余五处均为 0x1a（0x5d7d6c->0x5d7d86、0x5d7d98->0x5d7db2、0x5d7dc4->0x5d7dde、0x5d7df0->0x5d7e0a、0x5d7e1c->0x5d7e36）。
+   原因：第一组的单参 ctor push 0x830c00 在前一条 0x5d7d3c，后五组各自带 push 0x830bf4/0x830bec/0x830be4/0x830bd8/0x830bcc。
+   不影响该文件其余结论；若要写进 LEAD 台账，请改为“0x15 一处 + 0x1a 五处”。
+   该文件其余可核项我均复核通过：type_info 虚表 0x7f9594 首槽 0x7c8ab7、pTD+0 恒为 0x7f9594、
+   0x5c1470 在 0x5c14a5(c70670e37e00) / 0x5c1530(c70650e37e00) / 0x5c1540(c7077ce27e00) 三处写 vtable 的描述一致。
+
+== 3. 最小复算命令（只读） ==
+先记一个易错点：本镜像前三段满足 raw = VA - 0x400000（RVA 恰等于 raw 偏移），
+  但 .rsrc（RVA 0x77a000 raw 0x47e000）与 .detour（RVA 0x793000 raw 0x497000）不满足，差 0x300000。
+  本次审计涉及的 0x7eeeXX / 0x806xxx / 0x830xxx 全在 .rdata 与 .data（无差值），所以“按 .text 基址投影”恰好算对；
+  但写复算脚本一律应按段表遍历，否则读 .rsrc 会错。
+各段尺寸（判段界用 Misc_VirtualSize，不要用 SizeOfRawData）：
+  .text vsize 0x3df38d rawsz 0x3e0000 / .rdata vsize 0x30074 rawsz 0x31000 / .data vsize 0x367be4 rawsz 0x6c000
+  .rsrc vsize 0x18128 rawsz 0x19000 / .detour vsize 0x2718 rawsz 0x3000
+另：SHA256 与文件长度类校验要用 SizeOfRawData（0x3e0000），VA 级定位要用 VirtualSize，两者不可混用。
+
+核心几行（cwd 为本项目根，单条命令即可复算 P1/P2/P3）：
+  python3 -c "
+import pefile,struct
+P=pefile.PE('ra2bench/gamemd.exe',fast_load=True); d=open('ra2bench/gamemd.exe','rb').read()
+S=[(0x400000+s.VirtualAddress,s.PointerToRawData,s.Misc_VirtualSize) for s in P.sections]
+def o(v):
+    for a,r,sz in S:
+        if a<=v<a+sz: return r+(v-a)
+def u(v): return struct.unpack('<I',d[o(v):o(v)+4])[0]
+def cs(v):
+    s=o(v); return d[s:d.index(b'\x00',s,s+200)].decode('latin-1')
+for vt in [0x7eeebc,0x7eeeb0,0x7eeea4,0x7eee98,0x7eee8c,0x7eee80]:
+    col=u(vt-4); chd=u(col+0x10); bcd=u(u(chd+0xc))
+    print(hex(vt),hex(u(vt)),hex(u(vt+4)),hex(col),hex(u(col+0xc)),u(chd+8),hex(u(bcd)),cs(u(col+0xc)+8))
+"
+预期：六个 slot4 = 0x5d8170 0x5d81b0 0x5d81f0 0x5d8230 0x5d8270 0x5d82b0；nbase 恒 2；BCD[0].pTD 恒等于 COL.pTD；名字六条逐一对应。
+
+语料统计两条（单条 awk 输出全部计数）：
+  awk -F'\t' '$2=="ff5204"{c++; a[$1]++} $3=="call" && $4=="dword ptr [edx + 4]"{e++; b[$1]++} END{print "ff5204",c,"edx4",e,"uniq",length(a),length(b)}' _r281_lead/insn.tsv
+  awk -F'\t' '{for(i=1;i<=6;i++){if(index($4,v[i]))cnt[v[i]]++}} BEGIN{split("0x7eeebc 0x7eeeb0 0x7eeea4 0x7eee98 0x7eee8c 0x7eee80",v," ")} END{for(i=1;i<=6;i++)print v[i],cnt[v[i]]+0}' _r281_lead/insn.tsv
+  预期：ff5204 187 / edx4 187 / uniq 187 187；六个虚表常量各 1。
+
+symbols.json 核对：
+  python3 -c "import json;S=json.load(open('out/reverse/symbols.json'))['classes'];print([(k,v['vtable_va'],v['col_va'],v['type_descriptor_va'],v['vfuncs'],v['bases']) for k,v in S.items() if 'Initializer@' in k and 'MultiplayerGameMode' in k])"
+  预期：6 条，vfuncs 恰为 [slot0, slot4]，bases 恒为 [自身, InitializerBase@MultiplayerGameMode]。
+
+工厂同构核对（等价于 P4，逐函数打印 20 条指令）：
+  python3 -c "
+import pefile
+from capstone import *
+P=pefile.PE('ra2bench/gamemd.exe',fast_load=True); d=open('ra2bench/gamemd.exe','rb').read()
+S=[(0x400000+s.VirtualAddress,s.PointerToRawData,s.Misc_VirtualSize) for s in P.sections]
+def o(v):
+    for a,r,sz in S:
+        if a<=v<a+sz: return r+(v-a)
+md=Cs(CS_ARCH_X86,CS_MODE_32)
+for t in [0x5d8170,0x5d81b0,0x5d81f0,0x5d8230,0x5d8270,0x5d82b0]:
+    b=[]
+    for i in md.disasm(d[o(t):o(t)+0x40],t):
+        b.append((i.mnemonic,i.op_str))
+        if i.mnemonic=='ret': break
+    print(hex(t),len(b),b[0],b[1],[x for x in b if x[0]=='call'],b[-1])
+"
+
+校验输入与 .text 绑定：
+  sha256sum ra2bench/gamemd.exe _r281_lead/insn.tsv out/reverse/symbols.json _r291/r291f/cardA.txt _r291/r291f/cardB.txt
+  python3 -c "import pefile,hashlib;P=pefile.PE('ra2bench/gamemd.exe');t=[s for s in P.sections if s.Name.startswith(b'.text')][0];d=open('ra2bench/gamemd.exe','rb').read();print(hashlib.sha256(d[t.PointerToRawData:t.PointerToRawData+t.SizeOfRawData]).hexdigest())"
+  预期：c0368a179f6e1a0f85bf94ebeb3a3e62efc8b1a2000abe164e5e1c61714eb738（必须用 rawsz 0x3e0000）。
+  awk -F'\t' '$2=="ff5204"{c++; a[$1]++} $3=="call" && $4=="dword ptr [edx + 4]"{e++; b[$1]++} END{print "ff5204",c,"edx4",e}' _r281_lead/insn.tsv
+  awk -F'\t' '{for(i=1;i<=6;i++){if(index($4,v[i]))cnt[v[i]]++}} BEGIN{split("0x7eeebc 0x7eeeb0 0x7eeea4 0x7eee98 0x7eee8c 0x7eee80",v," ")} END{for(i=1;i<=6;i++)print v[i],cnt[v[i]]+0}' _r281_lead/insn.tsv
+  python3 -c "import json;S=json.load(open('out/reverse/symbols.json'))['classes'];print([(k,v['vtable_va'],v['col_va'],v['type_descriptor_va'],v['vfuncs'],v['bases']) for k,v in S.items() if 'Initializer@' in k and 'MultiplayerGameMode' in k])"
+  sha256sum ra2bench/gamemd.exe _r281_lead/insn.tsv out/reverse/symbols.json
+  sha256sum 校验 .text：python3 -c "import pefile,hashlib;P=pefile.PE('ra2bench/gamemd.exe');t=[s for s in P.sections if s.Name.startswith(b'.text')][0];d=open('ra2bench/gamemd.exe','rb').read();print(hashlib.sha256(d[t.PointerToRawData:t.PointerToRawData+t.SizeOfRawData]).hexdigest())"
+
+== 4. 静态边界与未决 ==
+- 本文全部为静态证据；未验证运行期是否真的经由 0x5d7590 的 [edx+4] 调用这六个工厂，也未验证返回对象在运行期的 typeid/dynamic_cast 使用点。
+- “工厂”语义由“ctor 安装的 vtable 类名 == Initializer 模板实参”支撑；未求证 Create 的 C++ 声明、参数类型与所有权语义。
+- 0x344 的“内嵌子对象”解释基于 0x5c1470 内 3 次 vtable 安装，未逐字段布局重建。
+- cardB 的栈别名（[esp+0x6c] vs [esp+0x78]）未复现，见 C6，本卡不作为结论。
+- 结论仅供主会话参考；主会话应按第 3 节命令独立复算。

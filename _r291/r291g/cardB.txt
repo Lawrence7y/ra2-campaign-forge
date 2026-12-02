@@ -1,0 +1,367 @@
+
+=== T1 函数边界、调用点、常量写入与正反对控 ===
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase=0x400000 .text RVA=0x1000 RawOff=0x1000
+请求区间=0x5d7ce0..0x5d7ec0 区间内指令数=125
+实际函数：首 0x5d7ce0 末 ret 0x5d7e49 指令数=89
+请求区间超出 ret 的部分为 nop 填充与下一函数起始，统计仅取实际函数范围
+call 0x5d7590 地址数=6 列表=0x5d7d5a, 0x5d7d86, 0x5d7db2, 0x5d7dde, 0x5d7e0a, 0x5d7e36
+正控 T1-CALL：恰好 6 条 -> PASS
+虚表常量写入指令数=6
+  0x5d7d45 dword ptr [esp + 0x10], 0x7eeebc -> ?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode
+  0x5d7d6c dword ptr [esp + 0x10], 0x7eeeb0 -> ?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode
+  0x5d7d98 dword ptr [esp + 0x14], 0x7eeea4 -> ?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode
+  0x5d7dc4 dword ptr [esp + 0x18], 0x7eee98 -> ?$Initializer@VUnholyAlliance@@@MultiplayerGameMode
+  0x5d7df0 dword ptr [esp + 0x1c], 0x7eee8c -> ?$Initializer@VFreeForAll@@@MultiplayerGameMode
+  0x5d7e1c dword ptr [esp + 0x20], 0x7eee80 -> ?$Initializer@VMPCooperative@@@MultiplayerGameMode
+与 R291F 预期站点及常量一致 -> PASS
+反控 T1-NEG：错误起点 0x5d7d00 起 0x110 范围内目标常量写入数=5
+  0x5d7d45 dword ptr [esp + 0x10], 0x7eeebc
+  0x5d7d6c dword ptr [esp + 0x10], 0x7eeeb0
+  0x5d7d98 dword ptr [esp + 0x14], 0x7eeea4
+  0x5d7dc4 dword ptr [esp + 0x18], 0x7eee98
+  0x5d7df0 dword ptr [esp + 0x1c], 0x7eee8c
+反控 T1-NEG：无法对齐六个常量（缺 0x5d7e1c）-> PASS
+
+=== T2 回溯条件跳转、比较与前 16 条指令 ===
+
+--- CALL #1 @ 0x5d7d5a 前 16 条 ---
+  0x5d7d27 8b4004 mov eax, dword ptr [eax + 4]
+  0x5d7d2a 8b0cb0 mov ecx, dword ptr [eax + esi*4]
+  0x5d7d2d 8d04b0 lea eax, [eax + esi*4]
+  0x5d7d30 85c9 test ecx, ecx
+  0x5d7d32 7405 je 0x5d7d39
+  0x5d7d34 8b11 mov edx, dword ptr [ecx]
+  0x5d7d36 53 push ebx
+  0x5d7d37 ff12 call dword ptr [edx]
+  0x5d7d39 46 inc esi
+  0x5d7d3a ebb0 jmp 0x5d7cec
+  0x5d7d3c 68000c8300 push 0x830c00
+  0x5d7d41 8d4c240c lea ecx, [esp + 0xc]
+  0x5d7d45 c7442410bcee7e00 mov dword ptr [esp + 0x10], 0x7eeebc
+  0x5d7d4d e8dec81d00 call 0x7b4630
+  0x5d7d52 8d54240c lea edx, [esp + 0xc]
+  0x5d7d56 8d4c2408 lea ecx, [esp + 8]
+  窗口内条件跳=0x5d7d32 je 0x5d7d39
+  自上一 call 0x5d7ce0 起比较/测试=0x5d7cf1 test bl, al, 0x5d7d1a cmp esi, dword ptr [0xabfdb0], 0x5d7d30 test ecx, ecx
+  结论：无条件直线段；全部条件跳/比较位于 call 区之前的初始化门与循环
+
+--- CALL #2 @ 0x5d7d86 前 16 条 ---
+  0x5d7d3a ebb0 jmp 0x5d7cec
+  0x5d7d3c 68000c8300 push 0x830c00
+  0x5d7d41 8d4c240c lea ecx, [esp + 0xc]
+  0x5d7d45 c7442410bcee7e00 mov dword ptr [esp + 0x10], 0x7eeebc
+  0x5d7d4d e8dec81d00 call 0x7b4630
+  0x5d7d52 8d54240c lea edx, [esp + 0xc]
+  0x5d7d56 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d5a e831f8ffff call 0x5d7590
+  0x5d7d5f 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d63 e888c91d00 call 0x7b46f0
+  0x5d7d68 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d6c c7442410b0ee7e00 mov dword ptr [esp + 0x10], 0x7eeeb0
+  0x5d7d74 68f40b8300 push 0x830bf4
+  0x5d7d79 e8b2c81d00 call 0x7b4630
+  0x5d7d7e 8d542410 lea edx, [esp + 0x10]
+  0x5d7d82 8d4c2408 lea ecx, [esp + 8]
+  窗口内条件跳=无
+  自上一 call 0x5d7d5a 起比较/测试=无
+  结论：无条件直线段；全部条件跳/比较位于 call 区之前的初始化门与循环
+
+--- CALL #3 @ 0x5d7db2 前 16 条 ---
+  0x5d7d63 e888c91d00 call 0x7b46f0
+  0x5d7d68 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d6c c7442410b0ee7e00 mov dword ptr [esp + 0x10], 0x7eeeb0
+  0x5d7d74 68f40b8300 push 0x830bf4
+  0x5d7d79 e8b2c81d00 call 0x7b4630
+  0x5d7d7e 8d542410 lea edx, [esp + 0x10]
+  0x5d7d82 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d86 e805f8ffff call 0x5d7590
+  0x5d7d8b 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d8f e85cc91d00 call 0x7b46f0
+  0x5d7d94 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d98 c7442414a4ee7e00 mov dword ptr [esp + 0x14], 0x7eeea4
+  0x5d7da0 68ec0b8300 push 0x830bec
+  0x5d7da5 e886c81d00 call 0x7b4630
+  0x5d7daa 8d542414 lea edx, [esp + 0x14]
+  0x5d7dae 8d4c2408 lea ecx, [esp + 8]
+  窗口内条件跳=无
+  自上一 call 0x5d7d86 起比较/测试=无
+  结论：无条件直线段；全部条件跳/比较位于 call 区之前的初始化门与循环
+
+--- CALL #4 @ 0x5d7dde 前 16 条 ---
+  0x5d7d8f e85cc91d00 call 0x7b46f0
+  0x5d7d94 8d4c2408 lea ecx, [esp + 8]
+  0x5d7d98 c7442414a4ee7e00 mov dword ptr [esp + 0x14], 0x7eeea4
+  0x5d7da0 68ec0b8300 push 0x830bec
+  0x5d7da5 e886c81d00 call 0x7b4630
+  0x5d7daa 8d542414 lea edx, [esp + 0x14]
+  0x5d7dae 8d4c2408 lea ecx, [esp + 8]
+  0x5d7db2 e8d9f7ffff call 0x5d7590
+  0x5d7db7 8d4c2408 lea ecx, [esp + 8]
+  0x5d7dbb e830c91d00 call 0x7b46f0
+  0x5d7dc0 8d4c2408 lea ecx, [esp + 8]
+  0x5d7dc4 c744241898ee7e00 mov dword ptr [esp + 0x18], 0x7eee98
+  0x5d7dcc 68e40b8300 push 0x830be4
+  0x5d7dd1 e85ac81d00 call 0x7b4630
+  0x5d7dd6 8d542418 lea edx, [esp + 0x18]
+  0x5d7dda 8d4c2408 lea ecx, [esp + 8]
+  窗口内条件跳=无
+  自上一 call 0x5d7db2 起比较/测试=无
+  结论：无条件直线段；全部条件跳/比较位于 call 区之前的初始化门与循环
+
+--- CALL #5 @ 0x5d7e0a 前 16 条 ---
+  0x5d7dbb e830c91d00 call 0x7b46f0
+  0x5d7dc0 8d4c2408 lea ecx, [esp + 8]
+  0x5d7dc4 c744241898ee7e00 mov dword ptr [esp + 0x18], 0x7eee98
+  0x5d7dcc 68e40b8300 push 0x830be4
+  0x5d7dd1 e85ac81d00 call 0x7b4630
+  0x5d7dd6 8d542418 lea edx, [esp + 0x18]
+  0x5d7dda 8d4c2408 lea ecx, [esp + 8]
+  0x5d7dde e8adf7ffff call 0x5d7590
+  0x5d7de3 8d4c2408 lea ecx, [esp + 8]
+  0x5d7de7 e804c91d00 call 0x7b46f0
+  0x5d7dec 8d4c2408 lea ecx, [esp + 8]
+  0x5d7df0 c744241c8cee7e00 mov dword ptr [esp + 0x1c], 0x7eee8c
+  0x5d7df8 68d80b8300 push 0x830bd8
+  0x5d7dfd e82ec81d00 call 0x7b4630
+  0x5d7e02 8d54241c lea edx, [esp + 0x1c]
+  0x5d7e06 8d4c2408 lea ecx, [esp + 8]
+  窗口内条件跳=无
+  自上一 call 0x5d7dde 起比较/测试=无
+  结论：无条件直线段；全部条件跳/比较位于 call 区之前的初始化门与循环
+
+--- CALL #6 @ 0x5d7e36 前 16 条 ---
+  0x5d7de7 e804c91d00 call 0x7b46f0
+  0x5d7dec 8d4c2408 lea ecx, [esp + 8]
+  0x5d7df0 c744241c8cee7e00 mov dword ptr [esp + 0x1c], 0x7eee8c
+  0x5d7df8 68d80b8300 push 0x830bd8
+  0x5d7dfd e82ec81d00 call 0x7b4630
+  0x5d7e02 8d54241c lea edx, [esp + 0x1c]
+  0x5d7e06 8d4c2408 lea ecx, [esp + 8]
+  0x5d7e0a e881f7ffff call 0x5d7590
+  0x5d7e0f 8d4c2408 lea ecx, [esp + 8]
+  0x5d7e13 e8d8c81d00 call 0x7b46f0
+  0x5d7e18 8d4c2408 lea ecx, [esp + 8]
+  0x5d7e1c c744242080ee7e00 mov dword ptr [esp + 0x20], 0x7eee80
+  0x5d7e24 68cc0b8300 push 0x830bcc
+  0x5d7e29 e802c81d00 call 0x7b4630
+  0x5d7e2e 8d542420 lea edx, [esp + 0x20]
+  0x5d7e32 8d4c2408 lea ecx, [esp + 8]
+  窗口内条件跳=无
+  自上一 call 0x5d7e0a 起比较/测试=无
+  结论：无条件直线段；全部条件跳/比较位于 call 区之前的初始化门与循环
+
+反控 T2-NEG：0x5d7d5a 与 0x5d7d86 两 call 之间指令：
+  0x5d7d5a call 0x5d7590
+  0x5d7d5f lea ecx, [esp + 8]
+  0x5d7d63 call 0x7b46f0
+  0x5d7d68 lea ecx, [esp + 8]
+  0x5d7d6c mov dword ptr [esp + 0x10], 0x7eeeb0
+  0x5d7d74 push 0x830bf4
+  0x5d7d79 call 0x7b4630
+  0x5d7d7e lea edx, [esp + 0x10]
+  0x5d7d82 lea ecx, [esp + 8]
+中间条件跳数量=0 -> 宣称 #2 无条件时可展示零条件跳 PASS
+正控 T2-CMP：六段中可枚举的比较/测试均位于 0x5d7cf1、0x5d7d1a、0x5d7d30，call 段内为零 -> PASS
+
+=== T3 间接跳转与跳表 ===
+函数内间接跳转数=0
+函数内直接 jmp：
+  0x5d7d3a jmp 0x5d7cec
+函数体 dword 扫描命中目标集合数=0
+跳表存在性=无（无间接 jmp 且无 dword 地址序列）
+反控 T3-NEG：外部窗口 0x5d8000..0x5d8400 同型 dword 命中=0
+反控 T3-NEG：不构成六个合法目标 -> PASS
+
+=== T4 detail=True 64 字节窗口反汇编 ===
+
+--- window @ 0x5d7cf1 ---
+  84c3 test bl, al | TSV=84c3 test bl, al | 一致=Y
+  7525 jne 0x5d7d1a | TSV=7525 jne 0x5d7d1a | 一致=Y
+  8ac8 mov cl, al | TSV=8ac8 mov cl, al | 一致=Y
+  6a00 push 0 | TSV=6a00 push 0 | 一致=Y
+  0acb or cl, bl | TSV=0acb or cl, bl | 一致=Y
+  6a00 push 0 | TSV=6a00 push 0 | 一致=Y
+  880d70fdab00 mov byte ptr [0xabfd70], cl | TSV=880d70fdab00 mov byte ptr [0xabfd70], cl | 一致=Y
+  b9a0fdab00 mov ecx, 0xabfda0 | TSV=b9a0fdab00 mov ecx, 0xabfda0 | 一致=Y
+
+--- window @ 0x5d7d1a ---
+  3b35b0fdab00 cmp esi, dword ptr [0xabfdb0] | TSV=3b35b0fdab00 cmp esi, dword ptr [0xabfdb0] | 一致=Y
+  7d1a jge 0x5d7d3c | TSV=7d1a jge 0x5d7d3c | 一致=Y
+  e899ddffff call 0x5d5ac0 | TSV=e899ddffff call 0x5d5ac0 | 一致=Y
+  8b4004 mov eax, dword ptr [eax + 4] | TSV=8b4004 mov eax, dword ptr [eax + 4] | 一致=Y
+  8b0cb0 mov ecx, dword ptr [eax + esi*4] | TSV=8b0cb0 mov ecx, dword ptr [eax + esi*4] | 一致=Y
+  8d04b0 lea eax, [eax + esi*4] | TSV=8d04b0 lea eax, [eax + esi*4] | 一致=Y
+  85c9 test ecx, ecx | TSV=85c9 test ecx, ecx | 一致=Y
+  7405 je 0x5d7d39 | TSV=7405 je 0x5d7d39 | 一致=Y
+
+--- window @ 0x5d7d30 ---
+  85c9 test ecx, ecx | TSV=85c9 test ecx, ecx | 一致=Y
+  7405 je 0x5d7d39 | TSV=7405 je 0x5d7d39 | 一致=Y
+  8b11 mov edx, dword ptr [ecx] | TSV=8b11 mov edx, dword ptr [ecx] | 一致=Y
+  53 push ebx | TSV=53 push ebx | 一致=Y
+  ff12 call dword ptr [edx] | TSV=ff12 call dword ptr [edx] | 一致=Y
+  46 inc esi | TSV=46 inc esi | 一致=Y
+  ebb0 jmp 0x5d7cec | TSV=ebb0 jmp 0x5d7cec | 一致=Y
+  68000c8300 push 0x830c00 | TSV=68000c8300 push 0x830c00 | 一致=Y
+
+--- window @ 0x5d7d45 ---
+  c7442410bcee7e00 mov dword ptr [esp + 0x10], 0x7eeebc | TSV=c7442410bcee7e00 mov dword ptr [esp + 0x10], 0x7eeebc | 一致=Y
+  e8dec81d00 call 0x7b4630 | TSV=e8dec81d00 call 0x7b4630 | 一致=Y
+  8d54240c lea edx, [esp + 0xc] | TSV=8d54240c lea edx, [esp + 0xc] | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e831f8ffff call 0x5d7590 | TSV=e831f8ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e888c91d00 call 0x7b46f0 | TSV=e888c91d00 call 0x7b46f0 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+
+--- window @ 0x5d7d5a ---
+  e831f8ffff call 0x5d7590 | TSV=e831f8ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e888c91d00 call 0x7b46f0 | TSV=e888c91d00 call 0x7b46f0 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  c7442410b0ee7e00 mov dword ptr [esp + 0x10], 0x7eeeb0 | TSV=c7442410b0ee7e00 mov dword ptr [esp + 0x10], 0x7eeeb0 | 一致=Y
+  68f40b8300 push 0x830bf4 | TSV=68f40b8300 push 0x830bf4 | 一致=Y
+  e8b2c81d00 call 0x7b4630 | TSV=e8b2c81d00 call 0x7b4630 | 一致=Y
+  8d542410 lea edx, [esp + 0x10] | TSV=8d542410 lea edx, [esp + 0x10] | 一致=Y
+
+--- window @ 0x5d7d6c ---
+  c7442410b0ee7e00 mov dword ptr [esp + 0x10], 0x7eeeb0 | TSV=c7442410b0ee7e00 mov dword ptr [esp + 0x10], 0x7eeeb0 | 一致=Y
+  68f40b8300 push 0x830bf4 | TSV=68f40b8300 push 0x830bf4 | 一致=Y
+  e8b2c81d00 call 0x7b4630 | TSV=e8b2c81d00 call 0x7b4630 | 一致=Y
+  8d542410 lea edx, [esp + 0x10] | TSV=8d542410 lea edx, [esp + 0x10] | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e805f8ffff call 0x5d7590 | TSV=e805f8ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e85cc91d00 call 0x7b46f0 | TSV=e85cc91d00 call 0x7b46f0 | 一致=Y
+
+--- window @ 0x5d7d86 ---
+  e805f8ffff call 0x5d7590 | TSV=e805f8ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e85cc91d00 call 0x7b46f0 | TSV=e85cc91d00 call 0x7b46f0 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  c7442414a4ee7e00 mov dword ptr [esp + 0x14], 0x7eeea4 | TSV=c7442414a4ee7e00 mov dword ptr [esp + 0x14], 0x7eeea4 | 一致=Y
+  68ec0b8300 push 0x830bec | TSV=68ec0b8300 push 0x830bec | 一致=Y
+  e886c81d00 call 0x7b4630 | TSV=e886c81d00 call 0x7b4630 | 一致=Y
+  8d542414 lea edx, [esp + 0x14] | TSV=8d542414 lea edx, [esp + 0x14] | 一致=Y
+
+--- window @ 0x5d7d98 ---
+  c7442414a4ee7e00 mov dword ptr [esp + 0x14], 0x7eeea4 | TSV=c7442414a4ee7e00 mov dword ptr [esp + 0x14], 0x7eeea4 | 一致=Y
+  68ec0b8300 push 0x830bec | TSV=68ec0b8300 push 0x830bec | 一致=Y
+  e886c81d00 call 0x7b4630 | TSV=e886c81d00 call 0x7b4630 | 一致=Y
+  8d542414 lea edx, [esp + 0x14] | TSV=8d542414 lea edx, [esp + 0x14] | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e8d9f7ffff call 0x5d7590 | TSV=e8d9f7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e830c91d00 call 0x7b46f0 | TSV=e830c91d00 call 0x7b46f0 | 一致=Y
+
+--- window @ 0x5d7db2 ---
+  e8d9f7ffff call 0x5d7590 | TSV=e8d9f7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e830c91d00 call 0x7b46f0 | TSV=e830c91d00 call 0x7b46f0 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  c744241898ee7e00 mov dword ptr [esp + 0x18], 0x7eee98 | TSV=c744241898ee7e00 mov dword ptr [esp + 0x18], 0x7eee98 | 一致=Y
+  68e40b8300 push 0x830be4 | TSV=68e40b8300 push 0x830be4 | 一致=Y
+  e85ac81d00 call 0x7b4630 | TSV=e85ac81d00 call 0x7b4630 | 一致=Y
+  8d542418 lea edx, [esp + 0x18] | TSV=8d542418 lea edx, [esp + 0x18] | 一致=Y
+
+--- window @ 0x5d7dc4 ---
+  c744241898ee7e00 mov dword ptr [esp + 0x18], 0x7eee98 | TSV=c744241898ee7e00 mov dword ptr [esp + 0x18], 0x7eee98 | 一致=Y
+  68e40b8300 push 0x830be4 | TSV=68e40b8300 push 0x830be4 | 一致=Y
+  e85ac81d00 call 0x7b4630 | TSV=e85ac81d00 call 0x7b4630 | 一致=Y
+  8d542418 lea edx, [esp + 0x18] | TSV=8d542418 lea edx, [esp + 0x18] | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e8adf7ffff call 0x5d7590 | TSV=e8adf7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e804c91d00 call 0x7b46f0 | TSV=e804c91d00 call 0x7b46f0 | 一致=Y
+
+--- window @ 0x5d7dde ---
+  e8adf7ffff call 0x5d7590 | TSV=e8adf7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e804c91d00 call 0x7b46f0 | TSV=e804c91d00 call 0x7b46f0 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  c744241c8cee7e00 mov dword ptr [esp + 0x1c], 0x7eee8c | TSV=c744241c8cee7e00 mov dword ptr [esp + 0x1c], 0x7eee8c | 一致=Y
+  68d80b8300 push 0x830bd8 | TSV=68d80b8300 push 0x830bd8 | 一致=Y
+  e82ec81d00 call 0x7b4630 | TSV=e82ec81d00 call 0x7b4630 | 一致=Y
+  8d54241c lea edx, [esp + 0x1c] | TSV=8d54241c lea edx, [esp + 0x1c] | 一致=Y
+
+--- window @ 0x5d7df0 ---
+  c744241c8cee7e00 mov dword ptr [esp + 0x1c], 0x7eee8c | TSV=c744241c8cee7e00 mov dword ptr [esp + 0x1c], 0x7eee8c | 一致=Y
+  68d80b8300 push 0x830bd8 | TSV=68d80b8300 push 0x830bd8 | 一致=Y
+  e82ec81d00 call 0x7b4630 | TSV=e82ec81d00 call 0x7b4630 | 一致=Y
+  8d54241c lea edx, [esp + 0x1c] | TSV=8d54241c lea edx, [esp + 0x1c] | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e881f7ffff call 0x5d7590 | TSV=e881f7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e8d8c81d00 call 0x7b46f0 | TSV=e8d8c81d00 call 0x7b46f0 | 一致=Y
+
+--- window @ 0x5d7e0a ---
+  e881f7ffff call 0x5d7590 | TSV=e881f7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e8d8c81d00 call 0x7b46f0 | TSV=e8d8c81d00 call 0x7b46f0 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  c744242080ee7e00 mov dword ptr [esp + 0x20], 0x7eee80 | TSV=c744242080ee7e00 mov dword ptr [esp + 0x20], 0x7eee80 | 一致=Y
+  68cc0b8300 push 0x830bcc | TSV=68cc0b8300 push 0x830bcc | 一致=Y
+  e802c81d00 call 0x7b4630 | TSV=e802c81d00 call 0x7b4630 | 一致=Y
+  8d542420 lea edx, [esp + 0x20] | TSV=8d542420 lea edx, [esp + 0x20] | 一致=Y
+
+--- window @ 0x5d7e1c ---
+  c744242080ee7e00 mov dword ptr [esp + 0x20], 0x7eee80 | TSV=c744242080ee7e00 mov dword ptr [esp + 0x20], 0x7eee80 | 一致=Y
+  68cc0b8300 push 0x830bcc | TSV=68cc0b8300 push 0x830bcc | 一致=Y
+  e802c81d00 call 0x7b4630 | TSV=e802c81d00 call 0x7b4630 | 一致=Y
+  8d542420 lea edx, [esp + 0x20] | TSV=8d542420 lea edx, [esp + 0x20] | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e855f7ffff call 0x5d7590 | TSV=e855f7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e8acc81d00 call 0x7b46f0 | TSV=e8acc81d00 call 0x7b46f0 | 一致=Y
+
+--- window @ 0x5d7e36 ---
+  e855f7ffff call 0x5d7590 | TSV=e855f7ffff call 0x5d7590 | 一致=Y
+  8d4c2408 lea ecx, [esp + 8] | TSV=8d4c2408 lea ecx, [esp + 8] | 一致=Y
+  e8acc81d00 call 0x7b46f0 | TSV=e8acc81d00 call 0x7b46f0 | 一致=Y
+  5e pop esi | TSV=5e pop esi | 一致=Y
+  5b pop ebx | TSV=5b pop ebx | 一致=Y
+  83c41c add esp, 0x1c | TSV=83c41c add esp, 0x1c | 一致=Y
+  c3 ret  | TSV=c3 ret  | 一致=Y
+  90 nop  | TSV=90 nop  | 一致=Y
+
+正控 T4-CALL：detail 与 TSV 一致条目=120/120 -> PASS
+关键比较读取操作数：
+  0x5d7cf1 test bl, al：al 来自 byte ptr [0xabfd70]，bl 为循环标志值 1；符号表未映射 0xabfd70
+  0x5d7d1a cmp esi, dword ptr [0xabfdb0]：esi 为循环索引，[0xabfdb0] 为向量元素数；符号表未映射
+  0x5d7d30 test ecx, ecx：ecx 为向量元素指针，来自 [eax + esi*4]；寄存器操作数，无全局符号
+反控 T4-NEG：0x7ee184 未出现在六个写入常量中，符号表亦未将其映射为状态字段；
+  六个常量均映射为 Initializer 派生类虚表，属对象类型标识，不可误判为模式选择状态字段。 -> PASS
+
+=== T5 H1/H2 裁决 ===
+静态结构：
+  阶段 A 0x5d7cec..0x5d7d1a：全局字节 [0xabfd70] bit0 一次性守卫
+  阶段 B 0x5d7d1a..0x5d7d3a：cmp esi,[0xabfdb0] 控制的元素遍历循环
+  阶段 C 0x5d7d3c..0x5d7e43：六段直线代码，各写 vtable 常量后依次调用 0x7b4630、0x5d7590、0x7b46f0
+裁决：H2 成立。六次调用无条件顺序执行，初始化六个不同 Initializer 容器；H1（互斥模式开关）不成立。
+依据：call 区 0x5d7d3c 之后无条件跳转、无间接跳转、无跳表；唯一 jmp 为循环回边 0x5d7d3a。
+
+选择条件表：
+| 调用点 | 虚表常量 | 模式 | 控制流证据 | 是否互斥 |
+|---|---|---|---|---|
+| 0x5d7d5a | 0x7eeebc | MultiplayerBattle | 直线段，无前序条件跳落入调用区 | 否，六者顺序执行 |
+| 0x5d7d86 | 0x7eeeb0 | MultiplayerManBattle | 直线段，无前序条件跳落入调用区 | 否，六者顺序执行 |
+| 0x5d7db2 | 0x7eeea4 | MultiplayerSiege | 直线段，无前序条件跳落入调用区 | 否，六者顺序执行 |
+| 0x5d7dde | 0x7eee98 | UnholyAlliance | 直线段，无前序条件跳落入调用区 | 否，六者顺序执行 |
+| 0x5d7e0a | 0x7eee8c | FreeForAll | 直线段，无前序条件跳落入调用区 | 否，六者顺序执行 |
+| 0x5d7e36 | 0x7eee80 | MPCooperative | 直线段，无前序条件跳落入调用区 | 否，六者顺序执行 |
+
+仍不可静态确定：
+  - [0xabfd70] bit0 与 [0xabfdb0] 向量的运行时取值及设置方，需动态取证。
+  - 0x5d7590、0x7b4630、0x7b46f0 内部语义沿用 R291E/F 结论，本卡未重新核验。
+  - 六个 Initializer 最终由哪个游戏模式消费，取决于本函数之外的调用方。
+以上均为静态反汇编推断，未经运行时验证。
+
+=== 脚本自测 ===
+self-test 1 call 数=6 == 6 -> OK
+self-test 2 常量站点一致 -> OK
+self-test 3 六常量均映射 -> OK
+self-test 4 错误起点常量数=5 == 5 -> OK
+self-test 5 外部窗口命中=0 < 6 -> OK
+self-test 6 detail/TSV 一致=120/120 -> OK
+self-test 7 报告无反引号 -> OK

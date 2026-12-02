@@ -1,0 +1,171 @@
+R291E-C 跨家族只读复核报告
+角色=audit  家族=deepseek  provider=magpie-anthropic  model=work/cn:deepseek-v4.1-flash
+范围=只读复核 cardA/cardB 的 8 条主张，不重做一手取证，不改任何托管文件
+
+== 0. 输入与可复算基线 ==
+cwd = /home/t628/projects/ra2-campaign-forge
+sha256:
+  3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  _r281_lead/insn.tsv   (1392706 行, 4 列, 畸形行 0)
+  73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  ra2bench/gamemd.exe
+  a6597fc9d51ef5a9d26fb59ddcec695a1b3cb5a4fc34188bfcfbee3a79d58483  _r291/r291e/cardA.txt
+  92d94da8a36f932b98ec5b3e55e90b18c1053a80abf8d41a61c296d549245d1b  _r291/r291e/cardB.txt
+  1fa578433882d4f3e9bb626aae10c28ac0b3c70dea692e0dce964ffadfe6b51e  _r291/r291e/cardA.py
+  7f6ee9c041eb845b8519059c4259197c87ac6af84bf2963c9094b176c6c892f9  _r291/r291e/cardB.py
+PE 段表（ImageBase=0x400000）:
+  .text   VA 0x1000  VSize 0x3df38d  Raw 0x1000   -> VA 范围 0x401000..0x7e038c
+  .rdata  VA 0x3e1000 VSize 0x30074  Raw 0x3e1000
+  .data   VA 0x412000 VSize 0x367be4 Raw 0x412000
+  .rsrc   VA 0x77a000 VSize 0x18128  Raw 0x47e000
+  .detour VA 0x793000 VSize 0x2718   Raw 0x497000
+复核手段: pefile 读字节 + capstone 反汇编局部函数（流式，detail=False，不做全量反汇编）+ insn.tsv 单遍流式扫描。未启动 gamemd.exe，未做动态采样。
+
+== 1. 逐条结论速览 ==
+P1 PASS
+P2 PASS
+P3 PASS（附注 1：卡面 0x5d79de 地址标签错；附注 2：绝对值模型在函数尾声不闭合，见 §3.6）
+P4 PASS（且比 cardA 表述更强：6 个 caller 为穷尽集合）
+P5 部分 FAIL —— 三个字段断言 PASS，六节点等距 0x10 断言 FAIL
+P6 PASS（并补强：整个 0x806xxx 段在 TSV 中无任何操作数级引用，正控失败属实）
+P7 FAIL —— 列出的三条边正确，但 0x806f28 与 0x806f18 之间确实存在直接字段边
+P8 存疑 —— 谨慎结论方向正确（不得表述为运行时不存在），但证据强度被严重低估，INCONCLUSIVE 应上调
+
+== 2. 逐条证据 ==
+
+--- P1 PASS ---
+主张: 全语料 call dword ptr [edx+4]（字节 ff5204）187 处，含 0x5d79d0，不含其他寄存器形态。
+复核:
+  ff5204 行数 = 187，操作数形态仅一种: dword ptr [edx + 4]，计 187。
+  0x5d79d0 行确为 ff5204 / call / dword ptr [edx + 4]。
+  其他 ff5?04（reg+4 间接调用）字节分布: ff5004=400(ff=eax) ff5104=42(ecx) ff5304=3(ebx) ff5504=8(ebp) ff5604=11(esi) ff5704=6(edi)。
+  结论: “不含其他寄存器形态”在 ff5204 这一字节族内成立；其他寄存器是不同字节（基址 ModRM 不同），cardA 未把它们混入，正确。
+复算（一条命令，主会话可直接跑）:
+  awk -F'\t' '$2=="ff5204"{n++;f[$4]++} $2~/^ff5[0-9a-f]04$/&&$2!="ff5204"{o[$2]++} END{print "ff5204="n; for(k in f) print "form:",k,f[k]; for(k in o) print "other:",k,o[k]}' _r281_lead/insn.tsv
+
+--- P2 PASS ---
+主张: 六个虚表常量 slot+4 分别为 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0，且皆落在 .text。
+复核（PE 字节直读，不经 TSV）:
+  0x7eeebc slot0=0x5d7ff0 slot+4=0x5d8170 in_text=True
+  0x7eeeb0 slot0=0x5d8010 slot+4=0x5d81b0 in_text=True
+  0x7eeea4 slot0=0x5d8030 slot+4=0x5d81f0 in_text=True
+  0x7eee98 slot0=0x5d8050 slot+4=0x5d8230 in_text=True
+  0x7eee8c slot0=0x5d8070 slot+4=0x5d8270 in_text=True
+  0x7eee80 slot0=0x5d8090 slot+4=0x5d82b0 in_text=True
+  负控（cardA 自设，复核通过）: 0x7ea5f4 slot+4 = 0x8025c0，落在 .detour 之外、非 .text，确实应报不可解析。
+  附加: 六目标目标函数全部为 stdcall，CFG 收敛到唯一 ret 立即数 0x18（6 个参数），与调用点 6 次 push 一致，见 §3.5。
+  目标首字节: 五个 6a40（push 0x40），第六个 6844030000（push 0x344）。
+复算:
+  python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True);ib=pe.OPTIONAL_HEADER.ImageBase;t=[s for s in pe.sections if s.Name.startswith(b'.text')][0];inT=lambda v:t.VirtualAddress<=v-ib<t.VirtualAddress+t.Misc_VirtualSize;[print(hex(c),hex(int.from_bytes(pe.get_data(c-ib,4),'little')),hex(int.from_bytes(pe.get_data(c+4-ib,4),'little')),inT(int.from_bytes(pe.get_data(c+4-ib,4),'little'))) for c in (0x7eeebc,0x7eeeb0,0x7eeea4,0x7eee98,0x7eee8c,0x7eee80)]"
+
+--- P3 PASS（附两处附注） ---
+主张: 0x5d759a 保存入参 edx 到 [esp+0x6c]，0x5d79b5 从 [esp+0x78] 读回 ecx，经 push 与 ret-N 折算后为同一 entry-relative 槽 -0xb0。
+复核（capstone 逐条模拟，callee ret 立即数按 PE 字节 CFG 解析，虚拟调用按 slot+4 目标的 ret 0x18 计入）:
+  entry          005d7590  esp=0x0
+  sub done       005d7596  esp=-0x114
+  W[esp+0x6c]=edx 005d759a esp=-0x11c   -> 槽 = -0xb0
+  W[esp+0x78]=0   005d75d2 esp=-0x11c   -> 槽 = -0xa4
+  W[esp+0x78]=7ea5f4 005d761d esp=-0x124 -> 槽 = -0xac
+  push edi       005d79b4  esp=-0x124
+  R[esp+0x78]->ecx 005d79b5 esp=-0x128  -> 槽 = -0xb0     与 0x5d759a 写槽相同
+  CALL [edx+4]   005d79d0  esp=-0x13c
+  delta(5d79b5 - 5d759a) = -0xc，恰为 3 个未清理的 push（0x5d764c ebp、0x5d764d edi、0x5d79b4 edi）。
+  区间内所有 call 的 ret 立即数均可唯一解析（0x4739f0=4, 0x473c50=4, 0x52ace0=0, 0x525a10=8, 0x526a30=4, 0x526d90=0xc, 0x7b6280=0, 0x7b4620=0, 0x7b4630=4, 0x528c00=0x10, 0x7b46f0=0, 0x7b5f10=0xc, 0x7b54b0=0, 0x7b5400=0, 0x734e60=8, 0x7b51d0=4, 0x7b5230=4, 0x7b66d0=4, 0x7b6760=0, 0x7c978a=0, 0x7c8d20=0, 0x7b71b0=0），无歧义项。
+  0x7ea5f4 那个 vtable 写在 [esp+0x78]，但槽 = -0xac，与读槽 -0xb0 不同槽，cardA 的“不同栈槽”判断正确。
+附注 1（标签错，非实质错）: cardA 第 115 行写“esp at 5d79de (call) = -0x13c”。0x5d79de 是 test al,1，调用点是 0x5d79d0；-0x13c 是 0x5d79d0 处的值（0x5d79de 处应为 -0x124，虚拟调用 ret 0x18 已回补）。数值对、地址标签错。
+附注 2（模型闭环）: 我用纯 ret-N 线性模型无法在函数尾声闭合（0x5d7cc0 要求 -0x11c，模型给 -0x144，残差 0x28；0x5d7b3c / 0x5d7bff 调 0x7ca090 是 cdecl memcpy，其 push 由显式 add esp,0xc 清理，不是 ret-N，另 0x5d7655..0x5d7c7a 是回边循环）。因此绝对 ESP 数值只能视为 cardA 模型的输出，未被我的独立模型整体确认；但 P3 只需相对量 -0xc，该相对量位于 0x5d759a..0x5d79b5 的直线区间内，区间内 ret-N 全可解析且无回边切入（唯一的回边目标 0x5d7655 位于区间内但在 0x5d79b5 之前，且循环必须帧中性，否则第二圈即崩），故别名结论成立。
+复算:
+  python3 /tmp/audit_r291e_recheck.py   (本报告附带的流式脚本，见 §4；只读)
+
+--- P4 PASS（且强于 cardA 自述） ---
+主张: edx 来自 6 个调用者的外部供给，至少 2 个不同 slot+4 目标，静态不可收敛到唯一目标。
+复核:
+  call 立即数为 0x5d7590 的指令 = 6 条: 0x5d7d5a / 0x5d7d86 / 0x5d7db2 / 0x5d7dde / 0x5d7e0a / 0x5d7e36，全部在同一函数 0x5d7ce0 内。
+  函数入口 0x5d7588 是 ret（前一函数结束），0x5d7590 前有 7 个 0x90 填充，无 fall-through 入口。
+  地址被取用检查: 在整份镜像里按 dword 搜 0x005d7590 得 0 处（.data/.rdata/.text 全扫），TSV 中对 0x5d7590 的操作数级引用就是那 6 条 call；对调用点 0x5d79d0 的 dword 搜索 0 处、TSV 操作数级引用 0 条。=> 不存在函数指针表间接调用或“地址被取用”的第四种到达路径，6 个 caller 是穷尽集合，cardA 的“外部供给”分类与“有界枚举 6 个目标”都成立。
+  逐个 caller 的实参槽别名（同一脚本模拟，caller 内 esp 以 0x5d7ce0 入口为 0）:
+    lea edx@5d7d52 槽=-0x1c | 写@5d7d45 槽=-0x1c 常量=0x7eeebc 别名=True 目标=0x5d8170
+    lea edx@5d7d7e 槽=-0x18 | 写@5d7d6c 槽=-0x18 常量=0x7eeeb0 别名=True 目标=0x5d81b0
+    lea edx@5d7daa 槽=-0x14 | 写@5d7d98 槽=-0x14 常量=0x7eeea4 别名=True 目标=0x5d81f0
+    lea edx@5d7dd6 槽=-0x10 | 写@5d7dc4 槽=-0x10 常量=0x7eee98 别名=True 目标=0x5d8230
+    lea edx@5d7e02 槽=-0x0c | 写@5d7df0 槽=-0x0c 常量=0x7eee8c 别名=True 目标=0x5d8270
+    lea edx@5d7e2e 槽=-0x08 | 写@5d7e1c 槽=-0x08 常量=0x7eee80 别名=True 目标=0x5d82b0
+  六个不同静态目标，无重复；0x5d7d3c..0x5d7e49 之间只有 6 个 call 与 1 个 ret，无跳转，六条路径彼此独立不交叉。
+  结论: H2 成立且目标集合是封闭的 6 元集（有界多态），cardA 的“静态不可收敛到唯一目标”表述准确。
+复算:
+  awk -F'\t' '$3=="call"&&$4=="0x5d7590"{print $1}' _r281_lead/insn.tsv | sort | uniq -c
+
+--- P5 部分 FAIL ---
+主张: 0x806f28 +0=0 +4=0 +8=0 +C=0x8307f0；0x806ef0 首 dword 0x8307f0 与 0x806f28 不同；六个节点以 0x10 步长排列。
+复核:
+  前两条 PASS: 0x806f28 的 +0/+4/+8 全 0、+C=0x8307f0；0x806ef0 首 dword=0x8307f0 != 0x806f28 首 dword 0x0。
+  六节点字段（PE 直读）:
+    0x806ef0 +0=0x8307f0 +4=0x1 +8=0x0 +C=0xffffffff
+    0x806f08 +0=0x806ef0 +4=0x806ed8 +8=0x0 +C=0x0
+    0x806f18 +0=0x0 +4=0x0 +8=0x2 +C=0x806f08
+    0x806f28 +0=0x0 +4=0x0 +8=0x0 +C=0x8307f0
+    0x806f38 +0=0x806f18 +4=0x806ed8 +8=0x0 +C=0x0
+    0x806f48 +0=0x0 +4=0x0 +8=0x1 +C=0x806f3c
+  第三条 FAIL: 相邻间隔 = 0x18, 0x10, 0x10, 0x10, 0x10，不是等距 0x10。首个间隔 0x18 就破掉了“0x10 步长”。
+  更严重的实质问题: 0x806f38 = 0x806f28 + 0x10，它不是一个独立节点，而是 0x806f28 这个 COL 的第 5 个字段（pCHD）。详见 §3.1 / §3.2。
+复算:
+  python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True);ib=pe.OPTIONAL_HEADER.ImageBase;dw=lambda v:int.from_bytes(pe.get_data(v-ib,4),'little');N=[0x806ef0,0x806f08,0x806f18,0x806f28,0x806f38,0x806f48];[print(hex(b),[hex(dw(b+4*i)) for i in range(4)]) for b in N];print('gaps',[hex(N[i+1]-N[i]) for i in range(5)])"
+
+--- P6 PASS（并补强） ---
+主张: insn.tsv 对 0x806ec0..0x806f60 操作数级引用 0 条，含已知锚点 0x806ef0 与 0x806f08 也为 0；正控失败，无引用不能作为可靠反证。
+复核:
+  区间 0x806ec0..0x806f60 操作数级引用 = 0。
+  逐目标: 0x806ef0=0 0x806f08=0 0x806f18=0 0x806f28=0 0x806f38=0 0x806f48=0 0x806f58=0 0x8307f0=0。
+  补强证据（cardB 未做，这是正控失败的关键证明）: 整个 0x806xxx（0x806000..0x806fff）在 TSV 操作数中出现的不同地址数 = 0；而 0x800000..0x88ffff 其它 64K 带分别有 10/1281/1532/2613/2010/5/6/453/687 个不同地址。作为对照，TSV 对 .data 绝对操作数是正常捕获的: 0xabfda0=29 次、0xabfd70=33 次、0x817f70=434 次、0x7eed20=13 次。
+  => insn.tsv 的绝对操作数捕获能力正常，但 0x806xxx 这一整段没有任何操作数级引用，说明这些 RTTI 节点只通过 虚表[-1] / 数据字段 间接到达。正控失败是真实的结构性事实，不是解析器漏抓。cardB 的“不能把 0 引用当反证”判断正确且必要。
+复算:
+  awk -F'\t' '$4~/0x[0-9a-f]+/{s=$4; while(match(s,/0x[0-9a-f]+/)){v=strtonum(substr(s,RSTART,RLENGTH)); if(v>=13430848&&v<=13431648)r++; s=substr(s,RSTART+RLENGTH)}} END{print "range 0x806ec0..0x806f60 refs =", r+0}' _r281_lead/insn.tsv
+  (awk strtonum 需 gawk；无 gawk 时用 §4 脚本。)
+
+--- P7 FAIL ---
+主张: 指针图仅三条边 0x806f08+0->0x806ef0、0x806f18+C->0x806f08、0x806f38+0->0x806f18；0x806f28 与 0x806f18 之间无直接字段边。
+复核:
+  三条列出的边 PASS（值确实如此）。
+  “0x806f28 与 0x806f18 无直接字段边” FAIL:
+    dword[0x806f38] = 0x806f18，而 0x806f38 = 0x806f28 + 0x10。
+    0x806f28 的 5 个 dword = [0x0, 0x0, 0x0, 0x8307f0, 0x806f18]，即 MSVC x86 RTTICompleteObjectLocator 的
+    signature=0 / offset=0 / cdOffset=0 / pTypeDescriptor=0x8307f0 / pClassDescriptor=0x806f18。
+    也就是说 0x806f28 +0x10 字段（地址恰为 0x806f38）直接指向 0x806f18，这是一条 COL -> CHD 直接字段边。
+  同一模式的第二个实例独立佐证: COL 0x806f58 的 5 个 dword = [0x0,0x0,0x0,0x8307b8,0x806f48]，同样在 +0x10（地址 0x806f68）指向 CHD 0x806f48。
+  cardB 的 T3 只枚举了每个“节点”的 +0/+4/+8/+C 四个字段，把 0x806f28 的 +0x10 字段所在地址误当作独立节点 0x806f38，因此漏掉 COL->CHD 边，并连带产生 P5 的“等距 0x10”假象。
+复算:
+  python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True);ib=pe.OPTIONAL_HEADER.ImageBase;dw=lambda v:int.from_bytes(pe.get_data(v-ib,4),'little');print('COL 0x806f28',[hex(dw(0x806f28+4*i)) for i in range(5)],'pCHD@+0x10=',hex(dw(0x806f28+0x10)));print('COL 0x806f58',[hex(dw(0x806f58+4*i)) for i in range(5)],'pCHD@+0x10=',hex(dw(0x806f58+0x10)))"
+
+--- P8 存疑 ---
+主张: cardB 结论 INCONCLUSIVE；结构弱支持 H1，但 T2 正控失败、无静态 RTTI 比较指令，不得表述为运行时不存在。
+逐项核:
+  (a) “T2 正控失败” —— 正确，见 P6。
+  (b) “无静态 RTTI 比较指令” —— 在操作数级口径内正确（区间引用 0，0x8307f0 引用 0，0x806xxx 段引用 0）。
+  (c) “结构证据弱支持 H1” —— 偏保守，应上调为“结构证据直接确证这是 MSVC 编译器 RTTI”。PE 字节给出完整标准 RTTI 图，不需要动态采样即可定性:
+      pTypeDescriptor 0x8307f0: pVFTable=0x7f9594(.rdata), spare=0, name='.?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@'
+      pTypeDescriptor 0x8307b8: pVFTable=0x7f9594, spare=0, name='.?AV?$VectorClass@PAVMultiplayerGameMode@@@@'
+      0x7f9594 slot0 = 0x7c8ab7（.text，type_info 虚表）
+      COL 0x806f28 -> CHD 0x806f18 (numBase=2, pBCA=0x806f08) -> BCA [0x806ef0, 0x806ed8] -> BCD {pTD,ncb,mdisp=0,pdisp=0xffffffff,vdisp=0,attr=0}
+      COL 0x806f58 -> CHD 0x806f48 (numBase=1, pBCA=0x806f3c) -> BCA [0x806ed8]
+      直接证据: dword[0x7eed1c] = 0x806f28，即虚表 0x7eed20 的 [-1] 槽装着 0x806f28 这个 COL。这正是 MSVC 对象做 dynamic_cast/typeid 时由编译器生成 “取 [vftable-4] 得 COL，再比 pTypeDescriptor” 路径所依赖的布局。
+      因此 H1/H2 的对立提法本身应重构: 这个结构不是“自定义 RTTI 假设”，而是标准编译器 RTTI；“运行时是否被比较”与“结构是否为 RTTI”是两回事。
+  (d) “不得表述为运行时不存在” —— 正确且必须保留。因为 [vftable-4] 是隐式寻址，操作数级扫描在原理上不可见；0x806xxx 段零引用的成因已由 P6 补强解释，不能反过来当作运行时不使用的证据。
+  结论: 主张中的措辞性部分（(a)(b)(d)）成立，(c) 与整体结论强度不合格 => 记存疑，建议主会话把 P8 的“弱支持/INCONCLUSIVE”改写为“结构层面已确证为 MSVC RTTI；是否存在运行时类型比较在静态范围内不可判定”。
+
+== 3. 复核过程中发现的跨条目问题（供主会话修订上游卡面） ==
+3.1 节点切分错位（影响 P5/P7）: 0x806f28 是 5 dword 的 COL，+0x10 是 pCHD 字段而不是新节点；上游把 0x806f38 当独立节点，直接导致漏掉 COL->CHD 边和“0x10 等距”假象。正确对象尺寸: BCD 0x18（0x806ed8->0x806ef0、0x806ef0->0x806f08 均为 0x18）、BCA 4*numBase、CHD 0x10、COL 0x14（本处两个 COL 相距 0x30，中间隔着别的结构）。
+3.2 关系图应补两条边: 0x806f28+0x10 -> 0x806f18，0x806f58+0x10 -> 0x806f48。补后 cardB 的“weakly favors H1”就不必再靠间接推断。
+3.3 虚表[-1] 槽: dword[0x7eed1c]=0x806f28，dword[0x7eed3c]=0x806f58。这是静态可读、不依赖动态采样的强证据，cardB 未采集。
+3.4 cardB 第 80 行的裸字节命中记录不可用: 它记录 “insn=0x7892686”，该值超出镜像末地址（最后段末 = 0x400000+0x793000+0x2718 = 0xb95718），不是可映射 VA；0x789268 处实际是 44 24 30（inc esp 起头），也不是 add esi,0xf8。这条记录应作废，且它本来就被 cardB 排除在语义计数之外，对结论无影响，但属于证据卫生问题，应标注。
+3.5 调用点参数与目标签名自洽（补强 P2/P3）: 0x5d79d0 前 6 次 push（0x5d79b4/0x5d79b9/0x5d79c0/0x5d79c5/0x5d79ca/0x5d79cf），六个 slot+4 目标的 CFG 唯一 ret 立即数全部 = 0x18，stdcall 自洽，虚拟调用净 ESP 变化为 0。这一点 cardA 未写，是它 ESP 模型能算出 -0x13c 的隐含前提。
+3.6 cardA 的 ESP 绝对模型不闭合（P3 附注 2 的展开）: 用纯 ret-N 线性模型跑到 0x5d7cc0 得 -0x144，应为 -0x11c，残差 0x28；根因有二，(i) 0x7ca090 是 cdecl memcpy（无 ret 立即数，由 0x5d7b41 / 0x5d7c04 的 add esp,0xc 清理），(ii) 0x5d7655..0x5d7c7a 是回边循环，且循环体内存在“push 8 字节后由后续 0x734e60 ret 8 代偿”的跨调用清理。cardA 只报了结果没报闭合校验，建议上游卡面今后强制输出 “esp@epilogue == esp@prologue” 的自检位。P3 的结论不因此失效（相对量 -0xc 的区间内无上述两类不确定项）。
+3.7 cardA 地址标签笔误: 第 115 行 “esp at 5d79de (call)”，调用点应为 0x5d79d0；数值 -0x13c 正确。
+
+== 4. 可复算脚本（只读、流式，推荐主会话直接跑） ==
+文件已生成: /tmp/audit_r291e_recheck.py（108 行，pefile + capstone，单遍读 TSV，不做全量反汇编）。
+输出覆盖 P1、P2、P3、P4、P5、P6 六条主张的直接证据。运行:
+  python3 /tmp/audit_r291e_recheck.py
+若 /tmp 已被清理，报告 §2 每条已给出单行 python3 -c / awk 复算命令，功能等价。
+P7 的边证据、§3.3 的虚表[-1] 证据各由 §2 对应用例的单行命令产出。
+所有命令均为只读: 不做写入、不做 kill、不启动 gamemd.exe。
+
+== 5. 修订建议（一句话版） ==
+P1/P2/P4/P6 可直接采信；P3 采信结论、修掉 0x5d79de 标签并补闭合自检；P5 撤回“六节点 0x10 等距”；P7 撤回“0x806f28 与 0x806f18 无直接字段边”，补 COL->CHD 两条边；P8 上调证据强度为“结构层面已确证 MSVC RTTI（DynamicVectorClass<MultiplayerGameMode*>）”，同时保留“不得表述为运行时不存在”的边界声明。
