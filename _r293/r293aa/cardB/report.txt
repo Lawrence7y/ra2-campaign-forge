@@ -1,0 +1,216 @@
+R293AA-B Static Forensics Report
+
+Scope: static-only analysis of ra2bench/gamemd.exe using the prebuilt TSV
+_r281_lead/insn.tsv (1392706 lines, fields address TAB byteshex TAB mnemonic
+TAB operand_text) and python3-capstone 5.0.7 detail=True. No dynamic sampling,
+no process launch, no audited file modified.
+
+Source hashes (sha256):
+  _r281_lead/insn.tsv  3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  ra2bench/gamemd.exe  73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PE image base 0x400000; .text VA 0x401000 raw 0x1000 VSize 0x3df38d.
+
+All raw evidence is in evidence_raw.txt in this directory. That file was
+produced by one batched Python run plus two focused correction runs; the
+earlier failed positive self-test is preserved in it and explicitly
+overridden by the final SELF TESTS FINAL block.
+
+
+METHOD NOTES (important for reproducibility)
+1. Capstone i.op_str is already the rendered operand string; the manual
+   operand reconstruction in the A1 dump adds a redundant plus sign for
+   displacements (esi++0x1c means esi+0x1c). Trust the Capstone op_str column.
+2. In the first two batches I decoded the E8 relative displacement by
+   int(hexdigits,16), i.e. big-endian. That is wrong. The correct decode is
+   int.from_bytes(bytes.fromhex(hexdigits),'little',signed=True). With the
+   correction, 0x42ac70 bytes e8a2e13900 decode to 0x7c8e17, exactly matching
+   the TSV operand text and Capstone. Final counts use the corrected decode.
+3. Function entry detection: search backward from 0x42ac60 for a ret followed
+   by an int3/nop alignment run. The last ret before the target is at
+   0x42abef, followed by 0x42abf0..0x42abff of 0x90 nop. Prologue starts at
+   0x42ac00. Therefore the card's negative control address 0x42ac00 is inside
+   the function (it is the first instruction), but it is not a call site at
+   all, which still satisfies the intent: it must not be identified as a
+   0x7c8e17 call point.
+
+
+A. 0x42ac70 ALLOCATION RETURN-POINTER DESTINATIONS
+
+A1 Exact sequence (Capstone detail=True, addresses, bytes, mnemonic, operands):
+
+  0x42ac65  0fafc0                imul  eax, eax
+  0x42ac68  8d3c8500000000        lea   edi, [eax*4]
+  0x42ac6f  57                    push  edi
+  0x42ac70  e8a2e13900            call  0x7c8e17
+  0x42ac75  57                    push  edi
+  0x42ac76  89461c                mov   dword ptr [esi + 0x1c], eax
+  0x42ac79  e899e13900            call  0x7c8e17
+  0x42ac7e  57                    push  edi
+  0x42ac7f  894618                mov   dword ptr [esi + 0x18], eax
+  0x42ac82  e890e13900            call  0x7c8e17
+  0x42ac87  57                    push  edi
+  0x42ac88  894624                mov   dword ptr [esi + 0x24], eax
+  0x42ac8b  e887e13900            call  0x7c8e17
+  0x42ac90  894620                mov   dword ptr [esi + 0x20], eax
+
+The card's premise mentioned two allocations at 0x42ac70/0x42ac75. That is
+not what the bytes say: 0x42ac75 is a push edi, not a call. There are FOUR
+consecutive calls to 0x7c8e17, at 0x42ac70, 0x42ac79, 0x42ac82 and 0x42ac8b.
+Each is preceded by push edi with edi = 4*dim*dim (dim = dword[0x89c2dc]),
+so each allocates the same byte count. Each returns eax that is immediately
+stored into a distinct field of the object pointed to by esi:
+
+  call site  returned pointer stored at   field offset
+  0x42ac70   [esi + 0x1c]                 0x1c
+  0x42ac79   [esi + 0x18]                 0x18
+  0x42ac82   [esi + 0x24]                 0x24
+  0x42ac8b   [esi + 0x20]                 0x20
+
+The pushes are balanced by add esp,0x10 at 0x42acb2 (four 4-byte arguments),
+which independently confirms four allocations, not two.
+
+After the stores, 0x42ac93 reloads dim and writes a set of derived globals:
+  0x89a304 = -dim, 0x89a310 = dim+1, 0x89a308 = 1-dim,
+  0x89a30c = 1, 0x89a314 = dim, 0x89a318 = dim-1,
+  0x89a31c = 0xffffffff, 0x89a320 = -dim-2 (from or ecx,-1; sub ecx,eax).
+None of the four returned pointers is written to a global in this function.
+No write loop or rep stosd occurs between the four stores and the ret at
+0x42acea. The buffers are only installed into the object fields.
+
+A2 Eighty instructions from 0x42ac70 were dumped to evidence_raw.txt. Within
+the function body (0x42ac00..0x42acea) the relevant buffer-use evidence is:
+  - the earlier free-and-clear loop at 0x42ac09..0x42ac4f frees the four
+    existing pointers at [esi+0x18], [esi+0x1c], [esi+0x24], [esi+0x20] via
+    four calls to 0x7c8b3d and zeroes each field;
+  - after the four allocations, the four new pointers are written to exactly
+    those same four fields;
+  - there is no rep stosd, no mov [reg+off],imm into any returned buffer and
+    no loop counter touching the buffers in this function.
+Conclusion: these are FOUR independent arrays of equal size 4*dim*dim bytes,
+stored in four separate object slots, not one buffer and not two. Any actual
+element initialization must happen later, in code that reads these fields,
+not inside 0x42ac00..0x42acea. The window 0x42ac70..0x42ad40 contains no such
+write loop; the first instructions after the ret belong to the next function
+starting at 0x42acf0.
+
+A3 All call instructions in 0x42ac40..0x42ad40 (correct little-endian decode):
+
+  caller    bytes        operand / target
+  0x42ac47  e8f1de3900   0x7c8b3d   other function (free-like cleanup)
+  0x42ac70  e8a2e13900   0x7c8e17   ALLOC
+  0x42ac79  e899e13900   0x7c8e17   ALLOC
+  0x42ac82  e890e13900   0x7c8e17   ALLOC
+  0x42ac8b  e887e13900   0x7c8e17   ALLOC
+  0x42ad13  ff90b8010000 dword ptr [eax + 0x1b8]  indirect, next function
+  0x42ad29  e872aa1300   0x5657a0   other function, next function
+  0x42ad3b  e890e60900   0x4c93d0   other function, next function
+
+In the requested allocation subrange 0x42ac40..0x42ac8b the only calls are
+one 0x7c8b3d and four 0x7c8e17. In the whole 0x42ac40..0x42ad40 span there
+are eight calls total.
+
+
+B. COMPARISON WITH THE FOUR OTHER ALLOCATION SITES
+
+B1 Preceding eight instructions and size algebra:
+
+0x578e8b:
+  0x578e7b  8b35dcc28900  mov esi, dword ptr [0x89c2dc]   dim
+  0x578e81  0faff6        imul esi, esi                   dim^2
+  0x578e84  8d04b6        lea eax, [esi + esi*4]          5*dim^2
+  0x578e87  c1e004        shl eax, 4                      80*dim^2
+  0x578e8a  50            push eax
+  0x578e8b  e887ff2400    call 0x7c8e17
+  size = 80*dim^2 bytes.
+
+0x57a0f1:
+  0x57a0e1  8b35dcc28900  mov esi, dword ptr [0x89c2dc]
+  0x57a0e7  0faff6        imul esi, esi
+  0x57a0ea  8d04b6        lea eax, [esi + esi*4]
+  0x57a0ed  c1e004        shl eax, 4
+  0x57a0f0  50            push eax
+  0x57a0f1  e821ed2400    call 0x7c8e17
+  size = 80*dim^2 bytes.
+
+0x5856e3:
+  0x5856d3  8b35dcc28900  mov esi, dword ptr [0x89c2dc]
+  0x5856d9  0faff6        imul esi, esi
+  0x5856dc  8d04b6        lea eax, [esi + esi*4]
+  0x5856df  c1e004        shl eax, 4
+  0x5856e2  50            push eax
+  0x5856e3  e82f372400    call 0x7c8e17
+  size = 80*dim^2 bytes.
+
+0x585d32:
+  0x585d2b  8d04bf        lea eax, [edi + edi*4]          5*e
+  0x585d2e  c1e004        shl eax, 4                      80*e
+  0x585d31  50            push eax
+  0x585d32  e8e0302400    call 0x7c8e17
+  size = 80*e bytes, where e is the value held in edi at that point (the
+  preceding byte-pattern window does not show where edi was loaded, so I do
+  not claim it equals dim without a wider trace).
+
+Comparison: the 0x42ac70-family size is 4*dim*dim from imul eax,eax then
+lea edi,[eax*4]. The three sites 0x578e8b, 0x57a0f1, 0x5856e3 all use
+80*dim*dim, i.e. twenty times larger. They are NOT the same expression as
+0x42ac70. The fourth site 0x585d32 uses 80*e and is likewise not the same
+expression as 0x42ac70. All four are calls to the same allocator wrapper.
+
+B2 Full-TSV census of direct call 0x7c8e17:
+  COUNT_BYTE_DECODE = 2832
+  COUNT_TEXT_MATCH  = 2832
+  disagreements     = 0
+  sites in 0x42ab00..0x42ae00 = 0x42ac70, 0x42ac79, 0x42ac82, 0x42ac8b
+  four prior sites present = 0x578e8b, 0x57a0f1, 0x5856e3, 0x585d32
+This reproduces the previous round's 2832. 0x42ac70 is included. The card's
+phrase "0x42ac70 and 0x42ac75" again reflects the earlier misread: 0x42ac75
+is push edi, not a call; the actual four call sites in this function are all
+present in the census.
+
+
+C. 0x89c2dc WRITE SITE AND INITIALIZATION PATH
+
+C1 Function entry and body:
+  alignment before entry: 0x42abef ret, then 0x42abf0..0x42abff nop
+  function entry:         0x42ac00 (push esi; mov esi,ecx; push edi; xor edi,edi)
+  function end:           0x42acea ret 4
+
+Instruction facts in this function:
+  - four calls to 0x7c8b3d at 0x42ac0e, 0x42ac21, 0x42ac34, 0x42ac47 free
+    and zero the four old pointers;
+  - 0x42ac5c lea eax,[ecx+edx+1] where ecx=[arg+0xc], edx=[arg+8];
+  - 0x42ac60 a3dcc28900 mov dword ptr [0x89c2dc],eax writes dim;
+  - four calls to 0x7c8e17 at 0x42ac70, 0x42ac79, 0x42ac82, 0x42ac8b,
+    each storing its returned pointer into [esi+0x1c], [esi+0x18],
+    [esi+0x24] and [esi+0x20] respectively;
+  - 0x42ac93..0x42ace3 derive the globals 0x89a304, 0x89a30c, 0x89a308,
+    0x89a310, 0x89a314, 0x89a318, 0x89a31c, 0x89a320.
+
+This is one function that both sets dim and performs the four allocations,
+so by instruction facts it is an initialization-style path for the map grid.
+I do not assign a function name; the card forbids guessing names.
+
+C2 Full-TSV write uniqueness for 0x89c2dc:
+  byte pattern a3dcc28900 (mov [0x89c2dc],eax) count = 1, at 0x42ac60
+  byte pattern 8905dcc28900 (mov [0x89c2dc],eax via modrm) count = 0
+  combined write-like patterns a3/8905/c705 at this address count = 1
+  other reads or imul uses of dcc28900 in the TSV = 226
+Therefore the write is unique in this TSV: dim is set only at 0x42ac60 in
+the 0x42ac00 initialization function. The 226 other occurrences consume the
+value but do not write it. Caveat: this proves uniqueness of these explicit
+byte patterns in the linear-sweep TSV; it does not rule out an obfuscated
+write encoded with a different ModRM/displacement form, which was not
+searched. No such other form was found in the searched patterns.
+
+
+SELF TESTS (final, corrected)
+  positive: 0x42ac70 bytes e8a2e13900 -> 0x7c8e17 by little-endian decode;
+            Capstone A1 and TSV operand text both agree. PASS
+  negative: 0x42ac00 is push esi and no call instruction; not an alloc call
+            point. PASS
+  self_test_pass = true
+  self_test_fail = false
+The earlier false positive-test results in evidence_raw.txt came from a
+big-endian byte-decode bug in my first two scripts and were superseded by
+the corrected final block; the corrected byte arithmetic was also validated
+against 0x4011d5 and 0x578e8b before the final run.

@@ -1,0 +1,603 @@
+R293Z 卡 A 纯静态取证报告
+========================================================================
+exe: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+tsv sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+tsv 指令数: 1392706 ; .text base: 0x401000 ; PointerToRawData: 0x1000
+0x7c8e17 直接 call 总数: 2832 ; 文本串命中: 2833（其中入口行 1）
+0x58bdc0 直接 call 总数: 4 ; 直达调用者: 0x578ea7,0x57a109,0x5856ff,0x585d4e
+
+一、分配器入口与传参方式
+------------------------------------------------------------------------
+0x007c8e17  6a01                 push     1
+0x007c8e19  ff742408             push     dword ptr [esp + 8]
+0x007c8e1d  e820060000           call     0x7c9442
+0x007c8e22  59                   pop      ecx
+0x007c8e23  59                   pop      ecx
+0x007c8e24  c3                   ret      
+0x007c8e25  55                   push     ebp
+0x007c8e26  8bec                 mov      ebp, esp
+inner call target: 0x7c9442
+结论: 0x7c8e17 把调用者栈参数 [esp+8] 转发给 0x7c9442，参数不在 ecx/edx。
+
+二------------------------------ 调用点 0x578ea7 与分配点 0x578e8b
+------------------------------------------------------------------------
+函数范围: 0x578e60..0x578eb8 ; 本函数内 0x7c8e17 调用: 0x578e8b
+分配调用: 0x00578e8b  e887ff2400           call     0x7c8e17
+ctor 调用: 0x00578ea7  e8142f0100           call     0x58bdc0 ; rel32 解码目标: 0x58bdc0
+尺寸实参: 0x00578e8a  50                   push     eax
+尺寸溯源链（最多 10 条）:
+  0x00578e87  c1e004               shl      eax, 4
+  0x00578e84  8d04b6               lea      eax, [esi + esi*4]
+  0x00578e81  0faff6               imul     esi, esi
+  0x00578e7b  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+尺寸表达式: 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+固定尺寸常量: 无（非固定 0x50） ; 元素步长/槽宽: 0x50
+已排除: push 立即数 0 条, mov GPR 立即数 0 条
+this 传递:
+  0x00578ea5  8bcf                 mov      ecx, edi
+ctor 调用点前后各 25 条:
+  0x00578e68  53                   push     ebx
+  0x00578e69  55                   push     ebp
+  0x00578e6a  56                   push     esi
+  0x00578e6b  85c0                 test     eax, eax
+  0x00578e6d  57                   push     edi
+  0x00578e6e  894c2414             mov      dword ptr [esp + 0x14], ecx
+  0x00578e72  b301                 mov      bl, 1
+  0x00578e74  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x00578e79  754e                 jne      0x578ec9
+  0x00578e7b  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+  0x00578e81  0faff6               imul     esi, esi
+  0x00578e84  8d04b6               lea      eax, [esi + esi*4]
+  0x00578e87  c1e004               shl      eax, 4
+  0x00578e8a  50                   push     eax
+  0x00578e8b  e887ff2400           call     0x7c8e17 <== ALLOC
+  0x00578e90  8be8                 mov      ebp, eax
+  0x00578e92  83c404               add      esp, 4
+  0x00578e95  85ed                 test     ebp, ebp
+  0x00578e97  7421                 je       0x578eba
+  0x00578e99  8d46ff               lea      eax, [esi - 1]
+  0x00578e9c  8bfd                 mov      edi, ebp
+  0x00578e9e  85c0                 test     eax, eax
+  0x00578ea0  7c10                 jl       0x578eb2
+  0x00578ea2  8d7001               lea      esi, [eax + 1]
+  0x00578ea5  8bcf                 mov      ecx, edi
+  0x00578ea7  e8142f0100           call     0x58bdc0 <== CTOR
+  0x00578eac  83c750               add      edi, 0x50
+  0x00578eaf  4e                   dec      esi
+  0x00578eb0  75f3                 jne      0x578ea5
+  0x00578eb2  892d10edab00         mov      dword ptr [0xabed10], ebp
+  0x00578eb8  eb0a                 jmp      0x578ec4
+  0x00578eba  c70510edab0000000000 mov      dword ptr [0xabed10], 0
+  0x00578ec4  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00578ec9  8b3ddcc28900         mov      edi, dword ptr [0x89c2dc]
+  0x00578ecf  33ed                 xor      ebp, ebp
+  0x00578ed1  0fafff               imul     edi, edi
+  0x00578ed4  33f6                 xor      esi, esi
+  0x00578ed6  3bfd                 cmp      edi, ebp
+  0x00578ed8  7e10                 jle      0x578eea
+  0x00578eda  8bce                 mov      ecx, esi
+  0x00578edc  e8df330100           call     0x58c2c0
+  0x00578ee1  46                   inc      esi
+  0x00578ee2  c6404a01             mov      byte ptr [eax + 0x4a], 1
+  0x00578ee6  3bf7                 cmp      esi, edi
+  0x00578ee8  7cf0                 jl       0x578eda
+  0x00578eea  55                   push     ebp
+  0x00578eeb  b9e8f78700           mov      ecx, 0x87f7e8
+  0x00578ef0  e8fbfcf2ff           call     0x4a8bf0
+  0x00578ef5  a1dcf88700           mov      eax, dword ptr [0x87f8dc]
+  0x00578efa  8b1524f98700         mov      edx, dword ptr [0x87f924]
+  0x00578f00  a3f8f88700           mov      dword ptr [0x87f8f8], eax
+分配点前后各 25 条:
+  0x00578e56  c3                   ret      
+  0x00578e57  32c0                 xor      al, al
+  0x00578e59  5e                   pop      esi
+  0x00578e5a  c3                   ret      
+  0x00578e5b  90                   nop      
+  0x00578e5c  90                   nop      
+  0x00578e5d  90                   nop      
+  0x00578e5e  90                   nop      
+  0x00578e5f  90                   nop      
+  0x00578e60  83ec08               sub      esp, 8
+  0x00578e63  a110edab00           mov      eax, dword ptr [0xabed10]
+  0x00578e68  53                   push     ebx
+  0x00578e69  55                   push     ebp
+  0x00578e6a  56                   push     esi
+  0x00578e6b  85c0                 test     eax, eax
+  0x00578e6d  57                   push     edi
+  0x00578e6e  894c2414             mov      dword ptr [esp + 0x14], ecx
+  0x00578e72  b301                 mov      bl, 1
+  0x00578e74  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x00578e79  754e                 jne      0x578ec9
+  0x00578e7b  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+  0x00578e81  0faff6               imul     esi, esi
+  0x00578e84  8d04b6               lea      eax, [esi + esi*4]
+  0x00578e87  c1e004               shl      eax, 4
+  0x00578e8a  50                   push     eax
+  0x00578e8b  e887ff2400           call     0x7c8e17 <== ALLOC
+  0x00578e90  8be8                 mov      ebp, eax
+  0x00578e92  83c404               add      esp, 4
+  0x00578e95  85ed                 test     ebp, ebp
+  0x00578e97  7421                 je       0x578eba
+  0x00578e99  8d46ff               lea      eax, [esi - 1]
+  0x00578e9c  8bfd                 mov      edi, ebp
+  0x00578e9e  85c0                 test     eax, eax
+  0x00578ea0  7c10                 jl       0x578eb2
+  0x00578ea2  8d7001               lea      esi, [eax + 1]
+  0x00578ea5  8bcf                 mov      ecx, edi
+  0x00578ea7  e8142f0100           call     0x58bdc0 <== CTOR
+  0x00578eac  83c750               add      edi, 0x50
+  0x00578eaf  4e                   dec      esi
+  0x00578eb0  75f3                 jne      0x578ea5
+  0x00578eb2  892d10edab00         mov      dword ptr [0xabed10], ebp
+  0x00578eb8  eb0a                 jmp      0x578ec4
+  0x00578eba  c70510edab0000000000 mov      dword ptr [0xabed10], 0
+  0x00578ec4  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00578ec9  8b3ddcc28900         mov      edi, dword ptr [0x89c2dc]
+  0x00578ecf  33ed                 xor      ebp, ebp
+  0x00578ed1  0fafff               imul     edi, edi
+  0x00578ed4  33f6                 xor      esi, esi
+  0x00578ed6  3bfd                 cmp      edi, ebp
+  0x00578ed8  7e10                 jle      0x578eea
+  0x00578eda  8bce                 mov      ecx, esi
+分配到 ctor 间写扫描: 0x578e8b..0x578ea7 ; 跟踪对象基址寄存器 eax,ebp,ecx,edi
+候选写条数: 0 ; memset 类 call: 0
+覆盖 +0x04..0x07: 0 条 ; 覆盖 +0x4c..0x4f: 0 条 ; 合计: 0 条
+0x58c2c0 网格槽调用: 分配至 ctor 前 无 ; ctor 后同函数 无 ; 判定 PASS_no_grid_call_before_ctor
+
+二------------------------------ 调用点 0x57a109 与分配点 0x57a0f1
+------------------------------------------------------------------------
+函数范围: 0x57a0c0..0x57a11a ; 本函数内 0x7c8e17 调用: 0x57a0f1
+分配调用: 0x0057a0f1  e821ed2400           call     0x7c8e17
+ctor 调用: 0x0057a109  e8b21c0100           call     0x58bdc0 ; rel32 解码目标: 0x58bdc0
+尺寸实参: 0x0057a0f0  50                   push     eax
+尺寸溯源链（最多 10 条）:
+  0x0057a0ed  c1e004               shl      eax, 4
+  0x0057a0ea  8d04b6               lea      eax, [esi + esi*4]
+  0x0057a0e7  0faff6               imul     esi, esi
+  0x0057a0e1  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+尺寸表达式: 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+固定尺寸常量: 无（非固定 0x50） ; 元素步长/槽宽: 0x50
+已排除: push 立即数 0 条, mov GPR 立即数 0 条
+this 传递:
+  0x0057a107  8bcf                 mov      ecx, edi
+ctor 调用点前后各 25 条:
+  0x0057a0c4  8be9                 mov      ebp, ecx
+  0x0057a0c6  57                   push     edi
+  0x0057a0c7  6a00                 push     0
+  0x0057a0c9  b9e8f78700           mov      ecx, 0x87f7e8
+  0x0057a0ce  e81debf2ff           call     0x4a8bf0
+  0x0057a0d3  a110edab00           mov      eax, dword ptr [0xabed10]
+  0x0057a0d8  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x0057a0dd  85c0                 test     eax, eax
+  0x0057a0df  754a                 jne      0x57a12b
+  0x0057a0e1  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+  0x0057a0e7  0faff6               imul     esi, esi
+  0x0057a0ea  8d04b6               lea      eax, [esi + esi*4]
+  0x0057a0ed  c1e004               shl      eax, 4
+  0x0057a0f0  50                   push     eax
+  0x0057a0f1  e821ed2400           call     0x7c8e17 <== ALLOC
+  0x0057a0f6  8bd8                 mov      ebx, eax
+  0x0057a0f8  83c404               add      esp, 4
+  0x0057a0fb  85db                 test     ebx, ebx
+  0x0057a0fd  741d                 je       0x57a11c
+  0x0057a0ff  4e                   dec      esi
+  0x0057a100  8bfb                 mov      edi, ebx
+  0x0057a102  85f6                 test     esi, esi
+  0x0057a104  7c0e                 jl       0x57a114
+  0x0057a106  46                   inc      esi
+  0x0057a107  8bcf                 mov      ecx, edi
+  0x0057a109  e8b21c0100           call     0x58bdc0 <== CTOR
+  0x0057a10e  83c750               add      edi, 0x50
+  0x0057a111  4e                   dec      esi
+  0x0057a112  75f3                 jne      0x57a107
+  0x0057a114  891d10edab00         mov      dword ptr [0xabed10], ebx
+  0x0057a11a  eb0a                 jmp      0x57a126
+  0x0057a11c  c70510edab0000000000 mov      dword ptr [0xabed10], 0
+  0x0057a126  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x0057a12b  8b3ddcc28900         mov      edi, dword ptr [0x89c2dc]
+  0x0057a131  33f6                 xor      esi, esi
+  0x0057a133  0fafff               imul     edi, edi
+  0x0057a136  85ff                 test     edi, edi
+  0x0057a138  7e12                 jle      0x57a14c
+  0x0057a13a  83cbff               or       ebx, 0xffffffff
+  0x0057a13d  8bce                 mov      ecx, esi
+  0x0057a13f  e87c210100           call     0x58c2c0
+  0x0057a144  46                   inc      esi
+  0x0057a145  895840               mov      dword ptr [eax + 0x40], ebx
+  0x0057a148  3bf7                 cmp      esi, edi
+  0x0057a14a  7cf1                 jl       0x57a13d
+  0x0057a14c  a1dcf88700           mov      eax, dword ptr [0x87f8dc]
+  0x0057a151  8b1524f98700         mov      edx, dword ptr [0x87f924]
+  0x0057a157  a3f8f88700           mov      dword ptr [0x87f8f8], eax
+  0x0057a15c  c705f4f8870001000000 mov      dword ptr [0x87f8f4], 1
+  0x0057a166  8d48ff               lea      ecx, [eax - 1]
+  0x0057a169  c1e00b               shl      eax, 0xb
+分配点前后各 25 条:
+  0x0057a0b9  90                   nop      
+  0x0057a0ba  90                   nop      
+  0x0057a0bb  90                   nop      
+  0x0057a0bc  90                   nop      
+  0x0057a0bd  90                   nop      
+  0x0057a0be  90                   nop      
+  0x0057a0bf  90                   nop      
+  0x0057a0c0  51                   push     ecx
+  0x0057a0c1  53                   push     ebx
+  0x0057a0c2  55                   push     ebp
+  0x0057a0c3  56                   push     esi
+  0x0057a0c4  8be9                 mov      ebp, ecx
+  0x0057a0c6  57                   push     edi
+  0x0057a0c7  6a00                 push     0
+  0x0057a0c9  b9e8f78700           mov      ecx, 0x87f7e8
+  0x0057a0ce  e81debf2ff           call     0x4a8bf0
+  0x0057a0d3  a110edab00           mov      eax, dword ptr [0xabed10]
+  0x0057a0d8  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x0057a0dd  85c0                 test     eax, eax
+  0x0057a0df  754a                 jne      0x57a12b
+  0x0057a0e1  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+  0x0057a0e7  0faff6               imul     esi, esi
+  0x0057a0ea  8d04b6               lea      eax, [esi + esi*4]
+  0x0057a0ed  c1e004               shl      eax, 4
+  0x0057a0f0  50                   push     eax
+  0x0057a0f1  e821ed2400           call     0x7c8e17 <== ALLOC
+  0x0057a0f6  8bd8                 mov      ebx, eax
+  0x0057a0f8  83c404               add      esp, 4
+  0x0057a0fb  85db                 test     ebx, ebx
+  0x0057a0fd  741d                 je       0x57a11c
+  0x0057a0ff  4e                   dec      esi
+  0x0057a100  8bfb                 mov      edi, ebx
+  0x0057a102  85f6                 test     esi, esi
+  0x0057a104  7c0e                 jl       0x57a114
+  0x0057a106  46                   inc      esi
+  0x0057a107  8bcf                 mov      ecx, edi
+  0x0057a109  e8b21c0100           call     0x58bdc0 <== CTOR
+  0x0057a10e  83c750               add      edi, 0x50
+  0x0057a111  4e                   dec      esi
+  0x0057a112  75f3                 jne      0x57a107
+  0x0057a114  891d10edab00         mov      dword ptr [0xabed10], ebx
+  0x0057a11a  eb0a                 jmp      0x57a126
+  0x0057a11c  c70510edab0000000000 mov      dword ptr [0xabed10], 0
+  0x0057a126  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x0057a12b  8b3ddcc28900         mov      edi, dword ptr [0x89c2dc]
+  0x0057a131  33f6                 xor      esi, esi
+  0x0057a133  0fafff               imul     edi, edi
+  0x0057a136  85ff                 test     edi, edi
+  0x0057a138  7e12                 jle      0x57a14c
+  0x0057a13a  83cbff               or       ebx, 0xffffffff
+  0x0057a13d  8bce                 mov      ecx, esi
+分配到 ctor 间写扫描: 0x57a0f1..0x57a109 ; 跟踪对象基址寄存器 eax,ebx,ecx,edi
+候选写条数: 0 ; memset 类 call: 0
+覆盖 +0x04..0x07: 0 条 ; 覆盖 +0x4c..0x4f: 0 条 ; 合计: 0 条
+0x58c2c0 网格槽调用: 分配至 ctor 前 无 ; ctor 后同函数 无 ; 判定 PASS_no_grid_call_before_ctor
+
+二------------------------------ 调用点 0x5856ff 与分配点 0x5856e3
+------------------------------------------------------------------------
+函数范围: 0x5856b0..0x585710 ; 本函数内 0x7c8e17 调用: 0x5856e3
+分配调用: 0x005856e3  e82f372400           call     0x7c8e17
+ctor 调用: 0x005856ff  e8bc660000           call     0x58bdc0 ; rel32 解码目标: 0x58bdc0
+尺寸实参: 0x005856e2  50                   push     eax
+尺寸溯源链（最多 10 条）:
+  0x005856df  c1e004               shl      eax, 4
+  0x005856dc  8d04b6               lea      eax, [esi + esi*4]
+  0x005856d9  0faff6               imul     esi, esi
+  0x005856d3  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+尺寸表达式: 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+固定尺寸常量: 无（非固定 0x50） ; 元素步长/槽宽: 0x50
+已排除: push 立即数 0 条, mov GPR 立即数 0 条
+this 传递:
+  0x005856fd  8bcb                 mov      ecx, ebx
+ctor 调用点前后各 25 条:
+  0x005856b6  57                   push     edi
+  0x005856b7  8bf9                 mov      edi, ecx
+  0x005856b9  6a00                 push     0
+  0x005856bb  b9e8f78700           mov      ecx, 0x87f7e8
+  0x005856c0  e82b35f2ff           call     0x4a8bf0
+  0x005856c5  a110edab00           mov      eax, dword ptr [0xabed10]
+  0x005856ca  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x005856cf  85c0                 test     eax, eax
+  0x005856d1  754e                 jne      0x585721
+  0x005856d3  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+  0x005856d9  0faff6               imul     esi, esi
+  0x005856dc  8d04b6               lea      eax, [esi + esi*4]
+  0x005856df  c1e004               shl      eax, 4
+  0x005856e2  50                   push     eax
+  0x005856e3  e82f372400           call     0x7c8e17 <== ALLOC
+  0x005856e8  8be8                 mov      ebp, eax
+  0x005856ea  83c404               add      esp, 4
+  0x005856ed  85ed                 test     ebp, ebp
+  0x005856ef  7421                 je       0x585712
+  0x005856f1  8d46ff               lea      eax, [esi - 1]
+  0x005856f4  8bdd                 mov      ebx, ebp
+  0x005856f6  85c0                 test     eax, eax
+  0x005856f8  7c10                 jl       0x58570a
+  0x005856fa  8d7001               lea      esi, [eax + 1]
+  0x005856fd  8bcb                 mov      ecx, ebx
+  0x005856ff  e8bc660000           call     0x58bdc0 <== CTOR
+  0x00585704  83c350               add      ebx, 0x50
+  0x00585707  4e                   dec      esi
+  0x00585708  75f3                 jne      0x5856fd
+  0x0058570a  892d10edab00         mov      dword ptr [0xabed10], ebp
+  0x00585710  eb0a                 jmp      0x58571c
+  0x00585712  c70510edab0000000000 mov      dword ptr [0xabed10], 0
+  0x0058571c  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00585721  a1dcc28900           mov      eax, dword ptr [0x89c2dc]
+  0x00585726  33f6                 xor      esi, esi
+  0x00585728  8be8                 mov      ebp, eax
+  0x0058572a  0fafe8               imul     ebp, eax
+  0x0058572d  85ed                 test     ebp, ebp
+  0x0058572f  896c2414             mov      dword ptr [esp + 0x14], ebp
+  0x00585733  7e1d                 jle      0x585752
+  0x00585735  83cbff               or       ebx, 0xffffffff
+  0x00585738  8bce                 mov      ecx, esi
+  0x0058573a  e8816b0000           call     0x58c2c0
+  0x0058573f  8bce                 mov      ecx, esi
+  0x00585741  c6404a01             mov      byte ptr [eax + 0x4a], 1
+  0x00585745  e8766b0000           call     0x58c2c0
+  0x0058574a  46                   inc      esi
+  0x0058574b  895840               mov      dword ptr [eax + 0x40], ebx
+  0x0058574e  3bf5                 cmp      esi, ebp
+  0x00585750  7ce6                 jl       0x585738
+  0x00585752  a1dcf88700           mov      eax, dword ptr [0x87f8dc]
+分配点前后各 25 条:
+  0x005856a7  5b                   pop      ebx
+  0x005856a8  5e                   pop      esi
+  0x005856a9  5d                   pop      ebp
+  0x005856aa  83c408               add      esp, 8
+  0x005856ad  c3                   ret      
+  0x005856ae  90                   nop      
+  0x005856af  90                   nop      
+  0x005856b0  83ec08               sub      esp, 8
+  0x005856b3  53                   push     ebx
+  0x005856b4  55                   push     ebp
+  0x005856b5  56                   push     esi
+  0x005856b6  57                   push     edi
+  0x005856b7  8bf9                 mov      edi, ecx
+  0x005856b9  6a00                 push     0
+  0x005856bb  b9e8f78700           mov      ecx, 0x87f7e8
+  0x005856c0  e82b35f2ff           call     0x4a8bf0
+  0x005856c5  a110edab00           mov      eax, dword ptr [0xabed10]
+  0x005856ca  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x005856cf  85c0                 test     eax, eax
+  0x005856d1  754e                 jne      0x585721
+  0x005856d3  8b35dcc28900         mov      esi, dword ptr [0x89c2dc]
+  0x005856d9  0faff6               imul     esi, esi
+  0x005856dc  8d04b6               lea      eax, [esi + esi*4]
+  0x005856df  c1e004               shl      eax, 4
+  0x005856e2  50                   push     eax
+  0x005856e3  e82f372400           call     0x7c8e17 <== ALLOC
+  0x005856e8  8be8                 mov      ebp, eax
+  0x005856ea  83c404               add      esp, 4
+  0x005856ed  85ed                 test     ebp, ebp
+  0x005856ef  7421                 je       0x585712
+  0x005856f1  8d46ff               lea      eax, [esi - 1]
+  0x005856f4  8bdd                 mov      ebx, ebp
+  0x005856f6  85c0                 test     eax, eax
+  0x005856f8  7c10                 jl       0x58570a
+  0x005856fa  8d7001               lea      esi, [eax + 1]
+  0x005856fd  8bcb                 mov      ecx, ebx
+  0x005856ff  e8bc660000           call     0x58bdc0 <== CTOR
+  0x00585704  83c350               add      ebx, 0x50
+  0x00585707  4e                   dec      esi
+  0x00585708  75f3                 jne      0x5856fd
+  0x0058570a  892d10edab00         mov      dword ptr [0xabed10], ebp
+  0x00585710  eb0a                 jmp      0x58571c
+  0x00585712  c70510edab0000000000 mov      dword ptr [0xabed10], 0
+  0x0058571c  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00585721  a1dcc28900           mov      eax, dword ptr [0x89c2dc]
+  0x00585726  33f6                 xor      esi, esi
+  0x00585728  8be8                 mov      ebp, eax
+  0x0058572a  0fafe8               imul     ebp, eax
+  0x0058572d  85ed                 test     ebp, ebp
+  0x0058572f  896c2414             mov      dword ptr [esp + 0x14], ebp
+  0x00585733  7e1d                 jle      0x585752
+分配到 ctor 间写扫描: 0x5856e3..0x5856ff ; 跟踪对象基址寄存器 eax,ebp,ebx,ecx
+候选写条数: 0 ; memset 类 call: 0
+覆盖 +0x04..0x07: 0 条 ; 覆盖 +0x4c..0x4f: 0 条 ; 合计: 0 条
+0x58c2c0 网格槽调用: 分配至 ctor 前 无 ; ctor 后同函数 无 ; 判定 PASS_no_grid_call_before_ctor
+
+二------------------------------ 调用点 0x585d4e 与分配点 0x585d32
+------------------------------------------------------------------------
+函数范围: 0x585d00..0x585d68 ; 本函数内 0x7c8e17 调用: 0x585d32
+分配调用: 0x00585d32  e8e0302400           call     0x7c8e17
+ctor 调用: 0x00585d4e  e86d600000           call     0x58bdc0 ; rel32 解码目标: 0x58bdc0
+尺寸实参: 0x00585d31  50                   push     eax
+尺寸溯源链（最多 10 条）:
+  0x00585d2e  c1e004               shl      eax, 4
+  0x00585d2b  8d04bf               lea      eax, [edi + edi*4]
+  0x00585d16  0fafff               imul     edi, edi
+尺寸表达式: 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+固定尺寸常量: 无（非固定 0x50） ; 元素步长/槽宽: 0x50
+已排除: push 立即数 0 条, mov GPR 立即数 0 条
+this 传递:
+  0x00585d4c  8bce                 mov      ecx, esi
+ctor 调用点前后各 25 条:
+  0x00585d0a  56                   push     esi
+  0x00585d0b  57                   push     edi
+  0x00585d0c  8b3ddcc28900         mov      edi, dword ptr [0x89c2dc]
+  0x00585d12  33f6                 xor      esi, esi
+  0x00585d14  8be9                 mov      ebp, ecx
+  0x00585d16  0fafff               imul     edi, edi
+  0x00585d19  3bc6                 cmp      eax, esi
+  0x00585d1b  896c2414             mov      dword ptr [esp + 0x14], ebp
+  0x00585d1f  c644241201           mov      byte ptr [esp + 0x12], 1
+  0x00585d24  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x00585d29  754c                 jne      0x585d77
+  0x00585d2b  8d04bf               lea      eax, [edi + edi*4]
+  0x00585d2e  c1e004               shl      eax, 4
+  0x00585d31  50                   push     eax
+  0x00585d32  e8e0302400           call     0x7c8e17 <== ALLOC
+  0x00585d37  8bd8                 mov      ebx, eax
+  0x00585d39  83c404               add      esp, 4
+  0x00585d3c  3bde                 cmp      ebx, esi
+  0x00585d3e  742a                 je       0x585d6a
+  0x00585d40  8d47ff               lea      eax, [edi - 1]
+  0x00585d43  8bf3                 mov      esi, ebx
+  0x00585d45  85c0                 test     eax, eax
+  0x00585d47  7c14                 jl       0x585d5d
+  0x00585d49  8d6801               lea      ebp, [eax + 1]
+  0x00585d4c  8bce                 mov      ecx, esi
+  0x00585d4e  e86d600000           call     0x58bdc0 <== CTOR
+  0x00585d53  83c650               add      esi, 0x50
+  0x00585d56  4d                   dec      ebp
+  0x00585d57  75f3                 jne      0x585d4c
+  0x00585d59  8b6c2414             mov      ebp, dword ptr [esp + 0x14]
+  0x00585d5d  891d10edab00         mov      dword ptr [0xabed10], ebx
+  0x00585d63  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00585d68  eb21                 jmp      0x585d8b
+  0x00585d6a  893510edab00         mov      dword ptr [0xabed10], esi
+  0x00585d70  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00585d75  eb14                 jmp      0x585d8b
+  0x00585d77  85ff                 test     edi, edi
+  0x00585d79  7e10                 jle      0x585d8b
+  0x00585d7b  8bce                 mov      ecx, esi
+  0x00585d7d  e83e650000           call     0x58c2c0
+  0x00585d82  46                   inc      esi
+  0x00585d83  c6404a01             mov      byte ptr [eax + 0x4a], 1
+  0x00585d87  3bf7                 cmp      esi, edi
+  0x00585d89  7cf0                 jl       0x585d7b
+  0x00585d8b  6a00                 push     0
+  0x00585d8d  b9e8f78700           mov      ecx, 0x87f7e8
+  0x00585d92  e8592ef2ff           call     0x4a8bf0
+  0x00585d97  a1dcf88700           mov      eax, dword ptr [0x87f8dc]
+  0x00585d9c  8b1524f98700         mov      edx, dword ptr [0x87f924]
+  0x00585da2  a3f8f88700           mov      dword ptr [0x87f8f8], eax
+  0x00585da7  be01000000           mov      esi, 1
+分配点前后各 25 条:
+  0x00585cf9  90                   nop      
+  0x00585cfa  90                   nop      
+  0x00585cfb  90                   nop      
+  0x00585cfc  90                   nop      
+  0x00585cfd  90                   nop      
+  0x00585cfe  90                   nop      
+  0x00585cff  90                   nop      
+  0x00585d00  83ec08               sub      esp, 8
+  0x00585d03  a110edab00           mov      eax, dword ptr [0xabed10]
+  0x00585d08  53                   push     ebx
+  0x00585d09  55                   push     ebp
+  0x00585d0a  56                   push     esi
+  0x00585d0b  57                   push     edi
+  0x00585d0c  8b3ddcc28900         mov      edi, dword ptr [0x89c2dc]
+  0x00585d12  33f6                 xor      esi, esi
+  0x00585d14  8be9                 mov      ebp, ecx
+  0x00585d16  0fafff               imul     edi, edi
+  0x00585d19  3bc6                 cmp      eax, esi
+  0x00585d1b  896c2414             mov      dword ptr [esp + 0x14], ebp
+  0x00585d1f  c644241201           mov      byte ptr [esp + 0x12], 1
+  0x00585d24  c644241300           mov      byte ptr [esp + 0x13], 0
+  0x00585d29  754c                 jne      0x585d77
+  0x00585d2b  8d04bf               lea      eax, [edi + edi*4]
+  0x00585d2e  c1e004               shl      eax, 4
+  0x00585d31  50                   push     eax
+  0x00585d32  e8e0302400           call     0x7c8e17 <== ALLOC
+  0x00585d37  8bd8                 mov      ebx, eax
+  0x00585d39  83c404               add      esp, 4
+  0x00585d3c  3bde                 cmp      ebx, esi
+  0x00585d3e  742a                 je       0x585d6a
+  0x00585d40  8d47ff               lea      eax, [edi - 1]
+  0x00585d43  8bf3                 mov      esi, ebx
+  0x00585d45  85c0                 test     eax, eax
+  0x00585d47  7c14                 jl       0x585d5d
+  0x00585d49  8d6801               lea      ebp, [eax + 1]
+  0x00585d4c  8bce                 mov      ecx, esi
+  0x00585d4e  e86d600000           call     0x58bdc0 <== CTOR
+  0x00585d53  83c650               add      esi, 0x50
+  0x00585d56  4d                   dec      ebp
+  0x00585d57  75f3                 jne      0x585d4c
+  0x00585d59  8b6c2414             mov      ebp, dword ptr [esp + 0x14]
+  0x00585d5d  891d10edab00         mov      dword ptr [0xabed10], ebx
+  0x00585d63  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00585d68  eb21                 jmp      0x585d8b
+  0x00585d6a  893510edab00         mov      dword ptr [0xabed10], esi
+  0x00585d70  c644241301           mov      byte ptr [esp + 0x13], 1
+  0x00585d75  eb14                 jmp      0x585d8b
+  0x00585d77  85ff                 test     edi, edi
+  0x00585d79  7e10                 jle      0x585d8b
+  0x00585d7b  8bce                 mov      ecx, esi
+  0x00585d7d  e83e650000           call     0x58c2c0
+分配到 ctor 间写扫描: 0x585d32..0x585d4e ; 跟踪对象基址寄存器 eax,ebx,ecx,esi
+候选写条数: 0 ; memset 类 call: 0
+覆盖 +0x04..0x07: 0 条 ; 覆盖 +0x4c..0x4f: 0 条 ; 合计: 0 条
+0x58c2c0 网格槽调用: 分配至 ctor 前 无 ; ctor 后同函数 无 ; 判定 PASS_no_grid_call_before_ctor
+
+三、正控与负控
+------------------------------------------------------------------------
+positive_58bdef_894838: va=0x58bdef bytes=894838 pe=894838 disasm=mov dword ptr [eax + 0x38], ecx verdict=PASS
+positive_58be0e_c6404a01: va=0x58be0e bytes=c6404a01 pe=c6404a01 disasm=mov byte ptr [eax + 0x4a], 1 verdict=PASS
+negative_59e2ea_8b4c1138: va=0x59e2ea bytes=8b4c1138 pe=8b4c1138 disasm=mov ecx, dword ptr [ecx + edx + 0x38] verdict=PASS
+negative_5f1966_8b4e38: va=0x5f1966 bytes=8b4e38 pe=8b4e38 disasm=mov ecx, dword ptr [esi + 0x38] verdict=PASS
+负控语义: 0x59e2ea 与 0x5f1966 均为读取异对象 +0x38，不计为缺口写。
+
+四、PE raw 与 TSV 字节逐项一致
+------------------------------------------------------------------------
+0x578ea7 tsv=e8142f0100 pe=e8142f0100 match=True
+0x578e8b tsv=e887ff2400 pe=e887ff2400 match=True
+0x57a109 tsv=e8b21c0100 pe=e8b21c0100 match=True
+0x57a0f1 tsv=e821ed2400 pe=e821ed2400 match=True
+0x5856ff tsv=e8bc660000 pe=e8bc660000 match=True
+0x5856e3 tsv=e82f372400 pe=e82f372400 match=True
+0x585d4e tsv=e86d600000 pe=e86d600000 match=True
+0x585d32 tsv=e8e0302400 pe=e8e0302400 match=True
+0x58bdef tsv=894838 pe=894838 match=True
+0x58be0e tsv=c6404a01 pe=c6404a01 match=True
+0x59e2ea tsv=8b4c1138 pe=8b4c1138 match=True
+0x5f1966 tsv=8b4e38 pe=8b4e38 match=True
+0x7c8e17 tsv=6a01 pe=6a01 match=True
+
+五、自检与结论
+------------------------------------------------------------------------
+PASS 52 ; FAIL 0
+PASS exe_sha256_matches_card | 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PASS tsv_instruction_count | 1392706
+PASS allocator_direct_call_count | 2832
+PASS allocator_text_hits_explained | text_hits=2833 direct_calls=2832 body_hits=1
+PASS ctor_direct_call_count | 4
+PASS ctor_direct_caller_set | 0x578ea7,0x57a109,0x5856ff,0x585d4e
+PASS ctor_e8_decode_0x578ea7 | 0x58bdc0
+PASS nearest_allocator_unique_0x578ea7 | count=1
+PASS size_arg_runtime_expression_0x578ea7 | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_arg_not_fixed_0x50_0x578ea7 | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_trace_within_10_0x578ea7 | steps=4 root=0x89c2dc
+PASS gap_writes_zero_0x578ea7 | count=0
+PASS grid_slot_not_confused_0x578ea7 | before=none after=none
+PASS ctor_window_25_0x578ea7 | 51
+PASS alloc_window_25_0x578ea7 | 51
+PASS ctor_e8_decode_0x57a109 | 0x58bdc0
+PASS nearest_allocator_unique_0x57a109 | count=1
+PASS size_arg_runtime_expression_0x57a109 | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_arg_not_fixed_0x50_0x57a109 | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_trace_within_10_0x57a109 | steps=4 root=0x89c2dc
+PASS gap_writes_zero_0x57a109 | count=0
+PASS grid_slot_not_confused_0x57a109 | before=none after=none
+PASS ctor_window_25_0x57a109 | 51
+PASS alloc_window_25_0x57a109 | 51
+PASS ctor_e8_decode_0x5856ff | 0x58bdc0
+PASS nearest_allocator_unique_0x5856ff | count=1
+PASS size_arg_runtime_expression_0x5856ff | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_arg_not_fixed_0x50_0x5856ff | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_trace_within_10_0x5856ff | steps=4 root=0x89c2dc
+PASS gap_writes_zero_0x5856ff | count=0
+PASS grid_slot_not_confused_0x5856ff | before=none after=none
+PASS ctor_window_25_0x5856ff | 51
+PASS alloc_window_25_0x5856ff | 51
+PASS ctor_e8_decode_0x585d4e | 0x58bdc0
+PASS nearest_allocator_unique_0x585d4e | count=1
+PASS size_arg_runtime_expression_0x585d4e | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_arg_not_fixed_0x50_0x585d4e | 0x50 * (dword ptr [0x89c2dc] * dword ptr [0x89c2dc])
+PASS size_trace_within_10_0x585d4e | steps=3 root=0x89c2dc
+PASS gap_writes_zero_0x585d4e | count=0
+PASS grid_slot_not_confused_0x585d4e | before=none after=none
+PASS ctor_window_25_0x585d4e | 51
+PASS alloc_window_25_0x585d4e | 51
+PASS no_fifth_allocation_point | in_funcs=0x578e8b,0x57a0f1,0x5856e3,0x585d32 sites=0x578e8b,0x57a0f1,0x5856e3,0x585d32
+PASS allocator_body_stack_arg | 0x007c8e17  6a01                 push     1 ; 0x007c8e19  ff742408             push     dword ptr [esp + 8] ; 0x007c8e1d  e820060000           call     0x7c9442 ; 0x007c8e22  59                   pop      ecx ; 0x007c8e23  59                   pop      ecx ; 0x007c8e24  c3                   ret       ; 0x007c8e25  55                   push     ebp ; 0x007c8e26  8bec                 mov      ebp, esp
+PASS positive_58bdef_894838 | 0x0058bdef  894838               mov      dword ptr [eax + 0x38], ecx | pe=894838
+PASS positive_58be0e_c6404a01 | 0x0058be0e  c6404a01             mov      byte ptr [eax + 0x4a], 1 | pe=c6404a01
+PASS negative_59e2ea_8b4c1138 | 0x0059e2ea  8b4c1138             mov      ecx, dword ptr [ecx + edx + 0x38] | pe=8b4c1138
+PASS negative_5f1966_8b4e38 | 0x005f1966  8b4e38               mov      ecx, dword ptr [esi + 0x38] | pe=8b4e38
+PASS pe_tsv_all_key_bytes | 13/13
+PASS ctor_body_anchor_38
+PASS ctor_body_anchor_4a
+PASS gap_write_total_zero | total=0 by_site=[0, 0, 0, 0]
+
+Four allocator calls pass a runtime size expression 0x50 * (dword[0x89c2dc]^2); no fixed allocation-size constant exists, so the allocation is not proven to equal a fixed 0x50. The loop stride and initialized slot width are both 0x50, so each allocated element is laid out as a 0x50 slot even though total allocation size is runtime-dependent. No memset, rep stos, stos or c7 write covers offset 0x04..0x07 or 0x4c..0x4f between allocator return and ctor call. Gap bytes remain uninitialized by static evidence.

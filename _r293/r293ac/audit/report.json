@@ -1,0 +1,1212 @@
+{
+  "card": "R293AC-AUDIT",
+  "role": "audit",
+  "family": "deepseek",
+  "provider": "magpie-anthropic",
+  "model": "work/cn:deepseek-v4.1-flash",
+  "generated_utc": "2026-12-02T18:05:01Z",
+  "mode": "read_only_static",
+  "dynamic_sampling": false,
+  "gamemd_started": false,
+  "managed_files_modified": 0,
+  "audited_artifacts": [
+    "/home/t628/projects/ra2-campaign-forge/_r293/r293ac/cardA/summary.json",
+    "/home/t628/projects/ra2-campaign-forge/_r293/r293ac/cardA/report.txt",
+    "/home/t628/projects/ra2-campaign-forge/_r293/r293ac/cardB/summary.json",
+    "/home/t628/projects/ra2-campaign-forge/_r293/r293ac/cardB/report.txt"
+  ],
+  "files_written": [
+    "/home/t628/projects/ra2-campaign-forge/_r293/r293ac/audit/report.txt",
+    "/home/t628/projects/ra2-campaign-forge/_r293/r293ac/audit/report.json"
+  ],
+  "exe_path": "/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe",
+  "exe_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+  "exe_sha_match_expected": true,
+  "tsv_path": "/home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv",
+  "tsv_sha256": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+  "tsv_sha_match_expected": true,
+  "tsv_lines": 1392706,
+  "imagebase": "0x400000",
+  "sections": [
+    {
+      "name": ".text",
+      "va": 4096,
+      "vabs": 4198400,
+      "vsize": 4060045,
+      "raw": 4096,
+      "rsize": 4063232
+    },
+    {
+      "name": ".rdata",
+      "va": 4067328,
+      "vabs": 8261632,
+      "vsize": 196724,
+      "raw": 4067328,
+      "rsize": 200704
+    },
+    {
+      "name": ".data",
+      "va": 4268032,
+      "vabs": 8462336,
+      "vsize": 3570660,
+      "raw": 4268032,
+      "rsize": 442368
+    },
+    {
+      "name": ".rsrc",
+      "va": 7839744,
+      "vabs": 12034048,
+      "vsize": 98600,
+      "raw": 4710400,
+      "rsize": 102400
+    },
+    {
+      "name": ".detour",
+      "va": 7942144,
+      "vabs": 12136448,
+      "vsize": 10008,
+      "raw": 4812800,
+      "rsize": 12288
+    }
+  ],
+  "verdicts": {
+    "C1": {
+      "verdict": "CONFIRMED",
+      "claim": "only direct callers of 0x42ac00 are 0x5671a5 and 0x6851a7; entries 0x567110 and 0x685120",
+      "confirmed_parts": [
+        "exactly two direct E8 rel32 callers over the whole TSV: 0x5671a5 and 0x6851a7",
+        "rel32 recompute: 0x5671a5 e8563aecff rel32=-1295786 -> 0x42ac00; 0x6851a7 e8545adaff rel32=-2467244 -> 0x42ac00",
+        "no other operand text reference to 0x42ac00 anywhere in the TSV (total 2, both are these calls)",
+        "entry 0x567110 is push ebx directly after ret 0x10 at 0x56710b and is the target of calls at 0x567092 and 0x5670e2",
+        "entry 0x685120 is push esi directly after ret at 0x685116 and is the target of a call at 0x67e685"
+      ],
+      "repro": "parse _r281_lead/insn.tsv; for rows with mnemonic call and bytes starting e8, compute (va + rel32 + 5) and compare with 0x42ac00",
+      "refuted_parts": []
+    },
+    "C2": {
+      "verdict": "CONFIRMED",
+      "claim": "last ecx definition before the call is mov ecx,0x87e8b8 in both callers; arg1 push is 0x56719f (ecx from lea [esi+0xec]) and 0x685197 (0x87f8d4)",
+      "confirmed_parts": [
+        "caller1 last ecx write 0x5671a0 b9b8e88700 mov ecx,0x87e8b8 (bytes verified in file)",
+        "caller2 last ecx write 0x68519c b9b8e88700 mov ecx,0x87e8b8 (bytes verified in file)",
+        "caller1 arg push 0x56719f byte 51 push ecx; the ecx value live at that push comes from 0x567196 8d8eec000000 lea ecx,[esi+0xec]",
+        "caller2 arg push 0x685197 68d4f88700 push 0x87f8d4",
+        "both 0x87e8b8 and 0x87f8d4 fall in .data (virtual 0x812000..0xb7e780, raw data only to 0x87e000)"
+      ],
+      "caveat": "both constants lie past the .data raw-data end, so they are zero-filled at load; no static type or field identity can be attached to either address",
+      "repro": "replay rows in 0x567110..0x5671a5 and 0x685120..0x6851a7 from _r281_lead/insn.tsv and print every mov/lea whose destination is ecx",
+      "refuted_parts": []
+    },
+    "C3": {
+      "verdict": "PARTIAL",
+      "claim": "after push esi / mov esi,ecx / push edi the callee [esp+0xc] is the caller last push; caller1 esp at call -20, caller2 -8, stated offset +4",
+      "confirmed_parts": [
+        "prologue bytes 56 8bf1 57 = push esi, mov esi,ecx, push edi",
+        "callee esp at 0x42ac52 is entry esp - 8 (the four push/call/add esp,4 triples are net zero)",
+        "caller1 esp at call is entry - 20 and caller2 is entry - 8 (independent linear replay)",
+        "[esp+0xc] at 0x42ac52 resolves exactly onto the caller last push slot",
+        "the same slot sits at callee entry esp + 4, which is where the +4 in the card comes from"
+      ],
+      "refuted_parts": [
+        "anchored at the caller esp at the call the last push is at +0, not +4; the card offset is only correct when anchored at callee entry esp (the caller esp at call minus the return address)"
+      ],
+      "repro": "replay push/add esp,4 from 0x567110 and from 0x685120 to the call; decode 0x42ac52 as 8b44240c and add 0xc to the callee esp at that address"
+    },
+    "C4": {
+      "verdict": "CONFIRMED",
+      "claim": "0x42ac56 mov ecx,[eax+0xc] and 0x42ac59 mov edx,[eax+8] are reads; no writes to +8/+0xc in the callee, no writes to [esi+0xec]/[esi+8]/[esi+0xc] in the caller ranges",
+      "confirmed_parts": [
+        "0x42ac56 8b480c operand access carries no write bit",
+        "0x42ac59 8b5008 operand access carries no write bit",
+        "no write to [eax+8] or [eax+0xc] anywhere in 0x42ac00..0x42b200",
+        "no write to [esi+0xec], [esi+8] or [esi+0xc] in either caller window; the only esi field hit is the 0x567196 lea, which performs no memory access"
+      ],
+      "repro": "capstone detail=True at 0x42ac56 and 0x42ac59 and test operand.access against CS_AC_WRITE",
+      "refuted_parts": []
+    },
+    "C5": {
+      "verdict": "PARTIAL",
+      "claim": "TSV 66 vs chunked capstone 64, diff only 0x58be20 and 0x58bead, both decode as mov eax,[0x89c2dc]; therefore 64 is a chunk-boundary artifact and 66 is trustworthy",
+      "confirmed_parts": [
+        "TSV count 66 (mov 30, imul 36); plain chunked disasm_lite count 64 (mov 28, imul 36)",
+        "diff sets: tsv_only 0x58be20 and 0x58bead, gt_only empty",
+        "both addresses have file bytes a1dcc28900 and decode at their own start to mov eax, dword ptr [0x89c2dc]",
+        "both are real TSV rows with bytes a1dcc28900",
+        "a skipdata sweep over the same range yields 66 refs, set-equal to TSV, so 66 is the correct static count"
+      ],
+      "refuted_parts": [
+        "the stated cause is wrong: the chunk base 0x588000 is 0x4000 file-aligned, the sweep does start there and resyncs within one instruction, so nothing is lost at the boundary",
+        "the real cause is that the non-skipdata per-chunk sweep stops at 0x58bda3 ret and never decodes past 0x58bda4, where an embedded 32-bit absolute-address jump table begins with 0x8c and a ModRM of reg=7, an illegal encoding for 0x8c, so capstone aborts the sweep; 206 TSV rows in that chunk are consequently missing, including both dim refs"
+      ],
+      "repro": "awk-style TSV filter for 0x580000..0x590000 with 89c2dc in the operand -> 66; capstone disasm_lite per 0x4000 chunk -> 64; same sweep with skipdata=True -> 66"
+    },
+    "C6": {
+      "verdict": "CONFIRMED",
+      "claim": "controls: 0x42ac52 mov eax,[esp+0xc]; both E8 rel32 hit 0x42ac00; 0x42ac75 push edi not call; 0x5a0fff TSV is 0f while real is imul eax,[0x89c2dc]; 0x89c2dd zero operand hits",
+      "confirmed_parts": [
+        "0x42ac52 bytes 8b44240c decodes to mov eax, dword ptr [esp + 0xc]",
+        "both E8 rel32 recompute to 0x42ac00",
+        "0x42ac75 byte 57 decodes to push edi, not a call",
+        "0x5a0fff TSV row is 0f / .byte / 0x0f while the real decode is 0faf05dcc28900 imul eax, dword ptr [0x89c2dc]",
+        "0x89c2dd operand hits are 0 in the TSV and 0 in the whole-file capstone sweep"
+      ],
+      "caveat": "the byte quad quoted as 0x89c2dd content (dc c2 89 01) is really the imm32 of 0x89c2dc; 0x89c2dd is past the .data raw-data end and zero-filled, so no such file bytes exist there. The zero-hit conclusion is unaffected",
+      "repro": "capstone detail at 0x42ac52, 0x42ac75, 0x5a0fff; search 89c2dd in TSV and in a whole-file capstone sweep",
+      "refuted_parts": []
+    }
+  },
+  "verdict_summary": {
+    "C1": "CONFIRMED",
+    "C2": "CONFIRMED",
+    "C3": "PARTIAL",
+    "C4": "CONFIRMED",
+    "C5": "PARTIAL",
+    "C6": "CONFIRMED"
+  },
+  "verdict_counts": {
+    "CONFIRMED": 4,
+    "PARTIAL": 2
+  },
+  "evidence": {
+    "direct_callers": [
+      {
+        "addr": "0x5671a5",
+        "bytes": "e8563aecff",
+        "rel32": -1295786,
+        "target": "0x42ac00"
+      },
+      {
+        "addr": "0x6851a7",
+        "bytes": "e8545adaff",
+        "rel32": -2467244,
+        "target": "0x42ac00"
+      }
+    ],
+    "operand_refs_to_42ac00": [
+      {
+        "addr": "0x5671a5",
+        "mn": "call",
+        "op": "0x42ac00"
+      },
+      {
+        "addr": "0x6851a7",
+        "mn": "call",
+        "op": "0x42ac00"
+      }
+    ],
+    "callgraph_into_entries": {
+      "0x42ac00": [
+        {
+          "addr": "0x5671a5",
+          "bytes": "e8563aecff",
+          "target": "0x42ac00"
+        },
+        {
+          "addr": "0x6851a7",
+          "bytes": "e8545adaff",
+          "target": "0x42ac00"
+        }
+      ],
+      "0x567110": [
+        {
+          "addr": "0x567092",
+          "bytes": "e879000000",
+          "target": "0x567110"
+        },
+        {
+          "addr": "0x5670e2",
+          "bytes": "e829000000",
+          "target": "0x567110"
+        }
+      ],
+      "0x685120": [
+        {
+          "addr": "0x67e685",
+          "bytes": "e8966a0000",
+          "target": "0x685120"
+        }
+      ]
+    },
+    "ret_before_entry": {
+      "0x567110": [
+        [
+          "0x56710b",
+          "c21000",
+          "ret",
+          "0x10"
+        ]
+      ],
+      "0x685120": [
+        [
+          "0x685116",
+          "c3",
+          "ret",
+          ""
+        ]
+      ]
+    },
+    "padding_between_ret_and_entry": {
+      "0x56710d_0x567110": "009090",
+      "0x685117_0x685120": "909090909090909090"
+    },
+    "caller1_replay": {
+      "depth_at_stop": -20,
+      "pushes": [
+        {
+          "addr": "0x567110",
+          "bytes": "53",
+          "text": "ebx",
+          "slot": -4
+        },
+        {
+          "addr": "0x567111",
+          "bytes": "55",
+          "text": "ebp",
+          "slot": -8
+        },
+        {
+          "addr": "0x567112",
+          "bytes": "56",
+          "text": "esi",
+          "slot": -12
+        },
+        {
+          "addr": "0x567117",
+          "bytes": "57",
+          "text": "edi",
+          "slot": -16
+        },
+        {
+          "addr": "0x56711f",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -20
+        },
+        {
+          "addr": "0x567132",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -20
+        },
+        {
+          "addr": "0x56715b",
+          "bytes": "52",
+          "text": "edx",
+          "slot": -20
+        },
+        {
+          "addr": "0x56718d",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -20
+        },
+        {
+          "addr": "0x56719f",
+          "bytes": "51",
+          "text": "ecx",
+          "slot": -20
+        }
+      ],
+      "last_push": {
+        "addr": "0x56719f",
+        "bytes": "51",
+        "text": "ecx",
+        "slot": -20
+      },
+      "stack_at_stop": [
+        {
+          "slot": -4,
+          "text": "ebx",
+          "addr": "0x567110"
+        },
+        {
+          "slot": -8,
+          "text": "ebp",
+          "addr": "0x567111"
+        },
+        {
+          "slot": -12,
+          "text": "esi",
+          "addr": "0x567112"
+        },
+        {
+          "slot": -16,
+          "text": "edi",
+          "addr": "0x567117"
+        },
+        {
+          "slot": -20,
+          "text": "ecx",
+          "addr": "0x56719f"
+        }
+      ],
+      "ecx_writes": [
+        {
+          "addr": "0x567144",
+          "bytes": "8b8ef8000000",
+          "insn": "mov ecx, dword ptr [esi + 0xf8]"
+        },
+        {
+          "addr": "0x56716b",
+          "bytes": "8bc8",
+          "insn": "mov ecx, eax"
+        },
+        {
+          "addr": "0x567178",
+          "bytes": "83c104",
+          "insn": "add ecx, 4"
+        },
+        {
+          "addr": "0x567196",
+          "bytes": "8d8eec000000",
+          "insn": "lea ecx, [esi + 0xec]"
+        },
+        {
+          "addr": "0x5671a0",
+          "bytes": "b9b8e88700",
+          "insn": "mov ecx, 0x87e8b8"
+        }
+      ],
+      "events": [
+        [
+          "push",
+          "0x567110",
+          -4,
+          "ebx"
+        ],
+        [
+          "push",
+          "0x567111",
+          -8,
+          "ebp"
+        ],
+        [
+          "push",
+          "0x567112",
+          -12,
+          "esi"
+        ],
+        [
+          "push",
+          "0x567117",
+          -16,
+          "edi"
+        ],
+        [
+          "push",
+          "0x56711f",
+          -20,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x567125",
+          4,
+          -16
+        ],
+        [
+          "push",
+          "0x567132",
+          -20,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x567138",
+          4,
+          -16
+        ],
+        [
+          "push",
+          "0x56715b",
+          -20,
+          "edx"
+        ],
+        [
+          "add_esp",
+          "0x567161",
+          4,
+          -16
+        ],
+        [
+          "push",
+          "0x56718d",
+          -20,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x567193",
+          4,
+          -16
+        ],
+        [
+          "push",
+          "0x56719f",
+          -20,
+          "ecx"
+        ]
+      ]
+    },
+    "caller2_replay": {
+      "depth_at_stop": -8,
+      "pushes": [
+        {
+          "addr": "0x685120",
+          "bytes": "56",
+          "text": "esi",
+          "slot": -4
+        },
+        {
+          "addr": "0x685197",
+          "bytes": "68d4f88700",
+          "text": "0x87f8d4",
+          "slot": -8
+        }
+      ],
+      "last_push": {
+        "addr": "0x685197",
+        "bytes": "68d4f88700",
+        "text": "0x87f8d4",
+        "slot": -8
+      },
+      "stack_at_stop": [
+        {
+          "slot": -4,
+          "text": "esi",
+          "addr": "0x685120"
+        },
+        {
+          "slot": -8,
+          "text": "0x87f8d4",
+          "addr": "0x685197"
+        }
+      ],
+      "ecx_writes": [
+        {
+          "addr": "0x685130",
+          "bytes": "8b8858120000",
+          "insn": "mov ecx, dword ptr [eax + 0x1258]"
+        },
+        {
+          "addr": "0x68513b",
+          "bytes": "8b0d30b2a800",
+          "insn": "mov ecx, dword ptr [0xa8b230]"
+        },
+        {
+          "addr": "0x685141",
+          "bytes": "8b8958120000",
+          "insn": "mov ecx, dword ptr [ecx + 0x1258]"
+        },
+        {
+          "addr": "0x685152",
+          "bytes": "8b8a58120000",
+          "insn": "mov ecx, dword ptr [edx + 0x1258]"
+        },
+        {
+          "addr": "0x68515d",
+          "bytes": "b9e8f78700",
+          "insn": "mov ecx, 0x87f7e8"
+        },
+        {
+          "addr": "0x685178",
+          "bytes": "8b0d88eab000",
+          "insn": "mov ecx, dword ptr [0xb0ea88]"
+        },
+        {
+          "addr": "0x68518b",
+          "bytes": "2bc8",
+          "insn": "sub ecx, eax"
+        },
+        {
+          "addr": "0x68518f",
+          "bytes": "33c9",
+          "insn": "xor ecx, ecx"
+        },
+        {
+          "addr": "0x68519c",
+          "bytes": "b9b8e88700",
+          "insn": "mov ecx, 0x87e8b8"
+        }
+      ],
+      "events": [
+        [
+          "push",
+          "0x685120",
+          -4,
+          "esi"
+        ],
+        [
+          "push",
+          "0x685197",
+          -8,
+          "0x87f8d4"
+        ]
+      ]
+    },
+    "callee_replay_to_0x42ac52": {
+      "depth_at_stop": -8,
+      "pushes": [
+        {
+          "addr": "0x42ac00",
+          "bytes": "56",
+          "text": "esi",
+          "slot": -4
+        },
+        {
+          "addr": "0x42ac03",
+          "bytes": "57",
+          "text": "edi",
+          "slot": -8
+        },
+        {
+          "addr": "0x42ac0d",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -12
+        },
+        {
+          "addr": "0x42ac20",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -12
+        },
+        {
+          "addr": "0x42ac33",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -12
+        },
+        {
+          "addr": "0x42ac46",
+          "bytes": "50",
+          "text": "eax",
+          "slot": -12
+        }
+      ],
+      "last_push": {
+        "addr": "0x42ac46",
+        "bytes": "50",
+        "text": "eax",
+        "slot": -12
+      },
+      "stack_at_stop": [
+        {
+          "slot": -4,
+          "text": "esi",
+          "addr": "0x42ac00"
+        },
+        {
+          "slot": -8,
+          "text": "edi",
+          "addr": "0x42ac03"
+        }
+      ],
+      "ecx_writes": [],
+      "events": [
+        [
+          "push",
+          "0x42ac00",
+          -4,
+          "esi"
+        ],
+        [
+          "push",
+          "0x42ac03",
+          -8,
+          "edi"
+        ],
+        [
+          "push",
+          "0x42ac0d",
+          -12,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x42ac13",
+          4,
+          -8
+        ],
+        [
+          "push",
+          "0x42ac20",
+          -12,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x42ac26",
+          4,
+          -8
+        ],
+        [
+          "push",
+          "0x42ac33",
+          -12,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x42ac39",
+          4,
+          -8
+        ],
+        [
+          "push",
+          "0x42ac46",
+          -12,
+          "eax"
+        ],
+        [
+          "add_esp",
+          "0x42ac4c",
+          4,
+          -8
+        ]
+      ]
+    },
+    "callee_first3": [
+      {
+        "addr": "0x42ac00",
+        "bytes": "56",
+        "mn": "push",
+        "op": "esi"
+      },
+      {
+        "addr": "0x42ac01",
+        "bytes": "8bf1",
+        "mn": "mov",
+        "op": "esi, ecx"
+      },
+      {
+        "addr": "0x42ac03",
+        "bytes": "57",
+        "mn": "push",
+        "op": "edi"
+      }
+    ],
+    "arg_slot_math": {
+      "caller_esp_at_call": "S",
+      "callee_entry_esp": "S-4",
+      "callee_depth_at_read_0x42ac52": -8,
+      "esp_plus_c_resolves_to": "S+0",
+      "offset_vs_caller_esp_at_call": 0,
+      "offset_vs_callee_entry_esp": 4
+    },
+    "callee_field_hits_eax": [
+      {
+        "addr": "0x42ac56",
+        "bytes": "8b480c",
+        "insn": "mov ecx, dword ptr [eax + 0xc]",
+        "base": "eax",
+        "disp": "0xc",
+        "rw": "read"
+      },
+      {
+        "addr": "0x42ac59",
+        "bytes": "8b5008",
+        "insn": "mov edx, dword ptr [eax + 8]",
+        "base": "eax",
+        "disp": "0x8",
+        "rw": "read"
+      }
+    ],
+    "callee_field_hits_esi": [],
+    "caller1_field_hits": [
+      {
+        "addr": "0x567196",
+        "bytes": "8d8eec000000",
+        "insn": "lea ecx, [esi + 0xec]",
+        "base": "esi",
+        "disp": "0xec",
+        "rw": "read"
+      }
+    ],
+    "caller2_field_hits": [],
+    "dim_refs_tsv": 66,
+    "dim_refs_gt_plain": 64,
+    "dim_refs_gt_skipdata": 66,
+    "dim_refs_mn_tsv": {
+      "mov": 30,
+      "imul": 36
+    },
+    "dim_refs_mn_gt_plain": {
+      "mov": 28,
+      "imul": 36
+    },
+    "dim_tsv_only": [
+      "0x58be20",
+      "0x58bead"
+    ],
+    "dim_gt_only": [],
+    "skipdata_set_equals_tsv": true,
+    "single_point_0x58be20": {
+      "addr": "0x58be20",
+      "bytes": "a1dcc28900",
+      "mn": "mov",
+      "op": "eax, dword ptr [0x89c2dc]",
+      "id": "mov",
+      "size": 5,
+      "ops": [
+        {
+          "type": 1,
+          "access": 2,
+          "reg": "eax"
+        },
+        {
+          "type": 3,
+          "access": 1,
+          "base": null,
+          "index": null,
+          "disp": "0x89c2dc"
+        }
+      ]
+    },
+    "single_point_0x58bead": {
+      "addr": "0x58bead",
+      "bytes": "a1dcc28900",
+      "mn": "mov",
+      "op": "eax, dword ptr [0x89c2dc]",
+      "id": "mov",
+      "size": 5,
+      "ops": [
+        {
+          "type": 1,
+          "access": 2,
+          "reg": "eax"
+        },
+        {
+          "type": 3,
+          "access": 1,
+          "base": null,
+          "index": null,
+          "disp": "0x89c2dc"
+        }
+      ]
+    },
+    "plain_sweep_last_insn": {
+      "addr": "0x58bda3",
+      "text": "ret ",
+      "bytes": "c3",
+      "end": "0x58bda4"
+    },
+    "plain_sweep_stop_bytes": "8cbd580095bd58009ebd5800",
+    "jump_table_region_bytes": "8cbd580095bd58009ebd580095bd580095bd580090909090",
+    "jump_table_as_addresses": [
+      "0x58bd8c",
+      "0x58bd95",
+      "0x58bd9e",
+      "0x58bd95",
+      "0x58bd95",
+      "0x90909090"
+    ],
+    "tsv_rows_0x58bd90_0x58bdd0": [
+      {
+        "addr": "0x58bd91",
+        "bytes": "0f94c0",
+        "mn": "sete",
+        "op": "al"
+      },
+      {
+        "addr": "0x58bd94",
+        "bytes": "c3",
+        "mn": "ret",
+        "op": ""
+      },
+      {
+        "addr": "0x58bd95",
+        "bytes": "33c0",
+        "mn": "xor",
+        "op": "eax, eax"
+      },
+      {
+        "addr": "0x58bd97",
+        "bytes": "83fa03",
+        "mn": "cmp",
+        "op": "edx, 3"
+      },
+      {
+        "addr": "0x58bd9a",
+        "bytes": "0f95c0",
+        "mn": "setne",
+        "op": "al"
+      },
+      {
+        "addr": "0x58bd9d",
+        "bytes": "c3",
+        "mn": "ret",
+        "op": ""
+      },
+      {
+        "addr": "0x58bd9e",
+        "bytes": "b001",
+        "mn": "mov",
+        "op": "al, 1"
+      },
+      {
+        "addr": "0x58bda0",
+        "bytes": "c3",
+        "mn": "ret",
+        "op": ""
+      },
+      {
+        "addr": "0x58bda1",
+        "bytes": "32c0",
+        "mn": "xor",
+        "op": "al, al"
+      },
+      {
+        "addr": "0x58bda3",
+        "bytes": "c3",
+        "mn": "ret",
+        "op": ""
+      },
+      {
+        "addr": "0x58bda4",
+        "bytes": "8c",
+        "mn": ".byte",
+        "op": "0x8c"
+      },
+      {
+        "addr": "0x58bda5",
+        "bytes": "bd580095bd",
+        "mn": "mov",
+        "op": "ebp, 0xbd950058"
+      },
+      {
+        "addr": "0x58bdaa",
+        "bytes": "58",
+        "mn": "pop",
+        "op": "eax"
+      },
+      {
+        "addr": "0x58bdab",
+        "bytes": "009ebd580095",
+        "mn": "add",
+        "op": "byte ptr [esi - 0x6affa743], bl"
+      },
+      {
+        "addr": "0x58bdb1",
+        "bytes": "bd580095bd",
+        "mn": "mov",
+        "op": "ebp, 0xbd950058"
+      },
+      {
+        "addr": "0x58bdb6",
+        "bytes": "58",
+        "mn": "pop",
+        "op": "eax"
+      },
+      {
+        "addr": "0x58bdb7",
+        "bytes": "009090909090",
+        "mn": "add",
+        "op": "byte ptr [eax - 0x6f6f6f70], dl"
+      },
+      {
+        "addr": "0x58bdbd",
+        "bytes": "90",
+        "mn": "nop",
+        "op": ""
+      },
+      {
+        "addr": "0x58bdbe",
+        "bytes": "90",
+        "mn": "nop",
+        "op": ""
+      },
+      {
+        "addr": "0x58bdbf",
+        "bytes": "90",
+        "mn": "nop",
+        "op": ""
+      },
+      {
+        "addr": "0x58bdc0",
+        "bytes": "8bc1",
+        "mn": "mov",
+        "op": "eax, ecx"
+      },
+      {
+        "addr": "0x58bdc2",
+        "bytes": "33c9",
+        "mn": "xor",
+        "op": "ecx, ecx"
+      },
+      {
+        "addr": "0x58bdc4",
+        "bytes": "894808",
+        "mn": "mov",
+        "op": "dword ptr [eax + 8], ecx"
+      },
+      {
+        "addr": "0x58bdc7",
+        "bytes": "894810",
+        "mn": "mov",
+        "op": "dword ptr [eax + 0x10], ecx"
+      },
+      {
+        "addr": "0x58bdca",
+        "bytes": "894818",
+        "mn": "mov",
+        "op": "dword ptr [eax + 0x18], ecx"
+      },
+      {
+        "addr": "0x58bdcd",
+        "bytes": "894820",
+        "mn": "mov",
+        "op": "dword ptr [eax + 0x20], ecx"
+      },
+      {
+        "addr": "0x58bdd0",
+        "bytes": "894828",
+        "mn": "mov",
+        "op": "dword ptr [eax + 0x28], ecx"
+      }
+    ],
+    "plain_sweep_skipped_tsv_rows": {
+      "count": 206,
+      "first10": [
+        "0x58bda4",
+        "0x58bda5",
+        "0x58bdaa",
+        "0x58bdab",
+        "0x58bdb1",
+        "0x58bdb6",
+        "0x58bdb7",
+        "0x58bdbd",
+        "0x58bdbe",
+        "0x58bdbf"
+      ]
+    },
+    "pos_0x42ac52": {
+      "bytes": "8b44240c",
+      "text": "mov eax, dword ptr [esp + 0xc]"
+    },
+    "neg_0x42ac75": {
+      "bytes": "57",
+      "text": "push edi"
+    },
+    "pos_0x5a0fff_tsv": {
+      "bytes": "0f",
+      "mn": ".byte",
+      "op": "0x0f"
+    },
+    "pos_0x5a0fff_real": {
+      "addr": "0x5a0fff",
+      "bytes": "0faf05dcc28900",
+      "mn": "imul",
+      "op": "eax, dword ptr [0x89c2dc]",
+      "id": "imul",
+      "size": 7,
+      "ops": [
+        {
+          "type": 1,
+          "access": 3,
+          "reg": "eax"
+        },
+        {
+          "type": 3,
+          "access": 1,
+          "base": null,
+          "index": null,
+          "disp": "0x89c2dc"
+        }
+      ]
+    },
+    "neg_0x89c2dd_tsv_operand_hits": 0,
+    "neg_0x89c2dd_gt_operand_hits": 0,
+    "neg_0x89c2dd_file_raw_bytes": "NONE_beyond_raw_data",
+    "key_va_map": {
+      "0x42ac00": {
+        "section": ".text",
+        "file_off": "0x2ac00",
+        "file_bytes": "568bf15733ff8b46"
+      },
+      "0x42ac52": {
+        "section": ".text",
+        "file_off": "0x2ac52",
+        "file_bytes": "8b44240c8b480c8b"
+      },
+      "0x42ac56": {
+        "section": ".text",
+        "file_off": "0x2ac56",
+        "file_bytes": "8b480c8b50088d44"
+      },
+      "0x42ac59": {
+        "section": ".text",
+        "file_off": "0x2ac59",
+        "file_bytes": "8b50088d441101a3"
+      },
+      "0x567110": {
+        "section": ".text",
+        "file_off": "0x167110",
+        "file_bytes": "5355568bf133db57"
+      },
+      "0x567196": {
+        "section": ".text",
+        "file_off": "0x167196",
+        "file_bytes": "8d8eec0000008946"
+      },
+      "0x56719f": {
+        "section": ".text",
+        "file_off": "0x16719f",
+        "file_bytes": "51b9b8e88700e856"
+      },
+      "0x5671a0": {
+        "section": ".text",
+        "file_off": "0x1671a0",
+        "file_bytes": "b9b8e88700e8563a"
+      },
+      "0x5671a5": {
+        "section": ".text",
+        "file_off": "0x1671a5",
+        "file_bytes": "e8563aecff33c08d"
+      },
+      "0x685120": {
+        "section": ".text",
+        "file_off": "0x285120",
+        "file_bytes": "56e82a03deffe8a5"
+      },
+      "0x685197": {
+        "section": ".text",
+        "file_off": "0x285197",
+        "file_bytes": "68d4f88700b9b8e8"
+      },
+      "0x68519c": {
+        "section": ".text",
+        "file_off": "0x28519c",
+        "file_bytes": "b9b8e88700893580"
+      },
+      "0x6851a7": {
+        "section": ".text",
+        "file_off": "0x2851a7",
+        "file_bytes": "e8545adaffe89f59"
+      },
+      "0x58be20": {
+        "section": ".text",
+        "file_off": "0x18be20",
+        "file_bytes": "a1dcc2890083ec18"
+      },
+      "0x58bead": {
+        "section": ".text",
+        "file_off": "0x18bead",
+        "file_bytes": "a1dcc289000fafc0"
+      },
+      "0x5a0fff": {
+        "section": ".text",
+        "file_off": "0x1a0fff",
+        "file_bytes": "0faf05dcc289000f"
+      },
+      "0x42ac75": {
+        "section": ".text",
+        "file_off": "0x2ac75",
+        "file_bytes": "5789461ce899e139"
+      },
+      "0x87e8b8": {
+        "section": ".data",
+        "file_off": null,
+        "file_bytes": "ZERO_FILLED_AT_LOAD"
+      },
+      "0x87f8d4": {
+        "section": ".data",
+        "file_off": null,
+        "file_bytes": "ZERO_FILLED_AT_LOAD"
+      },
+      "0x89c2dc": {
+        "section": ".data",
+        "file_off": null,
+        "file_bytes": "ZERO_FILLED_AT_LOAD"
+      },
+      "0x89c2dd": {
+        "section": ".data",
+        "file_off": null,
+        "file_bytes": "ZERO_FILLED_AT_LOAD"
+      }
+    },
+    "jump_table_proof": {
+      "jump_insn": {
+        "addr": "0x58bd85",
+        "bytes": "ff248da4bd5800",
+        "mn": "jmp",
+        "op": "dword ptr [ecx*4 + 0x58bda4]"
+      },
+      "bound_check": {
+        "addr": "0x58bd80",
+        "text": "cmp ecx, 4 then ja 0x58bda1",
+        "case_count": 5
+      },
+      "table_base": "0x58bda4",
+      "table_entries_in_range": [
+        "0x58bd8c",
+        "0x58bd95",
+        "0x58bd9e",
+        "0x58bd95",
+        "0x58bd95"
+      ],
+      "all_table_entries_inside_case_block": true,
+      "case_block": "0x58bd8c..0x58bda3",
+      "byte_after_table": "90909090909090908bc133c989480889",
+      "invalid_opcode": {
+        "byte": "0x8c",
+        "modrm_reg": 7,
+        "why_invalid": "8c /r is mov r/m16,Sreg; reg=7 is not a legal segment register, so capstone rejects the encoding"
+      },
+      "stop_insn": {
+        "addr": "0x58bda3",
+        "bytes": "c3",
+        "mn": "ret",
+        "op": ""
+      }
+    },
+    "plain_sweep_stop_reason": "non-skipdata capstone aborts at 0x58bda4 on the illegal 8c ModRM reg=7 inside the 5-entry switch table; the 0x588000 chunk boundary is not involved"
+  },
+  "self_test_pass": [
+    "exe_sha256_matches_expected",
+    "imagebase_0x400000",
+    "text_linear_map",
+    "tsv_sha256_matches_expected",
+    "tsv_parses_clean",
+    "direct_callers_exactly_two",
+    "no_address_taken_ref_to_42ac00",
+    "rel32_recompute_hits_42ac00",
+    "caller_windows_byte_identical",
+    "entry1_after_ret_is_push_ebx",
+    "entry2_after_ret_is_push_esi",
+    "both_entries_reachable_by_direct_calls",
+    "caller1_stack_delta_minus20",
+    "caller2_stack_delta_minus8",
+    "caller1_last_push_0x56719f_ecx",
+    "caller2_last_push_0x685197_87f8d4",
+    "caller1_last_ecx_def_0x5671a0_87e8b8",
+    "caller2_last_ecx_def_0x68519c_87e8b8",
+    "caller1_arg_ecx_from_lea_0x567196_esi_plus_ec",
+    "both_consts_resolve_to_data_section",
+    "arg_push_immediates_match_card",
+    "callee_prologue_56_8bf1_57",
+    "callee_arg_read_is_8b44240c",
+    "callee_depth_at_read_minus8",
+    "esp_plus_c_resolves_to_caller_esp_at_call",
+    "arg_slot_is_last_caller_push_slot",
+    "card_plus4_offset_not_valid_at_caller_anchor",
+    "callee_42ac56_42ac59_both_read",
+    "no_callee_write_plus8_plusc",
+    "no_caller_write_ec_8_c",
+    "dim_refs_tsv_66",
+    "dim_refs_gt_64",
+    "dim_diff_is_exactly_two_addrs",
+    "single_point_decode_a1dcc28900",
+    "skipdata_sweep_reproduces_66",
+    "plain_sweep_stop_identified",
+    "missing_refs_absent_only_from_plain_sweep",
+    "jump_table_bytes_are_text_absolute_addresses",
+    "pos_0x42ac52_is_8b44240c",
+    "neg_0x42ac75_is_push_edi_not_call",
+    "pos_0x5a0fff_tsv_dotbyte_vs_real_imul",
+    "neg_0x89c2dd_zero_operand_hits_both_sources",
+    "neg_0x89c2dd_has_no_file_raw_bytes"
+  ],
+  "self_test_fail": [],
+  "self_test_all_pass": true
+}

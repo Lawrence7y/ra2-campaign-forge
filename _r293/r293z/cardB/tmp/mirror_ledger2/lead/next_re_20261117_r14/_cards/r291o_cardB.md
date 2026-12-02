@@ -1,0 +1,16 @@
+# R291O Card B - exec - three 0x7eed60 install sites independent check
+
+Static-only task on t628. Request 80 turns; deliver as soon as reproducible evidence is obtained. Do not start gamemd.exe. Do not inspect harness, server.py, re_guardian.py, re-tool source, COMPACT_STATE slot bytes, st_mtime_ns, or control-character censuses. Do not use backticks anywhere in the card output. Write all findings and scripts under /home/t628/projects/ra2-campaign-forge/_r291/r291o/cardB. Use one Python command that emits every required evidence line, statistics, SHA256, and positive/negative controls together. Never run full .text with capstone detail=True; use the existing insn.tsv at _r281_lead/insn.tsv and byte reads from ra2bench/gamemd.exe.
+
+Question: are the three static installs of vtable 0x7eed60 at 0x5d5be1, 0x5d5d29, and 0x5d7f26 three distinct construction/reinitialization paths for MultiplayerGameMode objects, or can the bytes show a shared call chain? Distinguish by function boundaries, call references into those functions, and whether each install is followed by the same field initialization sequence.
+
+Required evidence:
+1. From insn.tsv, find the exact function containing each install: scan backward and forward to nearest ret. Report function start/end, instruction count, and the full instruction sequence from function start through 20 instructions after each install, or to function end if shorter.
+2. For each function start address, search insn.tsv for direct call/jmp references and report all addresses with mnemonic and operand. Also search the raw PE bytes for rel32 E8/E9 references to each function start from any alignment, and report the count and addresses. Use exact target = insn address + 5 + signed rel32; do not rely on operand text alone.
+3. In each function, list all vtable install immediates (mov register-indirect, dword ptr [reg], IMM) and all direct call targets after the install until the next ret. Compare the three post-install sequences by normalized mnemonic-plus-immediate signature; report whether any two are identical.
+4. Use out/reverse/symbols.json to confirm 0x7eed60 belongs to MultiplayerGameMode, vfunc_count, and first 10 vfunc addresses. Also check whether any other class has the same vtable_va; report count.
+5. Read PE bytes for the three installs and for one function-start instruction each, converting RVAs to file offsets via section headers. Print hex bytes and verify matches insn.tsv raw bytes.
+6. Positive controls: exactly 3 installs of 0x7eed60 in insn.tsv, each with MultiplayerGameMode JSON mapping; a nonzero number of references to at least one function start by call or raw rel32. Negative controls: install counts at wrong addresses 0x7eed61 and 0x7edf60 must be zero, and raw rel32 false-target counts to wrong start+1 must be reported.
+7. State one conclusion: supported, refuted, or statically undetermined. If call chains cannot be resolved statically, say so explicitly. Do not infer runtime object allocation/new size or dynamic call landing points.
+
+Output a self-check block with at least 20 PASS/FAIL lines, each computed from actual data. Save evidence as cardB.txt and script as cardB.py. Include the EXE SHA256 and insn.tsv row count. No backticks in any file. All files LF only, zero CR. Do not modify any file outside this card directory.

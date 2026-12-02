@@ -1,0 +1,246 @@
+{
+  "auditor": {
+    "role": "audit",
+    "family": "deepseek",
+    "provider": "magpie-anthropic",
+    "model": "work/cn:deepseek-v4.1-flash",
+    "mode": "read-only cross-family review",
+    "authority": {
+      "exe": "ra2bench/gamemd.exe",
+      "exe_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+      "tsv": "_r281_lead/insn.tsv",
+      "tsv_sha256": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+      "tsv_rows": 1392706
+    }
+  },
+  "verdicts": [
+    {
+      "id": "D1",
+      "verdict": "CONFIRMED",
+      "claim": "写 0x89c2dc 的指令唯一，为 42ac60 a3dcc28900 mov dword ptr [0x89c2dc], eax",
+      "my_counts": {
+        "write_insn_count_tsv": 1,
+        "write_insn_count_capstone_fulltext": 1,
+        "write_insn_count_raw_bytes_a3_form": 1,
+        "write_insn_count_other_abs_forms": 0
+      },
+      "evidence": [
+        "TSV: 227 条引 0x89c2dc 的行中，方括号位于逗号之前的仅 1 条，地址 0x42ac60",
+        "全 .text chunked Capstone 线性扫描（VA 0x401000 长度 0x3df38d，1392527 条指令）同样仅 1 条写",
+        "原生字节扫描：a3 + disp32(0x89c2dc) 全文件命中 1 处，file off 0x2ac60 = VA 0x42ac60",
+        "其他绝对地址写形态全部 0 命中：8905/0105/0905/1105/1905/2105/2905/3105/8705/c705/ff05 各 8 种 ModRM(05/0d/15/1d/25/2d/35/3d) 组合，另 0fc105(xadd) 亦 0",
+        "负控：0x89c2dd 形态 ddc28900 全文件 0 命中"
+      ],
+      "repro": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();D=struct.pack('<I',0x89c2dc);print('moffs_a3_write',d.count(b'\\xa3'+D),'at',hex(d.find(b'\\xa3'+D)+0x400000));print([(hex(o),d.count(bytes([o,mm])+D)) for o in (0x89,0x01,0x09,0x11,0x19,0x21,0x29,0x31,0x87,0xc7,0xff) for mm in (0x05,0x0d,0x15,0x1d,0x25,0x2d,0x35,0x3d) if d.count(bytes([o,mm])+D)])\"",
+      "expected": "moffs_a3_write 1 at 0x42ac60 ，其后的列表为空"
+    },
+    {
+      "id": "D2",
+      "verdict": "PARTIAL",
+      "claim": "mov 读 63 条 + imul 读 162 条 = 225 条；另有一条 add eax,0x89c2dc (VA 5a1001，字节 05dcc28900)",
+      "sub_verdicts": {
+        "mov_read_63": "CONFIRMED",
+        "read_total_225": "CONFIRMED (作为 TSV 口径)",
+        "imul_read_162": "REFUTED",
+        "add_eax_0x89c2dc_at_0x5a1001": "REFUTED"
+      },
+      "my_counts": {
+        "mov_read_tsv": 63,
+        "mov_read_capstone": 63,
+        "imul_read_tsv": 162,
+        "imul_read_capstone": 163,
+        "read_total_tsv": 225,
+        "read_total_capstone": 226,
+        "mem_access_total_capstone_incl_write": 227
+      },
+      "evidence": [
+        "imul 读地面真值 163 条，形式分布 eax 140 / ecx 21 / edi 1 / esi 1；TSV 记 162，形式分布 eax 139 / ecx 21 / edi 1 / esi 1",
+        "缺失的一条为 0x5a0fff 0faf05dcc28900 imul eax, dword ptr [0x89c2dc]",
+        "真实字节流 file off 0x1a0ff8 起为 74230fbf442416 0faf05dcc28900 0fbf4c2414 03c1 8d1480，Capstone 与 objdump 两个独立解码器一致解为 je/movsx/imul/movsx/add/lea",
+        "TSV 在 0x5a0fff 处解码失步：记为 0f 的 .byte 行与 5a1000 的 scasd，随后 5a1001 的 add 为幻影行；0x5a1001 实为 imul 的 ModRM 字节偏移",
+        "TSV 中助记符以点开头（伪指令）的行共 138 行，说明该失步非孤例，但本轮仅对 0x5a0fff 做字节级订正",
+        "mov 读形式分布 eax 28 / ecx 17 / esi 9 / edi 5 / edx 2 / ebx 2，TSV 与 Capstone 完全一致"
+      ],
+      "repro": "python3 -c \"from capstone import *;d=open('ra2bench/gamemd.exe','rb').read();md=Cs(CS_ARCH_X86,CS_MODE_32);md.detail=False;o,va,end=0x1000,0x401000,0x1000+0x3df38d;c={'w':0,'r_mov':0,'r_imul':0};wr=[]\nwhile o<end:\n    used=0\n    for i in md.disasm(d[o:min(o+0x40000,end)],va):\n        used=i.address-va+i.size;op=i.op_str;cm=op.find(',')\n        if '0x89c2dc' in op:\n            if '[' in op and (cm==-1 or op.index('[')<cm): c['w']+=1;wr.append((hex(i.address),i.bytes.hex()))\n            elif i.mnemonic=='imul': c['r_imul']+=1\n            elif i.mnemonic=='mov': c['r_mov']+=1\n    o,va=(o+used,va+used) if used else (o+1,va+1)\nprint(c,wr,'total',c['w']+c['r_mov']+c['r_imul'])\"",
+      "expected": "{'w': 1, 'r_mov': 63, 'r_imul': 163} [('0x42ac60', 'a3dcc28900')] total 227",
+      "impact": "A 卡的 read_imul_count=162 与其 add 行均应订正；lead_recalc.py 的 read_imul_162 与 other_add 两项 PASS 随 TSV 缺陷失效"
+    },
+    {
+      "id": "D3",
+      "verdict": "PARTIAL",
+      "claim": "裸字节 dc c2 89 00 恰 227 次；226 次为 225 条读写指令加 1 条 add 立即数；另 1 次为 add 立即数字节 (file off 0x1a1002, VA 0x5a1002)；数据段引用为 0",
+      "sub_verdicts": {
+        "raw_count_227": "CONFIRMED",
+        "raw_all_in_text_section": "CONFIRMED",
+        "data_section_reference_zero": "CONFIRMED",
+        "structure_226_instructions_plus_1_embedded": "REFUTED",
+        "embedded_byte_belongs_to_add_immediate": "REFUTED"
+      },
+      "my_counts": {
+        "raw_hits_total": 227,
+        "raw_hits_by_section": {"text": 227},
+        "hits_inside_capstone_insn": 227,
+        "hits_orphan": 0,
+        "distinct_owning_instructions": 227,
+        "hits_per_instruction_max": 1,
+        "raw_hit_min_file_off": "0x29c2a",
+        "raw_hit_max_file_off": "0x1a985a",
+        "hit_at_file_0x1a1002": true
+      },
+      "evidence": [
+        "全文件扫描 227 次，按段归属：.text 227，.rdata/.data/.rsrc/.detour 均为 0",
+        "逐命中做区间归属：227 次命中各自落入且仅落入一个 Capstone 指令字节区间，孤立命中 0，无任何指令贡献 2 次命中",
+        "地面真值结构为 227 条独立指令各 1 次：1 写 + 63 mov 读 + 163 imul 读",
+        "0x1a1002 确实命中且 0x1a1002 + 0x400000 = 0x5a1002 成立，但该偏移是 0x5a0fff imul 的 disp32（file off 0x1a1001..0x1a1004）内部第 3 字节，不是 add 指令的立即数",
+        "指令内嵌字节实例仅此一发，其它 226 次全部是完整 4 字节操作数"
+      ],
+      "repro": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();pat=b'\\xdc\\xc2\\x89\\x00';pe=struct.unpack('<I',d[0x3c:0x40])[0];ns=struct.unpack('<H',d[pe+6:pe+8])[0];opt=pe+0x18;secs=[]\nfor i in range(ns):\n    o=opt+struct.unpack('<H',d[pe+20:pe+22])[0]+i*40\n    vs,va,rs,ro=struct.unpack('<IIII',d[o+8:o+24]);secs.append((d[o:o+8].rstrip(b'\\x00').decode(),ro,rs))\nh=[];i=0\nwhile True:\n    j=d.find(pat,i)\n    if j<0: break\n    h.append(j);i=j+1\nc={}\nfor x in h:\n    for n,ro,rs in secs:\n        if ro<=x<ro+rs: c[n]=c.get(n,0)+1;break\nprint(len(h),c)\"",
+      "expected": "227 {'text': 227}"
+    },
+    {
+      "id": "D4",
+      "verdict": "CONFIRMED",
+      "claim": "0x42ac56..0x42ac8b：dim = dword[eax+0xc] + dword[eax+8] + 1 存入 0x89c2dc，imul eax,eax 得平方，lea edi,[eax*4] 得 4 倍，push edi 后在 0x42ac70/0x42ac79/0x42ac82/0x42ac8b 四处调用 0x7c8e17",
+      "my_counts": {
+        "calls_to_7c8e17_in_func": 4,
+        "call_sites": ["0x42ac70", "0x42ac79", "0x42ac82", "0x42ac8b"],
+        "push_edi_count_before_calls": 4
+      },
+      "evidence": [
+        "42ac56 8b480c mov ecx,[eax+0xc]；42ac59 8b5008 mov edx,[eax+8]；42ac5c 8d441101 lea eax,[ecx+edx+1]；42ac60 a3dcc28900 mov [0x89c2dc],eax",
+        "42ac65 0fafc0 imul eax,eax；42ac68 8d3c8500000000 lea edi,[eax*4]（SIB 无基址无变址，disp32=0）；42ac6f 57 push edi",
+        "四处 call 的字节 e8a2e13900/e899e13900/e890e13900/e887e13900，小端 rel32 解码均为 0x7c8e17",
+        "0x42ac75 为 57 push edi，不是调用点；B 卡对该处的更正在本轮独立成立",
+        "Capstone 与 i686-w64-mingw32-objdump 双解码器结果一致"
+      ],
+      "repro": "python3 -c \"from capstone import *;d=open('ra2bench/gamemd.exe','rb').read();md=Cs(CS_ARCH_X86,CS_MODE_32)\nfor i in md.disasm(d[0x42ac52-0x400000:0x42ac93-0x400000],0x42ac52): print(hex(i.address),i.bytes.hex(),i.mnemonic,i.op_str)\"",
+      "expected": "14 条指令：mov eax,[esp+0xc] / mov ecx,[eax+0xc] / mov edx,[eax+8] / lea eax,[ecx+edx+1] / mov [0x89c2dc],eax / imul eax,eax / lea edi,[eax*4] / push edi / call 0x7c8e17 / push edi / mov [esi+0x1c],eax / call 0x7c8e17 / push edi / mov [esi+0x18],eax / call 0x7c8e17 / push edi / mov [esi+0x24],eax / call 0x7c8e17 / mov [esi+0x20],eax"
+    },
+    {
+      "id": "D5",
+      "verdict": "CONFIRMED",
+      "claim": "四个返回值分别存入 esi+0x1c/0x18/0x24/0x20；函数内无写循环或 rep stosd；四个缓冲区为独立同尺寸数组",
+      "my_counts": {
+        "func_insn_count": 72,
+        "func_span": "0x42ac00..0x42acea",
+        "rep_stos_movs_count": 0,
+        "backward_jumps_count": 0,
+        "mem_dest_instructions_in_func": 17,
+        "stores_into_allocated_buffers": 0
+      },
+      "evidence": [
+        "返回落点：0x42ac70 -> [esi+0x1c] (0x42ac76)；0x42ac79 -> [esi+0x18] (0x42ac7f)；0x42ac82 -> [esi+0x24] (0x42ac88)；0x42ac8b -> [esi+0x20] (0x42ac90)；四个 dword 字段互不重叠",
+        "函数体 72 条指令全扫：助记符以 rep 开头或含 stos/movs 的为 0；反向条件跳转为 0，即无循环",
+        "17 条内存写：4 条清零旧指针 [esi+0x18/0x1c/0x24/0x20] (0x42ac16/29/3c/4f)、1 条写 dim (0x42ac60)、4 条装新指针 (0x42ac76/7f/88/90)、8 条写派生全局 0x89a304/310/308/30c/314/318/31c/320；无一条写入被分配缓冲区内部",
+        "edi 在 0x42ac68 由 lea edi,[eax*4] 一次赋值后不再被修改（函数内其他 edi 写点仅 0x42ac04 xor edi,edi 与 0x42acc3 pop edi），四次 push edi 推入同一尺寸",
+        "被调方保持 edi：0x7c8e17 本体 6 条指令仅 push 1 / push [esp+8] / call 0x7c9442 / pop ecx / pop ecx / ret，不触及 edi；真实分配路径 0x7c946e 在 0x7c9479 push edi、0x7c94b9 pop edi 成对保存恢复",
+        "四个分配请求尺寸相同，均为 4*dim*dim 字节，故四个缓冲区独立且等长"
+      ],
+      "repro": "python3 -c \"from capstone import *;from capstone.x86 import *;d=open('ra2bench/gamemd.exe','rb').read();md=Cs(CS_ARCH_X86,CS_MODE_32);md.detail=True;seq=list(md.disasm(d[0x42ac00-0x400000:0x42acea+3-0x400000],0x42ac00));print('insn',len(seq));print('rep',[(hex(i.address),i.mnemonic) for i in seq if i.mnemonic.startswith('rep') or 'stos' in i.mnemonic or 'movs' in i.mnemonic]);print('memdst',[(hex(i.address),i.op_str) for i in seq if i.operands and i.operands[0].type==X86_OP_MEM]);print('bwd',[(hex(i.address),i.mnemonic) for i in seq if i.mnemonic.startswith('j') and i.operands and i.operands[0].type==X86_OP_IMM and i.operands[0].imm<i.address])\"",
+      "expected": "insn 72；rep []；memdst 17 条；bwd []"
+    },
+    {
+      "id": "D6",
+      "verdict": "CONFIRMED",
+      "claim": "全 insn.tsv 中 call 0x7c8e17 恰好 2832 条，文本匹配与 E8 rel32 小端解码一致",
+      "my_counts": {
+        "tsv_text_match": 2832,
+        "tsv_bytes_decode": 2832,
+        "native_raw_scan": 2832,
+        "raw_only": 0,
+        "tsv_only": 0,
+        "intersection": 2832,
+        "tsv_total_call": 94776,
+        "tsv_total_e8": 68245
+      },
+      "evidence": [
+        "TSV 文本口径：mnemonic=call 且 operand=0x7c8e17 共 2832",
+        "TSV 字节口径：e8 + rel32 小端（int.from_bytes(b[1:5],'little',signed=True)，目标=addr+5+rel）共 2832",
+        "两口径集合差为 0 条（仅文本 0，仅字节 0）",
+        "不经 TSV 的原生逐字节扫描全文件 4825360 字节，e8 命中且目标 0x7c8e17 恰 2832 处，首五个 file off 0x11d5/0x12c5/0x1341/0x17e4/0x19ed",
+        "原生扫描与 TSV 集合比对：仅原生 0，仅 TSV 0，交集 2832"
+      ],
+      "repro": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();t=0x7c8e17;h=[]\nfor o in range(len(d)-5):\n    if d[o]==0xe8 and o+0x400000+5+struct.unpack('<i',d[o+1:o+5])[0]==t: h.append(o+0x400000)\nt2=[int(l.split('\\t')[0],16) for l in open('_r281_lead/insn.tsv',encoding='utf-8',errors='replace') if len(l.split('\\t'))==4 and l.split('\\t')[2]=='call' and l.split('\\t')[3].strip()=='0x7c8e17']\nprint('raw',len(h),'tsv',len(t2),'raw_only',len(set(h)-set(t2)),'tsv_only',len(set(t2)-set(h)))\"",
+      "expected": "raw 2832 tsv 2832 raw_only 0 tsv_only 0"
+    },
+    {
+      "id": "D7",
+      "verdict": "CONFIRMED",
+      "claim": "函数入口 0x42ac00；eax 在 0x42ac52 由 mov eax,[esp+0xc] 装入；0x89c2dc 全表唯一写入点即初始化路径；直接调用者数量",
+      "my_counts": {
+        "func_entry": "0x42ac00",
+        "func_end": "0x42acea",
+        "direct_callers": 2,
+        "caller_sites": ["0x5671a5", "0x6851a7"],
+        "addr_taken_as_data": 0,
+        "trailing_nops_before_entry": 15
+      },
+      "evidence": [
+        "0x42abf0 c3 ret，0x42abf1..0x42abff 共 15 个 0x90 nop，0x42ac00 56 push esi 起始，8bf1 mov esi,ecx / 57 push edi / 33ff xor edi,edi 为标准 prologue",
+        "函数出口 0x42acea c20400 ret 4，其后 3 个 nop，0x42acf0 83ec28 sub esp,0x28 为下一函数入口，边界清晰",
+        "0x42ac52 8b44240c mov eax,[esp+0xc] 为 dim 计算链起点；函数内另有三处 eax 装入（0x42ac06/19/2c/3f 装旧指针字段用于判空释放），故严格表述为 dim 链起点",
+        "0x89c2dc 唯一写入点 0x42ac60 位于本体函数内，该函数同时设定 dim 并完成四个分配，按指令事实属初始化风格路径（不命名该函数）",
+        "直接调用者 2 个：0x5671a5 e8563aecff、0x6851a7 e8545adaff，字节解码目标均为 0x42ac00",
+        "全文件 4 字节数据 00 ac 42 00 出现 0 次，故无函数指针式间接调用者"
+      ],
+      "repro": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();h=[]\nfor o in range(len(d)-5):\n    if d[o]==0xe8 and o+0x400000+5+struct.unpack('<i',d[o+1:o+5])[0]==0x42ac00: h.append(hex(o+0x400000))\nprint('callers',len(h),h,'addr_taken',d.count(b'\\x00\\xac\\x42\\x00'))\"",
+      "expected": "callers 2 ['0x5671a5', '0x6851a7'] addr_taken 0"
+    },
+    {
+      "id": "D8",
+      "verdict": "CONFIRMED",
+      "claim": "0x578e8b/0x57a0f1/0x5856e3/0x585d32 四处尺寸为 0x50 乘 dim 平方（80 倍），与本处 4 倍 dim 平方不一致",
+      "my_counts": {
+        "sites": 4,
+        "all_target_7c8e17": true,
+        "size_factor_sites_1_2_3": 80,
+        "size_factor_site_4": 80,
+        "size_factor_site_0x42ac70": 4,
+        "ratio": 20
+      },
+      "evidence": [
+        "四处 call 字节解码：0x578e8b e887ff2400 -> 0x7c8e17；0x57a0f1 e821ed2400 -> 0x7c8e17；0x5856e3 e82f372400 -> 0x7c8e17；0x585d32 e8e0302400 -> 0x7c8e17",
+        "0x578e8b 链：578e7b 8b35dcc28900 mov esi,[0x89c2dc]；578e81 0faff6 imul esi,esi；578e84 8d04b6 lea eax,[esi+esi*4]；578e87 c1e004 shl eax,4；578e8a 50 push eax；578e8b call -> 5*dim^2*16 = 80*dim^2",
+        "0x57a0f1 链：57a0e1 mov esi,[0x89c2dc]；57a0e7 imul esi,esi；57a0ea lea eax,[esi+esi*4]；57a0ed shl eax,4；57a0f0 push eax；57a0f1 call -> 80*dim^2",
+        "0x5856e3 链：5856d3 mov esi,[0x89c2dc]；5856d9 imul esi,esi；5856dc lea eax,[esi+esi*4]；5856df shl eax,4；5856e2 push eax；5856e3 call -> 80*dim^2",
+        "0x585d32 链：585d0c 8b3ddcc28900 mov edi,[0x89c2dc]；585d16 0fafff imul edi,edi；585d2b 8d04bf lea eax,[edi+edi*4]；585d2e c1e004 shl eax,4；585d31 50 push eax；585d32 call -> 80*edi = 80*dim^2，B 卡原称 edi 来源未追溯，本轮已追溯到 0x585d0c 并由 0x585d16 自乘，故确认为 dim 平方",
+        "本处 0x42ac65 imul eax,eax；0x42ac68 lea edi,[eax*4] -> 4*dim^2；80 对 4，比值 20，表达式不一致成立"
+      ],
+      "repro": "python3 -c \"from capstone import *;d=open('ra2bench/gamemd.exe','rb').read();md=Cs(CS_ARCH_X86,CS_MODE_32)\nfor lo,hi in [(0x578e7b,0x578e8c),(0x57a0e1,0x57a0f2),(0x5856d3,0x5856e4),(0x585d0c,0x585d33),(0x42ac65,0x42ac70)]:\n    print('--',hex(lo))\n    for i in md.disasm(d[lo-0x400000:hi-0x400000],lo): print('  ',hex(i.address),i.bytes.hex(),i.mnemonic,i.op_str)\"",
+      "expected": "五段指令，前四段均含 imul 自乘 + lea [x+x*4] + shl 4 即 80 倍；末段为 42ac65 imul eax,eax / 42ac68 lea edi,[eax*4] / 42ac6f push edi 即 4 倍"
+    }
+  ],
+  "tsv_defect": {
+    "location": "VA 0x5a0fff (file off 0x1a0fff 起的指令边界)",
+    "tsv_rows": ["5a0fff 0f .byte 0x0f", "5a1000 af scasd eax, dword ptr es:[edi]", "5a1001 05dcc28900 add eax, 0x89c2dc"],
+    "ground_truth": ["5a0fff 0faf05dcc28900 imul eax, dword ptr [0x89c2dc]", "5a1006 0fbf4c2414 movsx ecx, word ptr [esp + 0x14]", "5a100b 03c1 add eax, ecx", "5a100d 8d1480 lea edx, [eax + eax*4]"],
+    "decoders_agreeing": ["chunked Capstone linear sweep", "i686-w64-mingw32-objdump byte-mode dump"],
+    "consequence": "TSV 少记 1 条 imul 读，多记 1 条幻影 add 立即数；A 卡的 read_imul 162 与 add 行、lead_recalc.py 的 read_imul_162 与 other_add 均随之失效",
+    "tsv_total_dot_prefixed_rows": 138,
+    "residual_risk": "其余 137 行点开头伪指令未逐条核验，凡以 insn.tsv 为唯一证据的计数结论建议补 chunked Capstone 地面真值扫描"
+  },
+  "lead_recalc_crosscheck": {
+    "claimed": "19 PASS 0 FAIL",
+    "audited": "17 项经本轮独立复算成立",
+    "invalidated": ["read_imul_162", "raw_in_operand_226"],
+    "note": "other_add 计数把幻影 add 行计入，同样应随 TSV 缺陷订正"
+  },
+  "self_tests": {
+    "positive": [
+      "0x42ac60 用 a3 字节扫描、TSV 方括号位置判据、Capstone CS_AC_WRITE 三法均判为写，PASS",
+      "0x7c8e17 的 call 计数三口径（TSV 文本 / TSV 字节解码 / 不经 TSV 的原生扫描）齐平 2832，PASS"
+    ],
+    "negative": [
+      "0x89c2dd 形态 ddc28900 全文件 0 命中，PASS",
+      "0x42ac00 作为 4 字节数据 0 命中，PASS",
+      "除 a3 外全部绝对地址写形态 0 命中，PASS"
+    ],
+    "discarded_run": "曾用错误换算 (va2off 多加 0x1000) 得出 0x5a1001 为 test 的错误片段，该次输出已作废，本轮结论不引用"
+  },
+  "integrity": {
+    "files_modified": ["_r293/r293aa/audit/audit_report.md", "_r293/r293aa/audit/verdict.json"],
+    "protected_files_touched": [],
+    "gamemd_launched": false,
+    "backticks_in_cards": false
+  }
+}

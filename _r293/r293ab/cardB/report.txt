@@ -1,0 +1,429 @@
+R293AB-B 静态取证报告（最终版）
+生成时间UTC: 2026-12-02T17:38:27.170333+00:00
+工作目录: /home/t628/projects/ra2-campaign-forge
+TSV: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+TSV行数: 1392706 sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+EXE: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+capstone: 5.0.7
+未启动gamemd.exe；未动态采样；未修改被审计文件。
+命令: 单进程 python3 脚本，流式两次扫描 TSV；capstone detail=True 仅用于 0x567000-0x567400(1KB)、0x684e00-0x685200(1KB)、0x685200-0x685300(256B)、0x42ac00-0x42ac80(128B)、0x42ac60-0x42ac80(32B)；全部结果一次落盘。
+
+== 偏移与反汇编边界声明 ==
+section .text VA=0x1000 raw=0x1000 vsize=0x3df38d rawsize=0x3e0000
+section .rdata VA=0x3e1000 raw=0x3e1000 vsize=0x30074 rawsize=0x31000
+section .data VA=0x412000 raw=0x412000 vsize=0x367be4 rawsize=0x6c000
+section .rsrc VA=0x77a000 raw=0x47e000 vsize=0x18128 rawsize=0x19000
+section .detour VA=0x793000 raw=0x497000 vsize=0x2718 rawsize=0x3000
+rva=0x2ac00 pefile_offset=0x2ac00 card_offset=0x2ac00
+rva=0x167000 pefile_offset=0x167000 card_offset=0x167000
+rva=0x284e00 pefile_offset=0x284e00 card_offset=0x284e00
+card_claim_holds=True
+重要订正: capstone 从区间起点线性反汇编与 TSV 指令边界不同（TSV 在 0x567000 处为 8b83...，capstone 从同字节起得到不同切分）；这不改变 call 点字节与 rel32 结论。以 TSV 地址/字节为权威，对调用点前后上下文用 capstone 线性窗口展示，并显式记录边界差异。
+段1边界统计: {"cap_count": 357, "tsv_count": 354, "shared_count": 348, "cap_only_count": 9, "tsv_only_count": 6, "shared_byte_mismatch_count": 0, "cap_only_first5": ["0x567000", "0x567006", "0x567008", "0x56700c", "0x56700e"], "tsv_only_first5": ["0x567001", "0x567007", "0x567011", "0x567017", "0x56701a"]}
+段2a边界统计: {"cap_count": 316, "tsv_count": 316, "shared_count": 315, "cap_only_count": 1, "tsv_only_count": 1, "shared_byte_mismatch_count": 0, "cap_only_first5": ["0x684e00"], "tsv_only_first5": ["0x6851fc"]}
+段2b边界统计: {"cap_count": 76, "tsv_count": 72, "shared_count": 70, "cap_only_count": 6, "tsv_only_count": 2, "shared_byte_mismatch_count": 0, "cap_only_first5": ["0x685200", "0x685202", "0x685203", "0x685204", "0x68520b"], "tsv_only_first5": ["0x685206", "0x68520c"]}
+被调边界统计: {"cap_count": 45, "tsv_count": 46, "shared_count": 45, "cap_only_count": 0, "tsv_only_count": 1, "shared_byte_mismatch_count": 0, "cap_only_first5": [], "tsv_only_first5": ["0x42ac7f"]}
+
+== B1 调用点 ==
+caller1 addr=0x5671a5 bytes=e8563aecff mnemonic=call operands=0x42ac00 rel32=0xffec3a56 computed=0x42ac00 tsv=e8563aecff
+caller2 addr=0x6851a7 bytes=e8545adaff mnemonic=call operands=0x42ac00 rel32=0xffda5a54 computed=0x42ac00 tsv=e8545adaff
+订正结论: 预期 0x5671a5/0x6851a7 均确认，无需改地址。
+== B1 调用点前后各30条（capstone线性窗口，段1） ==
+          0x567151   897e6c                     mov     dword ptr [esi + 0x6c], edi
+          0x567154   8d14bd00000000             lea     edx, [edi*4]
+          0x56715b   52                         push    edx
+          0x56715c   e8b61c2600                 call    0x7c8e17
+          0x567161   83c404                     add     esp, 4
+          0x567164   3bc3                       cmp     eax, ebx
+          0x567166   7418                       je      0x567180
+          0x567168   8d57ff                     lea     edx, [edi - 1]
+          0x56716b   8bc8                       mov     ecx, eax
+          0x56716d   3bd3                       cmp     edx, ebx
+          0x56716f   7c11                       jl      0x567182
+          0x567171   42                         inc     edx
+          0x567172   c60107                     mov     byte ptr [ecx], 7
+          0x567175   885901                     mov     byte ptr [ecx + 1], bl
+          0x567178   83c104                     add     ecx, 4
+          0x56717b   4a                         dec     edx
+          0x56717c   75f4                       jne     0x567172
+          0x56717e   eb02                       jmp     0x567182
+          0x567180   33c0                       xor     eax, eax
+          0x567182   894668                     mov     dword ptr [esi + 0x68], eax
+          0x567185   8b466c                     mov     eax, dword ptr [esi + 0x6c]
+          0x567188   8d0480                     lea     eax, [eax + eax*4]
+          0x56718b   d1e0                       shl     eax, 1
+          0x56718d   50                         push    eax
+          0x56718e   e8841c2600                 call    0x7c8e17
+          0x567193   83c404                     add     esp, 4
+          0x567196   8d8eec000000               lea     ecx, [esi + 0xec]
+          0x56719c   894670                     mov     dword ptr [esi + 0x70], eax
+          0x56719f   51                         push    ecx
+          0x5671a0   b9b8e88700                 mov     ecx, 0x87e8b8
+>>CALL<< 0x5671a5   e8563aecff                 call    0x42ac00
+          0x5671aa   33c0                       xor     eax, eax
+          0x5671ac   8dbea0000000               lea     edi, [esi + 0xa0]
+          0x5671b2   8d4801                     lea     ecx, [eax + 1]
+          0x5671b5   8b86f4000000               mov     eax, dword ptr [esi + 0xf4]
+          0x5671bb   0faf86f8000000             imul    eax, dword ptr [esi + 0xf8]
+          0x5671c2   ba01000000                 mov     edx, 1
+          0x5671c7   83c718                     add     edi, 0x18
+          0x5671ca   d3e2                       shl     edx, cl
+          0x5671cc   c1e002                     shl     eax, 2
+          0x5671cf   8bea                       mov     ebp, edx
+          0x5671d1   0fafea                     imul    ebp, edx
+          0x5671d4   99                         cdq     
+          0x5671d5   f7fd                       idiv    ebp
+          0x5671d7   8947e8                     mov     dword ptr [edi - 0x18], eax
+          0x5671da   8bc1                       mov     eax, ecx
+          0x5671dc   83f803                     cmp     eax, 3
+          0x5671df   7cd1                       jl      0x5671b2
+          0x5671e1   53                         push    ebx
+          0x5671e2   8bce                       mov     ecx, esi
+          0x5671e4   e8c7190000                 call    0x568bb0
+          0x5671e9   8bce                       mov     ecx, esi
+          0x5671eb   e8f0640000                 call    0x56d6e0
+          0x5671f0   8bce                       mov     ecx, esi
+          0x5671f2   e819530000                 call    0x56c510
+          0x5671f7   bf02000000                 mov     edi, 2
+          0x5671fc   8daebc000000               lea     ebp, [esi + 0xbc]
+          0x567202   8b5500                     mov     edx, dword ptr [ebp]
+          0x567205   8bcd                       mov     ecx, ebp
+          0x567207   ff520c                     call    dword ptr [edx + 0xc]
+          0x56720a   57                         push    edi
+== B1 调用点前后各30条（capstone线性窗口，段2） ==
+          0x685126   e8a5e50900                 call    0x7236d0
+          0x68512b   a130b2a800                 mov     eax, dword ptr [0xa8b230]
+          0x685130   8b8858120000               mov     ecx, dword ptr [eax + 0x1258]
+          0x685136   e815830c00                 call    0x74d450
+          0x68513b   8b0d30b2a800               mov     ecx, dword ptr [0xa8b230]
+          0x685141   8b8958120000               mov     ecx, dword ptr [ecx + 0x1258]
+          0x685147   e8548b0900                 call    0x71dca0
+          0x68514c   8b1530b2a800               mov     edx, dword ptr [0xa8b230]
+          0x685152   8b8a58120000               mov     ecx, dword ptr [edx + 0x1258]
+          0x685158   e833030300                 call    0x6b5490
+          0x68515d   b9e8f78700                 mov     ecx, 0x87f7e8
+          0x685162   e8b909fdff                 call    0x655b20
+          0x685167   8b1580eab000               mov     edx, dword ptr [0xb0ea80]
+          0x68516d   8b3584eda800               mov     esi, dword ptr [0xa8ed84]
+          0x685173   83faff                     cmp     edx, -1
+          0x685176   741f                       je      0x685197
+          0x685178   8b0d88eab000               mov     ecx, dword ptr [0xb0ea88]
+          0x68517e   83faff                     cmp     edx, -1
+          0x685181   740e                       je      0x685191
+          0x685183   8bc6                       mov     eax, esi
+          0x685185   2bc2                       sub     eax, edx
+          0x685187   3bc1                       cmp     eax, ecx
+          0x685189   7d04                       jge     0x68518f
+          0x68518b   2bc8                       sub     ecx, eax
+          0x68518d   eb02                       jmp     0x685191
+          0x68518f   33c9                       xor     ecx, ecx
+          0x685191   890d88eab000               mov     dword ptr [0xb0ea88], ecx
+          0x685197   68d4f88700                 push    0x87f8d4
+          0x68519c   b9b8e88700                 mov     ecx, 0x87e8b8
+          0x6851a1   893580eab000               mov     dword ptr [0xb0ea80], esi
+>>CALL<< 0x6851a7   e8545adaff                 call    0x42ac00
+          0x6851ac   e89f59ebff                 call    0x53ab50
+          0x6851b1   e81a10daff                 call    0x4261d0
+          0x6851b6   b9e8f78700                 mov     ecx, 0x87f7e8
+          0x6851bb   6a02                       push    2
+          0x6851bd   e82ef1e6ff                 call    0x4f42f0
+          0x6851c2   a15035b700                 mov     eax, dword ptr [0xb73550]
+          0x6851c7   6a00                       push    0
+          0x6851c9   6a00                       push    0
+          0x6851cb   50                         push    eax
+          0x6851cc   ff159c147e00               call    dword ptr [0x7e149c]
+          0x6851d2   e839f00a00                 call    0x734210
+          0x6851d7   33c9                       xor     ecx, ecx
+          0x6851d9   e892f00a00                 call    0x734270
+          0x6851de   5e                         pop     esi
+          0x6851df   e96cbafdff                 jmp     0x660c50
+          0x6851e4   90                         nop     
+          0x6851e5   90                         nop     
+          0x6851e6   90                         nop     
+          0x6851e7   90                         nop     
+          0x6851e8   90                         nop     
+          0x6851e9   90                         nop     
+          0x6851ea   90                         nop     
+          0x6851eb   90                         nop     
+          0x6851ec   90                         nop     
+          0x6851ed   90                         nop     
+          0x6851ee   90                         nop     
+          0x6851ef   90                         nop     
+          0x6851f0   a130b2a800                 mov     eax, dword ptr [0xa8b230]
+          0x6851f5   53                         push    ebx
+          0x6851f6   ba00400000                 mov     edx, 0x4000
+== B1 调用点前后各30条（TSV权威边界，段1） ==
+          0x567151   897e6c                     mov     dword ptr [esi + 0x6c], edi
+          0x567154   8d14bd00000000             lea     edx, [edi*4]
+          0x56715b   52                         push    edx
+          0x56715c   e8b61c2600                 call    0x7c8e17
+          0x567161   83c404                     add     esp, 4
+          0x567164   3bc3                       cmp     eax, ebx
+          0x567166   7418                       je      0x567180
+          0x567168   8d57ff                     lea     edx, [edi - 1]
+          0x56716b   8bc8                       mov     ecx, eax
+          0x56716d   3bd3                       cmp     edx, ebx
+          0x56716f   7c11                       jl      0x567182
+          0x567171   42                         inc     edx
+          0x567172   c60107                     mov     byte ptr [ecx], 7
+          0x567175   885901                     mov     byte ptr [ecx + 1], bl
+          0x567178   83c104                     add     ecx, 4
+          0x56717b   4a                         dec     edx
+          0x56717c   75f4                       jne     0x567172
+          0x56717e   eb02                       jmp     0x567182
+          0x567180   33c0                       xor     eax, eax
+          0x567182   894668                     mov     dword ptr [esi + 0x68], eax
+          0x567185   8b466c                     mov     eax, dword ptr [esi + 0x6c]
+          0x567188   8d0480                     lea     eax, [eax + eax*4]
+          0x56718b   d1e0                       shl     eax, 1
+          0x56718d   50                         push    eax
+          0x56718e   e8841c2600                 call    0x7c8e17
+          0x567193   83c404                     add     esp, 4
+          0x567196   8d8eec000000               lea     ecx, [esi + 0xec]
+          0x56719c   894670                     mov     dword ptr [esi + 0x70], eax
+          0x56719f   51                         push    ecx
+          0x5671a0   b9b8e88700                 mov     ecx, 0x87e8b8
+>>CALL<< 0x5671a5   e8563aecff                 call    0x42ac00
+          0x5671aa   33c0                       xor     eax, eax
+          0x5671ac   8dbea0000000               lea     edi, [esi + 0xa0]
+          0x5671b2   8d4801                     lea     ecx, [eax + 1]
+          0x5671b5   8b86f4000000               mov     eax, dword ptr [esi + 0xf4]
+          0x5671bb   0faf86f8000000             imul    eax, dword ptr [esi + 0xf8]
+          0x5671c2   ba01000000                 mov     edx, 1
+          0x5671c7   83c718                     add     edi, 0x18
+          0x5671ca   d3e2                       shl     edx, cl
+          0x5671cc   c1e002                     shl     eax, 2
+          0x5671cf   8bea                       mov     ebp, edx
+          0x5671d1   0fafea                     imul    ebp, edx
+          0x5671d4   99                         cdq     
+          0x5671d5   f7fd                       idiv    ebp
+          0x5671d7   8947e8                     mov     dword ptr [edi - 0x18], eax
+          0x5671da   8bc1                       mov     eax, ecx
+          0x5671dc   83f803                     cmp     eax, 3
+          0x5671df   7cd1                       jl      0x5671b2
+          0x5671e1   53                         push    ebx
+          0x5671e2   8bce                       mov     ecx, esi
+          0x5671e4   e8c7190000                 call    0x568bb0
+          0x5671e9   8bce                       mov     ecx, esi
+          0x5671eb   e8f0640000                 call    0x56d6e0
+          0x5671f0   8bce                       mov     ecx, esi
+          0x5671f2   e819530000                 call    0x56c510
+          0x5671f7   bf02000000                 mov     edi, 2
+          0x5671fc   8daebc000000               lea     ebp, [esi + 0xbc]
+          0x567202   8b5500                     mov     edx, dword ptr [ebp]
+          0x567205   8bcd                       mov     ecx, ebp
+          0x567207   ff520c                     call    dword ptr [edx + 0xc]
+          0x56720a   57                         push    edi
+== B1 调用点前后各30条（TSV权威边界，段2） ==
+          0x685126   e8a5e50900                 call    0x7236d0
+          0x68512b   a130b2a800                 mov     eax, dword ptr [0xa8b230]
+          0x685130   8b8858120000               mov     ecx, dword ptr [eax + 0x1258]
+          0x685136   e815830c00                 call    0x74d450
+          0x68513b   8b0d30b2a800               mov     ecx, dword ptr [0xa8b230]
+          0x685141   8b8958120000               mov     ecx, dword ptr [ecx + 0x1258]
+          0x685147   e8548b0900                 call    0x71dca0
+          0x68514c   8b1530b2a800               mov     edx, dword ptr [0xa8b230]
+          0x685152   8b8a58120000               mov     ecx, dword ptr [edx + 0x1258]
+          0x685158   e833030300                 call    0x6b5490
+          0x68515d   b9e8f78700                 mov     ecx, 0x87f7e8
+          0x685162   e8b909fdff                 call    0x655b20
+          0x685167   8b1580eab000               mov     edx, dword ptr [0xb0ea80]
+          0x68516d   8b3584eda800               mov     esi, dword ptr [0xa8ed84]
+          0x685173   83faff                     cmp     edx, -1
+          0x685176   741f                       je      0x685197
+          0x685178   8b0d88eab000               mov     ecx, dword ptr [0xb0ea88]
+          0x68517e   83faff                     cmp     edx, -1
+          0x685181   740e                       je      0x685191
+          0x685183   8bc6                       mov     eax, esi
+          0x685185   2bc2                       sub     eax, edx
+          0x685187   3bc1                       cmp     eax, ecx
+          0x685189   7d04                       jge     0x68518f
+          0x68518b   2bc8                       sub     ecx, eax
+          0x68518d   eb02                       jmp     0x685191
+          0x68518f   33c9                       xor     ecx, ecx
+          0x685191   890d88eab000               mov     dword ptr [0xb0ea88], ecx
+          0x685197   68d4f88700                 push    0x87f8d4
+          0x68519c   b9b8e88700                 mov     ecx, 0x87e8b8
+          0x6851a1   893580eab000               mov     dword ptr [0xb0ea80], esi
+>>CALL<< 0x6851a7   e8545adaff                 call    0x42ac00
+          0x6851ac   e89f59ebff                 call    0x53ab50
+          0x6851b1   e81a10daff                 call    0x4261d0
+          0x6851b6   b9e8f78700                 mov     ecx, 0x87f7e8
+          0x6851bb   6a02                       push    2
+          0x6851bd   e82ef1e6ff                 call    0x4f42f0
+          0x6851c2   a15035b700                 mov     eax, dword ptr [0xb73550]
+          0x6851c7   6a00                       push    0
+          0x6851c9   6a00                       push    0
+          0x6851cb   50                         push    eax
+          0x6851cc   ff159c147e00               call    dword ptr [0x7e149c]
+          0x6851d2   e839f00a00                 call    0x734210
+          0x6851d7   33c9                       xor     ecx, ecx
+          0x6851d9   e892f00a00                 call    0x734270
+          0x6851de   5e                         pop     esi
+          0x6851df   e96cbafdff                 jmp     0x660c50
+          0x6851e4   90                         nop     
+          0x6851e5   90                         nop     
+          0x6851e6   90                         nop     
+          0x6851e7   90                         nop     
+          0x6851e8   90                         nop     
+          0x6851e9   90                         nop     
+          0x6851ea   90                         nop     
+          0x6851eb   90                         nop     
+          0x6851ec   90                         nop     
+          0x6851ed   90                         nop     
+          0x6851ee   90                         nop     
+          0x6851ef   90                         nop     
+          0x6851f0   a130b2a800                 mov     eax, dword ptr [0xa8b230]
+          0x6851f5   53                         push    ebx
+          0x6851f6   ba00400000                 mov     edx, 0x4000
+
+== 被调函数入口 ==
+0x42ac00   56                         push    esi
+0x42ac01   8bf1                       mov     esi, ecx
+0x42ac03   57                         push    edi
+0x42ac04   33ff                       xor     edi, edi
+0x42ac06   8b4618                     mov     eax, dword ptr [esi + 0x18]
+0x42ac09   3bc7                       cmp     eax, edi
+0x42ac0b   740c                       je      0x42ac19
+0x42ac0d   50                         push    eax
+0x42ac0e   e82adf3900                 call    0x7c8b3d
+0x42ac13   83c404                     add     esp, 4
+0x42ac16   897e18                     mov     dword ptr [esi + 0x18], edi
+0x42ac19   8b461c                     mov     eax, dword ptr [esi + 0x1c]
+0x42ac1c   3bc7                       cmp     eax, edi
+0x42ac1e   740c                       je      0x42ac2c
+0x42ac20   50                         push    eax
+0x42ac21   e817df3900                 call    0x7c8b3d
+0x42ac26   83c404                     add     esp, 4
+0x42ac29   897e1c                     mov     dword ptr [esi + 0x1c], edi
+0x42ac2c   8b4624                     mov     eax, dword ptr [esi + 0x24]
+0x42ac2f   3bc7                       cmp     eax, edi
+0x42ac31   740c                       je      0x42ac3f
+0x42ac33   50                         push    eax
+0x42ac34   e804df3900                 call    0x7c8b3d
+0x42ac39   83c404                     add     esp, 4
+0x42ac3c   897e24                     mov     dword ptr [esi + 0x24], edi
+入口=0x42ac00 首条ret=0x42acea 全部ret=['0x42acea', '0x42aed5'] 指令数=72
+取参: 0x42ac52 mov eax,[esp+0xc]；该偏移对应调用前 push 参数（见下）。
+
+== B2 caller1 ==
+入口=0x567110 入口到调用点指令数=55
+调用前30条中的push:
+  0x56715b   52                         push    edx
+  0x56718d   50                         push    eax
+  0x56719f   51                         push    ecx
+调用前30条中的lea:
+  0x567154   8d14bd00000000             lea     edx, [edi*4]
+  0x567168   8d57ff                     lea     edx, [edi - 1]
+  0x567188   8d0480                     lea     eax, [eax + eax*4]
+  0x567196   8d8eec000000               lea     ecx, [esi + 0xec]
+调用前30条中的mov:
+  0x56716b   8bc8                       mov     ecx, eax
+  0x567172   c60107                     mov     byte ptr [ecx], 7
+  0x567175   885901                     mov     byte ptr [ecx + 1], bl
+  0x567182   894668                     mov     dword ptr [esi + 0x68], eax
+  0x567185   8b466c                     mov     eax, dword ptr [esi + 0x6c]
+  0x56719c   894670                     mov     dword ptr [esi + 0x70], eax
+  0x5671a0   b9b8e88700                 mov     ecx, 0x87e8b8
+调用前最后一条push: 0x56719f   51                         push    ecx
+源值反向链:
+  0x567196   8d8eec000000               lea     ecx, [esi + 0xec]
+  0x567182   894668                     mov     dword ptr [esi + 0x68], eax
+  0x567180   33c0                       xor     eax, eax
+  0x567164   3bc3                       cmp     eax, ebx
+  0x56713e   8b86f4000000               mov     eax, dword ptr [esi + 0xf4]
+  0x56713b   895e70                     mov     dword ptr [esi + 0x70], ebx
+  0x567115   33db                       xor     ebx, ebx
+  0x567110   53                         push    ebx
+判定: 来自本函数已分配对象（反向链含 lea 寄存器基址；对象分配方式静态未决）
+字段名静态未决；不推断类型。
+
+== B2 caller2 ==
+入口=0x685120 入口到调用点指令数=33
+调用前30条中的push:
+  0x685197   68d4f88700                 push    0x87f8d4
+调用前30条中的lea:
+调用前30条中的mov:
+  0x68512b   a130b2a800                 mov     eax, dword ptr [0xa8b230]
+  0x685130   8b8858120000               mov     ecx, dword ptr [eax + 0x1258]
+  0x68513b   8b0d30b2a800               mov     ecx, dword ptr [0xa8b230]
+  0x685141   8b8958120000               mov     ecx, dword ptr [ecx + 0x1258]
+  0x68514c   8b1530b2a800               mov     edx, dword ptr [0xa8b230]
+  0x685152   8b8a58120000               mov     ecx, dword ptr [edx + 0x1258]
+  0x68515d   b9e8f78700                 mov     ecx, 0x87f7e8
+  0x685167   8b1580eab000               mov     edx, dword ptr [0xb0ea80]
+  0x68516d   8b3584eda800               mov     esi, dword ptr [0xa8ed84]
+  0x685178   8b0d88eab000               mov     ecx, dword ptr [0xb0ea88]
+  0x685183   8bc6                       mov     eax, esi
+  0x685191   890d88eab000               mov     dword ptr [0xb0ea88], ecx
+  0x68519c   b9b8e88700                 mov     ecx, 0x87e8b8
+  0x6851a1   893580eab000               mov     dword ptr [0xb0ea80], esi
+调用前最后一条push: 0x685197   68d4f88700                 push    0x87f8d4
+源值反向链:
+  未构建
+判定: 来自立即数地址（push imm32；是否对象指针静态未决）
+字段名静态未决；不推断类型。
+
+== B3 位移8/0xc写入统计（mov，目标非esp/ebp基址） ==
+被调函数区间: disp8=0 [] disp0xc=0 []
+调用者1区间: disp8=0 [] disp0xc=0 []
+调用者2区间: disp8=0 [] disp0xc=0 []
+全TSV disp8总数=4721 前20=0x401655, 0x401a30, 0x402852, 0x403827, 0x403880, 0x4038a4, 0x405bee, 0x405d31, 0x405e71, 0x405fc4, 0x40603b, 0x40604c, 0x4060d6, 0x4060e7, 0x406101, 0x406118, 0x407125, 0x407159, 0x407195, 0x4072c5
+全TSV disp0xc总数=2719 前20=0x401665, 0x401f84, 0x401f96, 0x401f9b, 0x4020c1, 0x4021d2, 0x402449, 0x4024fd, 0x402b1c, 0x402b5e, 0x40382a, 0x403883, 0x4038ab, 0x404763, 0x405be2, 0x405d34, 0x406427, 0x406510, 0x40712b, 0x4071b2
+形态计数:
+  disp=8 token=byte ptr [eax + 8] count=17
+  disp=8 token=byte ptr [ebx + 8] count=12
+  disp=8 token=byte ptr [ecx + 8] count=17
+  disp=8 token=byte ptr [edi + 8] count=5
+  disp=8 token=byte ptr [esi + 8] count=38
+  disp=8 token=dword ptr [eax + 8] count=579
+  disp=8 token=dword ptr [ebx + 8] count=212
+  disp=8 token=dword ptr [ecx + 8] count=556
+  disp=8 token=dword ptr [edi + 8] count=427
+  disp=8 token=dword ptr [edx + 8] count=486
+  disp=8 token=dword ptr [esi + 8] count=2327
+  disp=8 token=word ptr [eax + 8] count=31
+  disp=8 token=word ptr [ecx + 8] count=1
+  disp=8 token=word ptr [edi + 8] count=4
+  disp=8 token=word ptr [edx + 8] count=1
+  disp=8 token=word ptr [esi + 8] count=8
+  disp=12 token=byte ptr [eax + 0xc] count=45
+  disp=12 token=byte ptr [ebx + 0xc] count=8
+  disp=12 token=byte ptr [ecx + 0xc] count=19
+  disp=12 token=byte ptr [edi + 0xc] count=57
+  disp=12 token=byte ptr [edx + 0xc] count=2
+  disp=12 token=byte ptr [esi + 0xc] count=946
+  disp=12 token=dword ptr [eax + 0xc] count=281
+  disp=12 token=dword ptr [ebx + 0xc] count=130
+  disp=12 token=dword ptr [ecx + 0xc] count=202
+  disp=12 token=dword ptr [edi + 0xc] count=136
+  disp=12 token=dword ptr [edx + 0xc] count=167
+  disp=12 token=dword ptr [esi + 0xc] count=685
+  disp=12 token=word ptr [eax + 0xc] count=2
+  disp=12 token=word ptr [ebx + 0xc] count=2
+  disp=12 token=word ptr [ecx + 0xc] count=2
+  disp=12 token=word ptr [edi + 0xc] count=28
+  disp=12 token=word ptr [edx + 0xc] count=2
+  disp=12 token=word ptr [esi + 0xc] count=5
+不把位移等同字段类型。
+== B4 正负控 ==
+正控: 0x42ac52 | 8b44240c | mov | eax, dword ptr [esp + 0xc]
+正控结果=PASS
+负控TSV: 0x42ac75 | 57 | push | edi
+负控capstone: {'addr': '0x42ac75', 'bytes': '57', 'mnemonic': 'push', 'operands': 'edi'}
+负控结果=PASS
+自测通过(13):
+  PASS call1=0x5671a5且唯一
+  PASS call2=0x6851a7且唯一
+  PASS 两call均E8且rel32回算0x42ac00
+  PASS call点字节与TSV一致
+  PASS 正控42ac52=mov eax,[esp+0xc]
+  PASS 负控42ac75=57 push edi非call
+  PASS 被调入口与首ret定位
+  PASS 调用者入口定位
+  PASS capstone与TSV在交集地址字节一致（段1）
+  PASS capstone与TSV在交集地址字节一致（段2a）
+  PASS capstone与TSV在交集地址字节一致（段2b）
+  PASS capstone与TSV在交集地址字节一致（被调）
+  PASS PE复核VA-ImageBase=文件偏移
+自测失败(0):

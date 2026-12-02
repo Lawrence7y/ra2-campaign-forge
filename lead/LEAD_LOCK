@@ -12506,3 +12506,34 @@ WW short: R293W 0x58bdc0 no-vptr 0x50 initializer and 0x59d510 true boundary 0x5
 **D 未取得.** 0x578290 返回对象动态类型、[0xaa0e18] 运行期值须 win-main；其它调用者是否后续写缺口静态不可判；门禁 C20/C7/C11、F23/F35 次优先。证据 _r293/r293x/EVIDENCE_R293X.md。
 
 XX short: R293X 0x58bdc0 coverage corrected to 72 bytes/25 writes and 0x585d4e gap stays unwritten; 0x59e533+38 accesses split 4 grid slots vs 2 ring-pop objects. Evidence _r293/r293x/EVIDENCE_R293X.md.
+
+=== SEGMENT SS · R293Y（2026-12-03）· 0x58bdc0 缺口四簇全未补齐·静态不可判 · 网格槽与弹出对象 +0x38 零写无别名 · 门禁 C11 现态 exit 1 仅 C16b
+
+**A 两问两判据.** 问一 余下三簇 0x578ea7/0x57a109/0x5856ff 是否补齐 0x04..0x07/0x4c..0x4f 缺口；判据为调用点后同对象缺口写与 0x58c2c0 网格槽混淆排除。问二 缺口字段类型与后段 +0x38 是否跨对象复用；判据为全 TSV disp4/4c 归因写与基址链。门禁核 C11 12 id 现态。
+**B 实证.** 三簇缺口写 0，对象由 0x7c8e17 分配，0x58c2c0 调用在调用点后写网格槽 +0x40/+0x49/+0x4a。disp4 6858/disp4c 923，归因网格槽写 0；0x58bdc0 无 vptr，c7 仅 [eax+0x40]=-1。窗口 70 条：网格槽 +0x38/+0x4b、弹出对象 +0x24/+0x38/+0x11a/+0x11b。门禁 exit 1，唯一 FAIL C16b，C11 ok=0 fail=0 frozen=12 none=19。
+**C 审计与订正.** 1226/1227/1228 hy4free 申请80实跑28/25/13轮无 OVERTIME，16/5/7 PASS；1229 deepseek 申请50实跑23轮 OVERTIME，6 CONFIRMED/0 REFUTED，D1-D5 非阻断；主会话 lead_recalc 28 PASS/0 FAIL、audit_recalc 27 PASS/0 FAIL。D2 口径订正为窗口 70 指令/29 内存操作数/24 非栈/16 ECX-EAX 基。
+**D 未取得.** 缺口运行期值、0x578290 返回对象动态类型、[0xabed10] 别名须 win-main；F23/F35/F24/F29 次优先，禁止预估回填。证据 _r293/r293y/EVIDENCE_R293Y.md。
+
+SS short: R293Y 0x58bdc0 gap unwritten in all four callers and statically untyped; grid slot vs popped object +0x38 zero-write no alias; gate exit 1 only C16b, R137 5 FAIL stale. Evidence _r293/r293y/EVIDENCE_R293Y.md.
+
+
+=== SEGMENT TT · R293Z（2026-12-03）· 0x58bdc0 前置分配 dim²×0x50 网格·HeapAlloc 不清零·C20 非 realpath/inode 且升版绕过自登记
+**A 两问两判据.** 问一 0x58bdc0 缺口 +0x04..0x07/0x4c..0x4f 前置 0x7c8e17 分配是否清零、尺寸可否静态定；判据为分配点 push 尺寸来源链与分配到构造的覆盖写。问二 C20 是否 realpath/inode 双校验、R128/R129 可否自然触发；判据为脚本原文关键词计数与临时副本正反控。结论：尺寸 0x50×dim²（dim=[0x89c2dc] 运行期值），缺口写 0，HeapAlloc dwFlags=0；C20 零 realpath/inode，升版绕过为自登记盲区，R128/R129 可自然触发。
+**B 实证.** 四分配点 0x578e8b/0x57a0f1/0x5856e3/0x585d32 同构链 mov [0x89c2dc]/imul/lea x+x*4/shl 4；gap 写 0；0x7c8e17 子串 2833 = call 2832 + 入口 1。C20 边界 1409..1415、normpath 1496/1504；R128 423..428、R129 433..440；现态 exit 1 仅 C16b，真差集 391..399 共 9 个（文本 8 个截断）。
+**C 审计与订正.** 1231 hy4free 申请80实跑59轮 OVERTIME 52/0；1232 失败 61 轮 error_max_turns，1233 同卡重试 27 轮无 OVERTIME 16/0；1234 deepseek 申请50实跑35轮 OVERTIME，8 CONFIRMED/1 PARTIAL/0 REFUTED；主会话 lead_recalc 30 PASS/0 FAIL、audit_recalc 20 PASS/0 FAIL。采纳 HeapAlloc 加强、A3 精度、B4 真差集 9 个与 R129 现态 19 条订正。
+**D 未取得.** dim 运行期值、缺口实际堆内容、[0xabed10] 别名须 win-main；C16b 重钉与六节号空缺口径、F23/F35/F24/F29 次优先，禁止预估回填。证据 _r293/r293z/EVIDENCE_R293Z.md。
+
+TT short: R293Z four allocator sites are dim²×0x50 grid allocation with HeapAlloc dwFlags=0 so 0x58bdc0 gap stays uninitialized; C20 is normpath-only with self-registered upgrade-order blind spot, R128/R129 naturally triggerable; gate exit 1 only C16b true diff 391..399. Evidence _r293/r293z/EVIDENCE_R293Z.md.
+
+
+**UU · R293AA 收口.** 静态本体：dim 全局 0x89c2dc 写指令唯一 0x42ac60 a3dcc28900，dim=[obj+0xc]+[obj+8]+1（函数 0x42ac00，eax 取 [esp+0xc]），H1 硬编码与 H3 多处写排除、支持 H2 运行期对象字段。同函数 0x7c8e17 四处调用 0x42ac70/79/82/8b 返回存 esi+0x1c/0x18/0x24/0x20，四个 4×dim² 独立数组；与 R293Z 80×dim² 槽数组两套体系。引用地面真值 mov 64/imul 163/add 0，裸字节 227 次全在 .text 数据段 0。审计发现 insn.tsv 在 0x5a0fff 解码失步（一条 imul 被错分三行伪指令，TSV 共 138 行点开头伪指令），主会话逐命中归属解码订正。free 卡 1236 实跑 27 轮、1237 实跑 21 轮无 OVERTIME；审计 1238 实跑 24 轮 OVERTIME 6 CONFIRMED/2 PARTIAL；主会话 lead_recalc 19+audit_recalc 12 项 PASS/0 FAIL。门禁现态复测 exit 1 唯一 FAIL C16b，unpinned 10 个 ids 391..398（上轮记 9 个已过期）。未取得：dim 运行期数值、[obj+8]/[obj+0xc] 字段名、四个 4×dim² 数组运行期内容须 win-main；C16b 重钉、F23/F35/F24/F29 次优先。证据 _r293/r293aa/EVIDENCE_R293AA.md。
+
+UU short: R293AA dim global 0x89c2dc has a single write at 0x42ac60 with dim=[obj+0xc]+[obj+8]+1 from a runtime parameter object, four 0x7c8e17 calls allocate 4*dim^2 arrays stored to esi+0x1c/0x18/0x24/0x20; cross-family audit found insn.tsv desync at 0x5a0fff and lead recomputed ground truth imul 163 mov 64 add 0. Evidence _r293/r293aa/EVIDENCE_R293AA.md.
+
+**VV · R293AB 收口.** 静态本体：0x58xxxx 网格区间 TSV 失步仅 3 条点开头伪指令，0x89c2dc 引用地面真与 TSV 均 66（mov 30/imul 36）；0x42ac00 两直接调用者 0x5671a5/0x6851a7 字节与回算闭合，参数对象源链分别静态未决与含全局指针，字段名/运行期值须 win-main。free 卡 1240/1241 产物已落盘（申请 80 轮，实际轮次未回收）；deepseek 审计 1242 无产物按取消处理；主会话复算 14 PASS/0 FAIL。门禁 exit 1 唯一 FAIL C16b（391..398）。证据 _r293/r293ab/EVIDENCE_R293AB.md。
+
+VV short: R293AB grid TSV desync is local with 3 pseudo lines and 66/66 dim reference parity; both direct callers of 0x42ac00 verified, object field names remain dynamic-only. Evidence _r293/r293ab/EVIDENCE_R293AB.md.
+**WW · R293AC 收口.** 静态本体：0x42ac00 两个直接调用者 this 均为 .data 常量 0x87e8b8，栈参数分别来自 lea ecx,[esi+0xec] 与 push 0x87f8d4；call 前 esp 偏移 -20/-8，callee [esp+0xc] 正确锚点为 caller esp+0。dim 网格 0x89c2dc 引用 skipdata 地面真与 TSV 均 66，64 为跳转表 0x58bda4 首字节 8c 导致的普通扫描中止，不是页边界。free 卡 1244 实跑 10 轮无 OVERTIME、1245 实跑 28 轮 OVERTIME；审计 1246 实跑 16 轮 OVERTIME 43 PASS/0 FAIL；主会话 19+14+13 PASS/0 FAIL。门禁 exit 1 唯一 FAIL C16b（391..398）。证据 _r293/r293ac/EVIDENCE_R293AC.md。
+
+WW short: R293AC closes both callers of 0x42ac00 to this=0x87e8b8 with stack-param sources, and proves dim 66/66 with skipdata while plain 64 is a jump-table decode stop. Evidence _r293/r293ac/EVIDENCE_R293AC.md.
+

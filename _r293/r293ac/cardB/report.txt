@@ -1,0 +1,77 @@
+=== B1 INPUT VALIDATION ===
+exe_size=4825360 exe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True
+imagebase=0x400000 sections=[{"name": ".text", "va": 4096, "va_abs": 4198400, "vsize": 4060045, "raw": 4096, "rsize": 4063232}, {"name": ".rdata", "va": 4067328, "va_abs": 8261632, "vsize": 196724, "raw": 4067328, "rsize": 200704}, {"name": ".data", "va": 4268032, "va_abs": 8462336, "vsize": 3570660, "raw": 4268032, "rsize": 442368}, {"name": ".rsrc", "va": 7839744, "va_abs": 12034048, "vsize": 98600, "raw": 4710400, "rsize": 102400}, {"name": ".detour", "va": 7942144, "va_abs": 12136448, "vsize": 10008, "raw": 4812800, "rsize": 12288}]
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=True tsv_lines=1392706 unique=1392706 malformed=0 duplicates=0
+=== B2 DIRECT E8 CALLS TO 0x42ac00 ===
+direct_count=2 tsv_text_call_count=2 text_hits=0x5671a5,0x6851a7
+{"call_addr": "0x5671a5", "bytes": "e8563aecff", "rel32_signed": -1295786, "rel32_calc": "0x42ac00", "tsv_mn": "call", "tsv_op": "0x42ac00", "entry_candidate": "0x567110", "nearest_ret_before": "0x56710b"}
+{"call_addr": "0x6851a7", "bytes": "e8545adaff", "rel32_signed": -2467244, "rel32_calc": "0x42ac00", "tsv_mn": "call", "tsv_op": "0x42ac00", "entry_candidate": "0x685120", "nearest_ret_before": "0x685116"}
+=== B3/B4 DATAFLOW ===
+-- caller1 range=["0x567110", "0x5671a5"]
+push 0x567110 seq=1 push ebx
+push 0x567111 seq=2 push ebp
+push 0x567112 seq=3 push esi
+push 0x567117 seq=4 push edi
+push 0x56711f seq=5 push eax
+push 0x567132 seq=6 push eax
+push 0x56715b seq=7 push edx
+push 0x56718d seq=8 push eax
+push 0x56719f seq=9 push ecx
+esp_offset_bytes_at_call=20 arg1_at_esp_before_call=ecx arg1_push_addr=0x56719f arg1_push_depth_before=16
+callee_sees_arg1_at_esp_plus_0xc_after_two_pushes
+unmatched_push_stack=[[0, "ebx"], [4, "ebp"], [8, "esi"], [12, "edi"], [16, "ecx"]]
+ecx_def 0x567144 mov ecx, dword ptr [esi + 0xf8]
+ecx_def 0x56716b mov ecx, eax
+ecx_def 0x567196 lea ecx, [esi + 0xec]
+ecx_def 0x5671a0 mov ecx, 0x87e8b8
+esi_field 0x56713e disp=0xf4 mov eax, dword ptr [esi + 0xf4] rw=read
+esi_field 0x567144 disp=0xf8 mov ecx, dword ptr [esi + 0xf8] rw=read
+esi_field 0x567196 disp=0xec lea ecx, [esi + 0xec] rw=read
+-- caller2 range=["0x685120", "0x6851a7"]
+push 0x685120 seq=1 push esi
+push 0x685197 seq=2 push 0x87f8d4
+esp_offset_bytes_at_call=8 arg1_at_esp_before_call=0x87f8d4 arg1_push_addr=0x685197 arg1_push_depth_before=4
+callee_sees_arg1_at_esp_plus_0xc_after_two_pushes
+unmatched_push_stack=[[0, "esi"], [4, "0x87f8d4"]]
+ecx_def 0x685130 mov ecx, dword ptr [eax + 0x1258]
+ecx_def 0x68513b mov ecx, dword ptr [0xa8b230]
+ecx_def 0x685141 mov ecx, dword ptr [ecx + 0x1258]
+ecx_def 0x685152 mov ecx, dword ptr [edx + 0x1258]
+ecx_def 0x68515d mov ecx, 0x87f7e8
+ecx_def 0x685178 mov ecx, dword ptr [0xb0ea88]
+ecx_def 0x68519c mov ecx, 0x87e8b8
+ecx_last_def_caller1={"addr": "0x5671a0", "insn": "mov ecx, 0x87e8b8", "bytes": "b9b8e88700"}
+ecx_last_def_caller2={"addr": "0x68519c", "insn": "mov ecx, 0x87e8b8", "bytes": "b9b8e88700"}
+caller1_arg1_source_note=push_ecx_at_0x56719f_uses_lea_ecx_esi_plus_0xec_at_0x567196_then_ecx_overwritten_by_0x5671a0
+caller2_arg1_source_note=push_imm_0x87f8d4_at_0x685197_then_ecx_set_to_0x87e8b8_at_0x68519c
+section_0x87f8d4={"name": ".data", "va": 4268032, "va_abs": 8462336, "vsize": 3570660, "raw": 4268032, "rsize": 442368}
+section_0x87e8b8={"name": ".data", "va": 4268032, "va_abs": 8462336, "vsize": 3570660, "raw": 4268032, "rsize": 442368}
+callee_accesses=[{"addr": "0x42ac52", "disp": "0xc", "insn": "mov eax, dword ptr [esp + 0xc]", "rw": "read", "bytes": "8b44240c"}, {"addr": "0x42ac56", "disp": "0xc", "insn": "mov ecx, dword ptr [eax + 0xc]", "rw": "read", "bytes": "8b480c"}, {"addr": "0x42ac59", "disp": "0x8", "insn": "mov edx, dword ptr [eax + 8]", "rw": "read", "bytes": "8b5008"}] writes_count=0 writes=[]
+caller_field_writes=[] count=0
+=== B5 DIM REFS 0x580000..0x590000 ===
+chunk_size=16384 chunk_count=4
+chunk {"start": "0x580000", "end": "0x584000", "insn_count": 5133, "dim_refs": 0}
+chunk {"start": "0x584000", "end": "0x588000", "insn_count": 5362, "dim_refs": 4}
+chunk {"start": "0x588000", "end": "0x58c000", "insn_count": 6524, "dim_refs": 0}
+chunk {"start": "0x58c000", "end": "0x590000", "insn_count": 5195, "dim_refs": 60}
+tsv_count=66 by_mnemonic={"mov": 30, "imul": 36} gt_count=64 by_mnemonic={"mov": 28, "imul": 36}
+tsv_addrs=0x5856d3,0x585721,0x585991,0x585d0c,0x58be20,0x58bead,0x58c1c4,0x58c1f4,0x58c214,0x58c244,0x58c270,0x58c2a4,0x58c2d7,0x58c320,0x58c3bf,0x58c4a3,0x58c5a3,0x58c6c0,0x58c8e8,0x58c919,0x58c96e,0x58cc20,0x58cd4b,0x58cda0,0x58ce2e,0x58ce9f,0x58cf91,0x58d010,0x58d07f,0x58d0b2,0x58d0d4,0x58d104,0x58d123,0x58d1dd,0x58d22f,0x58d304,0x58d3e1,0x58d48d,0x58d502,0x58d5dc,0x58d6df,0x58d713,0x58d81c,0x58d90e,0x58d92c,0x58d9cb,0x58db3b,0x58dbd3,0x58dc92,0x58de87,0x58e05b,0x58e4cf,0x58e6a1,0x58e856,0x58eafe,0x58ec20,0x58eea2,0x58ef6f,0x58efcb,0x58f1b1,0x58f25f,0x58f2e6,0x58f304,0x58f896,0x58f90a,0x58f925
+gt_addrs=0x5856d3,0x585721,0x585991,0x585d0c,0x58c1c4,0x58c1f4,0x58c214,0x58c244,0x58c270,0x58c2a4,0x58c2d7,0x58c320,0x58c3bf,0x58c4a3,0x58c5a3,0x58c6c0,0x58c8e8,0x58c919,0x58c96e,0x58cc20,0x58cd4b,0x58cda0,0x58ce2e,0x58ce9f,0x58cf91,0x58d010,0x58d07f,0x58d0b2,0x58d0d4,0x58d104,0x58d123,0x58d1dd,0x58d22f,0x58d304,0x58d3e1,0x58d48d,0x58d502,0x58d5dc,0x58d6df,0x58d713,0x58d81c,0x58d90e,0x58d92c,0x58d9cb,0x58db3b,0x58dbd3,0x58dc92,0x58de87,0x58e05b,0x58e4cf,0x58e6a1,0x58e856,0x58eafe,0x58ec20,0x58eea2,0x58ef6f,0x58efcb,0x58f1b1,0x58f25f,0x58f2e6,0x58f304,0x58f896,0x58f90a,0x58f925
+tsv_only=0x58be20,0x58bead gt_only=
+=== B6 POSITIVE AND NEGATIVE CONTROLS ===
+positive_detail=[{"addr": "0x5a0fff", "bytes": "0faf05dcc28900", "mn": "imul", "op": "eax, dword ptr [0x89c2dc]", "id": "imul", "ops": [{"type": 1, "access": 3}, {"type": 3, "access": 1, "disp": "0x89c2dc", "base": 0}]}] positive_tsv={"addr": "0x5a0fff", "bytes": "0f", "mn": ".byte", "op": "0x0f"} ok=True
+negative_0x89c2dd bare_bytes=dc c2 89 01 tsv_hits=0 gt_hits=0
+=== SELF TEST ===
+pass_count=15 fail_count=2
+pass=exe_sha256_matches_expected,imagebase_0x400000,tsv_sha256_matches_expected,direct_callers_exactly_two,callee_42ac56_and_42ac59_are_reads,no_callee_writes_to_obj8_c12,no_caller_writes_to_obj_ec_8_c,callee_uses_ecx_as_this_and_stack_arg1,caller1_this_is_0x87e8b8,caller2_this_is_0x87e8b8,caller1_arg1_push_is_0x56719f,caller2_arg1_push_is_0x685197,dim_refs_tsv_66,positive_control_0x5a0fff,negative_control_0x89c2dd_zero_hits
+fail=dim_refs_gt_66,dim_ref_sets_equal
+
+=== INTERPRETATION AND CARD-OBSERVATION RECONCILIATION (appended after one-shot run) ===
+B2 gave exactly two direct E8 call sites to 0x42ac00: 0x5671a5 and 0x6851a7. Entry candidates are 0x567110 and 0x685120.
+B3 stack replay at the call instructions: caller1 esp offset from its entry is 20 bytes and caller2 is 8 bytes; two pushes inside the callee before reading [esp+0xc] mean the caller-side top-of-stack push is the callee argument object. The last unmatched caller-side pushes are push ecx at 0x56719f (caller1) and push 0x87f8d4 at 0x685197 (caller2).
+Caller1: 0x567196 lea ecx,[esi+0xec] is followed by push ecx at 0x56719f, then 0x5671a0 mov ecx,0x87e8b8 immediately before the call. Therefore the esi+0xec object is the first stack argument, not the this pointer. The this pointer at the call is the constant 0x87e8b8.
+Caller2: 0x685197 push 0x87f8d4 is the first stack argument. 0x68519c mov ecx,0x87e8b8 immediately before the call supplies the this pointer. The 0xa8b230 assignments earlier in the caller are not the this pointer for this call.
+B4 detail decode confirms 0x42ac56 mov ecx,[eax+0xc] and 0x42ac59 mov edx,[eax+8] are reads, not writes. Callee writes to object +8/+0xc = 0; caller writes to esi+0xec/+8/+0xc in the two audited ranges = 0. The static chain to a concrete object for the first stack argument remains unresolved: caller1 pushes an address derived from the enclosing object at esi+0xec; caller2 pushes the static .data address 0x87f8d4. Neither requires a write to those fields inside these ranges.
+B5 result is an honest mismatch against the card's suggested value: TSV = 66 (mov 30, imul 36); chunked Capstone disasm_lite ground truth = 64 (mov 28, imul 36), with TSV-only addresses 0x58be20 and 0x58bead and no ground-truth-only addresses. The card says both must be 66 or all differences must be listed; the complete two-address difference set is listed above and in summary.json. The 64KB whole-chunk run gave the same 64 because those two addresses decode as other instructions in ground truth.
+B6 positive control passed: 0x5a0fff TSV is 0f/.byte/0x0f; Capstone detail gives 0faf05dcc28900 imul eax, dword ptr [0x89c2dc]. Negative control passed: VA 0x89c2dd bare bytes dc c2 89 01 have zero operand hits in TSV and zero in ground truth.
+Self-test final: 15 pass, 2 fail; the two fails are only the B5 expected-count/set-equality checks, recorded rather than hidden. All B1 through B4 and B6 checks pass.

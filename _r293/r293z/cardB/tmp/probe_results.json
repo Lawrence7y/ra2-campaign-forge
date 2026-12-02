@@ -1,0 +1,785 @@
+{
+  "static": {
+    "gate_sha256": "2aa53930f5d1ca9dec8838ec29de6a232bdc5e65f544000cb40ae90db5276019",
+    "gate_bytes": 78293,
+    "gate_split_lines": 1543,
+    "gate_effective_lines": 1542,
+    "c20_lines": [
+      {
+        "line": 1302,
+        "text": "# R182（采纳审计 #435 的 B3）：C20 需要区分「指针坏了」与「C19 根本没跑到」。"
+      },
+      {
+        "line": 1385,
+        "text": "# ---- C20 [R182 新增] 三方路径一致性：gate_runner / facts_floors / 指针必须指同一份台账 ----"
+      },
+      {
+        "line": 1392,
+        "text": "# 且无任何 C20 条目 ⇒ 现状是「三份常量各写各的、无人守同一性」，不是「已有人守」。"
+      },
+      {
+        "line": 1409,
+        "text": "# **边界（R182 改诚实，替代 v1 那句「由 D0 与 C19 负责」）**：C20 只证三处指向同一绝对路径。"
+      },
+      {
+        "line": 1414,
+        "text": "# 建一个更高版本号的目录（复制现版台账）但不改任何指针 ⇒ check_disc exit 0、C19 与 C20 均报 ok、零告警），"
+      },
+      {
+        "line": 1415,
+        "text": "# 登记为未取得项，**不以 C20 的绿色代表已覆盖**。"
+      },
+      {
+        "line": 1416,
+        "text": "C20_GR = os.path.join(ROOT, '_r161', 'gate_runner.py')"
+      },
+      {
+        "line": 1417,
+        "text": "C20_VDIR_RE = r'R17_R\\d+_FACTINDEX_V\\d+'"
+      },
+      {
+        "line": 1419,
+        "text": "def _c20_ast_ledger(txt):"
+      },
+      {
+        "line": 1440,
+        "text": "def _c20_vdir_literals(txt):"
+      },
+      {
+        "line": 1448,
+        "text": "                        and re.fullmatch(C20_VDIR_RE, a.value):"
+      },
+      {
+        "line": 1452,
+        "text": "def _c20_imports_same(txt):"
+      },
+      {
+        "line": 1457,
+        "text": "_c20 = 'not-run'"
+      },
+      {
+        "line": 1458,
+        "text": "if not os.path.exists(C20_GR):"
+      },
+      {
+        "line": 1459,
+        "text": "    fails.append('C20 gate_runner.py missing: %s (the third copy of the ledger path is the one '"
+      },
+      {
+        "line": 1461,
+        "text": "                 '\"nothing to check\")' % C20_GR)"
+      },
+      {
+        "line": 1463,
+        "text": "    _c20_txt = io.open(C20_GR, encoding='utf-8', newline='').read()"
+      },
+      {
+        "line": 1464,
+        "text": "    _c20_ff = _c19_eval_expect_cur(C19_FACTS) if os.path.exists(C19_FACTS) else None"
+      },
+      {
+        "line": 1465,
+        "text": "    _c20_ptr = _c19_abs"
+      },
+      {
+        "line": 1466,
+        "text": "    _c20_same_src = _c20_imports_same(_c20_txt)"
+      },
+      {
+        "line": 1468,
+        "text": "        _c20_pair = _c20_ast_ledger(_c20_txt)"
+      },
+      {
+        "line": 1469,
+        "text": "        _c20_vdirs = _c20_vdir_literals(_c20_txt)"
+      },
+      {
+        "line": 1470,
+        "text": "        _c20_ast_err = None"
+      },
+      {
+        "line": 1472,
+        "text": "        _c20_pair, _c20_vdirs, _c20_ast_err = None, set(), _e"
+      },
+      {
+        "line": 1473,
+        "text": "    if _c20_ast_err is not None:"
+      },
+      {
+        "line": 1474,
+        "text": "        fails.append('C20 gate_runner.py unparseable (%s): cannot verify the three-way link'"
+      },
+      {
+        "line": 1475,
+        "text": "                     % _c20_ast_err)"
+      },
+      {
+        "line": 1476,
+        "text": "    elif _c20_same_src and _c20_ff is not None:"
+      },
+      {
+        "line": 1477,
+        "text": "        _c20_gr = _c20_ff"
+      },
+      {
+        "line": 1478,
+        "text": "        notes.append('C20 gate_runner LEDGER is imported from facts_floors (single source of '"
+      },
+      {
+        "line": 1480,
+        "text": "    elif _c20_pair is None:"
+      },
+      {
+        "line": 1481,
+        "text": "        fails.append('C20 cannot resolve LEDGER in gate_runner.py (the runner must declare which '"
+      },
+      {
+        "line": 1484,
+        "text": "        _c20_gr = None"
+      },
+      {
+        "line": 1486,
+        "text": "        _c20_gr = os.path.join(R14, _c20_pair[0], _c20_pair[1])"
+      },
+      {
+        "line": 1487,
+        "text": "        if len(_c20_vdirs) != 1:"
+      },
+      {
+        "line": 1488,
+        "text": "            fails.append('C20 gate_runner.py carries %d distinct ledger version literals %r '"
+      },
+      {
+        "line": 1490,
+        "text": "                         'silently)' % (len(_c20_vdirs), sorted(_c20_vdirs)))"
+      },
+      {
+        "line": 1491,
+        "text": "    if _c20_gr is None:"
+      },
+      {
+        "line": 1494,
+        "text": "        if _c20_ff is None:"
+      },
+      {
+        "line": 1495,
+        "text": "            fails.append('C20 cannot resolve EXPECT_CUR in facts_floors.py')"
+      },
+      {
+        "line": 1496,
+        "text": "        elif os.path.normpath(_c20_gr) != os.path.normpath(_c20_ff):"
+      },
+      {
+        "line": 1497,
+        "text": "            fails.append('C20 gate_runner.LEDGER=%r vs facts_floors.EXPECT_CUR=%r (the runner '"
+      },
+      {
+        "line": 1499,
+        "text": "                         % (_c20_gr, _c20_ff))"
+      },
+      {
+        "line": 1500,
+        "text": "        if _c20_ptr is None:"
+      },
+      {
+        "line": 1501,
+        "text": "            fails.append('C20 pointer not usable (C19 pointer state=%r); see the C19 entry above '"
+      },
+      {
+        "line": 1504,
+        "text": "        elif os.path.normpath(_c20_gr) != os.path.normpath(_c20_ptr):"
+      },
+      {
+        "line": 1505,
+        "text": "            fails.append('C20 gate_runner.LEDGER=%r vs pointer=%r (the runner drives both gates '"
+      },
+      {
+        "line": 1507,
+        "text": "                         % (_c20_gr, _c20_ptr))"
+      },
+      {
+        "line": 1509,
+        "text": "            fails.append('C20 cannot certify the three-way link while C19 is %r (the pointer '"
+      },
+      {
+        "line": 1510,
+        "text": "                         'itself failed; a green C20 note here would be misleading)'"
+      },
+      {
+        "line": 1512,
+        "text": "        if not [x for x in fails if x.startswith('C20')]:"
+      },
+      {
+        "line": 1513,
+        "text": "            _c20 = 'ok(%s)' % os.path.basename(os.path.dirname(_c20_gr))"
+      },
+      {
+        "line": 1514,
+        "text": "            notes.append('C20 three-way ledger path (runner/facts/pointer): all three resolve to '"
+      },
+      {
+        "line": 1515,
+        "text": "                         '%r ; C19 pointer state=%r' % (_c20_gr, _c19_ptr_state))"
+      },
+      {
+        "line": 1517,
+        "text": "            _c20 = 'FAIL'"
+      },
+      {
+        "line": 1534,
+        "text": "print('C20 three-way ledger path: %s' % _c20)"
+      }
+    ],
+    "path_api_lines": [
+      {
+        "line": 26,
+        "text": "    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))"
+      },
+      {
+        "line": 32,
+        "text": "SELF = os.path.abspath(__file__)"
+      },
+      {
+        "line": 1361,
+        "text": "                    if os.path.normpath(_c19_exp) != os.path.normpath(_c19_abs):"
+      },
+      {
+        "line": 1496,
+        "text": "        elif os.path.normpath(_c20_gr) != os.path.normpath(_c20_ff):"
+      },
+      {
+        "line": 1504,
+        "text": "        elif os.path.normpath(_c20_gr) != os.path.normpath(_c20_ptr):"
+      }
+    ],
+    "realpath_count": 0,
+    "st_ino_count": 0,
+    "os_stat_count": 0,
+    "fails_append_lines": [
+      {
+        "line": 60,
+        "text": "fails.append('C1 DISC_RECHECK.tsv missing')"
+      },
+      {
+        "line": 63,
+        "text": "if '\\r' in txt: fails.append('C1b DISC_RECHECK.tsv contains CR (must be LF-only)')"
+      },
+      {
+        "line": 67,
+        "text": "fails.append('C1 rows %d != disciplines %d' % (len(rows), len(defs)))"
+      },
+      {
+        "line": 70,
+        "text": "fails.append('C2 discipline numbers mismatch: %s vs %s' % (nums, sorted(defs)))"
+      },
+      {
+        "line": 80,
+        "text": "fails.append('C3 colcount %d (id %s)' % (len(r), r[0] if r else '?')); continue"
+      },
+      {
+        "line": 83,
+        "text": "fails.append('C3 id %s later-column empty' % r[0])"
+      },
+      {
+        "line": 85,
+        "text": "fails.append('C3 id %s later-column not in {有,无}: %r' % (r[0], later[:20]))"
+      },
+      {
+        "line": 90,
+        "text": "fails.append('C4 id %s claims recheck but product path empty' % r[0])"
+      },
+      {
+        "line": 92,
+        "text": "fails.append('C4 id %s claims recheck but checkexpr none' % r[0])"
+      },
+      {
+        "line": 99,
+        "text": "fails.append('C9 id %s judge-column empty/placeholder (%s)' % (r[0], _jr))"
+      },
+      {
+        "line": 101,
+        "text": "fails.append('C9 id %s anchor-column empty/placeholder (%s)' % (r[0], _ar))"
+      },
+      {
+        "line": 131,
+        "text": "fails.append('C6 cross-namespace refs %d > threshold %d (--c6max= to raise deliberately)'"
+      },
+      {
+        "line": 136,
+        "text": "fails.append('C6 DISC_NS_MAP.tsv missing (old numbering must be mapped, not guessed)')"
+      },
+      {
+        "line": 142,
+        "text": "fails.append('C6 map INCLUDE rows %d != cross-namespace refs %d (must cover every ref)'"
+      },
+      {
+        "line": 214,
+        "text": "else: fails.append('C7 id %s expr %s mismatch (%s)' % (r[0], expr.split(' ')[0], detail))"
+      },
+      {
+        "line": 248,
+        "text": "fails.append('C7c vacuous check expression(s) on ids ' + repr(_c7c_bad[:8])"
+      },
+      {
+        "line": 277,
+        "text": "fails.append('C7d product/expression table changed: sha256 %s != pinned %s ; drifted ids=%s '"
+      },
+      {
+        "line": 313,
+        "text": "fails.append('C7b shape census drifted: %s=%d but pinned %s '"
+      },
+      {
+        "line": 319,
+        "text": "fails.append('C7b pinned shape %s=%d vanished from the table entirely' % (_k, _v))"
+      },
+      {
+        "line": 334,
+        "text": "else: fails.append('C8 id %s section %r not found in R14_COMMON' % (r[0], r[1]))"
+      },
+      {
+        "line": 343,
+        "text": "fails.append('C10 self row must register GATE_VER (e.g. grep=(?m)^GATE_VER = \\'R49\\')')"
+      },
+      {
+        "line": 345,
+        "text": "fails.append('C10 self GATE_VER registered %s != actual %s' % (m.group(1), GATE_VER))"
+      },
+      {
+        "line": 350,
+        "text": "fails.append('C10 no row registers check_disc.py (gate has no gate)')"
+      },
+      {
+        "line": 371,
+        "text": "fails.append('C11b loadable gap drifted: %s != pinned %s (fix the rows, then re-pin deliberately)'"
+      },
+      {
+        "line": 383,
+        "text": "fails.append('C11 frozen-class registry TAMPERED: sha256 %s != registered %s '"
+      },
+      {
+        "line": 389,
+        "text": "fails.append('C11 frozen-class registry DISC_UNVERIFIABLE.tsv MISSING '"
+      },
+      {
+        "line": 425,
+        "text": "fails.append('C11 id %s claims-none but its product carries %d '"
+      },
+      {
+        "line": 438,
+        "text": "fails.append('C11 id %s claims-none but its check expression no longer holds '"
+      },
+      {
+        "line": 444,
+        "text": "fails.append('C11 id %s claims recheck but verifier unavailable' % r[0])"
+      },
+      {
+        "line": 457,
+        "text": "fails.append('C11 id %s registered structurally-unverifiable but now '"
+      },
+      {
+        "line": 477,
+        "text": "fails.append('C11 id %s frozen-class row failed verification for a reason that is '"
+      },
+      {
+        "line": 483,
+        "text": "fails.append('C11 id %s claims recheck but has no valid self-description line (%s)'"
+      },
+      {
+        "line": 507,
+        "text": "fails.append('%s frozen row cols=%d (must be 8)' % (_fid, len(_c)))"
+      },
+      {
+        "line": 511,
+        "text": "fails.append('%s frozen but not claims-\\u6709 in DISC_RECHECK (freeze != escape hatch)'"
+      },
+      {
+        "line": 514,
+        "text": "fails.append('%s frozen row has empty product/expr' % _fid)"
+      },
+      {
+        "line": 518,
+        "text": "fails.append('%s frozen anchor does not hold (%s) :: %s' % (_fid, _det, _e[:40]))"
+      },
+      {
+        "line": 522,
+        "text": "fails.append('%s frozen reason empty' % _fid)"
+      },
+      {
+        "line": 524,
+        "text": "fails.append('%s frozen timestamp not strict ISO8601(+HH:MM): %r' % (_fid, _at))"
+      },
+      {
+        "line": 559,
+        "text": "fails.append('C12b frozen registry is not a faithful copy of the live table: %s '"
+      },
+      {
+        "line": 588,
+        "text": "fails.append('C13 id %d has no 纪律 %d · definition in R14_COMMON (cannot cross-check section)'"
+      },
+      {
+        "line": 591,
+        "text": "fails.append('C13 id %d section %r != definition section(s) %s (col2 must point at the defining section)'"
+      },
+      {
+        "line": 618,
+        "text": "fails.append('C14 col2/col3/col4 free-text table changed: sha256 %s != pinned %s ; drifted ids=%s '"
+      },
+      {
+        "line": 637,
+        "text": "fails.append('C15 R14_COMMON section(s) disappeared: %d missing %s (content loss is NOT allowed; '"
+      },
+      {
+        "line": 641,
+        "text": "fails.append('C15 R14_COMMON last 2.x section %s < pinned %d (tail truncation)'"
+      },
+      {
+        "line": 645,
+        "text": "fails.append('C15 R14_COMMON bytes %d < floor %d (lost >= %d B)'"
+      },
+      {
+        "line": 648,
+        "text": "fails.append('C15 R14_COMMON 2.x headings %d < floor %d' % (len(_secs15), C15_FLOOR_HEAD))"
+      },
+      {
+        "line": 1077,
+        "text": "fails.append('C16d floor table TAMPERED: sha256 ' + _c16_sha[:16] + ' != registered '"
+      },
+      {
+        "line": 1089,
+        "text": "fails.append('C16 section(s) hollowed out (body below per-section floor): ' + repr(_c16_bad[:8])"
+      },
+      {
+        "line": 1094,
+        "text": "fails.append('C16 R14_COMMON section(s) gone: ' + str(len(_miss16)) + ' missing '"
+      },
+      {
+        "line": 1106,
+        "text": "fails.append('C16c unpinned section(s) with no body text: ' + repr(_c16_shell[:8])"
+      },
+      {
+        "line": 1110,
+        "text": "fails.append('C16b unpinned sections ' + str(len(_unp16)) + ' > ' + str(C16_UNPINNED_MAX)"
+      },
+      {
+        "line": 1176,
+        "text": "fails.append('C17a 时间上不可能的自述行集合变了：实测 %s != 钉住 %s '"
+      },
+      {
+        "line": 1180,
+        "text": "fails.append('C17a pin TAMPERED: sha256 %s != registered %s'"
+      },
+      {
+        "line": 1184,
+        "text": "fails.append('C17b at=%s 的跨轮复用数降到 %d (< pinned %d)：要么真回跑补了行，'"
+      },
+      {
+        "line": 1189,
+        "text": "fails.append('C17b 出现新的跨轮复用 at 值 %s（同一秒值落在多个轮次目录 = 复制粘贴特征）'"
+      },
+      {
+        "line": 1216,
+        "text": "fails.append('C18 vacuity pin drifted: %s = %d != pinned %d (if a real DISC_RECHECK '"
+      },
+      {
+        "line": 1226,
+        "text": "fails.append('C18 vacuity cause changed: claims-有 set %s != frozen set %s '"
+      },
+      {
+        "line": 1308,
+        "text": "fails.append('C19 pointer file missing: %s (the pointer is what declares the current '"
+      },
+      {
+        "line": 1312,
+        "text": "fails.append('C19 facts_floors.py missing: %s' % C19_FACTS)"
+      },
+      {
+        "line": 1321,
+        "text": "fails.append('C19 pointer fields unparseable (sha=%r bytes=%r dir=%r relpath=%r)'"
+      },
+      {
+        "line": 1328,
+        "text": "fails.append('C19 pointer relative path does not exist: %r -> %r '"
+      },
+      {
+        "line": 1335,
+        "text": "fails.append('C19 pointer sha %s != on-disk sha %s of %r'"
+      },
+      {
+        "line": 1338,
+        "text": "fails.append('C19 pointer bytes %s != on-disk bytes %d of %r'"
+      },
+      {
+        "line": 1342,
+        "text": "fails.append('C19 pointer version dir %r != actual dir %r of the declared '"
+      },
+      {
+        "line": 1349,
+        "text": "fails.append('C19 facts_floors.py unparseable (%s): cannot verify the link' % e)"
+      },
+      {
+        "line": 1358,
+        "text": "fails.append('C19 cannot resolve EXPECT_CUR in facts_floors.py '"
+      },
+      {
+        "line": 1362,
+        "text": "fails.append('C19 fact gate targets a different file than the pointer: '"
+      },
+      {
+        "line": 1370,
+        "text": "fails.append('C19 facts_floors.py lacks %s literal' % _c19_nm)"
+      },
+      {
+        "line": 1372,
+        "text": "fails.append('C19 facts %s %r != on-disk %r of %r'"
+      },
+      {
+        "line": 1459,
+        "text": "fails.append('C20 gate_runner.py missing: %s (the third copy of the ledger path is the one '"
+      },
+      {
+        "line": 1474,
+        "text": "fails.append('C20 gate_runner.py unparseable (%s): cannot verify the three-way link'"
+      },
+      {
+        "line": 1481,
+        "text": "fails.append('C20 cannot resolve LEDGER in gate_runner.py (the runner must declare which '"
+      },
+      {
+        "line": 1488,
+        "text": "fails.append('C20 gate_runner.py carries %d distinct ledger version literals %r '"
+      },
+      {
+        "line": 1495,
+        "text": "fails.append('C20 cannot resolve EXPECT_CUR in facts_floors.py')"
+      },
+      {
+        "line": 1497,
+        "text": "fails.append('C20 gate_runner.LEDGER=%r vs facts_floors.EXPECT_CUR=%r (the runner '"
+      },
+      {
+        "line": 1501,
+        "text": "fails.append('C20 pointer not usable (C19 pointer state=%r); see the C19 entry above '"
+      },
+      {
+        "line": 1505,
+        "text": "fails.append('C20 gate_runner.LEDGER=%r vs pointer=%r (the runner drives both gates '"
+      },
+      {
+        "line": 1509,
+        "text": "fails.append('C20 cannot certify the three-way link while C19 is %r (the pointer '"
+      },
+      {
+        "line": 1522,
+        "text": "if not os.path.exists(p): fails.append('C5 %s missing' % name); continue"
+      },
+      {
+        "line": 1524,
+        "text": "if c != exp: fails.append('C5 %s CRLF=%d expected %d' % (name, c, exp))"
+      }
+    ]
+  },
+  "experiments": [
+    {
+      "label": "LIVE_ORIGINAL",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)"
+      ],
+      "c20_lines": [
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C20 three-way ledger path: ok(R17_R131_FACTINDEX_V654)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "stdout_len": 2809
+    },
+    {
+      "label": "MIRROR_HARDLINK_CONTROL",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)"
+      ],
+      "c20_lines": [
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_hardlink/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C20 three-way ledger path: ok(R17_R131_FACTINDEX_V654)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_hardlink/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "stdout_len": 2847
+    },
+    {
+      "label": "TRIGGER_LEDGER_MISMATCH",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)",
+        "FAIL  C20 gate_runner.LEDGER='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V653/FACT_INDEX.tsv' vs facts_floors.EXPECT_CUR='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' (the runner feeds gate 2 a different file than gate 2 checks by default)",
+        "FAIL  C20 gate_runner.LEDGER='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V653/FACT_INDEX.tsv' vs pointer='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' (the runner drives both gates against a version the pointer no longer declares)"
+      ],
+      "c20_lines": [
+        "C20 three-way ledger path: FAIL",
+        "FAIL  C20 gate_runner.LEDGER='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V653/FACT_INDEX.tsv' vs facts_floors.EXPECT_CUR='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' (the runner feeds gate 2 a different file than gate 2 checks by default)",
+        "FAIL  C20 gate_runner.LEDGER='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V653/FACT_INDEX.tsv' vs pointer='/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_ledger_mismatch/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' (the runner drives both gates against a version the pointer no longer declares)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "stdout_len": 3433
+    },
+    {
+      "label": "CONTROL_SYMLINK_GATE_RUNNER",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)"
+      ],
+      "c20_lines": [
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_symlink_gate/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C20 three-way ledger path: ok(R17_R131_FACTINDEX_V654)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_symlink_gate/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "lstat_inode_symlink": 2761854,
+      "lstat_inode_alt": 2132489,
+      "stat_inode_followed": 2132489,
+      "inode_differs": true,
+      "stdout_len": 2851
+    },
+    {
+      "label": "TRIGGER_SECOND_LEDGER_LITERAL",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)",
+        "FAIL  C20 gate_runner.py carries 2 distinct ledger version literals ['R17_R131_FACTINDEX_V653', 'R17_R131_FACTINDEX_V654'] (expected exactly 1; a second copy is a constant that can drift silently)"
+      ],
+      "c20_lines": [
+        "C20 three-way ledger path: FAIL",
+        "FAIL  C20 gate_runner.py carries 2 distinct ledger version literals ['R17_R131_FACTINDEX_V653', 'R17_R131_FACTINDEX_V654'] (expected exactly 1; a second copy is a constant that can drift silently)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "stdout_len": 2775
+    },
+    {
+      "label": "TRIGGER_R128_SELF_DESC",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C11 id 31 claims-none but its product carries 1 self-description line(s) for this discipline (R128)",
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)",
+        "FAIL  C18 vacuity pin drifted: claims_none_rows = 18 != pinned 19 (if a real DISC_RECHECK line was produced, this is good news -- re-pin C18_VACUOUS deliberately; do NOT let the count move silently)"
+      ],
+      "c20_lines": [
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_r128/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C20 three-way ledger path: ok(R17_R131_FACTINDEX_V654)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_r128/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "stdout_len": 3152
+    },
+    {
+      "label": "TRIGGER_R129_EXPR_BROKEN",
+      "exit": 1,
+      "fail_lines": [
+        "FAIL  C7 id 31 expr grep=G2 mismatch (grep hits=0)",
+        "FAIL  C11 id 31 claims-none but its check expression no longer holds (grep hits=0) :: grep=G2 rename\\+const-sync is NOT caught (R129)",
+        "FAIL  C16b unpinned sections 9 > 2 (ids [391, 392, 393, 394, 395, 396, 397, 398]): new sections must be pinned into C16_FLOORS deliberately, otherwise each new section silently acquires a permanent no-check ticket (same shape as claims-none)",
+        "FAIL  C18 vacuity pin drifted: claims_none_rows = 18 != pinned 19 (if a real DISC_RECHECK line was produced, this is good news -- re-pin C18_VACUOUS deliberately; do NOT let the count move silently)"
+      ],
+      "c20_lines": [
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_r129/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C20 three-way ledger path: ok(R17_R131_FACTINDEX_V654)"
+      ],
+      "c19_lines": [
+        "NOTE  C19 fact-layer link (pointer-driven): 'lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' sha 116dc637 bytes 566686 ; facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES all agree",
+        "NOTE  C20 three-way ledger path (runner/facts/pointer): all three resolve to '/home/t628/projects/ra2-campaign-forge/_r293/r293z/cardB/tmp/mirror_r129/lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv' ; C19 pointer state='ok'",
+        "C19 fact-layer link: ok(116dc637/566686/R17_R131_FACTINDEX_V654)"
+      ],
+      "stdout_len": 3233
+    }
+  ],
+  "ledger_old_present": true,
+  "r129_literal_found": true,
+  "selfcheck": {
+    "pass": 16,
+    "fail": 0,
+    "details": [
+      {
+        "name": "S1 gate sha256 matches direct read",
+        "ok": true
+      },
+      {
+        "name": "S2 realpath count == 0",
+        "ok": true
+      },
+      {
+        "name": "S3 st_ino count == 0",
+        "ok": true
+      },
+      {
+        "name": "S4 os.stat count == 0",
+        "ok": true
+      },
+      {
+        "name": "S5 live exit == 1",
+        "ok": true
+      },
+      {
+        "name": "S6 live FAIL count == 1",
+        "ok": true
+      },
+      {
+        "name": "S7 live only FAIL is C16b",
+        "ok": true
+      },
+      {
+        "name": "S8 hardlink control C20 ok",
+        "ok": true
+      },
+      {
+        "name": "S9 ledger-mismatch triggers C20 FAIL",
+        "ok": true
+      },
+      {
+        "name": "S10 symlink inode differs",
+        "ok": true
+      },
+      {
+        "name": "S11 symlink control C20 still ok",
+        "ok": true
+      },
+      {
+        "name": "S12 second literal triggers C20 FAIL",
+        "ok": true
+      },
+      {
+        "name": "S13 R128 literal present",
+        "ok": true
+      },
+      {
+        "name": "S14 R128 triggers C11 R128 FAIL",
+        "ok": true
+      },
+      {
+        "name": "S15 R129 literal found",
+        "ok": true
+      },
+      {
+        "name": "S16 R129 triggers C11 R129 FAIL",
+        "ok": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# R295 Card A - hy4flash-free - exec - 80 turns
+
+Static-only forensics on t628. Never start gamemd.exe. Never inspect harness source, server.py, re_guardian.py, re-tool source, COMPACT_STATE slot bytes, st_mtime_ns, or control-character censuses. No backticks anywhere. Write only under /home/t628/projects/ra2-campaign-forge/_r295/cardA. Use ONE Python command emitting all evidence, statistics, positive controls, negative controls and self-checks in one pass. Request 80 turns and deliver as soon as reproducible.
+
+Question one: In function 0x556520 (vptr 0x7ed0a4 LightConvertClass) the constructor installs its own vptr at 0x556523 then calls ConvertClass shell 0x490400 at 0x556529. Shell 0x490400 in turn installs vptr 0x7e5358 then calls cleanup 0x490490. Determine, byte-for-byte, the exact ordering of vptr installs and how the same object can hold only one vptr slot at [esi]. Emit the instruction window 0x556520..0x556541 and 0x490400..0x49040f with raw bytes from the PE, and state the final vptr value left in [esi] after 0x556529 returns.
+
+Question two: Function 0x5f1960 cleans a pointer at [esi+0x38] by calling virtual slot 0 of the pointee vtable. Identify the producer of [esi+0x38]. Search the whole instruction TSV for all direct writers of [esi+0x38] or [reg+0x38] that use the same esi-based this, and find direct callers of 0x5f1960 with E8 byte verification. For each caller, report the enclosing function entry and whether [esi+0x38] is initialized inside that function before the call. Use symbols.json to map any vtable immediate installed nearby. State explicitly if class identity stays statically undecided.
+
+Data: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv (address TAB bytes TAB mnemonic TAB operands), /home/t628/projects/ra2-campaign-forge/out/reverse/symbols.json, /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe. Helper /home/t628/projects/ra2-campaign-forge/_r293/lib293.py. Verify every cited instruction against raw PE bytes. Do not disassemble whole .text with detail=True.
+
+Output: cardA.py, cardA.txt, summary.json with PASS/FAIL self-checks. Positive controls: raw bytes c706a4d07e00 at 0x556523, e8d29ef3ff at 0x556529, c70658537e00 at 0x490404. Negative controls: a displacement other than 0x38, and a function that does not install either vptr. If a claim cannot be statically decided, say so.

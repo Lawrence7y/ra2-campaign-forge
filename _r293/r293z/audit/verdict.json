@@ -1,0 +1,240 @@
+{
+  "audit_id": "R293Z-AUDIT",
+  "auditor": {
+    "role": "audit",
+    "family": "deepseek",
+    "provider": "magpie-anthropic",
+    "model": "work/cn:deepseek-v4.1-flash",
+    "mode": "read_only"
+  },
+  "generated_from": {
+    "gamemd_exe_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+    "insn_tsv_sha256": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+    "check_disc_sha256": "2aa53930f5d1ca9dec8838ec29de6a232bdc5e65f544000cb40ae90db5276019",
+    "check_disc_lines": 1542,
+    "insn_tsv_lines": 1392706,
+    "audit_report_sha256": "4c187556a6068b0d5d5841ed6c29749c92d345bfac9af4295e8f2caf13529063"
+  },
+  "verdicts": [
+    {
+      "id": "A1",
+      "verdict": "CONFIRMED",
+      "claim": "0x7c8e17 直接 call 数 2832；另 1 条子串命中为 0x7c8e17 入口行 push 1",
+      "evidence": {
+        "direct_call_count": 2832,
+        "substring_lines": 2833,
+        "noncall_hit": {
+          "tsv_line_no": 1357842,
+          "text": "7c8e17 6a01 push 1"
+        },
+        "delta": 1,
+        "recompute": "awk -F'\\t' '$3==\"call\" && $4==\"0x7c8e17\"{c++} END{print c}' _r281_lead/insn.tsv ; grep -c 7c8e17 _r281_lead/insn.tsv ; grep -n 7c8e17 _r281_lead/insn.tsv | grep -v call"
+      }
+    },
+    {
+      "id": "A2",
+      "verdict": "CONFIRMED",
+      "claim": "四个 ctor 调用点为 0x578ea7 0x57a109 0x5856ff 0x585d4e，rel32 均解码到 0x58bdc0",
+      "evidence": {
+        "callers": {
+          "0x578ea7": "e8142f0100",
+          "0x57a109": "e8b21c0100",
+          "0x5856ff": "e8bc660000",
+          "0x585d4e": "e86d600000"
+        },
+        "decoded": {
+          "0x578ea7": "0x58bdc0",
+          "0x57a109": "0x58bdc0",
+          "0x5856ff": "0x58bdc0",
+          "0x585d4e": "0x58bdc0"
+        },
+        "tsv_lines_containing_58bdc0": 5,
+        "of_which_call": 4,
+        "recompute": "awk -F'\\t' '$3==\"call\" && $4==\"0x58bdc0\"{print $1, $2}' _r281_lead/insn.tsv"
+      }
+    },
+    {
+      "id": "A3",
+      "verdict": "CONFIRMED",
+      "claim": "四处尺寸链为 0x50 乘 dim 平方，dim 全局 0x89c2dc",
+      "evidence": {
+        "chain": "mov esi,[0x89c2dc] ; imul esi,esi ; lea eax,[esi+esi*4] ; shl eax,4 ; push eax ; call 0x7c8e17",
+        "sites": {
+          "0x578e8b": "578e7b/578e81/578e84/578e87",
+          "0x57a0f1": "57a0e1/57a0e7/57a0ea/57a0ed",
+          "0x5856e3": "5856d3/5856d9/5856dc/5856df",
+          "0x585d32": "585d0c(edi)/585d16/585d2b/585d2e"
+        },
+        "dim_global": "0x89c2dc",
+        "factor": "5*16=0x50",
+        "slot_stride": "0x50 at 0x578eac/0x57a10e/0x585704/0x585d53",
+        "allocator": "0x7c8e17 push 1 ; 0x7c8e19 push [esp+8] ; 0x7c8e1d call 0x7c9442 ; 0x7c94a4 add esi,0xf ; and esi,0xfffffff0 ; 0x7c94ab push 0 ; 0x7c94b3 call [0x7e1278]=KERNEL32!HeapAlloc",
+        "correction": "总分配字节是运行时值 0x50*dim^2，不是固定 0x50；卡 A 的 0x50 指每槽宽度，措辞需写明",
+        "recompute": "awk -F'\\t' '$1>=\"578e7b\" && $1<=\"578e90\"' _r281_lead/insn.tsv"
+      }
+    },
+    {
+      "id": "A4",
+      "verdict": "CONFIRMED",
+      "claim": "四处在分配到 ctor 之间无覆盖 +0x04..+0x07 或 +0x4c..+0x4f 的写",
+      "evidence": {
+        "instrs_between_per_site": 10,
+        "buffer_writes_per_site": 0,
+        "offsets_4_window_hits": 0,
+        "offsets_4_total_in_binary": 6790,
+        "offsets_4c_window_hits": 0,
+        "offsets_4c_total_in_binary": 925,
+        "mem_dest_writes_total": 88897,
+        "ctor_offset_set": "0,2,8,0xc,0x10,0x14,0x18,0x1c,0x20,0x24,0x28,0x2c,0x30,0x34,0x38,0x3c,0x40,0x44..0x4b; 0x04 and 0x4c absent",
+        "extra_finding": "HeapAlloc dwFlags=0 (0x7c94ab push 0), no HEAP_ZERO_MEMORY => gap bytes are uninitialized at runtime too",
+        "recompute": "awk -F'\\t' '$1>=\"578e8b\" && $1<=\"578ea7\"' _r281_lead/insn.tsv plus memory-dest write scan over all 1392706 rows"
+      }
+    },
+    {
+      "id": "B1",
+      "verdict": "CONFIRMED",
+      "claim": "check_disc.py 零 realpath、零 st_ino、零 os.stat；C20 只用 os.path.normpath 字符串比较",
+      "evidence": {
+        "realpath": 0,
+        "st_ino": 0,
+        "os_stat": 0,
+        "lstat": 0,
+        "samefile": 0,
+        "st_dev": 0,
+        "normpath_token_count": 6,
+        "normpath_lines": [
+          1361,
+          1496,
+          1504
+        ],
+        "abspath": 2,
+        "normpath_usage": "1361 C19; 1496 C20 runner vs facts_floors; 1504 C20 runner vs pointer",
+        "wording_note": "C20 完全没有 realpath/inode 校验；说成双校验降级会误导",
+        "recompute": "grep -c realpath lead/next_re_20261117_r14/check_disc.py ; grep -c st_ino lead/next_re_20261117_r14/check_disc.py ; grep -n normpath lead/next_re_20261117_r14/check_disc.py"
+      }
+    },
+    {
+      "id": "B2",
+      "verdict": "CONFIRMED",
+      "claim": "C20 升版顺序绕过是脚本自登记盲区(1409..1415)，符号链接/硬链接 inode 变化 C20 无感",
+      "evidence": {
+        "boundary_lines": "1409..1415 verbatim present",
+        "executable_listdir_in_check_disc": 0,
+        "listdir_occurrences": 1,
+        "listdir_line": 1412,
+        "listdir_is_comment": true,
+        "three_sources": {
+          "_r161/gate_runner.py:51": "os.path.join(TIER,'R17_R131_FACTINDEX_V654','FACT_INDEX.tsv')",
+          "_r160/facts_floors.py:46": "same",
+          "FACT_INDEX_CURRENT.md:10": "lead/next_re_20261117_r14/R17_R131_FACTINDEX_V654/FACT_INDEX.tsv"
+        },
+        "evidence_grade": "static premise independently recomputed; symlink inode numbers taken from card B sandbox (not rerun, read-only mandate)",
+        "recompute": "sed -n 1409,1415p lead/next_re_20261117_r14/check_disc.py ; grep -c listdir lead/next_re_20261117_r14/check_disc.py"
+      }
+    },
+    {
+      "id": "B3",
+      "verdict": "CONFIRMED",
+      "claim": "R128 423..428 与 R129 433..440 分支语义与卡 B 一致，只改副本内容可自然触发 FAIL",
+      "evidence": {
+        "r128_condition": "not later.startswith('有') and hits of DISC_RECHECK discipline=<id> in product > 0 => FAIL",
+        "r129_condition": "expr not in ('','none') and not startswith('none') and run_expr(product,expr) is not True => FAIL",
+        "both_continue_before_c11_unver": true,
+        "r128_inmemory_probe": {
+          "id": "3",
+          "product_sha256": "48e8c66b9e870ac1331920d92c695631812e1d364bb9a57ebf9441e9233b5f89",
+          "hits_real": 0,
+          "hits_after_append": 1
+        },
+        "r129_discriminative_census": {
+          "claims_none_rows": 19,
+          "real_pass": 19,
+          "empty_pass": 0,
+          "expr_shapes": {
+            "grep=": [
+              3,
+              4,
+              11,
+              12,
+              13,
+              14,
+              19,
+              21,
+              23,
+              31,
+              32,
+              33
+            ],
+            "grepcount=": [
+              15,
+              16,
+              17
+            ],
+            "rows=": [
+              22,
+              26,
+              27,
+              28
+            ]
+          }
+        },
+        "stale_number_in_cardB": "card B text cites 14 claims-none rows; current state is 19",
+        "recompute": "sed -n 405,441p lead/next_re_20261117_r14/check_disc.py"
+      }
+    },
+    {
+      "id": "B4",
+      "verdict": "PARTIAL",
+      "claim": "现态 exit 1 且唯一 FAIL C16b、unpinned 9 > 2、ids 391 到 398",
+      "evidence": {
+        "gate_exit": 1,
+        "fail_lines": 1,
+        "fail_is_C16b": true,
+        "c16_unpinned_max": 2,
+        "c16_floors_keys": 378,
+        "sections_measured": 387,
+        "unpinned_count": 9,
+        "unpinned_ids_full": [
+          391,
+          392,
+          393,
+          394,
+          395,
+          396,
+          397,
+          398,
+          399
+        ],
+        "discrepancy": "差集为 391..399 共 9 个；门禁 FAIL 文本只列 8 个因 check_disc.py:1111 用 repr(_unp16[:8]) 截断。故与调度卡 B4 的 ids 391 到 398 表述不符，须改为 391..399",
+        "no_shell_sections": true,
+        "c16c_not_triggered": true,
+        "section_id_gaps": [
+          194,
+          195,
+          274,
+          275,
+          276,
+          277
+        ],
+        "recompute": "python3 lead/next_re_20261117_r14/check_disc.py ; echo exit=$? ; then AST C16_FLOORS vs ^## 2.(N) diff one-liner in report section B4"
+      }
+    }
+  ],
+  "lead_recalc_audit": {
+    "exit": 0,
+    "pass": 19,
+    "fail": 0,
+    "matches_txt": true,
+    "coverage_gap": "19 assertions do not cover gap-write scan, size algebra (shl imm=4 / lea [x+x*4] / dim addr), ctor init offset set"
+  },
+  "action_items": [
+    "C16b 重钉 391..399 进 C16_FLOORS（378->387 键），并确认 194/195/274..277 六个节号空缺口径",
+    "卡 B 文本修订：unpinned 9 个 / 391..399（FAIL 文本 8 个源于 repr 截断）；R129 的 14 条更新为现态 19 条；run_experiments.py 与 EVIDENCE 第 6 节实验动作对齐",
+    "lead_recalc.py 增补 A3 代数断言与 A4 缺口写扫描断言"
+  ],
+  "notes": [
+    "本审计只读；除 _r293/r293z/audit/ 下两个产物外未修改任何文件",
+    "未启动 gamemd.exe",
+    "未使用 pkill/kill -f"
+  ]
+}

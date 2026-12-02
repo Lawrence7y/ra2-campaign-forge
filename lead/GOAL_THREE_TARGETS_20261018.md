@@ -52332,3 +52332,23 @@ R293W：0x58bdc0 定案为 0x50 槽部分字段初始化器，无 vptr、无 E8�
 
 ## §1451（R293X）
 R293X: 0x58bdc0 口径订正为 25 写指令/72 字节覆盖/8 字节缺口（0x04..0x07、0x4c..0x4f），前一 ret 实为 0x58bda3（非 0x58bdbf），4 个 E8 调用者不变；0x585d83 +0x4a 经 0x58c2c0 作用于网格槽，非 0x585d32 构造对象。0x59e533..0x59e62f 70 条，6 处 +0x38 中 4 处 ECX=[0xabed10]+idx*0x50 网格槽、2 处 EAX=0x578290 环形缓冲弹出对象，0x59e2f2 字节 8b4838。free 卡 1222/1223 实跑 16/36 轮无 OVERTIME，审计 1224 实跑 29 轮 OVERTIME，主会话复算 37+21 PASS/0 FAIL。证据 _r293/r293x/EVIDENCE_R293X.md。
+
+## §1452（R293Y）
+
+R293Y：0x58bdc0 8 字节缺口在四个调用簇内均未见补齐，对象来自 0x7c8e17 堆分配，缺口类型静态不可判；无 vptr。网格槽与 0x578290 弹出对象在后段窗口分别只触 +0x38/+0x4b 与 +0x24/+0x38/+0x11a/+0x11b，+0x38 零写不同对象无别名。free 卡 1226/1227/1228 实跑 28/25/13 轮，deepseek 审计 1229 实跑 23 轮 OVERTIME 6 CONFIRMED/0 REFUTED，主会话复算 28+27 PASS/0 FAIL。门禁 exit 1 仅 C16b，R137 5 FAIL 与旧 exit 0 过期。证据 _r293/r293y/EVIDENCE_R293Y.md。
+
+
+## §1453（R293Z）
+
+R293Z：0x58bdc0 的 8 字节缺口前置分配为 dim² 个 0x50 槽网格数组（dim 全局 0x89c2dc 运行期值），分配调用 0x7c8e17 四点为 0x578e8b/0x57a0f1/0x5856e3/0x585d32，尺寸 = 0x50×dim²，分配至构造间缺口覆盖写 0，HeapAlloc dwFlags=0 不清零，缺口静态与运行时均未初始化。C20 非 realpath/inode 校验，仅 normpath 三方比对，升版顺序绕过为自登记盲区；R128/R129 为 claims-none 两道可失败口子且可自然触发。门禁 exit 1 仅 C16b，真差集 391..399 共 9 个（文本 8 个截断）。free 卡 1231 实跑 59 轮 OVERTIME、1232 失败、1233 重试 27 轮无 OVERTIME，审计 1234 实跑 35 轮 OVERTIME 8 CONFIRMED/1 PARTIAL，主会话复算 30+20 PASS/0 FAIL。证据 _r293/r293z/EVIDENCE_R293Z.md。
+
+
+## §1454（R293AA）
+
+R293AA: dim 全局 0x89c2dc 写指令全表唯一 0x42ac60，dim=[obj+0xc]+[obj+8]+1 来自函数参数对象（入口 0x42ac00，eax 取 [esp+0xc]），排除硬编码与多处写、支持运行期字段（字段名须 win-main）。同函数 0x7c8e17 四处调用 0x42ac70/79/82/8b 返回存 esi+0x1c/0x18/0x24/0x20，四个 4×dim² 独立数组，与 R293Z 的 80×dim² 槽数组两套体系。引用地面真值 mov 64/imul 163/add 0，裸字节 227 次全在 .text。审计发现 insn.tsv 在 0x5a0fff 失步（imul 被错分三行伪指令，TSV 共 138 行点开头伪指令），主会话逐命中归属解码 12 PASS/0 FAIL 订正。free 卡 1236/1237 实跑 27/21 轮无 OVERTIME，审计 1238 实跑 24 轮 OVERTIME 6 CONFIRMED/2 PARTIAL，主会话复算 19+12 PASS/0 FAIL。证据 _r293/r293aa/EVIDENCE_R293AA.md。
+
+## §1455（R293AB）
+R293AB: 0x580000..0x590000 chunked Capstone 与 TSV 交叉核验：点开头伪指令 3 条（0x580ffd 真 movsx edx,[esp+eax*4+0x90]、0x580ffe 真 mov edi,0x908494、0x58bda4 前一 ret 0x58bda3），0x89c2dc 引用 66/66 无差；地面真指令总数因分块边界口径不稳（卡终报 22417、手动对齐复算 22418），不作业务结论。0x42ac00 两直接调用者 E8 字节与 rel32 回算确认，参数对象字段 +8/+0xc 静态无写入来源、全局写仅上界。主会话 14 PASS/0 FAIL，卡 1240/1241 产物已落盘，审计 1242 至收口无产物按取消处理，实际轮次未回收。证据 _r293/r293ab/EVIDENCE_R293AB.md。
+## §1456（R293AC）
+R293AC: 0x42ac00 双调用者的静态源链闭合到 this=0x87e8b8（.data）与第一个栈参数（0x56719f push ecx 来自 lea ecx,[esi+0xec]；0x685197 push 0x87f8d4），call 前 esp 偏移 -20/-8，callee [esp+0xc] 正确锚点为 caller esp+0。+8/+0xc 字段读两处、写零处。0x58xxxx dim 引用 66/66（skipdata 地面真与 TSV），差集成因是 0x58bda3 ret 后 0x58bda4 跳转表首字节 8c 导致普通线性扫描中止。free 卡 1244 实跑 10 轮、1245 实跑 28 轮 OVERTIME；审计 1246 实跑 16 轮 OVERTIME 43 PASS/0 FAIL；主会话 19+14+13 PASS/0 FAIL。证据 _r293/r293ac/EVIDENCE_R293AC.md。
+

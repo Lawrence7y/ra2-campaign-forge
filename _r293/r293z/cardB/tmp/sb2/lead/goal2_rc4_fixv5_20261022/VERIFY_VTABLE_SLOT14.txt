@@ -1,0 +1,66 @@
+================================================================================================
+§389 符号解析：`0x7775D4 call [eax+0x38]` 的 ret 尺寸
+================================================================================================
+
+--- STEP 1  0x7775C1 `mov ecx,[0x887628]` ---
+  0x7775C1 是 mov ecx,[0x887628]                                  PASS  mov ecx, dword ptr [0x887628]
+
+--- STEP 2  0x7775D0 `mov eax,[ecx]` ⇒ eax = vtable ---
+  0x7775D0 是 mov eax,[ecx]（取对象首字段 = vtable）                      PASS  mov eax, dword ptr [ecx]
+  0x7775D4 是 call [eax+0x38]（slot 14）                            PASS  call dword ptr [eax + 0x38]
+
+--- STEP 3  找 [0x887628] 的写入点（对象构造处）---
+  非零写入点 22 处: ['0x0052DC7C', '0x0052E2A8', '0x0052E30F', '0x0052E331', '0x0052E392', '0x0052E3FC', '0x0052E440', '0x0052E84C']
+  找到 [0x887628] 的非零写入点                                           PASS  22 处
+
+--- STEP 4  写入点上游的构造调用 ⇒ vtable ---
+  0x56053E 是 mov [0x887628],eax（已识别的写入点）                         PASS  writes 含 0x0056053E: True
+  0x560533 是 call 0x7b0d90（构造器）                                  PASS  call 0x7b0d90
+  0x7B0D90 内找到 mov [esi],<vtable>（写虚表）                           PASS  0x007B0DA4 -> 0x007F794C
+  ⇒ 运行时 vtable = 0x007F794C
+
+--- STEP 4b 唯一性普查（[0x887628] 是否只有一种对象类型）---
+  调用构造器 0x7B0D90 的站点只有 5 处（这是**类型 A** 的构造入口数）                    PASS  5 处: ['0x0052E3F1', '0x00540926', '0x00560533', '0x00685B21', '0x00686189']
+  构造器 0x7B0D90 内只有 1 条写 vtable 的指令，值 = 0x7F794C                  PASS  ['0x007F794C']
+
+--- STEP 4c  ★ [0x887628] 的类型普查（§395 修正）---
+    构造器 0x007B0D90（类型A）写 vtable: ['0x007F794C@0x007B0DA4']
+  ★ 构造器 0x007B0D90（类型A）内写 1 条 vtable 指令，且值唯一                     PASS  1 条 / 1 个不同值
+    构造器 0x007B2DB0（类型B）写 vtable: ['0x007F7A6C@0x007B2E2D', '0x007F7A6C@0x007B2E56']
+  ★ 构造器 0x007B2DB0（类型B）内写 2 条 vtable 指令，且值唯一                     PASS  2 条 / 1 个不同值
+    实测：0x7B0DA4 写 0x007F794C ；类型B(0x7B2E2D) 写 0x007F7A6C
+  ★★ 两种类型写的是**不同** vtable（0x7F794C vs 0x7F7A6C）                  PASS  A=0x007F794C B=0x007F7A6C
+  ★★ 故 [0x887628] 的 vtable **不唯一**（原「恒为 0x7F794C」已推翻）            PASS  两种类型共存
+
+--- STEP 4d  ★ 两种类型的 slot14 ret 尺寸 ---
+    类型A vtable 0x007F794C slot14 -> 0x007B1780  ret 4
+  ★★ 类型A 的 slot14 也是 ret 4（⇒ esp 净变化与类型无关）                       PASS  ret 4
+    类型B vtable 0x007F7A6C slot14 -> 0x007B4100  ret 4
+  ★★ 类型B 的 slot14 也是 ret 4（⇒ esp 净变化与类型无关）                       PASS  ret 4
+
+--- STEP 5  vtable[14]（偏移 0x38）---
+  vtable[14] 落在 .text 内（是合法函数指针）                                 PASS  0x007B1780
+
+--- STEP 6  slot 14 目标的 ret 尺寸（实测）---
+  ★ slot 14 目标 = 0x7B1780                                        PASS  0x007B1780
+  ★★ slot 14 的 ret 尺寸 = 4（实测，非假设）                                PASS  ret 4
+  负控 ret 0 假设下 esp = -0x14 ≠ -0x10（本条断言有区分力）                     PASS  ret4 ⇒ -0x10；ret0 ⇒ -0x14
+  slot14 函数体: mov eax, 0x473 | ret 4 | nop 
+
+--- 语义交叉验证：该函数返回 0x473 = WM_IME_NOTIFY ---
+  slot14 函数返回常量 0x473（WM_IME_NOTIFY）                             PASS  0x473
+  0x7775DB 是 cmp edx,eax（拿 msg 与该返回值比较 ⇒ 语义自洽）                   PASS  cmp edx, eax
+
+--- 结论 ---
+  ★★★ 闭合：`call [eax+0x38]` ret=4 ⇒ §388 第七节风险消除                  PASS  vtable=0x007F794C slot14=0x007B1780 ret=4
+
+--- ★ §391 自纠：IME 段与 0x777687 互斥的**真实机制** ---
+  IME 段有 2 条出口：je 0x777A5B 与 ret 0x10                            PASS  [('je->0x777a5b', 7828996), ('ret', 7829028)]
+  0x777A5B 处开始是 epilogue（pop edi）                                PASS  pop edi
+  0x777A5B 序列以 ret 0x10 结束（⇒ IME 段整体返回）                          PASS  ret 0x10
+  ★★ IME 段出口 0x777A5B 沿控制流**到不了** 0x777687                       PASS  BFS 未命中
+  ★★ IME 段出口 0x777624 之后（ret）到不了 0x777687                        PASS  0x777624 是 ret ⇒ 直接终止
+  正控 主线 0x777627 沿控制流**能**到 0x777687（reaches 有区分力）               PASS  BFS 命中
+  ★★ 故 0x7775D0 分支与 0x777687 互斥（IME 段自己返回，不回落主线）                 PASS  机制 = IME 段返回，不是 msg 值不同
+
+29/29 PASS

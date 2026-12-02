@@ -1,0 +1,235 @@
+R274-C 跨家族只读审计（family=deepseek, role=audit）—— XYR.dll 内置 .detour 读取链核验
+状态：只读复核，未修改任何 R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE。
+输入文件（sha256 固定）：
+  ra2bench/XYR.dll    333312 B  sha256 60b48f9093505e43a26211a0d3b6214cda82de0d531e5b14a0191045e98ed03e
+  ra2bench/gamemd.exe 4825360 B sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  ra2bench/xwis.dll 463872 / game.exe 4497680 / ddraw.dll 411648 / Blowfish.dll 225331
+段表实测（ImageBase）：XYR 0x10000000 .text VA 0x10001000 raw 0x400 rsz 0x3d800 vsz 0x3d618；
+  gamemd 0x400000 .detour VA 0xb93000 raw 0x497000 vsz 0x2718 rsz 0x3000。
+  game 0x400000 .detour VA 0xb43000 raw 0x447000 vsz 0x26c8。
+  （注：vsz 实测 0x2718 与卡面一致；卡面 XYR .text size 0x3d800 为 SizeOfRawData，vsz 为 0x3d618。）
+
+--------------------------------------------------------------------------------
+A1  部分成立（指令成立；"导出入口"口径不成立）
+  实测 0x1002aca5 是 PE AddressOfEntryPoint（= DllMain），不是导出函数。
+  导出表只有 1 项：ord=1 name=?X@@YAXXZ RVA 0x14d0 = VA 0x100014d0，
+  其函数体实测只有 1 字节 c3（ret），即空桩，与 .detour 链无关。
+  三条指令地址与字节：
+    0x1002aca8  83 7d 0c 01        cmp dword [ebp+0xc],1
+    0x1002acac  75 05              jne 0x1002acb3
+    0x1002acae  e8 c3 6e 00 00     call 0x10031b76      （0x10031b76 = CRT security cookie 初始化，非业务）
+  三参数原样转交（在 0x1002acb3..0x1002acbc，位于 jne 之外，两路都执行）：
+    0x1002acb3  ff 75 10           push [ebp+0x10]
+    0x1002acb6  ff 75 0c           push [ebp+0xc]
+    0x1002acb9  ff 75 08           push [ebp+8]
+    0x1002acbc  e8 07 00 00 00     call 0x1002acc8
+    0x1002acc1  83 c4 0c / 0x1002acc4 5d / 0x1002acc5 c2 0c 00   add esp,0xc; pop ebp; ret 0xc
+  全文件仅 1 处调用 0x1002acc8（0x1002acbc），0 处调用 0x1002aca5（外部由 gamemd 的
+  xyr.dll 静态导入入口调用：gamemd 导入表实测含 xyr.dll）。
+
+A2  不成立（两处偏差）
+  偏差 1 —— 字面不符：0x1002ad2d..0x1002ad35 实际为
+    0x1002ad2d  8b 5d 10           mov ebx,[ebp+0x10]
+    0x1002ad30  53                 push ebx                （= [ebp+0x10]，非 [ebp+0x10] 直推）
+    0x1002ad31  56                 push esi                （= [ebp+0xc]，同源成立）
+    0x1002ad32  ff 75 08           push [ebp+8]
+    0x1002ad35  e8 56 0e fe ff     call 0x1000bb90
+    esi 确在 0x1002acd7 装入：8b 75 0c  mov esi,[ebp+0xc] —— 与 reason 同源成立。
+  偏差 2 —— 控制流：该调用不在"所有路径都会执行"的位置，而是受三重条件护栏后的汇合点。
+    0x2acc8 段内全部条件跳转实测：
+      0x1002acdc 75 0c              jne 0x1002acea
+      0x1002ace4 0f 84 e4 00 00 00  je  0x1002adce   ← 跳过整段（返回 0）
+      0x1002acf1 74 05              je  0x1002acf8
+      0x1002acf6 75 35              jne 0x1002ad2d   ← esi 不在 {1,2} 时直接跳到调用
+      0x1002ad00 74 0c              je  0x1002ad0e
+      0x1002ad10 0f 84 b1 00 00 00  je  0x1002adc7   ← 跳过调用（返回 0）
+      0x1002ad27 0f 84 9a 00 00 00  je  0x1002adc7   ← 反控要求点：0x1002ad27 的 je
+                                                        目标 0x1002adc7 确实越过
+                                                        0x1002ad2d..0x1002ad35 整段
+    0x1002adc7 实测为 c7 45 fc fe ff ff ff  mov [ebp-4],0xfffffffe；
+    0x1002adce 为 33 c0 xor eax,eax + call 0x1002d105 + ret。
+    另有第二处调用 0x1002ad4d e8 3e 0e fe ff call 0x1000bb90（虚拟回调失败分支），
+    说明 0x1000bb90 在 0x1002acc8 内有 2 个调用点，非单点必经。
+
+A3  成立（7 条，完整）
+    0x1000bb90  55              push ebp
+    0x1000bb91  8bec            mov ebp,esp
+    0x1000bb93  837d0c01        cmp dword [ebp+0xc],1
+    0x1000bb97  750a            jne 0x1000bba3
+    0x1000bb99  e822a40100      call 0x10025fc0      ← 第一个目标
+    0x1000bb9e  e8ddfeffff      call 0x1000ba80      ← 第二个目标
+    0x1000bba3  b001            mov al,1
+    0x1000bba5  5d              pop ebp
+    0x1000bba6  c20c00          ret 0xc
+  其后 0x1000bba9 起为 cc 填充。全文件 0x10025fc0 仅被 0x1000bb99 调用 1 次；
+  0x1000ba80 仅被 0x1000bb9e 调用 1 次。0x1000ba80 首指令 55/8bec/51/56/57/83ec08，
+  内含 fetch/add 0x10047190 与 call 0x10025370（另一条与 .detour 无关的链）。
+
+A4  成立
+    0x10025fc6  8d45fc          lea eax,[ebp-4]
+    0x10025fc9  50              push eax
+    0x10025fca  68c8f30310      push 0x1003f3c8      ← 立即数实测确为 0x1003f3c8
+    0x10025fcf  e89cffffff      call 0x10025f70
+    0x10025fd4  8945f8          mov [ebp-8],eax
+    0x10025fd7  837df800        cmp dword [ebp-8],0
+    0x10025fdb  7415            je 0x10025ff2
+    0x10025fdd  837dfc00        cmp dword [ebp-4],0
+    0x10025fe1  740f            je 0x10025ff2
+    0x10025fe3  8b4dfc / 51 / 8b55f8 / 52 / e810000000  push [ebp-4]; push [ebp-8]; call 0x10026000
+    0x10025ff2  6a7e / ff1558f00310                  push 0x7e; SetLastError（失败支）
+  两返回值都非零才进入 0x10026000，成立。0x1003f3c8 raw 0x3dfc8 位于 .rdata，16 字节见 A8。
+  附带实测：0x10026000 首检 cmp dword [ecx],0x678（0x1002600f: 813978060000），
+  随后 push 0x40(PAGE_EXECUTE_READWRITE) / push [rec+4](长度) / push [rec+0x10](目标 VA)
+  调 VirtualProtect（IAT 0x1003f098 实测 = KERNEL32!VirtualProtect）。
+
+A5  成立
+  循环头 0x10025f7d（首轮 rec=0 由 0x10025f76 c7 45 fc 00 00 00 00 预置）：
+    0x10025f7d  8b45fc / 50      mov eax,[ebp-4]; push eax
+    0x10025f81  e8aafbffff       call 0x10025b30     → rec
+    0x10025f86  8945fc           mov [ebp-4],eax
+    0x10025f89  837dfc00 / 7421  cmp dword [ebp-4],0 / je 0x10025fb0（rec==0 出口）
+    0x10025f8f..0x10025f9b       push [ebp+0xc]; push [ebp+8]; push rec; call 0x10025c80
+    0x10025fa3  837df800 / 7405  cmp dword [ebp-8],0 / je 0x10025fae
+    0x10025fa9  8b45f8 / eb0c    mov eax,[ebp-8]; jmp 0x10025fba（命中出口，返回下一 rec）
+    0x10025fae  ebcd             jmp 0x10025f7d      ← 回边
+    0x10025fb0  6a7e / ff1558f00310   push 0x7e; SetLastError；0x10025fb8 33c0 返回 0
+  循环入口 0x10025f7d，回边 0x10025fae，主出口 0x10025fb0，命中出口 0x10025fa9；
+  函数 0x10025fbd c2 08 00 ret 8（stdcall 双参）。退出仅这两类，无计数器。
+  0x10025b30 为模块枚举器实测：VirtualQuery（IAT 0x1003f0bc）自 0x10000 步进，
+  过滤 AllocationProtect==0x1000 且 (Protect&0xff)!=1 且 (Protect&0x100)==0，
+  再校验 MZ(0x5a4d) / e_lfanew>=0x40 / PE(0x4550) 后返回模块基址。
+
+A6  部分成立（两条 cmp 成立；"第一件事"不成立）
+    0x10025cf2  83 38 40              cmp dword [eax],0x40      ← 地址/字节成立
+    0x10025cf5  72 0c                 jb 0x10025d03
+    0x10025cfa  81 79 04 44 74 72 00  cmp dword [ecx+4],0x727444 ← 成立，但基址寄存器
+                                                                 为 ecx（0x10025cf7 重载
+                                                                 [ebp-0x20]），非 eax
+    0x10025d01  74 21                 je 0x10025d24
+    0x10025d03  68 bf 00 00 00 / ff1558f00310   push 0xbf; SetLastError；返回 0
+  "第一件事是 push [ebp+8]/call 0x10025910"不成立：该调用在 0x10025ccd，
+  其前有 SEH 序（push -2 / push 0x10049d10 / push 0x1002b4e0 / fs:[0] / add esp,-0x30 /
+  push ebx,esi,edi / 栈 cookie xor），以及 0x10025cba cmp [ebp+0x10],0 → 0x10025cc3
+  mov [eax],0 的 out 参数清零。业务首动作是 out 清零，不是 0x10025910。
+
+A7  成立（两处措辞须按实测读）
+    0x10025949  837d0800 / 750b   cmp [ebp+8],0 / jne 0x1002595a
+    0x1002594f  6a00 / ff15c0f00310  push 0; call [0x1003f0c0]
+                  IAT 0x1003f0c0 实测 = KERNEL32!GetModuleHandleW，成立。
+    0x10025964  0fb711 / 81fa4d5a0000   movzx edx,word [ecx]; cmp edx,0x5a4d   MZ 成立
+    0x10025996  add ecx,[eax+0x3c]      e_lfanew
+    0x1002599f  813a50450000            cmp dword [edx],0x4550             PE 成立
+    0x100259cb  0fb74814                movzx ecx,word [eax+0x14]  读的是 SizeOfOptionalHeader
+    0x100259f7..0x100259fe  0fb74214 / 8d540118  节表 = pe + SizeOfOptionalHeader + 0x18
+                  ⇒ 卡面修正版公式成立（不是 pe + NumberOfSections）
+    0x10025a17  0fb75106 / 3955e4        NumberOfSections 取自 [pe+6]，成立
+    0x10025a27  68e8f30310 / 6b45e428 / 0345d4 / e8475c0000
+                  push 0x1003f3e8；imul i,0x28；加节表基；call 0x1002b680（strcmp，逐字节精确比较，
+                  大小写敏感，无 _stricmp 语义）
+    命中后 0x10025a47 cmp dword [edx+ecx+0xc],0 / je 跳过；0x10025a55 cmp dword [ecx+eax+0x10],0 /
+                  jne 0x10025a5e —— 节项 +0xc(VirtualAddress) 与 +0x10(SizeOfRawData) 都须非零，成立
+    0x10025a65/0x10025a68  mov ecx,[ebp-0x28]; add ecx,[eax+edx+0xc]  → 节 VA = 模块基 + VirtualAddress
+    0x10025a78/0x10025a80  cmp [eax],0x40 / cmp [ecx+4],0x727444   再次校验节头
+    0x10025a8e..0x10025a9c 若 [8]==0 则 mov [8],[0]（自愈，[0]=0x40）
+    0x10025a9f SetLastError(0)；返回节基址。
+  0x1003f3e8 raw 0x3dfe8 实测 2e 64 65 74 6f 75 72 00 = ".detour\0"，成立
+  （其后紧跟 0x0001222e 等表项，非字符串区尾）。
+
+A8  成立（正控全部吻合；反控另有发现）
+    0x1003f3c8 raw 0x3dfc8 = ff a3 d7 2e 39 33 8d 4a 80 5c d4 98 15 3f c2 8f  完全一致
+    16 字节出现次数（全文件原始字节计数）：
+      XYR.dll      1   （raw 0x3dfc8，.rdata VA 0x1003f3c8；无第二处）
+      xwis.dll     1   （raw 0x56278，VA 0x10057478）
+      gamemd.exe   0
+    反控（卡外新增 3 个二进制）：
+      game.exe     0
+      ddraw.dll    1   （raw 0x428a8，VA 0x100442a8，.rdata 常量区；ddraw 内无任何代码引用该地址：
+                        imm32 xref 实测 0 处；ddraw 内 0x727444 出现 0 次，无 .detour 代码）
+      Blowfish.dll 0
+    ⇒ 该 16 字节并非 XYR/xwis 专属常量（ddraw = cnc-ddraw 7.1.0/git 541b5de 亦含）。
+    另实测相邻 16 字节 b9 51 02 ea de 5c b5 41 98 d0 2a f4 a2 6b 0f ee 在 XYR 1 次、
+    ddraw 1 次，构成 32 字节常量对，进一步说明是公共常量表而非工程私有随即数。
+
+A9  成立（含反控）
+    0x10025d24..0x10025d2d  cursor = 节基 + [8]  （add eax,[edx+8]；存 [ebp-0x30]）
+    0x10025d30..0x10025d39  end    = 节基 + [0xc] （add edx,[ecx+0xc]；存 [ebp-0x34]）
+    0x10025d42  8b4ddc / 3b4dcc / 0f83b5010000   mov ecx,[ebp-0x24]; cmp ecx,[ebp-0x34]; jae 0x10025f03
+    0x10025f03  6a06 / ff1558f00310             push 6; SetLastError(6)          ← 成立
+    键比较：0x10025d5a mov edx,[eax+8] 为 8 字节首段，
+            0x10025d5d cmp edx,[ecx]（key+0..3）、0x10025d6c/0x10025d73（key+4..5）、
+            0x10025d7e/0x10025d89（key+6..7），再 0x10025d9c 起逐字节 [rec+eax+0x10] 对 [key+...+8]
+            直至 key+15 ⇒ rec+8..rec+0x17 共 16 字节对 key 全 16 字节，成立。
+    命中段：0x10025ec3 837d1000 cmp [ebp+0x10],0 / je 0x10025ef3（out 为 NULL 则不写）；
+            0x10025ec9..0x10025ed4 mov eax,[rec]; sub eax,0x18; mov [out],eax   ← *out = 首 dword - 0x18
+            0x10025ede..0x10025ee4 mov edx,[ebp-0x1c]; add edx,0x18            ← 返回 rec+0x18
+    stride 取 rec 首 dword：0x10025ef3 8b45e4 / 0x10025ef6 8b4de4 / 0x10025ef9 0308 add ecx,[eax] /
+            0x10025efb 894ddc / 0x10025efe e93ffeffff jmp 0x10025d42
+    gamemd 实测 [8]=[0xc]=0x25c0 ⇒ cursor==end ⇒ 首轮 jae 即跳出，循环体 0 次，走 push 6 返回 0。
+    （game.exe 同构：[8]=[0xc]=0x2570。）
+    反控 1（上界）：合法时迭代次数 <= (end-cursor)/最小非零 stride，无计数器；
+      记录仅校 [0]>=0x40 与 magic，未校 rec+0x18 <= end，末条记录存在越界读 rec+8..rec+0x17 的风险。
+    反控 2（stride=0）：0x10025ef9 add ecx,[eax] 得 ecx=cursor 不变 → 0x10025d42 比较仍 jb →
+      重新进入 0x10025d4e，键不等则 0x10025f5f jne 0x10025ef3 再来一遍 ⇒ 死循环，无任何跳出条件。
+      0x10025efe 处无 add 后的边界检查，反控结论成立：stride=0 即死循环。
+
+A10 部分成立：支持"同源定义/读取"，不支持"由该 DLL 生成"，且不能升为完全定案
+  支持项（实测）：
+    1. 读侧完整实现且四方咬合：magic 比较 0x10025cfa / 0x10025a80（44 74 72 00 = "Dtr\0"）、
+       清单最小 0x40（0x10025cf2 cmp [eax],0x40，且 0x10025a9c 用 [0]=0x40 作默认 [8]）、
+       节名 ".detour"（0x1003f3e8）、16 字节 key（0x1003f3c8）、记录遍历（stride=[rec]，
+       target=[rec+0x10]，len=[rec+4]，*out=[rec]-0x18，返回 rec+0x18）。
+    2. 语义闭合：0x10026000 对 [rec+0x10] 直接 VirtualProtect(len, 0x40=PAGE_EXECUTE_READWRITE)，
+       即该清单是"代码补丁/挂钩表"，不是数据表。这与 .detour 命名一致。
+    3. 双宿主同源代码：xwis.dll 四函数与 XYR 在屏蔽绝对立即数后逐字节一致：
+       0x10025f70 / xwis 0x10034120（22 条全等）、0x10025fc0 / 0x10034170（20 条全等）、
+       0x10025c80 / 0x10033e30（24 条全等）、0x10025b30 / 0x10033ce0（24 条全等）；
+       xwis DllMain 0x1003b07e 与 XYR 0x1002aca5 同形（cmp [ebp+0xc],1 / jne / call / 三参数转交）。
+    4. 宿主侧挂载：gamemd 静态导入 xyr.dll，game 静态导入 xwis.dll，读取器确实在进程内运行。
+    5. 两宿主 .detour 记录区为空：[8]==[0xc] ⇒ 读取器 0 命中，SetLastError(6) 返回 0。
+  不支持项 / 缺口（升为完全定案所需证据）：
+    a. 16 字节 key 非专属：ddraw.dll 亦含该常量（且与相邻 16 字节成对），代码零引用。
+       故"共用同一 key"不能作为同源证据，只能作为同格式族的弱证据。
+    b. 生成侧未证：XYR/xwis 内 imm 0x727444 各仅 2 处，prev 字节均为 79 04（cmp [ecx+4]），
+       无任何 mov/push 形式写入；gamemd/game 内该 dword 各仅 1 处，位于 .detour 头部数据。
+       ⇒ 只能证"定义 + 读取"，不能证"该 DLL 生成"。这是否定性结论，受有限检索所限，
+       需在 208 MB 全库范围或同项目其他模块中再排除。
+    c. 记录实例缺失：gamemd/game 记录区为空，字段语义（+0 stride、+4 len、+8..0x17 key、
+       +0x10 target）全部只从代码反推，无一条真实记录可验。
+    d. 0x158 未解释尾部：gamemd .detour 0x2718-0x25c0=0x158、game 0x26c8-0x2570=0x158，两处等长；
+       实测 86 dword，其中 33 个落在 .text(0x401000..0x7e0000)，38 个为 0。这些值是否与
+       .detour 同属一套格式、是否为该 DLL 铺路，无法由读取器代码判定。
+    e. .detour 段起始 0x40 处内嵌一段 DOS/PE 镜像（raw 0x497040 = "MZ...This program cannot"，
+       e_lfanew=264，但 NT 签名处为 01 00 00 80，非可解析 PE），其后到 cursor 0x25c0 之间
+       0x2580 字节内容与 0x40 头字段 [0]=0x40 的语义关系未定。
+    f. 生成方归属无代码签名线索：XYR 链接器 12.0、时间戳 0x546b1181、无 Rich 头（DanS 缺失）、
+       无版本资源；xwis 链接器 12.0、时间戳 0x54eb8c14、无版本资源。两者仅"同工具链同构"，
+       不足以定"同源项目"；需 PDB/符号或第三方同族样本（含非空 .detour 记录）作交叉验证。
+  判定：支持"该 DLL 同源项目定义并实现了 .detour 格式（读侧）"；不支持"由该 DLL 生成"；
+        距完全定案还缺 b（生成侧）、c（真实记录样本）、d/e（尾区与内嵌镜像归属）、f（工程归属）。
+
+--------------------------------------------------------------------------------
+最小复算命令（每条一次跑完，均已实测通过；XYR .text raw 0x400 → VA = raw + 0x10000C00）
+  A1/A2 反汇编：
+    i686-w64-mingw32-objdump -D -b binary -m i386 -M intel --adjust-vma=0x10000C00 \
+      --start-address=0x1002aca5 --stop-address=0x1002ad60 ra2bench/XYR.dll | tail -40
+  A3: 同上，--start-address=0x1000bb90 --stop-address=0x1000bbb0
+  A4: 同上，--start-address=0x10025fc0 --stop-address=0x10026000
+  A5: 同上，--start-address=0x10025f70 --stop-address=0x10025fc0
+  A6: 同上，--start-address=0x10025c80 --stop-address=0x10025d20
+  A7: 同上，--start-address=0x10025910 --stop-address=0x10025b20
+  A8 字节与计数（双条合一）：
+    od -A x -t x1 -j 0x3dfc8 -N 16 ra2bench/XYR.dll && python3 -c \
+      "k=bytes.fromhex('ffa3d72e39338d4a805cd498153fc28f');[print(f,open(f,'rb').read().count(k)) for f in 'ra2bench/XYR.dll ra2bench/gamemd.exe ra2bench/xwis.dll ra2bench/game.exe ra2bench/ddraw.dll ra2bench/Blowfish.dll'.split()]"
+  A9 头部与循环：
+    od -A x -t x4 -j 0x497000 -N 0x20 ra2bench/gamemd.exe && \
+    i686-w64-mingw32-objdump -D -b binary -m i386 -M intel --adjust-vma=0x10000C00 \
+      --start-address=0x10025d42 --stop-address=0x10025d50 ra2bench/XYR.dll | tail -6 && \
+    i686-w64-mingw32-objdump -D -b binary -m i386 -M intel --adjust-vma=0x10000C00 \
+      --start-address=0x10025ef3 --stop-address=0x10025f0c ra2bench/XYR.dll | tail -8
+  A7 名称字符串：od -A x -t x1 -j 0x3dfe8 -N 16 ra2bench/XYR.dll
+
+SUCCESS
+最薄弱的一条：A10 的"生成侧未证"（b 项）。它是有限检索的否定性结论——只证明了
+XYR/xwis 两文件内 0x727444 无写入点，不能排除同项目其他模块或打包工具侧存在生成器；
+要在现有证据上改判，只需给出一个含非空 .detour 记录（cursor<end 且 pass 0x10025d5d 键比较）
+的样本，或给出一个 mov/push imm 0x727444 的写入点。

@@ -1,0 +1,162 @@
+=== E1 EXE / PE / TSV identity ===
+exe_path=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe size=4825360
+exe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match_expected=True
+imagebase=0x400000 section_count=5
+SECTION .text va=0x401000 vsize=0x3df38d rawptr=0x1000 rsize=0x3e0000 raw_ends_va=0x7e1000
+SECTION .rdata va=0x7e1000 vsize=0x30074 rawptr=0x3e1000 rsize=0x31000 raw_ends_va=0x812000
+SECTION .data va=0x812000 vsize=0x367be4 rawptr=0x412000 rsize=0x6c000 raw_ends_va=0x87e000
+SECTION .rsrc va=0xb7a000 vsize=0x18128 rawptr=0x47e000 rsize=0x19000 raw_ends_va=0xb93000
+SECTION .detour va=0xb93000 vsize=0x2718 rawptr=0x497000 rsize=0x3000 raw_ends_va=0xb96000
+text_linear_map=True
+MAP callee va=0x42ac00 sec=.text file_off=0x2ac00 bytes=568bf15733ff8b46
+MAP arg_read va=0x42ac52 sec=.text file_off=0x2ac52 bytes=8b44240c8b480c8b
+MAP obj_c12 va=0x42ac56 sec=.text file_off=0x2ac56 bytes=8b480c8b50088d44
+MAP obj_8 va=0x42ac59 sec=.text file_off=0x2ac59 bytes=8b50088d441101a3
+MAP caller1_entry va=0x567110 sec=.text file_off=0x167110 bytes=5355568bf133db57
+MAP lea_ecx va=0x567196 sec=.text file_off=0x167196 bytes=8d8eec0000008946
+MAP arg_push1 va=0x56719f sec=.text file_off=0x16719f bytes=51b9b8e88700e856
+MAP this1 va=0x5671a0 sec=.text file_off=0x1671a0 bytes=b9b8e88700e8563a
+MAP call1 va=0x5671a5 sec=.text file_off=0x1671a5 bytes=e8563aecff33c08d
+MAP caller2_entry va=0x685120 sec=.text file_off=0x285120 bytes=56e82a03deffe8a5
+MAP arg_push2 va=0x685197 sec=.text file_off=0x285197 bytes=68d4f88700b9b8e8
+MAP this2 va=0x68519c sec=.text file_off=0x28519c bytes=b9b8e88700893580
+MAP call2 va=0x6851a7 sec=.text file_off=0x2851a7 bytes=e8545adaffe89f59
+MAP dimref1 va=0x58be20 sec=.text file_off=0x18be20 bytes=a1dcc2890083ec18
+MAP dimref2 va=0x58bead sec=.text file_off=0x18bead bytes=a1dcc289000fafc0
+MAP pos va=0x5a0fff sec=.text file_off=0x1a0fff bytes=0faf05dcc289000f
+MAP neg_push_edi va=0x42ac75 sec=.text file_off=0x2ac75 bytes=5789461ce899e139
+MAP this_const va=0x87e8b8 sec=.data file_off=NONE_beyond_raw_data bytes=ZERO_FILLED_AT_LOAD
+MAP arg_const va=0x87f8d4 sec=.data file_off=NONE_beyond_raw_data bytes=ZERO_FILLED_AT_LOAD
+MAP dim_operand va=0x89c2dc sec=.data file_off=NONE_beyond_raw_data bytes=ZERO_FILLED_AT_LOAD
+MAP neg_operand va=0x89c2dd sec=.data file_off=NONE_beyond_raw_data bytes=ZERO_FILLED_AT_LOAD
+=== E1 TSV ===
+tsv_path=/home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv lines=1392706 malformed=0 non_increasing=0 max_addr=0x7e038c
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match_expected=True
+=== E2 C1: full-TSV scan for direct E8 calls to 0x42ac00 ===
+CALL 0x5671a5 bytes=e8563aecff rel32=-1295786 target=0x42ac00 tsv_op=0x42ac00
+CALL 0x6851a7 bytes=e8545adaff rel32=-2467244 target=0x42ac00 tsv_op=0x42ac00
+direct_e8_caller_count=2 addr_set=0x5671a5,0x6851a7
+all_operand_text_refs_to_42ac00=2 -> [{"addr": "0x5671a5", "mn": "call", "op": "0x42ac00"}, {"addr": "0x6851a7", "mn": "call", "op": "0x42ac00"}]
+=== E3 caller windows: TSV vs local detail decode ===
+caller1 0x567110..0x5671a5 tsv_in_window=55 cap_decoded=58 byte_mismatch=0 tsv_only=0
+caller2 0x685120..0x6851a7 tsv_in_window=33 cap_decoded=35 byte_mismatch=0 tsv_only=0
+entry bytes 0x567110=5355568bf1 0x685120=56e82a03de
+ret_before_entry caller1=[["0x56710b", "c21000", "ret", "0x10"]] caller2=[["0x685116", "c3", "ret", ""]]
+bytes_between_ret_and_entry caller1 0x56710d..0x567110=009090 caller2 0x685117..0x685120=909090909090909090
+callgraph_into 0x567110=[{"addr": "0x567092", "bytes": "e879000000", "target": "0x567110"}, {"addr": "0x5670e2", "bytes": "e829000000", "target": "0x567110"}]
+callgraph_into 0x685120=[{"addr": "0x67e685", "bytes": "e8966a0000", "target": "0x685120"}]
+=== E4 C2/C3: independent stack and ecx replay (linear fall-through) ===
+caller1 depth_at_call=-20 expected=-20
+caller1 pushes=["0x567110 ebx slot -4", "0x567111 ebp slot -8", "0x567112 esi slot -12", "0x567117 edi slot -16", "0x56711f eax slot -20", "0x567132 eax slot -20", "0x56715b edx slot -20", "0x56718d eax slot -20", "0x56719f ecx slot -20"]
+caller1 stack_at_call=[{"slot": -4, "text": "ebx", "addr": "0x567110"}, {"slot": -8, "text": "ebp", "addr": "0x567111"}, {"slot": -12, "text": "esi", "addr": "0x567112"}, {"slot": -16, "text": "edi", "addr": "0x567117"}, {"slot": -20, "text": "ecx", "addr": "0x56719f"}]
+caller1 ecx_writes=["0x567144 mov ecx, dword ptr [esi + 0xf8]", "0x56716b mov ecx, eax", "0x567178 add ecx, 4", "0x567196 lea ecx, [esi + 0xec]", "0x5671a0 mov ecx, 0x87e8b8"]
+caller2 depth_at_call=-8 expected=-8
+caller2 pushes=["0x685120 esi slot -4", "0x685197 0x87f8d4 slot -8"]
+caller2 stack_at_call=[{"slot": -4, "text": "esi", "addr": "0x685120"}, {"slot": -8, "text": "0x87f8d4", "addr": "0x685197"}]
+caller2 ecx_writes=["0x685130 mov ecx, dword ptr [eax + 0x1258]", "0x68513b mov ecx, dword ptr [0xa8b230]", "0x685141 mov ecx, dword ptr [ecx + 0x1258]", "0x685152 mov ecx, dword ptr [edx + 0x1258]", "0x68515d mov ecx, 0x87f7e8", "0x685178 mov ecx, dword ptr [0xb0ea88]", "0x68518b sub ecx, eax", "0x68518f xor ecx, ecx", "0x68519c mov ecx, 0x87e8b8"]
+caller1 ecx_at_arg_push_0x56719f={"addr": "0x567196", "bytes": "8d8eec000000", "insn": "lea ecx, [esi + 0xec]"}
+caller1 ecx_at_call={"addr": "0x5671a0", "bytes": "b9b8e88700", "insn": "mov ecx, 0x87e8b8"}
+caller2 ecx_at_call={"addr": "0x68519c", "bytes": "b9b8e88700", "insn": "mov ecx, 0x87e8b8"}
+=== E5 C3: prologue, esp depth, arg-slot mapping ===
+callee_first3=["0x42ac00 56 push esi", "0x42ac01 8bf1 mov esi, ecx", "0x42ac03 57 push edi"]
+callee_read_0x42ac52=["0x42ac52 8b44240c mov eax, dword ptr [esp + 0xc]"]
+callee_depth_at_0x42ac52_rel_entry_esp=-8
+callee_esp_events=[["push", "0x42ac00", -4, "esi"], ["push", "0x42ac03", -8, "edi"], ["push", "0x42ac0d", -12, "eax"], ["add_esp", "0x42ac13", 4, -8], ["push", "0x42ac20", -12, "eax"], ["add_esp", "0x42ac26", 4, -8], ["push", "0x42ac33", -12, "eax"], ["add_esp", "0x42ac39", 4, -8], ["push", "0x42ac46", -12, "eax"], ["add_esp", "0x42ac4c", 4, -8]]
+arg_slot_math_with_S_is_caller_esp_at_call:
+  callee entry esp        = S - 4                (call pushed the return address)
+  callee esp at 0x42ac52  = (S - 4) + (-8) = S + -12
+  address at 0x42ac52     = (S + -12) + 12 = S + 0
+  so it equals the last push slot, which sits at S + 0 relative to caller esp at call
+  relative to callee entry esp the same slot is at +4
+card wording check: caller esp+4 is true only when anchored at callee entry esp; at caller esp at call it is +0
+=== E6 C4: read/write audit ===
+callee [eax+8]/[eax+0xc]=[{"addr": "0x42ac56", "bytes": "8b480c", "insn": "mov ecx, dword ptr [eax + 0xc]", "base": "eax", "disp": "0xc", "rw": "read"}, {"addr": "0x42ac59", "bytes": "8b5008", "insn": "mov edx, dword ptr [eax + 8]", "base": "eax", "disp": "0x8", "rw": "read"}]
+callee [esi+8]/[esi+0xc]=[]
+caller1 esi-field=[{"addr": "0x567196", "bytes": "8d8eec000000", "insn": "lea ecx, [esi + 0xec]", "base": "esi", "disp": "0xec", "rw": "read"}]
+caller2 esi-field=[]
+=== E7 C5: dim refs 0x580000..0x590000 ===
+tsv_count=66 by_mn={"mov": 30, "imul": 36} gt_count=64 by_mn={"mov": 28, "imul": 36}
+tsv_only=0x58be20,0x58bead gt_only=
+skipdata_count=66 skipdata_insns=22426
+skipdata_set_equals_tsv=True
+=== E8 C5 mechanism: where the plain sweep actually stops ===
+chunk_base=0x588000 base_file_aligned=True tsv_record_at_base=False
+plain_sweep_first6=["0x588000 and al, 0x24", "0x588002 mov byte ptr [esp + 0x13], 0", "0x588007 movsx edx, word ptr [ebp + 0x26]", "0x58800b mov ecx, dword ptr [eax]", "0x58800d movsx eax, word ptr [esi]", "0x588010 push ecx"]
+plain_sweep_last_insn=0x58bda3 ret  bytes=c3
+plain_sweep_stops_before=0x58bda4 bytes_there=8cbd580095bd58009ebd5800
+bytes_0x58bd9c..0x58bdd0=c0c3b001c332c0c38cbd580095bd58009ebd580095bd580095bd580090909090909090908bc133c9894808894810894818894820
+tsv_rows_0x58bd90..0x58bdd0=["0x58bd91 0f94c0 sete al", "0x58bd94 c3 ret ", "0x58bd95 33c0 xor eax, eax", "0x58bd97 83fa03 cmp edx, 3", "0x58bd9a 0f95c0 setne al", "0x58bd9d c3 ret ", "0x58bd9e b001 mov al, 1", "0x58bda0 c3 ret ", "0x58bda1 32c0 xor al, al", "0x58bda3 c3 ret ", "0x58bda4 8c .byte 0x8c", "0x58bda5 bd580095bd mov ebp, 0xbd950058", "0x58bdaa 58 pop eax", "0x58bdab 009ebd580095 add byte ptr [esi - 0x6affa743], bl", "0x58bdb1 bd580095bd mov ebp, 0xbd950058", "0x58bdb6 58 pop eax", "0x58bdb7 009090909090 add byte ptr [eax - 0x6f6f6f70], dl", "0x58bdbd 90 nop ", "0x58bdbe 90 nop ", "0x58bdbf 90 nop ", "0x58bdc0 8bc1 mov eax, ecx", "0x58bdc2 33c9 xor ecx, ecx", "0x58bdc4 894808 mov dword ptr [eax + 8], ecx", "0x58bdc7 894810 mov dword ptr [eax + 0x10], ecx", "0x58bdca 894818 mov dword ptr [eax + 0x18], ecx", "0x58bdcd 894820 mov dword ptr [eax + 0x20], ecx", "0x58bdd0 894828 mov dword ptr [eax + 0x28], ecx"]
+marshal_region_is_jump_table=8cbd580095bd58009ebd580095bd580095bd580090909090 wave_as_absolute_addresses=0x58bd8c,0x58bd95,0x58bd9e,0x58bd95,0x58bd95
+plain_sweep_skipped_tsv_rows_in_chunk=206 first10=["0x58bda4", "0x58bda5", "0x58bdaa", "0x58bdab", "0x58bdb1", "0x58bdb6", "0x58bdb7", "0x58bdbd", "0x58bdbe", "0x58bdbf"]
+missing_dim_refs_present_in_plain_sweep=[False, False]
+SINGLE 0x58be20 file_bytes=a1dcc2890083ec18 decode=a1dcc28900 mov eax, dword ptr [0x89c2dc] tsv=["a1dcc28900", "mov", "eax, dword ptr [0x89c2dc]"] in_plain_sweep=False in_skipdata_sweep=True
+SINGLE 0x58bead file_bytes=a1dcc289000fafc0 decode=a1dcc28900 mov eax, dword ptr [0x89c2dc] tsv=["a1dcc28900", "mov", "eax, dword ptr [0x89c2dc]"] in_plain_sweep=False in_skipdata_sweep=True
+MECHANISM: the plain per-chunk capstone sweep for chunk 0x588000..0x58c000 stops at 0x58bda3 and never decodes past 0x58bda4, because the next byte sequence begins an embedded 32-bit absolute-address jump table (0x58bd8c,0x58bd95,0x58bd9e) whose first byte 0x8c forms an 8c /r opcode with ModRM reg=7, which is not a legal segment-register encoding, so capstone stops rather than skipping.
+  consequently every TSV row after 0x58bda4 inside that chunk is missing from the plain sweep, including 0x58be20 and 0x58bead.
+  the chunk boundary at 0x588000 is NOT the cause: it is 0x4000-aligned in the file, the sweep does start there, and it resyncs correctly after the synthetic and al,0x24 within one instruction.
+  a skipdata sweep over the same range recovers 66 refs, set-equal to TSV: True. So 66 is the correct static count; 64 is an artifact of a non-skipdata chunked sweep, but of a mid-chunk decode stop, not of the chunk boundary.
+=== E9 C6: positive / negative controls ===
+POS 0x42ac52 bytes=8b44240c dec=mov eax, dword ptr [esp + 0xc]
+POS e8 0x5671a5={"a": 5665189, "addr": "0x5671a5", "bytes": "e8563aecff", "rel32": -1295786, "target": 4369408} 0x6851a7={"a": 6836647, "addr": "0x6851a7", "bytes": "e8545adaff", "rel32": -2467244, "target": 4369408}
+NEG 0x42ac75 bytes=57 dec=push edi is_call=False
+POS 0x5a0fff tsv=[0f,.byte,0x0f] real=0faf05dcc28900 imul eax, dword ptr [0x89c2dc]
+NEG 0x89c2dd tsv_operand_hits=0 gt_operand_hits=0 file_raw_bytes=NONE_beyond_raw_data(zero_filled_at_load)
+NOTE the byte quad quoted for 0x89c2dd (dc c2 89 01) is the little-endian imm32 of 0x89c2dc, not file content at 0x89c2dd, which starts past the .data raw-data end 0x87e000 and is zero-filled at load. The zero-hit result is unaffected.
+=== VERDICTS ===
+C1 CONFIRMED
+  + exactly two direct E8 rel32 callers over the whole TSV: 0x5671a5 and 0x6851a7
+  + rel32 recompute: 0x5671a5 e8563aecff rel32=-1295786 -> 0x42ac00; 0x6851a7 e8545adaff rel32=-2467244 -> 0x42ac00
+  + no other operand text reference to 0x42ac00 anywhere in the TSV (total 2, both are these calls)
+  + entry 0x567110 is push ebx directly after ret 0x10 at 0x56710b and is the target of calls at 0x567092 and 0x5670e2
+  + entry 0x685120 is push esi directly after ret at 0x685116 and is the target of a call at 0x67e685
+  REPRO parse _r281_lead/insn.tsv; for rows with mnemonic call and bytes starting e8, compute (va + rel32 + 5) and compare with 0x42ac00
+C2 CONFIRMED
+  + caller1 last ecx write 0x5671a0 b9b8e88700 mov ecx,0x87e8b8 (bytes verified in file)
+  + caller2 last ecx write 0x68519c b9b8e88700 mov ecx,0x87e8b8 (bytes verified in file)
+  + caller1 arg push 0x56719f byte 51 push ecx; the ecx value live at that push comes from 0x567196 8d8eec000000 lea ecx,[esi+0xec]
+  + caller2 arg push 0x685197 68d4f88700 push 0x87f8d4
+  + both 0x87e8b8 and 0x87f8d4 fall in .data (virtual 0x812000..0xb7e780, raw data only to 0x87e000)
+  ! both constants lie past the .data raw-data end, so they are zero-filled at load; no static type or field identity can be attached to either address
+  REPRO replay rows in 0x567110..0x5671a5 and 0x685120..0x6851a7 from _r281_lead/insn.tsv and print every mov/lea whose destination is ecx
+C3 PARTIAL
+  + prologue bytes 56 8bf1 57 = push esi, mov esi,ecx, push edi
+  + callee esp at 0x42ac52 is entry esp - 8 (the four push/call/add esp,4 triples are net zero)
+  + caller1 esp at call is entry - 20 and caller2 is entry - 8 (independent linear replay)
+  + [esp+0xc] at 0x42ac52 resolves exactly onto the caller last push slot
+  + the same slot sits at callee entry esp + 4, which is where the +4 in the card comes from
+  - anchored at the caller esp at the call the last push is at +0, not +4; the card offset is only correct when anchored at callee entry esp (the caller esp at call minus the return address)
+  REPRO replay push/add esp,4 from 0x567110 and from 0x685120 to the call; decode 0x42ac52 as 8b44240c and add 0xc to the callee esp at that address
+C4 CONFIRMED
+  + 0x42ac56 8b480c operand access carries no write bit
+  + 0x42ac59 8b5008 operand access carries no write bit
+  + no write to [eax+8] or [eax+0xc] anywhere in 0x42ac00..0x42b200
+  + no write to [esi+0xec], [esi+8] or [esi+0xc] in either caller window; the only esi field hit is the 0x567196 lea, which performs no memory access
+  REPRO capstone detail=True at 0x42ac56 and 0x42ac59 and test operand.access against CS_AC_WRITE
+C5 PARTIAL
+  + TSV count 66 (mov 30, imul 36); plain chunked disasm_lite count 64 (mov 28, imul 36)
+  + diff sets: tsv_only 0x58be20 and 0x58bead, gt_only empty
+  + both addresses have file bytes a1dcc28900 and decode at their own start to mov eax, dword ptr [0x89c2dc]
+  + both are real TSV rows with bytes a1dcc28900
+  + a skipdata sweep over the same range yields 66 refs, set-equal to TSV, so 66 is the correct static count
+  - the stated cause is wrong: the chunk base 0x588000 is 0x4000 file-aligned, the sweep does start there and resyncs within one instruction, so nothing is lost at the boundary
+  - the real cause is that the non-skipdata per-chunk sweep stops at 0x58bda3 ret and never decodes past 0x58bda4, where an embedded 32-bit absolute-address jump table begins with 0x8c and a ModRM of reg=7, an illegal encoding for 0x8c, so capstone aborts the sweep; 206 TSV rows in that chunk are consequently missing, including both dim refs
+  REPRO awk-style TSV filter for 0x580000..0x590000 with 89c2dc in the operand -> 66; capstone disasm_lite per 0x4000 chunk -> 64; same sweep with skipdata=True -> 66
+C6 CONFIRMED
+  + 0x42ac52 bytes 8b44240c decodes to mov eax, dword ptr [esp + 0xc]
+  + both E8 rel32 recompute to 0x42ac00
+  + 0x42ac75 byte 57 decodes to push edi, not a call
+  + 0x5a0fff TSV row is 0f / .byte / 0x0f while the real decode is 0faf05dcc28900 imul eax, dword ptr [0x89c2dc]
+  + 0x89c2dd operand hits are 0 in the TSV and 0 in the whole-file capstone sweep
+  ! the byte quad quoted as 0x89c2dd content (dc c2 89 01) is really the imm32 of 0x89c2dc; 0x89c2dd is past the .data raw-data end and zero-filled, so no such file bytes exist there. The zero-hit conclusion is unaffected
+  REPRO capstone detail at 0x42ac52, 0x42ac75, 0x5a0fff; search 89c2dd in TSV and in a whole-file capstone sweep
+verdict_counts={"CONFIRMED": 4, "PARTIAL": 2}
+=== SELF TESTS ===
+pass_count=43 fail_count=0
+pass=exe_sha256_matches_expected,imagebase_0x400000,text_linear_map,tsv_sha256_matches_expected,tsv_parses_clean,direct_callers_exactly_two,no_address_taken_ref_to_42ac00,rel32_recompute_hits_42ac00,caller_windows_byte_identical,entry1_after_ret_is_push_ebx,entry2_after_ret_is_push_esi,both_entries_reachable_by_direct_calls,caller1_stack_delta_minus20,caller2_stack_delta_minus8,caller1_last_push_0x56719f_ecx,caller2_last_push_0x685197_87f8d4,caller1_last_ecx_def_0x5671a0_87e8b8,caller2_last_ecx_def_0x68519c_87e8b8,caller1_arg_ecx_from_lea_0x567196_esi_plus_ec,both_consts_resolve_to_data_section,arg_push_immediates_match_card,callee_prologue_56_8bf1_57,callee_arg_read_is_8b44240c,callee_depth_at_read_minus8,esp_plus_c_resolves_to_caller_esp_at_call,arg_slot_is_last_caller_push_slot,card_plus4_offset_not_valid_at_caller_anchor,callee_42ac56_42ac59_both_read,no_callee_write_plus8_plusc,no_caller_write_ec_8_c,dim_refs_tsv_66,dim_refs_gt_64,dim_diff_is_exactly_two_addrs,single_point_decode_a1dcc28900,skipdata_sweep_reproduces_66,plain_sweep_stop_identified,missing_refs_absent_only_from_plain_sweep,jump_table_bytes_are_text_absolute_addresses,pos_0x42ac52_is_8b44240c,neg_0x42ac75_is_push_edi_not_call,pos_0x5a0fff_tsv_dotbyte_vs_real_imul,neg_0x89c2dd_zero_operand_hits_both_sources,neg_0x89c2dd_has_no_file_raw_bytes
+fail=none
+=== E10 ADDENDUM: direct proof that 0x58bda4 is a 5-entry switch jump table ===
+BOUND 0x58bd80 cmp ecx, 4 / 0x58bd83 ja 0x58bda1  -> switch over ecx in 0..4, 5 cases
+JUMP  0x58bd85 bytes=ff248da4bd5800 jmp dword ptr [ecx*4 + 0x58bda4]
+TABLE 0x58bda4 entries(5)=0x58bd8c,0x58bd95,0x58bd9e,0x58bd95,0x58bd95 all_inside_case_block_0x58bd8c_0x58bda3=True
+AFTER table bytes=90909090909090908bc133c989480889  first byte 0x8c with ModRM reg=7 is an illegal segment-register form, so a non-skipdata linear sweep aborts at 0x58bda4 instead of skipping the data
+CONSEQUENCE every TSV row from 0x58bda4 to the chunk end is unreachable in the plain sweep, which is exactly why 0x58be20 and 0x58bead are missing

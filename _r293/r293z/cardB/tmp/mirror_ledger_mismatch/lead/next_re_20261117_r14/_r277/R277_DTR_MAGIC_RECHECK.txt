@@ -1,0 +1,67 @@
+R277-DTR-MAGIC 独立复核报告 (exec, hy4, 静态只读 python3+capstone+pefile)
+
+输入文件 sha256:
+  gamemd.exe 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  XYR.dll     60b48f9093505e43a26211a0d3b6214cda82de0d531e5b14a0191045e98ed03e
+  xwis.dll    09552487cffa83b9f52e829d32610679d5da4a90d8657f588b436c31078f1224
+
+C1 CONFIRM (魔数)
+  gamemd.exe .detour RVA 0x793000 raw 0x497000 vsz 0x2718, ImageBase 0x400000
+  .detour+0 文件偏移 0x497000 字节: 40 00 00 00 44 74 72 00
+  小端 dword: dword0=0x00000040 dword1=0x00727444 (即 0x727444)
+  ASCII: 40 00 00 00 = @ + NUL*3; 44 74 72 00 = D t r NUL, 即字符串 Dtr 加结尾 NUL, 非校验和。
+  头 16 dword: 0x40, 0x727444, 0x25c0, 0x25c0, 0x40f0e0, 0x140, 0, 0, 0x3e1000, 0x608, 0x793000, 0x108, 0, 0, 0, 0 与主会话一致。
+
+C2 CONFIRM (两 DLL 各两处即时数比较)
+  模式 81 79 04 44 74 72 00; xyr.dll:
+    文件 0x24e80 VA 0x10025a80: 81 79 04 44 74 72 00 = cmp dword ptr [ecx+4], 0x727444; 后续 74 02 / eb 33
+    文件 0x250fa VA 0x10025cfa: 81 79 04 44 74 72 00 = cmp dword ptr [ecx+4], 0x727444; 后续 74 21 / push 0xbf
+  注: 卡面给的 0x24e83 / 0x250fd 是 imm32 操作数起始位置; 指令起点分别为 0x24e80 / 0x250fa。
+  xwis.dll:
+    文件 0x33030 VA 0x10033c30: 81 79 04 44 74 72 00 (cmp dword ptr [ecx+4], 0x727444)
+    文件 0x332aa VA 0x10033eaa: 81 79 04 44 74 72 00 (cmp dword ptr [ecx+4], 0x727444)
+  四处指令字节完全相同: 81 79 04 44 74 72 00。
+
+C3 CONFIRM (头布局与循环)
+  xyr.dll 0x10025c80 函数关键序列:
+    0x10025cf2: 83 38 40         cmp dword ptr [eax], 0x40        ; dword0 >= 0x40 否则拒绝
+    0x10025cf5: 72 0c           jb 0x10025d03
+    0x10025cfa: 81 79 04 44 74 72 00 cmp dword ptr [ecx+4], 0x727444 ; dword1 魔数
+    0x10025d01: 74 21           je 0x10025d24
+    0x10025d24: mov eax,[rec]; add eax,[rec+8]  -> 循环下界 = rec + dword2
+    0x10025d30: mov edx,[rec]; add edx,[rec+0xc] -> 循环上界 = rec + dword3
+    0x10025d42: cmp [ebp-0x24], [ebp-0x34] / jae 0x10025f03 ; 下界 >= 上界 走拒绝分支
+    0x10025d5a: 8b 50 08       mov edx,[entry+8] ; cmp edx,[GUID参数] ; 条目 +8 起 GUID 首 dword
+    0x10025d68..0x10025ec1: entry+0xc/+0xe word 与 GUID 参数 +4/+6 比; byte [entry+0x10+i] 与 [GUIDparam+8+i] 逐字节比 i=0..7
+    0x10025ef3: mov eax,[entry]; add ecx,[eax] -> 下一项 = entry + 条目首 dword (步长取条目首 dword)
+    0x10025efe: jmp 0x10025d42 (循环回边)
+  读法: dword0=头长度(>=0x40), dword1=Dtr 魔数, dword2/dword3 为相对 rec 的条目数组起止偏移, 每项首 dword 为自身步长, 条目 +8 起 16 字节为 GUID。
+
+C4 PARTIAL / 需修正 (空数组成立, 但错误码与零副作用描述有误)
+  gamemd.exe .detour dword2=0x25c0, dword3=0x25c0, 相等, 空数组结论成立(全镜像仅此一份 .detour 头)。
+  拒绝分支 0x10025f03: 6a 06 push 6; 0x10025f05: ff 15 58 f0 03 10 call dword ptr [0x1003f058]
+  导入表确认 IAT 0x1003f058 = KERNEL32.dll!SetLastError, 故实际为 SetLastError(6), 不是 0xc0。
+  0x10025f0b: mov [ebp-0x3c],0 / mov [ebp-4],0xfffffffe / eax=0 ; 返回 NULL
+  但函数入口 0x10025cc9 call 0x10025910 位于参数校验之前, 因此零副作用不成立。
+  0x10026000 不可达结论在本镜像成立: 0x10025feb call 0x10026000 在 0x10025fc0 内, 仅在 0x10025c80 返回非 NULL 且长度字段非 0 时执行; 空数组 -> 返回 NULL -> 0x10025fa7 je 0x10025fae 枚举下一个句柄, 全部耗尽后 0x10025fb0 push 0x7e / IAT SetLastError, xor eax,eax。
+  0x10026000 内两次 VirtualProtect: 0x10026063 与 0x10026085, 均为 ff 15 98 f0 03 10 (IAT 0x1003f098 = KERNEL32.dll!VirtualProtect, 导入表确认)。
+  全文件该 IAT 调用点共 11 处: 0x10024c57 / 0x10024e0e / 0x100251dc / 0x100252a9 / 0x100256ef / 0x10026063 / 0x10026085 / 0x100260ea / 0x1002612a / 0x10026156 / 0x10026172。
+
+C5 CONFIRM
+  xyr.dll 16 字节常量: ff a3 d7 2e 39 33 8d 4a 80 5c d4 98 15 3f c2 8f
+  文件偏移 0x3dfc8 VA 0x1003f3c8; 全文件恰好出现 1 次。
+  后 16 字节填充: b9 51 02 ea de 5c b5 41 98 d0 2a f4 a2 6b 0f ee (VA 0x1003f3d8)
+  再后: 2e 64 65 74 6f 75 72 00 00 00 22 01 00 90 61 02 10 = .detour + NUL + pad (VA 0x1003f3e8); 全文件 .detour 字符串 1 次。
+  xwis.dll 同 16 字节常量在文件 0x56278 VA 0x10057478, 1 次; 填充相同, 串在文件 0x56298 VA 0x10057498。
+
+C6 REFUTE (主会话声称静态不可达, 实测有 2 个 call rel32 命中)
+  扫描方法: 遍历 XYR.dll 全文件每个 E8 字节, 由 pefile get_rva_from_offset 还原指令 VA, 计算 VA+5+disp32 == 0x1000bb90。
+  命中 2 处:
+    E8 @ VA 0x1002ad35 文件 0x2a135 字节 e8 56 0e fe ff; 前文 ff 75 08 (push [ebp+8])
+    E8 @ VA 0x1002ad4d 文件 0x2a14d 字节 e8 3e 0e fe ff; 前文 ff 75 08 (push [ebp+8])
+  另: 原始小端 dword 90 bb 00 10 全文件 0 次, push imm32 68 90 bb 00 10 0 次; 仅通过相对 call 可达, 但确实可达。
+  目标函数 0x1000bb90 字节: 55 8b ec 83 7d 0c 01 75 0a e8 22 a4 01 00 e8 dd fe ff ff b0 01 5d c2 0c 00
+  反汇编: push ebp / mov ebp,esp / cmp dword [ebp+0xc],1 / jne 0x1000bba3 / call 0x10025fc0 / call 0x1000ba80 / mov al,1 / pop ebp / ret 0xc, 与卡面一致。
+  结论: 该函数有 2 个静态直接调用点, 不能断言静态不可达; 调用点自身可达性需另行判定。
+
+总评: C1/C2/C3/C5 CONFIRM; C4 PARTIAL(空数组与 0x10026000 不可达成立, 但错误码为 6 不是 0xc0, 零副作用不成立, IAT 名已解析确认); C6 REFUTE(2 个 E8 call rel32 命中)。
