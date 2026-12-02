@@ -1,0 +1,384 @@
+R291N CROSS-FAMILY AUDIT (deepseek, audit role, read-only)
+Auditor family: deepseek. Executor family: hy4 (work/cn:hy4flash-free).
+
+Every number below was recomputed from raw sources (ra2bench/gamemd.exe, _r281_lead/insn.tsv,
+out/reverse/symbols.json). No number was copied from cardA.txt or cardB.txt; card text was
+compared against the recomputation only after measuring.
+
+AUDITED ARTIFACTS (pinned, this exact byte state):
+  cardA.py  9509 bytes  sha256 d508dc6ba0ed99b004e648a2835ce519d6100488646c9e1ca881ab64c7eccca3
+  cardA.txt 6696 bytes  sha256 543897d9f8dc38339304719bd7aba40e18b94721e64bfb146e2b0d4d4800f4e6
+  cardB.py  15853 bytes sha256 2989ae4039c0a02a52a864d3df6394336270637acd4ed04d2e96f79245451f54
+  cardB.txt 10734 bytes sha256 4b93a217cab5aeab947461713241aa580a90a4c3f860efbba7907fefdbc83db3
+
+PROVENANCE WARNING: both cards were still being rewritten while this audit started. An
+intermediate cardB.txt revision claimed insn.tsv row count 663258 (wrong), SUMMARY PASS=19
+FAIL=3, and printed vtable slots in DECIMAL. The final revision listed above is correct on all
+three points and is what is audited here. Any earlier audit of cardB.txt would be invalid.
+
+GROUND TRUTH BASELINE (single independent measurement):
+  PE sha256          73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  insn.tsv rows      1392706, strictly ascending True, 0 unparsable rows
+  ret mnemonics      ret 31057, retf 25, total 31082
+  symbols.json       988 classes, 13204 vfunc entries, 954 vtable_va entries
+  IMAGE_BASE         0x400000
+  PE sections        .text VA 0x1000 VS 0x3df38d | .rdata VA 0x3e1000 VS 0x30074 |
+                     .data VA 0x412000 VS 0x367be4 | .rsrc VA 0x77a000 VS 0x18128 |
+                     .detour VA 0x793000 VS 0x2718
+  Section VirtualAddress values are RVAs; file offset for VA v is raw + (v - 0x400000 - RVA).
+
+-------------------------------------------------------------------------------
+ITEM A1
+CLAIM: PE sha256, insn.tsv row count and ascending order, symbols class count and total
+       vfunc count match cardA.txt.
+MEASURED: sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476;
+          insn.tsv 1392706 rows, strictly ascending True; symbols 988 classes, 13204 vfuncs.
+CARD A CLAIMS: PE_SHA256 73201cc0...f67476; INSN_ROWS 1392706 ASCENDING True;
+          SYMBOLS_CLASS_COUNT 988 VFUNC_TOTAL 13204.
+VERDICT: PASS
+REASON: All four numbers identical to independent recomputation. RET_MNEMONICS
+          ret=31057,retf=25 in the card also matches measurement (total 31082).
+
+-------------------------------------------------------------------------------
+ITEM A2
+CLAIM: All operand-text call/jmp targets to 0x5d5d20; total count; the seven direct call
+       addresses are each a direct call with exact operand 0x5d5d20.
+MEASURED: 13 total operand-text targets, 7 call + 6 jmp.
+          jmp  0x5c0e16 e9054f0100 | call 0x5c0fe9 e8324d0100 | call 0x5c179a e881450100
+          jmp  0x5c5d26 e9f5ff0000 | call 0x5c5e49 e8d2fe0000 | jmp  0x5c6196 e985fb0000
+          call 0x5c61a9 e872fb0000 | jmp  0x5c9426 e9f5c80000 | call 0x5c9449 e8d2c80000
+          jmp  0x5ca676 e9a5b60000 | call 0x5cabd9 e842b10000 | jmp  0x5cb3e6 e935a90000
+          call 0x5cb549 e8d2a70000
+          Each of the seven known addresses verified individually True as mnemonic call with
+          operand text exactly 0x5d5d20.
+CARD A CLAIMS: TARGET_OPERAND_TEXT_HITS 13 CALL_HITS 7 JMP_HITS 6, with the same 13
+          addresses and raw bytes listed.
+VERDICT: PASS
+REASON: 13/7/6 reproduce exactly; all 13 addresses and all 13 raw byte strings identical;
+          seven-of-seven known addresses confirmed as direct calls to 0x5d5d20.
+
+-------------------------------------------------------------------------------
+ITEM A3
+CLAIM: Enclosing function boundaries by nearest preceding and following ret, plus first
+       mov dword ptr [esi], IMM vtable install, per site.
+MEASURED (prev_ret, next_ret, instruction count, first esi-IMM install):
+  0x5c0fe9 prev 0x5c0fd2 next 0x5c1001 n=25  install 0x5c0fe3 0x7ee184
+  0x5c5e49 prev 0x5c5e32 next 0x5c5e61 n=25  install 0x5c5e43 0x7ee424
+  0x5c61a9 prev 0x5c6181 next 0x5c61c1 n=31  install 0x5c61a3 0x7ee50c
+  0x5c9449 prev 0x5c943e next 0x5c9461 n=13  install 0x5c9443 0x7ee5f4
+  0x5cabd9 prev 0x5cabc1 next 0x5cabf1 n=24  install 0x5cabd3 0x7ee6fc
+  0x5cb549 prev 0x5cb52f next 0x5cb561 n=26  install 0x5cb543 0x7ee814
+  0x5c179a prev 0x5c163c next 0x5c17a2 n=127 install 0x5c16e9 0x7ee3b0
+CARD A CLAIMS: same prev_ret and next_ret for all seven; FUNC_LO/FUNC_HI as above;
+          INSN_COUNT 24/24/30/12/23/25/126; FIRST_VTABLE_INSTALL at the same seven addresses
+          with the same seven immediates.
+VERDICT: PASS
+REASON: 7 of 7 rows match on prev_ret, next_ret, FUNC_LO, FUNC_HI and install address+value.
+          Instruction counts differ from my inclusive count by exactly 1 at every site
+          (25/25/31/13/24/26/127 vs 24/24/30/12/23/25/126) because cardA counts strictly
+          inside a half-open window and excludes the trailing ret, as its own header states
+          (count_excludes_both_ret_boundaries). Convention is disclosed, self-consistent and
+          applied uniformly at all seven sites, so it is not a defect. Confirmation of the
+          convention at 0x5c943f: the window is (ret 0x5c943e, ret 0x5c9461] and the card's
+          LAST_INSN 0x5c9460 excludes the terminal ret 4 at 0x5c9461.
+          Additional measured context not claimed by either card: site 0x5c179a function
+          0x5c163f..0x5c17a2 installs five vtable immediates - 0x5c164a [edi] 0x7ee27c,
+          0x5c16e9 [esi] 0x7ee3b0, 0x5c171b [esi] 0x7e4db8, 0x5c1750 [esi] 0x7e4db8,
+          0x5c1775 [edi+0x58] 0x7ee390. cardA correctly takes the FIRST [esi] install as
+          0x7ee3b0 and does not mistake the earlier [edi] install for it. Site 0x5c61a9
+          carries two installs of the same constant (0x5c6190 [ecx], 0x5c61a3 [esi]);
+          cardA correctly reports the [esi] one.
+
+-------------------------------------------------------------------------------
+ITEM A4
+CLAIM: Wrong-offset controls 0x5c0fea, 0x5c5e4a, 0x5c61aa, 0x5c944a, 0x5cabda, 0x5cb54a,
+       0x5c1799, 0x5c179b have zero operand-text call targets to 0x5d5d20; sensitivity
+       0x7ee5f4 maps to Megawealth.
+MEASURED: 8 of 8 wrong offsets report 0 operand-text call/jmp targets whose operand text is
+          0x5d5d20. symbols.json vtable_va 007EE5F4 maps to exactly one class, Megawealth.
+CARD A CLAIMS: all eight WRONG_OFFSET entries CALL_TARGET_HITS 0; SENSITIVITY_VT 007EE5F4
+          CLASSES Megawealth MATCH True.
+VERDICT: PASS
+REASON: All eight controls reproduce as zero; the positive sensitivity control resolves
+          uniquely to Megawealth. Control design is meaningful: 0x5c1799 and 0x5c179b are the
+          bytes adjacent to the call opcode at 0x5c179a, and 0x5c179b falls inside the rel32
+          displacement, so a naive byte-pattern scanner would false-positive there; the
+          operand-text channel correctly does not.
+
+-------------------------------------------------------------------------------
+ITEM A5
+CLAIM: distinct-vtable and distinct-class tally, mapping each installed vtable via symbols
+       vtable_va, and the resulting verdict.
+MEASURED per-site installed vtable and mapped class (7 of 7 unique both ways):
+  0x5c0fe9 0x7ee184 MultiplayerBattle                col 00806088 vfuncs 52
+  0x5c5e49 0x7ee424 FreeForAll                       col 00806358 vfuncs 52
+  0x5c61a9 0x7ee50c MultiplayerManBattle             col 008063A8 vfuncs 52
+  0x5c9449 0x7ee5f4 Megawealth                       col 008063F8 vfuncs 52
+  0x5cabd9 0x7ee6fc MultiplayerSiege                 col 00806498 vfuncs 52
+  0x5cb549 0x7ee814 UnholyAlliance                   col 00806588 vfuncs 52
+  0x5c179a 0x7ee3b0 ?$VectorClass@PAVCoopCampaignClass@@ col 00806240 vfuncs 7
+  distinct vtable constants 7; distinct classes 7; calls per class all exactly 1.
+CARD A CLAIMS: DISTINCT_VTABLE_CONSTANTS 7, DISTINCT_CLASSES 7, DIST_VTABLE_PER_TARGET
+          identical to the seven pairs above, DIST_CALL_PER_CLASS seven entries each =1,
+          VTABLE_MAP COL_VA and TYPE_DESCRIPTOR_VA matching, VERDICT H1.
+VERDICT: PASS
+REASON: Every mapped pair, every COL_VA and every TYPE_DESCRIPTOR_VA reproduces. The tally
+          arithmetic (7 sites, 7 distinct vtables, 7 distinct classes, 1 call each) is correct,
+          so the stated H1 discriminator is satisfied on its own terms.
+          SCOPE CAVEAT (does not change this item): six of the seven are MultiplayerGameMode
+          scalar destructors, but 0x5c179a maps to VectorClass of PAVCoopCampaignClass with 7
+          vfuncs, not 52. The card states 7 distinct classes, which is true, and it does label
+          the VectorClass case VECTOR_BASE True, so the heterogeneity is disclosed rather than
+          hidden. Whether calling that distribution H1 is a semantic judgement belongs to the
+          lead, not to this number check.
+
+-------------------------------------------------------------------------------
+ITEM B1
+CLAIM: zero classes have vfunc 005D5D20; tally of 005D5D21 through 005D5D2F.
+MEASURED: classes whose vfuncs contain 005D5D20 = 0. Per-offset vfunc counts:
+          005D5D1F 0, 005D5D20 0, 005D5D21 0, 005D5D22 0, 005D5D23 0, 005D5D24 0,
+          005D5D25 0, 005D5D26 0, 005D5D27 0, 005D5D28 0, 005D5D29 0, 005D5D2A 0,
+          005D5D2B 0, 005D5D2C 0, 005D5D2D 0, 005D5D2E 0, 005D5D2F 0.
+CARD B CLAIMS: classes with vfunc == 005D5D20: 0; tally block 20..2F all 0;
+          sum 005D5D21..005D5D2F: 0.
+VERDICT: PASS
+REASON: Zero and zero reproduce over all 988 classes and all 13204 vfunc entries. Note the
+          card's tally header says 005D5D20..005D5D2F (16 offsets) while the card request said
+          005D5D21..005D5D2F (15 offsets, byte count 20..2F is in fact 16 values). The card
+          prints 16 rows, covering the requested range plus 0x20, and its separate
+          sum 005D5D21..005D5D2F line is the requested quantity. No measurement is missing.
+
+-------------------------------------------------------------------------------
+ITEM B2
+CLAIM: for each of the seven probe constants, class name, bases chain up to three levels,
+       and presence or absence of 005D5D20 in each ancestor.
+MEASURED (class, bases, chain depth, 005D5D20 anywhere in chain):
+  0x7ee184 MultiplayerBattle             bases [self, MultiplayerGameMode]        L1 then chain end, no
+  0x7ee424 FreeForAll                    bases [self, MultiplayerGameMode]        L1 then chain end, no
+  0x7ee50c MultiplayerManBattle          bases [self, MultiplayerGameMode]        L1 then chain end, no
+  0x7ee5f4 Megawealth                    bases [self, MultiplayerGameMode]        L1 then chain end, no
+  0x7ee6fc MultiplayerSiege              bases [self, MultiplayerGameMode]        L1 then chain end, no
+  0x7ee814 UnholyAlliance                bases [self, MultiplayerGameMode]        L1 then chain end, no
+  0x7ee390 ?$VectorClass@PAUNodeNameType@@ bases [self]                          no
+  MultiplayerGameMode: vfunc_count 52, bases [MultiplayerGameMode] (self-only, chain ends).
+  No ancestor at any level declares 005D5D20. Base-chain 005D5D20 tally = 0.
+CARD B CLAIMS: exactly the same seven class names, L0 and L1 rows with vfunc_count 52 and
+          has_005D5D20=no, 0x7ee390 as single-level with vfunc_count 7, tally 0.
+VERDICT: PASS
+REASON: All seven class identities, both vfunc counts, every ancestor and the zero tally
+          reproduce. The chain genuinely terminates at L1 (MultiplayerGameMode has no distinct
+          second base), so printing two levels satisfies the up-to-three-levels requirement
+          rather than truncating a longer chain.
+          NON-BLOCKING SCOPE NOTE with corrected constant: the probe set is not the set of
+          vtables actually installed at the seven call sites. 0x7ee390 is installed nowhere;
+          the vtable installed by site 0x5c179a is 0x7ee3b0 = ?$VectorClass@PAVCoopCampaignClass@@,
+          vfunc_count 7, col 00806240, td 0082DB38, PE slots
+          005C5940 005C55F0 005C5630 005C56E0 005C5710 005C5750 005C5120, 0 slots equal
+          0x5d5d20. cardB inherited that list from the R291M evidence file because its own
+          card told it to, so the substitution is an input-list defect upstream, not a cardB
+          computation error, and 0x7ee3b0 also has no 0x5d5d20 slot, so the H0 conclusion is
+          unaffected.
+
+-------------------------------------------------------------------------------
+ITEM B3
+CLAIM: PE dwords at each vtable via section mapping; no slot equals 0x5d5d20; slot lists
+       match cardB.
+MEASURED: 319 dwords read across the seven vtables (52 x 6 plus 7). Mismatch against
+          symbols.json vfuncs = 0 for all seven. Slots equal to 0x5d5d20 = 0.
+          slot0 values: 7ee184 005C0FE0, 7ee424 005C5E40, 7ee50c 005C61A0, 7ee5f4 005C9440,
+          7ee6fc 005CABD0, 7ee814 005CB540, 7ee390 005C58A0.
+          Extended independently beyond the card: all 954 vtable_va entries were read from the
+          PE (0 skipped), giving 0 slots anywhere equal to 0x5d5d20.
+CARD B CLAIMS: seven slot lists, seven-vtable raw 005d5d20 slot hit count 0, all-symbols
+          vtable scan scanned=954 skipped=0 hits_005d5d20=0.
+VERDICT: PASS
+REASON: Programmatic list-vs-PE comparison of the final cardB.txt slot lines decodes all 7
+          blocks, 319 of 319 dwords equal, 0 differ. The 954-vtable all-symbols scan also
+          reproduces with 0 skipped and 0 hits. The decimal rendering and the intermediate
+          claim that 7 raw dwords differed from symbols.json existed only in the superseded
+          revision; the final artifact is correct and my measurement confirms 0 differing.
+
+-------------------------------------------------------------------------------
+ITEM B4
+CLAIM: instruction body of 0x5d5d20 until first ret; instruction count, indirect call/jmp
+       count, nonzero ecx offset count, vtable-install count.
+MEASURED: body 0x5d5d20..0x5d5dad inclusive, 55 instructions, terminal mnemonic ret (c3).
+          indirect call/jmp 3, all memory-indirect: 0x5d5d44 call dword ptr [edx],
+          0x5d5d56 call dword ptr [eax+0xc], 0x5d5d64 call dword ptr [edx].
+          direct call 5: 0x7b46f0 twice, 0x7b6760 twice, 0x7c8b3d once.
+          [ecx + nonzero] references 0. [ecx] references 2 (0x5d5d40 and 0x5d5d60).
+          vtable-install immediates 2: 0x5d5d29 [esi] 0x7eed60, 0x5d5d89 [edi] 0x7eee54.
+CARD B CLAIMS: instruction count 55; indirect call/jmp 3; [ecx+nonzero] 0; [ecx] 2;
+          vtable-install immediates 2 (corrected from 0 in the superseded revision).
+VERDICT: PASS
+REASON: All five numbers reproduce exactly, and the full 55-instruction body in cardB.txt is
+          byte-identical to my independent dump. The substantive discriminator - zero
+          [ecx+offset] dispatch - is confirmed, so the body disposes of its own vtable slots
+          through esi/edi fields and does not dispatch through an ecx this-pointer chain.
+          NON-BLOCKING LABEL NOTE: cardB labels the count "indirect call/jmp via register",
+          but the three indirects are memory-indirect (call dword ptr [edx] and
+          [eax+0xc]), not register-indirect. The count 3 is right; the qualifier is imprecise.
+
+-------------------------------------------------------------------------------
+ITEM B5
+CLAIM: controls 0x5d5d21 and 0x5d5d1f have zero insn call targets and zero vfunc hits;
+       0x7eed60 appears as a vfunc, with classes listed.
+MEASURED: 0x5d5d21 call/jmp target refs 0, vfunc hits 0.
+          0x5d5d1f call/jmp target refs 0, vfunc hits 0.
+          0x7eed60 as a vfunc entry: 0 occurrences in all 13204 vfuncs.
+          0x7eed60 as a vtable_va: 1 entry, MultiplayerGameMode (vfunc_count 52).
+          0x7eed60 in operand text: 3 refs, all mov dword ptr [esi], 0x7eed60 at 0x5d5be1,
+          0x5d5d29, 0x5d7f26; zero call/jmp targets.
+CARD B CLAIMS: both wrong-offsets 0/0/0; 0x7eed60 literal vfunc entries 0, vtable_va
+          entries 1 with class MultiplayerGameMode, operand-text refs 3; plus an explicit
+          note that the card wording said vfunc but the true presence is on vtable_va.
+VERDICT: PASS
+REASON: Every measured number agrees with the card. CORRECTED PREMISE, stated explicitly so
+          the lead does not inherit it: 0x7eed60 does NOT appear as a vfunc anywhere.
+          The audit item and the card request both phrase it as a vfunc; the true facts are
+          0 vfunc entries, 1 vtable_va entry (MultiplayerGameMode, 52 vfuncs), 3 install
+          sites. cardB detected and reported this mismatch instead of asserting the premise,
+          which is the correct behaviour; the sensitivity control therefore holds on the
+          vtable_va channel only.
+
+-------------------------------------------------------------------------------
+ITEM C1
+CLAIM: all four files contain zero backtick characters and zero CR bytes.
+MEASURED: cardA.py 9509 bytes, backticks 0, CR 0, LF 250.
+          cardA.txt 6696 bytes, backticks 0, CR 0, LF 110.
+          cardB.py 15853 bytes, backticks 1, CR 0, LF 398.
+          cardB.txt 10734 bytes, backticks 0, CR 0, LF 191.
+          The single backtick is cardB.py line 393 column 8, byte offset 15598, in a guard
+          statement written as: assert, then the string "QUOTE BACKTICK QUOTE" (double quote,
+          character code 96, double quote), then not in text and the CR escape not in text.
+CARD B CLAIMS: TEST 22 PASS output no backtick, and its self-test asserts no backtick in its
+          own output text. That assertion is true for cardB.txt (0 backticks) but the source
+          file cardB.py itself violates the zero-backtick file rule.
+VERDICT: FAIL
+REASON: Count is 1, not 0, in cardB.py. CORRECTED NUMBERS: cardA.py 0, cardA.txt 0,
+          cardB.py 1, cardB.txt 0. CR bytes are 0 in all four files, so the CR half of the
+          claim passes. This is a literal-rule violation, not a functional defect: the
+          backtick sits inside a guard expression that tests for backticks, and cardB.txt is
+          clean. Minimal fix, expressed without backtick characters: on cardB.py line 393
+          replace the literal backtick character with chr(96), i.e.
+          assert chr(96) not in text and chr(13) not in text
+          After that edit the file is byte-compliant and behaviour is unchanged. Note that
+          cardA.py already uses this form, which is why it passes with 0.
+
+-------------------------------------------------------------------------------
+ITEM C2
+CLAIM: the two cards are independent; neither reads the other's source or output.
+MEASURED: cardA.py open() targets: the PE path (rb), insn.tsv twice (r), symbols.json (r),
+          and cardA.txt for write only. No cardB token anywhere in cardA.py.
+          cardB.py open() targets: gamemd.exe twice (rb), symbols.json (r), insn.tsv (r),
+          and cardB.txt for write only. No cardA token anywhere in cardB.py.
+          Imports: cardA uses bisect, hashlib, json, os, re, sys. cardB uses hashlib, json,
+          os, re, struct, sys, pefile. Neither imports the other as a module.
+CARD A / CARD B CLAIM: cardA writes cardA.txt and reads only the three shared data sources;
+          cardB states independence from cardA in its header.
+VERDICT: PASS
+REASON: Zero cross-reads in both directions, confirmed by both open() target inspection and a
+          whole-file token scan for cardA and cardB strings. Both scripts read only the three
+          shared read-only sources plus their own output path, so B's H0 result is genuinely
+          independent of A's H1 result.
+
+-------------------------------------------------------------------------------
+CROSS-CUTTING NOTES FOR THE LEAD
+1. The two cards reach opposite verdicts, H1 from cardA and H0 from cardB. They are not in
+   conflict, because they answer different questions on the same bytes and both are
+   arithmetically correct. cardA answered "is each site inside a function installing its own
+   scalar destructor vtable" and got 7 sites, 7 distinct vtables, 7 distinct classes.
+   cardB asked whether 0x5d5d20 is itself a virtual slot and got zero slots in 13204 vfunc
+   entries and zero in all 954 PE vtables. A shared non-virtual destructor tail called
+   directly from seven per-class destructors is exactly consistent with both measurements.
+   The lead should not read the H1/H0 pair as a reproducibility failure.
+2. Neither card ever states that 0x5d5d20 is unreachable through a vtable slot and also
+   reachable in practice; that is the correct static-only posture. No runtime claim appears
+   in either artifact.
+3. Card provenance is the one real risk in this round: both files were live and changing
+   during the audit window, and cardB.txt materially improved between revisions on three
+   distinct factual points (row count, slot encoding, vfunc-install count). Anything written
+   about these cards before 17:57:07 should be re-pinned with the hashes above.
+
+-------------------------------------------------------------------------------
+MINIMAL RECOMPUTE COMMANDS (read-only, one command each)
+
+C-1 PE hash, tsv rows/order, symbols counts, 13 refs, wrong-offset controls:
+python3 -c "
+import hashlib,json
+h=hashlib.sha256();f=open('ra2bench/gamemd.exe','rb')
+[h.update(c) for c in iter(lambda:f.read(1<<20),b'')]
+print('sha',h.hexdigest())
+rows=0;prev=-1;asc=True;refs=[]
+for ln in open('_r281_lead/insn.tsv',errors='replace'):
+ p=ln.rstrip('\n').split('\t')
+ if len(p)<4: continue
+ a=int(p[0],16);rows+=1
+ if a<=prev: asc=False
+ prev=a
+ if p[2] in ('call','jmp') and p[3].strip()=='0x5d5d20': refs.append((p[0],p[2]))
+print('rows',rows,'asc',asc,'refs',len(refs),'call',sum(1 for r in refs if r[1]=='call'))
+c=json.load(open('out/reverse/symbols.json'))['classes']
+print('classes',len(c),'vfuncs',sum(len(v['vfuncs']) for v in c.values()))
+print('vfunc_5d5d20',sum(1 for v in c.values() for x in v['vfuncs'] if x.upper()=='005D5D20'))"
+
+C-2 PE dword read at a vtable (RVA-mapped; v is a VA such as 0x7ee5f4):
+python3 -c "
+import struct,json
+b=open('ra2bench/gamemd.exe','rb').read();IB=0x400000
+pe=struct.unpack_from('<I',b,0x3c)[0];n=struct.unpack_from('<H',b,pe+6)[0]
+so=pe+24+struct.unpack_from('<H',b,pe+20)[0];s=[]
+for i in range(n):
+ o=so+40*i;vs,rva,rs,ro=struct.unpack_from('<IIII',b,o+8);s.append((rva,vs,ro))
+def off(va):
+ r=va-IB
+ for rva,vs,ro in s:
+  if rva<=r<rva+vs: return ro+r-rva
+c=json.load(open('out/reverse/symbols.json'))['classes']
+for k,v in c.items():
+ if v.get('vtable_va') and int(v['vtable_va'],16)==0x7ee5f4:
+  o=off(0x7ee5f4)
+  print(k,v['vfunc_count'],[hex(struct.unpack_from('<I',b,o+4*i)[0]) for i in range(v['vfunc_count'])])"
+
+C-3 Function window and first esi-IMM install for one call site (site such as 0x5c9449):
+python3 -c "
+import re
+site=0x5c9449;rows=[]
+for ln in open('_r281_lead/insn.tsv',errors='replace'):
+ p=ln.rstrip('\n').split('\t')
+ if len(p)<4: continue
+ rows.append((int(p[0],16),p[1],p[2],p[3].strip()))
+i=[j for j,r in enumerate(rows) if r[0]==site][0]
+lo=i
+while rows[lo][2] not in ('ret','retf'): lo-=1
+hi=i
+while rows[hi][2] not in ('ret','retf'): hi+=1
+print('prev_ret %08x next_ret %08x'%(rows[lo][0],rows[hi][0]))
+print('insns_excl_ret %d'%(hi-lo-1))
+for r in rows[lo+1:hi]:
+ if r[2]=='mov' and re.match(r'dword ptr \[esi\], 0x',r[3]): print('install',hex(r[0]),r[3]);break"
+
+C-4 Dump instruction body of a function until first ret (target 0x5d5d20):
+python3 -c "
+rows=[]
+for ln in open('_r281_lead/insn.tsv',errors='replace'):
+ p=ln.rstrip('\n').split('\t')
+ if len(p)<4: continue
+ a=int(p[0],16)
+ if a<0x5d5d20: continue
+ rows.append((a,p[1],p[2],p[3].strip()))
+ if p[2]=='ret': break
+print('n',len(rows))
+print('indirect',sum(1 for r in rows if r[2] in ('call','jmp') and '[' in r[3]))
+print('ecx_nonzero',sum(1 for r in rows if '[ecx + 0x' in r[3]))
+print('ecx_zero',sum(1 for r in rows if '[ecx]' in r[3]))
+print('vinst',[r[0] for r in rows if r[2]=='mov' and r[3].startswith('dword ptr [') and ', 0x7e' in r[3]])"
+
+C-5 Backtick and CR byte check on the four artifacts:
+python3 -c "
+import glob
+for p in sorted(glob.glob('_r291/r291n/card*.py')+glob.glob('_r291/r291n/card*.txt')):
+ b=open(p,'rb').read();print(p,'bt',b.count(96),'cr',b.count(13))"
+
+-------------------------------------------------------------------------------
+SUMMARY PASS=11 FAIL=1 UNDETERMINED=0

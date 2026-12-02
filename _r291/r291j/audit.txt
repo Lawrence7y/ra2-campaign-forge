@@ -1,0 +1,223 @@
+R291J CROSS-FAMILY READ-ONLY AUDIT
+role=audit  family=deepseek  provider=magpie-anthropic  model=work/cn:deepseek-v4.1-flash
+auditor target: _r291/r291j/cardA.txt  _r291/r291j/cardB.txt
+mode: read-only static. No file modified except this audit.txt. No dynamic/win-main run performed.
+No claim below is taken from the cards at face value; every number was recomputed from the PE or from _r281_lead/insn.tsv.
+
+==== 0. CHAIN OF CUSTODY ====
+EXE            ra2bench/gamemd.exe            size=4825360
+EXE_SHA256     73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476   (matches the audit-card expectation)
+cardA.txt sha  60338e73a5a8f06256bf824b9185b3a9332b4b51caefdbff880e61e414411811   lines=313
+cardB.txt sha  ce10e71db6acfaea26736fa7fa41c0e0c2216f46e3061af9f38cb42b7fac3e9f   lines=274
+cardA.py  sha  4bab634e7e4adfd4b33c88af12f6c586d66e7ffff627d17d5f436f9b222b8f73
+cardB.py  sha  cf764752634820edf7e29ee2153bca7f182a465a538dc99d536a01298cb6cc86
+lead_recalc.py sha db483f4cd72d87e228ee67b6e444916994c3ab6f5a9483431a54e6fed565ec66
+IG1_GEN: cardA.py:INSN='_r281_lead/insn.tsv'   cardB.py:INSN_TSV=_r281_lead/insn.tsv
+IG2_GEN: ledger insn.tsv line count = 1392706, monotonic non-decreasing, 0 inversions (recomputed).
+IG3_GEN: PE32, ImageBase=0x400000, 5 sections, raw sizes: text 4063232 @4096, rdata 200704 @4067328,
+         data 442368 @4268032, rsrc 102400 @4710400, detour 12288 @4812800.
+IG4_GEN: symbols.json: 988 classes, 954 with vtable_va; classes.Megawealth.vtable_va=007EE5F4,
+         vfunc_count=52, bases=['Megawealth','MultiplayerGameMode'], col_va=008063F8, type_desc_va=0082FCE8.
+
+==== 1. MINIMAL REPRO COMMANDS (one line each; run from the project root) ====
+R1  sha256sum ra2bench/gamemd.exe
+R2  awk -F'\t' '{if($1=="5c9440")print NR,$0}' _r281_lead/insn.tsv
+R3  grep -n -P "\t(call|jmp)\t0x5d5d20$" _r281_lead/insn.tsv | wc -l
+R4  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(d[1872960:1872960+64].hex())"
+R5  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(['%08X'%struct.unpack('<I',d[4122096+4*i:4122100+4*i])[0] for i in range(8)])"
+R6  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();p=struct.pack('<I',0x5C9440);print([i for i in range(len(d)) if d.startswith(p,i)])"
+R7  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(d[1838640:1838640+80].hex())"
+R8  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(d[1873008:1873008+0x3C].hex())"
+R9  python3 -c "import json;j=json.load(open('out/reverse/symbols.json'));print([k for k,v in j['classes'].items() if (v.get('name')=='Megawealth')])"
+R10 python3 -c "import json;j=json.load(open('out/reverse/symbols.json'));inv={c['vtable_va']:n for n,c in j['classes'].items() if c.get('vtable_va')};print(inv['007EE6C8'],inv['007EED60'])"
+Note: R4/R6/R8 use PE file offsets, not RVA. VA->offset via .text raw=4096 at VA 0x401000, so offset = VA-0x400000 (identity, because RVA==VA-0x400000 here). .rdata at VA 0x7E1000 maps to offset VA-0x400000 as well (0x7E1000-0x400000=0x3E1000, raw 4067328=0x3E1000). Verified by pefile.
+
+==== 2. cardA.txt ITEM-BY-ITEM ====
+A1  PASS  Card headers INSN_COUNT 1392706 / INSN_SORTED True / EXE_SHA256 / EXE_SHA_MATCH True.
+          Recomputed: 1392706 tsv lines, 0 non-monotonic steps, sha equals expected.  (R1,R3)
+A2  PASS  SECTION 1 window 5c93c0..5c9500, WINDOW_LINES 140. Every one of the 140 address/hex pairs is
+          byte-identical to the PE, and the 140 rows are contiguous with 0 gaps (reassembled 0x140 bytes
+          equal PE bytes at offset 1872832).  (R4)
+          PE file offsets: 5C93C0=1872832  5C93E0=1872864  5C9403=1872899  5C9408=1872904
+                           5C9420=1872928  5C9440=1872960  5C9449=1872969  5C9461=1872993  5C9470=1873008
+          insn.tsv line numbers: 5c93e0=642849  5c9403=642864  5c9408=642865  5c9411=642868
+                                 5c9420=642881  5c9426=642882  5c9440=642894  5c9443=642896
+                                 5c9449=642897  5c944e=642898  5c9456=642901  5c9461=642905
+A3  PASS  SECTION 2 boundary entries reproduce: NEAREST_PRECEDING_TERMINATORS for 5c9440 = (005c9411 c21800 ret 0x18)
+          and (005c943e c3 ret); GAP_5c9420_TO_5c9440 = 32 = 0x20 exactly; own_terminator 005c9461 c20400 ret 4.  (R2)
+A4  PASS  SECTION 3 d5d5d20 refs = 13, and the 13 listed addresses are exactly the 13 rel32 E8/E9 sites in .text
+          whose target is 0x5D5D20; 7 calls + 6 jumps. Recomputed set is identical to the card's list.
+          tsv lines: 629568 629943 630695 637216 637357 637744 637753 642882 642897 644558 645125 646053 646207.
+          dword-scan hits for 0x5D5D20 anywhere in the file = 0, so no hidden vtable/pointer reference.  (R3)
+A5  PASS  TARGET_005c9440_DWORD_SCAN_HITS 1 (4122100, 8316404). 4122100 is PE offset, 8316404=0x7EE5F4 is the VA;
+          0x7EE5F4 is Megawealth vtable slot0 and holds 0x005C9440. One occurrence in the whole file.  (R6,R5)
+A6  PASS  TARGET_005c9420 TEXT=0 REL=0 DWORD=0. Recomputed: 0 rel32 callers, 0 dword occurrences.
+A7  PASS  SECTION 5: JSON_VFUNC_COUNT 52, JSON_VFUNC0 005C9440, JSON_VTABLE_VA 007EE5F4, SLOT0_MATCH True.
+          symbols.json Megawealth.vfunc_count=52 and vfuncs[0]='005C9440'; PE dword at 0x7EE5F4 = 0x005C9440.  (R5,R9)
+A8  PASS  SECTION 4 raw dumps: 5c9440_RAW_64_HEX, 5d5d20_RAW_32_HEX, 5c9420_RAW_16_HEX all byte-identical
+          to the PE (offsets 1872960 / 1924384 / 1872928).  5c9461 = c2 04 00 confirmed, 12 nop pad after it.  (R4)
+A9  FAIL  5c9440_BODY_INSN_COUNT 41 is not the body of 0x5C9440.
+          The 41 printed rows are a fixed 0x60 window, 0x5C9440..0x5C94A0 (cardA.py:166 lines_in(0x5c9440,0x5c94a0)),
+          not a function extent. 0x5C9440 terminates at 0x5C9461 (c2 04 00), i.e. a 0x22-byte / 12-instruction body;
+          0x5C9464..0x5C946F are 12 nop pad bytes; the row at 0x5C9470 is a DIFFERENT function which calls 0x734E60,
+          0x7B66D0, 0x5D8C50, 0x7B6760 and at 0x5C94A8 writes vtable 0x007EE6C8, whose owner in symbols.json is
+          MultiplayerObserverTeam (not Megawealth). So 29 of the 41 rows labelled BODY belong to padding plus a
+          neighbouring class constructor. This contradicts the card's own BOUNDARY_5c9440 own_terminator line.
+          Repro: awk -F'\t' '$1>="5c9440" && $1<="5c94a0"' _r281_lead/insn.tsv | wc -l   (41)
+                 awk -F'\t' '$1=="5c9461"||$1=="5c9470"||$1=="5c94a8"' _r281_lead/insn.tsv
+                 (R8) and (R10)
+A10 UNDETERMINED  0x5C9420 described as "the deleting-destructor thunk".
+          The bytes are as quoted (c7 01 f4 e5 7e 00 / e9 f5 c8 00 00, no prologue, no ret), and cardA does tag the
+          whole paragraph STATIC_INFERENCE. But the identity is not established: 0x5C9420 and 0x5C9421 have zero
+          rel32 callers, zero dword occurrences, and are absent from all 954 indexed vtables; cardA's own SECTION 3
+          shows this. An unreferenced 2-instruction stub cannot be shown to be an operative thunk, and Megawealth
+          slot0 already points directly at 0x5C9440 rather than at a thunk. Safe wording: a dtor-shaped stub with no
+          static references. Grade kept UNDETERMINED rather than FAIL because the card labels it an inference.
+          Repro: (R6) applied to 0x5C9420/0x5C9421 plus a rel32 sweep (0 hits each).
+A11 PASS  0x5c93e0 constructor claim. Verified: 0x5C93E0 (tsv 642849, offset 1872864, 52 bytes) ends with
+          c2 18 00 = ret 0x18 (6 stack dwords + this) after call 0x5D5B60 at 0x5C9403 and mov [esi],0x7EE5F4 at
+          0x5C9408; direct callers of 0x5D5B60 = 7, one of which is 0x5C9403. 0x5D5B60 (tsv 663069, offset 1923936)
+          contains the dword 0x7EED60 at file offset 1924067, i.e. it installs the MultiplayerGameMode vtable, which
+          matches symbols.json bases. So "shared base constructor" holds, with the caveat that the DIRECT_BYTES tag
+          covers a semantic gloss, not the raw bytes alone.
+A12 PASS  "call 0x7c8b3d (operator delete)". 0x7C8B3D (tsv 1357526, offset 3967805) bytes
+          ff 74 24 04 e8 a2 08 00 00 59 c3 = push [esp+4]; call 0x7C93E4; pop ecx; ret, i.e. a one-argument
+          forwarding delete wrapper; 4499 rel32 references, reached only on the delete-flag taken path at 0x5C9456.
+          Consistent with the MSVC deleting-destructor delete path. Grade PASS on bytes; the CRT-level symbol name
+          is a pattern identification, not a linked-symbol read.
+A13 PASS  SECTION 6 first five lines are pure DIRECT_BYTES restatements, each verified byte-for-byte in A2/A11/A12.
+A14 PASS  Runtime-conflation check: cardA contains zero runtime claim (VERDICT H1, NOTE static-only, no runtime
+          claim), and the STATIC_INFERENCE line at cardA.txt:299 explicitly disclaims runtime observation.
+A15 PASS  No allocation-size claim anywhere in cardA: no operator new, no size=, no alloc_size, no sizeof.
+A16 PASS  No backtick character in cardA.txt (count 0).
+cardA tally: 16 items = 14 PASS (A1-A8, A11-A16), 1 FAIL (A9), 1 UNDETERMINED (A10).
+
+==== 3. cardB.txt ITEM-BY-ITEM ====
+B1  PASS  [SHA256] actual == expected == 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476, match=True.  (R1)
+B2  PASS  [PE] sections .text,.rdata,.data,.rsrc,.detour; image_base 0x400000. Matches independent PE parse.
+B3  PASS  [SYM] Megawealth vtable_va=007EE5F4 vfunc_count=52 vfuncs[0:5]=005C9440,005C0E30,005C0E40,005C0E50,005D62C0.
+          All five equal symbols.json values exactly.  (R9)
+B4  PASS  [VT] dwords at 0x7EE5F0 = 008063F8,005C9440,005C0E30,005C0E40,005C0E50,005D62C0,005D6310,005D6340.
+          Recomputed from offset 4122096, all eight identical; 008063F8 equals symbols.json col_va; MATCH=True.  (R5)
+B5  PASS  [INSN_TSV] total_lines=1392706, equals recomputed tsv line count.
+B6  PASS  [FUNC] slot0..slot4 48-byte hex blobs all byte-identical to the PE at 1872960 / 1838640 / (5C0E40)
+          / (5C0E50) / 1925824. Independently dumped 0x5C0E30 and 0x5C0E40 and 0x5C0E50 for 80 bytes and
+          confirmed the card's 48-byte prefixes.  (R7)
+B7  PASS  slot0 offsets: call_5d5d20 at byte 9 (0x5C9449, tsv 642897), ret_imm8 (33,4) at 0x5C9461 (tsv 642905),
+          test byte [esp+8],1 at byte 14 (0x5C944E, tsv 642898). All correct.  (R2)
+B8  FAIL  slot1 ret_imm8=[(34,4)], ret4_offsets=[34] is a window artefact, not slot1's terminator.
+          0x5C0E30's own body is exactly 32 c0 c3 = xor al,al; ret (3 bytes; plain_ret=[2] is correct). Byte 34 of
+          the 48-byte window is VA 0x5C0E30+0x22 = 0x5C0E52, which is the c2 04 00 of 0x5C0E50 (slot3).
+          Root cause: cardB.py:155 read_va(va, 0x30) reads a fixed 48-byte prefix, and [FUNC] insn_tsv_window
+          lines=1 prints only the entry instruction, so the crossing was not detected.
+          Repro: python3 -c "d=open('ra2bench/gamemd.exe','rb').read();b=d[1838640:1838640+48];print([i for i in range(len(b)-2) if b[i:i+3]==b'\xc2\x04\x00'], hex(0x5C0E30+34))"
+B9  FAIL  slot2 ret_imm8=[(18,4)], ret4_offsets=[18] same defect. 0x5C0E40's own body is 32 c0 c3; byte 18 is
+          VA 0x5C0E52, again slot3's ret 4. Same root cause as B8.
+B10 PASS  slot3 ret_imm8=[(2,4)], ret4_offsets=[2]: 0x5C0E52 is genuinely inside slot3 (0x5C0E50 + 2). plain_ret
+          offsets 16 and 32 are the c3 bytes at 0x5C0E60 and 0x5C0E70, both inside the 48-byte window.
+B11 PASS  slot4: no call_5d5d20, no ret 4 in the 48-byte prefix; plain_ret=[]. [REFS] slot4 call=1 jmp=1 verified:
+          call at 0x5CA680 (tsv 644564, e8 3b bc 00 00 -> 0x5D62C0) and jmp at 0x5C5D30 (tsv 637222,
+          e9 8b 05 01 00 -> 0x5D62C0). slots0-3 rel32 callers = 0 each, as stated.
+B12 PASS  [VTREF] 1/7/7/8/4 recomputed file-wide for 005C9440 / 005C0E30 / 005C0E40 / 005C0E50 / 005D62C0.
+          Note: the field is labelled appears_as_dword_in_rdata but cardB.py scans the whole file; for these five
+          values every hit happens to fall inside .rdata raw range 4067328..4268032, so the printed numbers are
+          simultaneously correct, but the label states a constraint the code does not enforce.  (R6)
+B13 PASS  [INIT] count=6 comes from the filter name startswith "?$Initializer@"; symbols.json contains exactly
+          six such classes plus the separately named InitializerBase@MultiplayerGameMode (7 total containing
+          "Initializer"). Slots and vtable VAs match: 7EEE8C/5D8070,5D8270; 7EEE80/5D8090,5D82B0;
+          7EEEBC/5D7FF0,5D8170; 7EEEB0/5D8010,5D81B0; 7EEEA4/5D8030,5D81F0; 7EEE98/5D8050,5D8230.
+B14 UNDETERMINED  [INIT] per-slot ret4 / ret_imm8 are 0x30-prefix-only but are printed without that qualifier
+          (contrast slot4, where cardB does say "in first 0x30 bytes"). Recomputed: 0x5D8070/0x5D8090/0x5D7FF0/
+          0x5D8010/0x5D8030/0x5D8050 do have c2 04 00 at offset 29 and call 0x7C8B3D at offset 18; the six second
+          slots 0x5D8270/0x5D82B0/0x5D8170/0x5D81B0/0x5D81F0/0x5D8230 have no c2 04 00 in the prefix, but their
+          whole functions are large: 0x5D8270 has plain ret at +378 and ret-imm at +179,+187,+427,...;
+          0x5D82B0 has plain ret at +314 and ret-imm at +115,+123,+363,... So "ret4=False" is true only of the
+          first 48 bytes and must not be read as a property of those functions. Numbers reproducible, statement
+          under-scoped.
+B15 PASS  [CTRL] refs_at_minus1 / refs_at_plus1 numbers reproduce exactly: slot0 1/1 (insn at 0x5C943F tsv 642893
+          and 0x5C9441 tsv 642895); slot1 1/0 (0x5C0E2F tsv 629588; no insn at 0x5C0E31);
+          slot2 1/0 (0x5C0E3F tsv 629603); slot3 1/0 (0x5C0E4F tsv 629618); slot4 1/0.
+          Caveat: the quantity measured is a count of tsv rows starting at that VA, not a reference count; the
+          word refs in the label is wrong even though the arithmetic is right.
+B16 PASS  [CTRL] slot0_plain_member_counterevidence=False (call5=[9] ret4=[33]) verified against bytes.
+B17 PASS  [CTRL] json_name_Megawealth_hits=1 classes=['Megawealth']: exactly one class carries name Megawealth
+          (the three textual occurrences of the string inside symbols.json are name, bases[0], and one more
+          field, not three classes).  (R9)
+B18 FAIL  [CONCLUSION] slots1 and 2: "ret_4 observed but call_5d5d20 absent => non-destructor member-like stub".
+          The premise ret_4 observed is false for both functions (B8, B9). The functions' real bodies are 3 bytes
+          with a plain ret and no immediate form. The grade DIRECT_EVIDENCE attached to this line therefore rests
+          on a mis-attributed byte. The final classification happens to be right for the wrong reason.
+          Also note the word observed here is unqualified: nothing was observed at run time, only read from the file.
+B19 PASS  [CONCLUSION] slot0 grade: call_5d5d20 at offset 9 plus ret 4 at offset 33 both real. Destructor shape
+          for slot0 is supported at function level.
+B20 PASS  [VERDICT] init_ret4_call5d5d20_count=0 verified: none of the 12 inspected Initializer slots calls
+          0x5D5D20; the six first slots delete through 0x7C8B3D, the six second slots call 0x7C8E17.
+B21 PASS  [VERDICT] slot0_destructor_shape=True and others_no_destructor_shape=True are consistent with recomputed
+          function-level facts for slots 3 and 4, and accidentally correct for slots 1 and 2 (see B18).
+B22 PASS  No allocation-size or new-size claim in cardB: no operator new, no alloc_size, no sizeof, no size=.
+B23 PASS  No backtick character in cardB.txt (count 0).
+cardB tally: 23 items = 19 PASS (B1-B7, B10-B13, B15-B17, B19-B23), 3 FAIL (B8, B9, B18), 1 UNDETERMINED (B14).
+
+==== 4. CRITERION-3 and CRITERION-4 SWEEP ====
+C1  PASS  Static-inference-written-as-runtime-fact, cardA: none. cardA explicitly separates SECTION 6 into
+          DIRECT_BYTES lines and a STATIC_INFERENCE line and ends with NOTE static-only; no runtime claim.
+C2  UNDETERMINED  Same sweep, cardB: no run-time observation is asserted (no debugger, no address sampled at run
+          time), but the [CONCLUSION] and [VERDICT] lines use observed as a bare predicate on two items whose bytes
+          are mis-attributed (B18) and attach the label DIRECT_EVIDENCE to semantic conclusions. Wording and
+          evidence-quality issue, not a claim of an actual run.
+C3  PASS  Virtual-call landing site: neither card claims a resolved dynamic dispatch. Both state slot0 of the
+          0x7EE5F4 vtable is 0x5C9440, which is a static vtable-dword fact verified in B4/A7. Neither card says a
+          virtual call was executed or that a particular receiver landed there at run time.
+C4  PASS  Object type and new size: neither card infers an object type from a run-time object, and neither makes
+          any new/alloc-size or this-size claim. The nearest item is cardA's constructor inference for 0x5C93E0,
+          which is grounded in the ret 0x18 immediate, the base-ctor call, and the vtable install, and is labelled
+          STATIC_INFERENCE.
+C5  PASS  Criterion 4, cardB independence from cardA: no textual or code dependency.
+          cardB.py reads only ra2bench/gamemd.exe, out/reverse/symbols.json, _r281_lead/insn.tsv; it contains no
+          open() of cardA.txt, cardA.py, A_REPORT.md, EVIDENCE_R291*.md or lead_recalc.*, and parses the PE with
+          its own hand-rolled struct reader instead of pefile. Its evidence axes (vtable dword grid, per-slot
+          delete-flag scan, rel32 ref census, Initializer-family controls, misalignment control) are disjoint from
+          cardA's axes (140-line disasm window, boundary inference, thunk reasoning, section-4 dumps). The only
+          shared object is the mandatory sha256 and the unavoidable 0x5C9440 bytes.
+          cardB.txt:272 references Card A once, as corroboration of an already-derived conclusion, not as an input.
+          Convergence on "slot0 is a deleting destructor" is expected from the same MSVC idiom, not copying.
+C6  PASS  No circularity via lead_recalc.txt: neither card uses its 26 PASS lines as evidence; every lead_recalc
+          item is independently reproducible from the PE (spot-checked: vtable writes at 5c9408/5c9420/5c9443,
+          ctor call 5c9403, dtor call 5c9449, delete flag 5c944e, delete call 5c9456, ret 4 at 5c9461,
+          base refs 13 = 7 call + 6 jump, misalignment zeros).
+
+==== 5. DEFECTS THAT MATTER TO DOWNSTREAM LEDGER USE ====
+D1  cardA BODY_INSN_COUNT 41 must not be entered as the instruction count of 0x5C9440. Correct values are
+    12 instructions / 0x22 bytes / terminator c2 04 00 at 0x5C9461. The 41 figure belongs to the byte window
+    0x5C9440..0x5C94A0, which spans a nop pad and MultiplayerObserverTeam's constructor at 0x5C9470.
+D2  cardB ret4 for slot1 (0x5C0E30) and slot2 (0x5C0E40) must not be entered as function property. Both slots
+    terminate with plain c3 at +2; the reported ret 4 at +34 and +18 is 0x5C0E52, which is slot3's.
+D3  cardB [INIT] ret4 / ret_imm8 values are 0x30-prefix measurements. If any of those six second slots
+    (0x5D8270 family) is later described as non-return-4, that is wrong at function level.
+D4  cardA 0x5C9420 thunk identity: record as unreferenced dtor-shaped stub until a caller or vtable entry is found.
+D5  Naming, not numbers: cardA DIRECT_BYTES covers two semantic glosses (base constructor, operator delete);
+    cardB appears_as_dword_in_rdata is a whole-file scan; cardB refs_at_minus1/plus1 counts instruction starts.
+    All five numbers reproduce; only the labels overstate.
+
+==== 6. WHAT THIS AUDIT DID NOT DO ====
+N1  No dynamic step: nothing was run under win-main, no window sampled, no Ghidra GUI.
+N2  No claims about behaviour of 0x7C8B3D beyond its 10-byte wrapper shape; the CRT symbol binding was not read
+    from a PDB/MAP, and no claim is made that it is specifically the C++ operator delete as opposed to an
+    equivalent one-argument free-forwarding routine.
+N3  No symbol resolution beyond out/reverse/symbols.json (988 classes, 954 vtables). 0x7EE5F0 itself resolves to
+    no class because it is the col/locator dword, not a vtable start.
+N4  No byte of any managed file was written. audit.txt is the only artifact created by this run.
+
+==== SUMMARY ====
+ITEM_TOTALS 45  PASS 38  FAIL 4  UNDETERMINED 3
+cardA: 16 items (A1-A16)  PASS 14  FAIL 1 (A9)  UNDETERMINED 1 (A10)
+cardB: 23 items (B1-B23)  PASS 19  FAIL 3 (B8, B9, B18)  UNDETERMINED 1 (B14)
+cross:  6 items (C1-C6)   PASS  5  FAIL 0  UNDETERMINED 1 (C2)
+Reconciliation: 14+19+5 = 38 PASS, 1+3 = 4 FAIL, 1+1+1 = 3 UNDETERMINED, 38+4+3 = 45 items.
+Card files present: cardA.txt 313 lines sha 60338e73a5a8f06256bf824b9185b3a9332b4b51caefdbff880e61e414411811,
+cardB.txt 274 lines sha ce10e71db6acfaea26736fa7fa41c0e0c2216f46e3061af9f38cb42b7fac3e9f.
+Both are byte-reproducible against EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476.
+No card makes a run-time claim, and no card asserts an object size or allocation size.
+Every FAIL above is a function-extent or attribution error introduced by a fixed-size read window
+(cardA 0x60 at cardA.py:166, cardB 0x30 at cardB.py:155), not a fabricated byte.
+AUDIT_RESULT FAIL_WITH_REMEDIATION

@@ -12341,3 +12341,69 @@ SJ · R286 第十六段（2026-12-02）· 槽 8（Execute）调用站点定案�
 **C 全局.** 0xabfd70 33 引用（17 写）、0xabfdb0 29 引用（17 写或增），错位 0；0x5d7ce0 自写自读（0x5d7cfd/0x5d7d1a），H1 成立。0xabfdb0 由 0x5d7c14 inc 证明为标量计数而非向量，元素数组来自 0x5d5ac0 对象 +4。
 
 **D 边界.** 卡 1136/1137 hy4 19/18 轮交付 cardA/cardB；主会话 lead_recalc.txt 62/62 PASS。证据 _r291/r291h/EVIDENCE_R291H.md。未取得：第 7 构造 RTTI、参数类型、运行期值、其余写入方语义。
+
+**AAR · R291I 收口.** 静态本体：0x7ee5f4 RTTI 链闭合为 Megawealth（vftable[-1]=0x8063f8、COL+0xc=0x82fce8、pTD+0xc=Megawealth@@，symbols.json vfunc_count=52、bases=[Megawealth, MultiplayerGameMode]），排除第七 Initializer；订正 R291H 的 0x5c9403 简写，实际为 call 0x5d5b60 后 0x5c9408 装虚表，另有 0x5c9420/0x5c9443 两安装点。0x5c93e0 直接 call 为 0，无同构第七工厂（H2），slot0 0x5c9440 静态直接 call 为 0。卡1140/1141 hy4 17/35 轮交付 cardA/B，1142 deepseek/audit 超时未交付，主会话 30/30 PASS。未取得：调用方对象类型/new size、运行期虚调用落点、另两安装点所属函数、第4参数类型与运行期值。
+
+
+**AU · R291J 收口（2026-12-02）· Megawealth 构造/析构三件套闭合 + 两处窗口越界订正**
+
+**A 问题与判据.** 承 R291I，0x5c9420/0x5c9443 两处 0x7ee5f4 安装点是否与构造 0x5c93e0 构成三件套。判据：0x5c9443 位于 call 0x5d5d20 + delete 标志 + ret 4 函数体，0x5c9420 为写虚表后 jmp 0x5d5d20 的 dtor 形 stub，slot0=0x5c9440。三处字节全中，H1 成立。
+
+**B 字节.** 0x5c9403 e858c70000 call 基类构造 0x5d5b60 → 0x5c9408 c706f4e57e00 装虚表 → 0x5c9411 c21800 ret 0x18。0x5c9420 c701f4e57e00 mov [ecx],0x7ee5f4 → 0x5c9426 e9f5c80000 jmp 0x5d5d20（相对位移实算）。0x5c9440 函数体 12 条：0x5c9443 装虚表 → 0x5c9449 e8d2c80000 call 0x5d5d20 → 0x5c944e f644240801 test byte [esp+8],1 → 0x5c9456 e8e2f61f00 call operator delete → 0x5c9461 c20400 ret 4。
+
+**C 引用闭包.** slot0 0x5c9440 与 symbols.json vfuncs[0] 一致，三路直接 call 全 0（排除虚表槽）。0x5d5d20 入口写基类虚表 0x7eed60，13 引用（6 jmp：0x5c0e16/0x5c5d26/0x5c6196/0x5c9426/0x5ca676/0x5cb3e6；7 call：0x5c0fe9/0x5c179a/0x5c5e49/0x5c61a9/0x5c9449/0x5cabd9/0x5cb549）。错位地址引用全 0。
+
+**D 审计订正.** task 1146 deepseek/audit 26 轮 [OVERTIME 10.42min vs 8min]，45 项 38 PASS/4 FAIL/3 UNDETERMINED，查两处定长窗口越界：cardA 的 41 条函数体误含 nop 与 0x5c9470 起的 MultiplayerObserverTeam 函数；cardB 的 slot1/2 ret 4 实为 slot3 0x5c0e52 字节。主会话 9/9 复算成立并订正；0x5c9420 无静态引用、不在虚表，dtor 形 stub 语义降级为静态推断不写运行时事实。cardB 独立性经审计确认（无读取 cardA 输入）。
+
+**E 子代理与边界.** 卡 1144/1145 hy4flash-free/exec 实跑 17/16 轮（申请 80），交付 cardA.py/cardA.txt（313 行 8/8 自测）与 cardB.py/cardB.txt（274 行）；主会话 lead_recalc.py 26/26 PASS。证据 _r291/r291j/EVIDENCE_R291J.md。未取得：调用方对象类型/new size、运行期虚调用落点、第4参数 C++ 类型与运行期值、其余 12 引用站点类族归属。
+
+**AV · R291K 收口（2026-12-02）· 52 槽 census 逐字闭合 + 0x5c9420 静态不可达定性**
+
+**A 问题与判据.** 一问 52 槽终止符口径 census 是否等于 JSON，判据 52 PE dword 全等、首终止符截断、slot1/2 各 2 条、slot0 唯一 call 0x5d5d20；二问 0x5c9420 是否静态可达，判据四路引用全 0 且对照 0x5d5d20=13、0x5c9440=Megawealth slot0。双 H1 成立。
+
+**B 字节与计数.** EXE sha256=73201cc0...f67476，insn.tsv=1392706 行升序。52/52 逐字相等、唯一 52；错位 0x7ee5f5 52/52 全不等。slot0=12 条 ret 4、slot1=2、slot2=2、slot3=2、slot35=5；call 0x5d5d20 仅 slot0（0x5c9449 E8 实算）。slot1 定长 0x30 半开窗口 43 条 vs 终止符 2 条差 41，确跨入 0x5c0e40。入口重叠 0；多槽共享尾部 ret 属别名重入口。vtable 槽序非地址单调，naive 诊断 9（卡/审计）vs 12（主会话 body-end），不影响判定。988 类 vfuncs 13204 条，50/52 VA 被其他类共享，独占 0x5c9440/0x5c9430，静态计数不推断运行时。
+
+**C stub 可达性边界.** 0x5c9420 四路引用全 0，错位 0x5c9421/0x5c941f 全 0；审计三通道（任意对齐 E8/E9、0F 8x、thunk 入口 dword）经主会话复算亦全 0。0x5c9411 ret 0x18 后 12 字节 nop；0x5c9420 c701f4e57e00 mov [ecx],0x7ee5f4 → jmp 0x5d5d20（位移 0xc8f5 实算）；0x5c9440 body 12 条末址 0x5c9461 < 0x5c9470。静态不可达不等于运行时不可达；deleting thunk 语义与运行期可达性仅为静态推断，禁止升格。
+
+**D 子代理与审计.** 卡 1148/1149 hy4flash-free/exec 实跑 25/22 轮（申请 80），交付 cardA.py/cardA.txt（288/172 行，20/20 自测）与 cardB.py/cardB.txt（375/244 行，24/24 自测）；卡 1150 deepseek/audit 实跑 15 轮，audit.txt 163 行 12/12 PASS，无 OVERTIME。审计两条非阻塞方法论观察（重叠检测未用 running-max、all_52_VA_referenced 为重言式）成立但不改判定。主会话 lead_recalc.py 42/42 PASS；全部产物 0 CR / 0 反引号，无孤儿进程。证据 _r291/r291k/EVIDENCE_R291K.md。
+
+**E 未取得.** 运行期可达性须 win-main 动态取证；构造 0x5c93e0 调用方类型/new size/运行期落点；0x5d5d20 其余 12 引用站点类族分组；次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；次优先台账 F24/F29 正文精度跨家族审计、F23/F35 禁止预估回填。
+
+**AW · R291L 收口（2026-12-02）· 0x5d5d20 十三站类族闭合（六对 + 一向量循环）**
+
+**A 问题与判据.** 一问 13 站是否全为六 Initializer 加 Megawealth 成对 stub 与标量析构；二问 0x5c93e0 静态调用方与分配尺寸可否恢复。判据逐站虚表安装加形态分类，四通道零命中则不可恢复。结论 H0 与 H1。
+
+**B 十三站.** 6 jmp 加 7 call。六对：0x7ee184 MultiplayerBattle 0x5c0e16/0x5c0fe9；0x7ee424 FreeForAll 0x5c5d26/0x5c5e49；0x7ee50c MultiplayerManBattle 0x5c6196/0x5c61a9；0x7ee5f4 Megawealth 0x5c9426/0x5c9449；0x7ee6fc MultiplayerSiege 0x5ca676/0x5cabd9；0x7ee814 UnholyAlliance 0x5cb3e6/0x5cb549。每对前站 mov [ecx],IMM 后 jmp 0x5d5d20，后站 push esi / mov esi,ecx / mov [esi],IMM / call 0x5d5d20 / test [esp+8],1 / call 0x7c8b3d / ret 4。第 13 站 0x5c179a 在函数 0x5c163f 至 0x5c17a2 向量元素析构循环，邻近 0x7ee3b0/0x7e4db8/0x7ee390 属 VectorClass 三族，call 前写 [edi+0x58],0x7ee390，无标量析构尾。错位 0x5c0e17/0x5c0fea/0x5c944a 引用全 0。
+
+**C 构造边界.** 0x5c93e0 四通道操作数文本、E8/E9 rel32、全文件 dword、vfunc 槽全零，错位 0x5c93e1/0x5c93df 全零；敏感性对照 0x5d5b60 rel32 七处、0x5c9440 Megawealth slot0。函数体 20 条唯一 call 0x5c9403 到 0x5d5b60，0x5c9408 装 0x7ee5f4，0x5c9411 ret 0x18，无分配尺寸立即数。调用方类型与 new size 静态不可恢复，须 win-main。
+
+**D 子代理与审计.** 卡 1151 task 1152 hy4flash-free/exec 申请 80 实跑 12 轮，交付 cardA.py/cardA.txt 20/22 自测，两 FAIL 属 H1 否证自检；卡 1152 task 1153 hy4 实跑 6 轮，cardB.py/cardB.txt 25/25；卡 1153 task 1154 deepseek/audit 状态见收口。主会话 lead_recalc.py 29/29 PASS。证据 _r291/r291l/EVIDENCE_R291L.md。
+
+**E 未取得.** 13 站所属运行期对象分配点与第 4 参数精确 C++ 类型；0x5c179a 向量元素类型与容器来源；0x5c93e0 运行期调用落点与 new size 须 win-main 动态取证；次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；次优先台账 F24/F29 正文精度跨家族审计、F23/F35 禁止预估回填。
+
+**AX · R291M 收口（2026-12-02）· 第 13 站惯用法唯一性 + 三虚表 VectorClass 族归属**
+
+**A 问题与判据.** 一问 0x5c179a 是否可复用 VectorClass 元素析构惯用法；判据为至少两函数共享 offset 安装加 call 0x5d5d20 且循环内，主会话补充判据为七直接 call 站前置安装形态唯一性。二问 0x7ee390/0x7ee3b0/0x7e4db8 是否同族；判据为 JSON 类记录、7 槽逐字匹配、RTTI 一致。结论 H0 与 H1。
+
+**B 第 13 站.** 七直接 call 中六标量虚析构在 call 前 6 字节内 mov [esi],IMM，唯一 0x5c179a 在前 37 字节 0x5c1775 写 mov dword ptr [edi+0x58],0x7ee390，随后 0x5c178f mov [edi+0x5c],ebx、0x5c1794 mov byte [edi+0x65],bl、0x5c1797 mov [edi+0x60],ebx，再 call 0x5d5d20。函数 0x5c163f 至 0x5c17a2 共 127 条，4 个向后条件跳转、7 处 operator delete，初始 mov [edi],0x7ee27c，属 MPCooperative 析构循环；call 在循环出口后，无 test[esp+8],1、无紧邻 delete、无 ret 4。0x7ee390 六处安装、0x7ee3b0 四处、0x7e4db8 八十三处，但无第二处同构。反控错位 0x5c1799/0x5c179b call 引用 0。
+
+**C 三虚表族.** 0x7ee390 为 VectorClass of PAUNodeNameType、0x7ee3b0 为 VectorClass of CoopCampaignClass、0x7e4db8 为 VectorClass of H，各 vfunc_count=7、PE 七槽逐字匹配、RTTI COL 与 pTD 一致、CHD 单基类、错位 0x7ee391/0x7ee3b1/0x7e4db9 无精确匹配。全库 404 VectorClass 类、395 个 7 槽。无槽指向 0x5d5d20 或 0x5c163f 至 0x5c17a2。两问互补：同泛型虚表族、不同调用点惯用法。
+
+**D 子代理与审计.** 卡 1157 task 1160 hy4flash-free/exec 申请 80 实跑 31 轮交付 cardA.py/cardA.txt 22/28 自测，三 FAIL 属 H0 自检否证；卡 1158 task 1161 hy4 实跑 8 轮交付 cardB.py/cardB.txt 32/32；卡 1159 task 1162 deepseek/audit 交付 audit.txt 130 行 8 PASS/3 FAIL，审计三项 FAIL 经主会话复算成立：行数 1392705 错、安装数 0 错（实测 6/4/83）、两 py 源含反引号，已备份并修复；X3 审计误读 verdict 已订正。主会话 lead_recalc.py 48/48 PASS。证据 _r291/r291m/EVIDENCE_R291M.md。
+
+**E 未取得.** 第 13 站运行期对象分配点、容器来源与元素数量；三虚表运行期模板实例；0x5c93e0 调用落点与 new size 须 win-main 动态取证；次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；次优先台账 F24/F29 正文精度跨家族审计、F23/F35 禁止预估回填。
+
+
+---
+
+## SO 第 291 轮第八次静态本体推进（0x5d5d20 七站点类族映射 + 共享尾代码定性）
+
+**A 两问两判据.** 问一：七直接 call 是否七函数七虚表七类一一对应；判据取最近 ret 边界与 mov [esi],IMM 安装。问二：0x5d5d20 是否公共基类隐藏虚槽；判据为 vfunc、PE 槽、RTTI 基类链三通道零命中加函数体直接可达形态。结论 H1 与 H0。
+
+**B 七站点映射.** 0x5c0fe9 MultiplayerBattle 0x7ee184；0x5c5e49 FreeForAll 0x7ee424；0x5c61a9 MultiplayerManBattle 0x7ee50c；0x5c9449 Megawealth 0x7ee5f4；0x5cabd9 MultiplayerSiege 0x7ee6fc；0x5cb549 UnholyAlliance 0x7ee814；0x5c179a VectorClass of CoopCampaignClass 0x7ee3b0。七函数七虚表七类全异、每类一 call；前六 52 槽标量析构、第七 7 槽模板，H1 仅指映射形态。另六 jmp 目标 0x5d5d20。反控八错位地址全 0。
+
+**C 共享尾代码.** 13204 vfunc 中 005D5D20 零命中，005D5D21..F 零命中，954 PE 虚表槽零命中，七类三层 RTTI 基类链零命中。函数体 0x5d5d20 至 0x5d5dad 共 55 指令、3 寄存器间接 call、0 处 ecx 非零偏移，首装 0x7eed60 后遍历元素调虚析构。0x7eed60 vfunc 零命中、vtable_va 一项 MultiplayerGameMode、操作数安装三处 0x5d5be1/0x5d5d29/0x5d7f26，调度卡措辞已纠正。
+
+**D 子代理与审计.** 卡 task 1161 hy4flash-free/exec 申请 80 实跑 6 轮 num_turns 11 交付 cardA.py/cardA.txt 24/24 H1；卡 task 1162 hy4 实跑 11 轮 num_turns 29 交付 cardB.py/cardB.txt 22/22 H0；卡 task 1163 deepseek/audit num_turns 1 elapsed 13.28 分 OVERTIME，audit.txt 384 行 11 PASS/1 FAIL，唯一 FAIL cardB.py 字面反引号已备份替换 chr(96) 并 py_compile 通过。主会话 lead_recalc.py 22/22 PASS。证据 _r291/r291n/EVIDENCE_R291N.md。
+
+**E 未取得.** 七个对象运行期分配点、各标量析构工厂链、VectorClass 元素运行期实例、0x5d5d20 六 jmp stub 调用上下文仍属动态项须 win-main；次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；次优先台账 F24/F29 正文精度跨家族审计、F23/F35 禁止预估回填。

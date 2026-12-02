@@ -1,0 +1,163 @@
+=== R291K CROSS-FAMILY AUDIT (audit / deepseek / read-only, task 1150) ===
+AUDITOR: R17 subagent, family=deepseek, model=work/cn:deepseek-v4.1-flash
+TARGETS: _r291/r291k/cardA.py + cardA.txt, cardB.py + cardB.txt (both produced by hy4flash-free exec cards)
+METHOD: every number below was recomputed from ra2bench/gamemd.exe raw bytes + _r281_lead/insn.tsv + out/reverse/symbols.json
+        by this auditor, not copied from the exec cards. Bodies walked twice: once from insn.tsv text, once by an
+        independent Capstone pass (detail=False) over the same VAs. No host file was modified except this audit.txt.
+EXE_SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXE_SIZE: 4825360
+CANONICAL_SHA_CITATION: _r238_r17/audit/VERDICT.md:3 carries the same sha256 (independent baseline, not the exec cards)
+
+ITEM 1 (A1)
+CLAIM: PE dword at 0x7ee5f4 for 52 slots equals symbols.json Megawealth vfuncs one-for-one; cardA reports pe_eq 52/52, first unequal none.
+VERDICT: PASS
+REASON: Independent read via section-table RVA->raw mapping gives 52/52 equal, 0 unequal, first_unequal=None, unique VA count 52.
+        JSON vtable_va field = 007EE5F4, vfunc_count = 52, len(vfuncs) = 52. ImageBase 0x400000, .rdata VA 0x3e1000 raw 0x3e1000,
+        so VA 0x7ee5f4 -> file offset 0x3ee5f4. Slot dwords start 005c9440 and end 005d70f0; both in .rdata dword order.
+
+ITEM 2 (A2)
+CLAIM: terminator-caliber body sizes slot0=12, slot1=2, slot2=2, slot3=2, slot35=5; distribution as printed.
+VERDICT: PASS
+REASON: Recomputed counts slot0=12, slot1=2, slot2=2, slot3=2, slot35=5. Terminator addresses: 5c9461 ret, 5c0e32 ret,
+        5c0e42 ret, 5c0e52 ret(4), 5c943e ret. Byte sizes 36/3/3/5/15 match the card table. Full distribution identical to
+        cardA.txt:127 -> {1:12, 2:19, 5:1, 6:3, 8:1, 11:4, 12:3, 14:1, 19:1, 35:1, 43:1, 44:1, 48:1, 61:1, 79:1, 94:1},
+        total 52 slots. Capstone cross-check of all 52 bodies: 0 length differences and 0 byte mismatches against insn.tsv.
+        Slot1 and slot2 are confirmed 2 instructions each; slot0 confirmed 12. Note slot3 byte size is 5 only because its
+        terminator is ret 4 (c2 04 00, 3 bytes), not a caliber error.
+
+ITEM 3 (A3)
+CLAIM: only slot0 body contains call 0x5d5d20.
+VERDICT: PASS
+REASON: call-target scan over all 52 bodies yields exactly one slot with a call whose operand is 0x5d5d20: slot 0, count 1
+        (site 5c9449 e8d2c80000). Slots 1..51 contain 0 such calls. Independent Capstone pass gives the same single site.
+        The separate jmp-form site 5c9426 is not inside any of the 52 slot bodies (see item 7), so it cannot be counted here.
+
+ITEM 4 (A4)
+CLAIM: zero memory-range overlap between adjacent sorted slot bodies; naive_consecutive_order_overlap = 9 and is a
+       vtable-order artifact (slot0 -> slot1 address regression), not a caliber error.
+VERDICT: PASS
+REASON: Two independent overlap calibers both return 0 overlaps and empty pair list:
+        (a) adjacent sorted intervals, instruction-granular: 0 overlaps, pairs [];
+        (b) closed byte-range sweep with running max-end: 0 overlapping slots, pairs [].
+        Naive consecutive-vtable-order counter reproduces exactly 9, and each of the 9 is a pure address regression
+        (next slot start strictly less than the current slot start), not a containment. The 9 pairs are
+        (0,1)(7,8)(13,14)(20,21)(21,22)(25,26)(28,29)(34,35)(35,36); the set of naive hits equals the set of
+        regression indices exactly, so no genuine overlap is hidden inside the naive count. Exemplar confirmed:
+        slot0 starts 5c9440 and ends 5c9461, slot1 starts 5c0e30, i.e. address goes backwards by 0x8630 before
+        slot0's terminator. CardA's 9 and its parenthetical explanation are therefore both accurate.
+
+ITEM 5 (A5)
+CLAIM: misaligned vtable read at 0x7ee5f5 differs from JSON in all 52 slots (52/52).
+VERDICT: PASS
+REASON: 52 dwords read at 0x7ee5f5+4*i give 52 unequal and 0 equal. First word is 0x30005c94 versus JSON slot0 0x005c9440,
+        which is the expected byte-shift product (bytes 94 5c 00 30 spanning the 0x7ee5f5 boundary). The 52/52 figure needs
+        no exception: the +1 shift rotates every word out of alignment with the 4-byte slot grid, so no slot can coincide.
+
+ITEM 6 (A6)
+CLAIM: 0x30 fixed window at slot1 yields 43 instructions versus 2 by terminator caliber, diff 41, and the window crosses
+       into 0x5c0e40.
+VERDICT: PASS
+REASON: Fixed window [0x5c0e30, 0x5c0e60) contains 43 insn.tsv rows; terminator body is 2; diff = 41. Window upper bound
+        0x5c0e60 is strictly greater than 0x5c0e40, and slot2 entry 0x5c0e40 lies inside the window, so the window does
+        swallow the neighbouring vfunc body. This is a valid negative control: the terminator caliber is the one that
+        keeps slot1 at 2 and does not cross.
+
+ITEM 7 (B1)
+CLAIM: 0x5c9420 has zero hits in all four static reference channels.
+VERDICT: PASS
+REASON: Measured counts for 0x5c9420: operand-text hits in insn.tsv 0; E8/E9 rel32 decodes 0; whole-PE little-endian
+        dword occurrences 0; symbols.json vfunc entries 0 (across all 988 classes / 13204 vfunc entries). Auditor also ran
+        three channels the card did not claim and still got zero: any-alignment E8/E9 sweep over the 0x3e0000-byte .text
+        image 0 hits; any-alignment 0F 8x rel32 conditional-branch sweep 0 hits; dword sweep for every entry address
+        inside the thunk span 0x5c9420..0x5c942a 0 hits. 0x5c9420 is not any class's vfunc and is not inside any of the
+        52 Megawealth bodies. The card's four-channel zero is therefore reproducible and, on the extra channels, conservative.
+
+ITEM 8 (B2)
+CLAIM: 0x5c9440 has text 0 / rel32 0 / dword 1 / vfunc 1 (Megawealth slot0); 0x5d5d20 has 13 refs = 6 jmp + 7 call.
+VERDICT: PASS
+REASON: 0x5c9440: text 0, rel32 0, dword 1 at file offset 0x3ee5f4 (VA 0x7ee5f4, .rdata, the vtable slot 0 itself),
+        vfunc hit Megawealth index 0. 0x5c9430 (card control): text 0, rel32 0, dword 1 at 0x3ee680 (VA 0x7ee680, slot 35),
+        vfunc Megawealth index 35. 0x5d5d20: text 13, rel32 13, dword 0, vfunc 0.
+        jmp list, 6 entries, addresses and mnemonics identical to cardB.txt:146 ->
+        5c0e16 e9, 5c5d26 e9, 5c6196 e9, 5c9426 e9, 5ca676 e9, 5cb3e6 e9.
+        call list, 7 entries, identical to cardB.txt:147 ->
+        5c0fe9 e8, 5c179a e8, 5c5e49 e8, 5c61a9 e8, 5c9449 e8, 5cabd9 e8, 5cb549 e8.
+        Total 13 = 6 + 7 confirmed. symbols.json totals also reproduce: 988 classes, 13204 vfunc entries.
+
+ITEM 9 (B3)
+CLAIM: rel32 at 0x5c9426 decodes to 0x5d5d20; the call at 0x5c9449 decodes to 0x5d5d20; 0x5c9440 body is exactly 12
+       instructions and does not include the function at 0x5c9470.
+VERDICT: PASS
+REASON: Raw decode from PE bytes, all three re-derived by hand arithmetic and by script:
+        0x5c9426 opcode 0xe9 disp bytes f5c80000 disp 51445 -> 0x5c942b + 0xc8f5 = 0x5d5d20 correct.
+        0x5c9449 opcode 0xe8 disp bytes d2c80000 disp 51410 -> 0x5c944e + 0xc8d2 = 0x5d5d20 correct.
+        0x5c9456 opcode 0xe8 disp bytes e2f61f00 disp 2094818 -> 0x5c945b + 0x1ff6e2 = 0x7c8b3d correct.
+        Body 0x5c9440 has exactly 12 instructions, last address 0x5c9461 ret 4; no instruction in the body is at or above
+        0x5c9470. First instruction at 0x5c9470 is 51 push ecx, i.e. a distinct function entry not included.
+        Raw prefixes reproduce byte-for-byte: 0x5c9420 -> c701f4e57e00e9 (7 bytes);
+        0x5c9440 -> 568bf1c706f4e57e00e8d2c80000f644240801740956e8e2f61f0083c4048bc65ec2 (34 bytes).
+
+ITEM 10 (B4)
+CLAIM: card B verdict H1 (static unreachable) holds inside its declared boundary, and does not upgrade static
+       unreachability into a runtime fact.
+VERDICT: PASS
+REASON: cardB.txt:233 scopes the claim explicitly to the four static channels; cardB.txt:238-241 states static
+        unreachability is not runtime unreachability and that virtual dispatch, table-driven indirect calls and computed
+        targets cannot be excluded by the four channels. No sentence in cardB.txt assigns runtime reachability or calls
+        it a runtime-observed fact; a keyword sweep for runtime/unreachab/never executed/definitely returns only the
+        H1 line and the SCOPE_NOTE lines, all correctly hedged. The byte description "no prologue and no ret" is literally
+        true of the 2-instruction body (mov dword ptr [ecx],0x7ee5f4 ; jmp 0x5d5d20) and the layout context supports the
+        stub character: 0x5c9411 ret 0x18 is followed by 12 bytes of 0x90 padding up to 0x5c941f. The auditor's three
+        extra channels (any-alignment E8/E9, any-alignment 0F 8x, mid-thunk dword) also returned zero, so H1 is if anything
+        understated rather than overstated. "dtor-shaped" is a shape label, not a runtime claim.
+
+ITEM 11 (C1)
+CLAIM: no backtick in either card's .py or .txt; insn.tsv total lines and ascending order; EXE sha256 matches baseline.
+VERDICT: PASS
+REASON: backtick count by byte: cardA.py 0, cardA.txt 0, cardB.py 0, cardB.txt 0. CR bytes: cardA.txt 0, cardB.txt 0.
+        insn.tsv = _r281_lead/insn.tsv, total lines 1392706, malformed rows 0, non-ascending transitions 0, address span
+        0x401000..0x7e038c. Byte contiguity check: address[i] + len(bytes[i]) == address[i+1] on every line, 0 gaps, and
+        the covered byte span 0x401000..0x7e038c equals .text VirtualSize 0x3df38d exactly, so the stream has no holes the
+        terminator walk could fall through. EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+        equals both cards' EXPECTED value and the independent _r238_r17/audit/VERDICT.md:3 baseline; EXE size 4825360
+        equals cardB.txt:5. Strongest evidence of provenance: rerunning cardA.py produced 172 lines that diff byte-identical
+        against cardA.txt (zero diff lines, exit status 0). cardB.py was deliberately NOT rerun because line 374 writes
+        _r291/r291k/cardB.txt; instead every cardB number was independently recomputed in items 7-10, all matching.
+        A second insn.tsv exists at _r281/insn2.tsv (1394186 lines) and is NOT the file either card used; both scope their
+        evidence to _r281_lead/insn.tsv, which is the one verified here.
+
+ITEM 12 (C2)
+CLAIM: cardA's "50 of 52 VAs are shared with other classes" is reproducible as a static aggregation, with no runtime claim.
+VERDICT: PASS
+REASON: Aggregating 988 classes / 13204 vfunc entries by VA gives 50 shared and 2 unshared; the 2 unshared are 0x5c9440
+        (Megawealth slot0) and 0x5c9430 (Megawealth slot35), both Megawealth-only. This matches cardA.txt:135
+        shared_VA_classes_count: 50 exactly. cardA.txt:147 already restricts shared-VA counts to STATIC_INFERENCE with no
+        runtime claim, which is the correct caliber: sharing a code VA between vtable entries says nothing about which
+        class actually executes it at runtime.
+
+--- NON-BLOCKING OBSERVATIONS (not defects, no VERDICT change) ---
+O1. cardA.py:139-141 overlap sweep compares only adjacent sorted intervals rather than a running max-end. It happens to be
+    sound here because the auditor's running-max sweep also returns 0 overlap, so no result changes; a running-max form
+    would be robust to nested bodies in future rounds.
+O2. cardA.py:196-199 all_52_VA_referenced_by_Megawealth is tautological, since the 52 VAs are read from Megawealth's own
+    vfuncs. It can never fail and carries no evidential weight; the shared/unshared split in C2 is the informative control.
+O3. cardB.txt:235 H0_WOULD_HOLD_IF enumerates only the four channels, while the auditor's extra channels (any-alignment
+    E8/E9, 0F 8x, mid-thunk dword) are covered only implicitly by SCOPE_NOTE at 238. Stating them would tighten H0.
+
+--- MINIMAL RECOMPUTE COMMANDS (any single item reproducible from these) ---
+All of the following are read-only and print numbers only.
+  sha256sum ra2bench/gamemd.exe
+  wc -l _r281_lead/insn.tsv
+  python3 -c "import json;d=json.load(open('out/reverse/symbols.json'));print(len(d['classes']),sum(len(c.get('vfuncs',[])) for c in d['classes'].values()),len(d['classes']['Megawealth']['vfuncs']))"
+Expected: sha 73201cc0...fcf67476; 1392706; 988 13204 52.
+  read 52 dwords at VA 0x7ee5f4 and compare to vfuncs[] (items 1,5): map VA->raw via .rdata VirtualAddress 0x3e1000 /
+  PointerToRawData 0x3e1000, then struct.unpack_from('<I', raw, 0x3ee5f4 + 4*i) and 0x3ee5f5 + 4*i.
+  body walk (items 2,3,4,6): bisect into _r281_lead/insn.tsv from each vfunc VA, stop at first mnemonic in
+  {ret, retn, jmp, ud2, int3}; sort (start, end) and check start <= previous end.
+  four-way refs (items 7,8): reg-ex 0x hex literals over insn.tsv operands; E8/E9 as addr+5+signed disp from the 5 raw
+  bytes; raw.find(struct.pack('<I', target)) over the whole PE; sweep symbols.json vfuncs for the VA.
+  rel32 (item 9): struct.unpack('<i', raw[off+1:off+5]) with off = va - 0x400000 for .text.
+
+=== COUNTS ===
+PASS = 12   FAIL = 0   UNDETERMINED = 0
+SUMMARY: items=12 PASS=12 FAIL=0 UNDETERMINED=0 verdicts A1..C2 all PASS; pe_eq=52/52 mis_ne=52 naive_order_overlap=9 true_overlap=0 call5d_slots=[0] refs_5d5d20=13(6 jmp + 7 call) refs_5c9420=0/0/0/0(+0/0/0 extra) body_5c9440=12 shared_VA=50 unshared={0x5c9440,0x5c9430} slot1_fixed_window=43 vs terminator=2 (diff 41) sha=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 backticks=0/0/0/0 cardA_rerun_diff=0 lines cardA=172 cardB=244

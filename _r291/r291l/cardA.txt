@@ -1,0 +1,127 @@
+=== PE ===
+sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+image_base: 0x00400000
+symbols classes: 988; vtable_va entries: 954
+
+=== INSN.TSV ===
+row_count: 1392706
+ascending: True
+reference sites (jmp/call to 0x5d5d20): 13
+jmp: 6  call: 7
+
+=== SITES (13) ===
+site_addr  mnemonic  opcode        classification
+5c0e16      jmp       e9054f0100    stub-jmp
+5c0fe9      call      e8324d0100    scalar-dtor
+5c179a      call      e881450100    call-other
+5c5d26      jmp       e9f5ff0000    stub-jmp
+5c5e49      call      e8d2fe0000    scalar-dtor
+5c6196      jmp       e985fb0000    stub-jmp
+5c61a9      call      e872fb0000    scalar-dtor
+5c9426      jmp       e9f5c80000    stub-jmp
+5c9449      call      e8d2c80000    scalar-dtor
+5ca676      jmp       e9a5b60000    stub-jmp
+5cabd9      call      e842b10000    scalar-dtor
+5cb3e6      jmp       e935a90000    stub-jmp
+5cb549      call      e8d2a70000    scalar-dtor
+
+=== PRECEDING VTABLE INSTALL (nearest in-block mov dword ptr [reg(+off)], IMM) ===
+site_addr  install_addr  reg   constant   class
+5c0e16      5c0e10        ecx   0x007ee184  MultiplayerBattle
+5c0fe9      5c0fe3        esi   0x007ee184  MultiplayerBattle
+5c179a      5c1775        edi   0x007ee390  ?$VectorClass@PAUNodeNameType@@  [reg+off, not ecx/esi]
+5c5d26      5c5d20        ecx   0x007ee424  FreeForAll
+5c5e49      5c5e43        esi   0x007ee424  FreeForAll
+5c6196      5c6190        ecx   0x007ee50c  MultiplayerManBattle
+5c61a9      5c61a3        esi   0x007ee50c  MultiplayerManBattle
+5c9426      5c9420        ecx   0x007ee5f4  Megawealth
+5c9449      5c9443        esi   0x007ee5f4  Megawealth
+5ca676      5ca670        ecx   0x007ee6fc  MultiplayerSiege
+5cabd9      5cabd3        esi   0x007ee6fc  MultiplayerSiege
+5cb3e6      5cb3e0        ecx   0x007ee814  UnholyAlliance
+5cb549      5cb543        esi   0x007ee814  UnholyAlliance
+
+=== INSTALL-CONSTANT -> CLASS MAPPING TABLE (all distinct constants found) ===
+constant     class(es)
+0x007ee184  MultiplayerBattle
+0x007ee390  ?$VectorClass@PAUNodeNameType@@
+0x007ee424  FreeForAll
+0x007ee50c  MultiplayerManBattle
+0x007ee5f4  Megawealth
+0x007ee6fc  MultiplayerSiege
+0x007ee814  UnholyAlliance
+
+=== COUNTS ===
+sites_with_exactly_one_qualifying_install: 12
+classification counts: stub-jmp=6 scalar-dtor=6 call-other=1
+
+=== COUNTS PER FAMILY ===
+?$VectorClass@PAUNodeNameType@@               1
+FreeForAll                                    2
+Megawealth                                    2
+MultiplayerBattle                             2
+MultiplayerManBattle                          2
+MultiplayerSiege                              2
+UnholyAlliance                                2
+
+=== JMP/CALL TALLY BY FAMILY ===
+family                                          jmp  call
+?$VectorClass@PAUNodeNameType@@                0    1
+FreeForAll                                     1    1
+Megawealth                                     1    1
+MultiplayerBattle                              1    1
+MultiplayerManBattle                           1    1
+MultiplayerSiege                               1    1
+UnholyAlliance                                 1    1
+
+=== CONTROLS ===
+wrong-offset 5c0e17 operand refs to 0x5d5d20: 0
+wrong-offset 5c0fea operand refs to 0x5d5d20: 0
+wrong-offset 5c944a operand refs to 0x5d5d20: 0
+all install constants map to a class vtable_va: True
+all 13 reference addresses unique: True
+reference site count: 13
+
+=== HYPOTHESIS ===
+H1: six (stub, scalar-dtor) pairs installed by six Initializer factory
+    constructors plus one Megawealth pair; every site has exactly one
+    qualifying [ecx|esi] vtable install in its block.
+qualifying-install families: FreeForAll, Megawealth, MultiplayerBattle, MultiplayerManBattle, MultiplayerSiege, UnholyAlliance
+H1 verdict: REJECTED (H0)
+note: 12 sites form six clean (jmp-stub, call-scalar-dtor) pairs with
+      vtable constants 0x7ee184/0x7ee424/0x7ee50c/0x7ee5f4/0x7ee6fc/0x7ee814
+      (MultiplayerBattle, FreeForAll, MultiplayerManBattle, Megawealth,
+      MultiplayerSiege, UnholyAlliance). Site 0x5c179a is a call-form site
+      in the MultiplayerGameMode destructor body: its preceding in-block
+      install is mov dword ptr [edi+0x58], 0x7ee390
+      (?$VectorClass@PAUNodeNameType@@), and it has no test[esp+8]/delete/ret4
+      scalar-dtor tail. It is NOT an Initializer factory pair.
+
+=== SELF TESTS ===
+TEST 01 PASS  PE sha256 equals expected
+TEST 02 PASS  ImageBase == 0x400000
+TEST 03 PASS  insn.tsv row count == 1392706
+TEST 04 PASS  insn.tsv addresses strictly ascending
+TEST 05 PASS  exactly 13 reference sites
+TEST 06 PASS  exactly 6 jmp reference sites
+TEST 07 PASS  exactly 7 call reference sites
+TEST 08 PASS  wrong-offset 5c0e17 has zero operand refs to 0x5d5d20
+TEST 09 PASS  wrong-offset 5c0fea has zero operand refs to 0x5d5d20
+TEST 10 PASS  wrong-offset 5c944a has zero operand refs to 0x5d5d20
+TEST 11 PASS  all 13 reference addresses unique
+TEST 12 PASS  all install constants map to a class vtable_va
+TEST 13 PASS  12 sites have exactly one qualifying ecx/esi install
+TEST 14 PASS  six stub-jmp sites classified
+TEST 15 PASS  six scalar-dtor call sites classified
+TEST 16 PASS  one call-other site classified (0x5c179a)
+TEST 17 PASS  qualifying families equal six Init/Megawealth
+TEST 18 PASS  H1 rejected (H0) because 0x5c179a breaks the install rule
+TEST 19 PASS  0x5c179a install constant is 0x007ee390
+TEST 20 PASS  no CR bytes in generated output
+TEST 21 PASS  no backtick characters in output
+TEST 22 PASS  all output ASCII
+SUMMARY: 22/22 tests passed
+VERDICT: H0 - 12 sites form six Initializer/Megawealth (stub, scalar-dtor)
+         pairs; site 0x5c179a is a 7th call-form site with a [edi+0x58]
+         vector-destructor install, not an Initializer factory pair.
+task 1151; rounds used: 8

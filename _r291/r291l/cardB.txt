@@ -1,0 +1,129 @@
+=== R291L CARD B - task 1152 ===
+PE_PATH ra2bench/gamemd.exe
+PE_SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXPECT_SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+IMAGE_BASE 0x400000
+
+=== PE SECTION TABLE ===
+name       va         vsize      raw_off    raw_size   flags     
+.text      0x1000     0x3df38d   0x1000     0x3e0000   0x60000020
+.rdata     0x3e1000   0x30074    0x3e1000   0x31000    0x40000040
+.data      0x412000   0x367be4   0x412000   0x6c000    0xc0000040
+.rsrc      0x77a000   0x18128    0x47e000   0x19000    0x40000040
+.detour    0x793000   0x2718     0x497000   0x3000     0xc0000040
+section_count 5
+tsv_rows 1392706
+class_count 988
+
+=== CHANNEL METHODOLOGY ===
+CH1 operand text in insn.tsv contains target hex (strict 0x.. and loose substring)
+CH2 every E8/E9 opcode in every PE section, rel32 decoded:
+    target = IMAGE_BASE + section_VA + offset_in_section + 5 + signed_rel32
+CH3 every little-endian dword in whole PE file equal to target, any 4-byte file offset
+CH4 every vfunc entry in all 988 classes in symbols.json equal to target
+
+=== TARGET 0x5c93e0 FOUR CHANNELS ===
+CH1 operand refs: strict=0 loose=0 (address-column self hits=1)
+  CH1_strict_operand count=0
+  CH1_loose_operand count=0
+CH2_E8E9_scanned 92337
+  CH2_rel32_target count=0
+  CH3_le_dword count=0
+  CH4_vfunc_slot count=0
+
+=== ANY-ALIGNMENT 4/5-BYTE PATTERN SCAN ===
+PATTERN c0935c00 dword_value=0x5c93c0 count=1
+  file_off=0x413ed4 section=.data va=0x813ed4 prev=0x00 next=0xf0 call_like=False
+  E8_plus_pattern_count=0 E9_plus_pattern_count=0
+PATTERN e0935c00_true_target dword_value=0x5c93e0 count=0
+  E8_plus_pattern_count=0 E9_plus_pattern_count=0
+PATTERN e1935c00 dword_value=0x5c93e1 count=0
+  E8_plus_pattern_count=0 E9_plus_pattern_count=0
+PATTERN df935c00 dword_value=0x5c93df count=0
+  E8_plus_pattern_count=0 E9_plus_pattern_count=0
+
+=== CONSTRUCTOR BODY 0x5c93e0 .. 0x5c9411 ===
+addr       bytes            mnemonic   operands
+0x5c93e0   8b442418         mov        eax, dword ptr [esp + 0x18]
+0x5c93e4   8b542410         mov        edx, dword ptr [esp + 0x10]
+0x5c93e8   56               push       esi
+0x5c93e9   8bf1             mov        esi, ecx
+0x5c93eb   8b4c2418         mov        ecx, dword ptr [esp + 0x18]
+0x5c93ef   50               push       eax
+0x5c93f0   8b442414         mov        eax, dword ptr [esp + 0x14]
+0x5c93f4   51               push       ecx
+0x5c93f5   8b4c2414         mov        ecx, dword ptr [esp + 0x14]
+0x5c93f9   52               push       edx
+0x5c93fa   8b542414         mov        edx, dword ptr [esp + 0x14]
+0x5c93fe   50               push       eax
+0x5c93ff   51               push       ecx
+0x5c9400   52               push       edx
+0x5c9401   8bce             mov        ecx, esi
+0x5c9403   e858c70000       call       0x5d5b60
+0x5c9408   c706f4e57e00     mov        dword ptr [esi], 0x7ee5f4
+0x5c940e   8bc6             mov        eax, esi
+0x5c9410   5e               pop        esi
+0x5c9411   c21800           ret        0x18
+body_instruction_count 20
+call_instruction_count 1
+  call at 0x5c9403 -> 0x5d5b60
+immediate_or_literal_constants 9
+  0x5c93e0 token=0x18 operand=eax, dword ptr [esp + 0x18]
+  0x5c93e4 token=0x10 operand=edx, dword ptr [esp + 0x10]
+  0x5c93eb token=0x18 operand=ecx, dword ptr [esp + 0x18]
+  0x5c93f0 token=0x14 operand=eax, dword ptr [esp + 0x14]
+  0x5c93f5 token=0x14 operand=ecx, dword ptr [esp + 0x14]
+  0x5c93fa token=0x14 operand=edx, dword ptr [esp + 0x14]
+  0x5c9403 token=0x5d5b60 operand=0x5d5b60
+  0x5c9408 token=0x7ee5f4 operand=dword ptr [esi], 0x7ee5f4
+  0x5c9411 token=0x18 operand=0x18
+allocation_size_constants_present NO
+allocation_size_reasoning 0x18 is stack displacement / ret cleanup; 0x5d5b60 is the sole call target; 0x7ee5f4 is the vtable VA; no allocation-size push and no new/malloc-like immediate exists in the body
+
+=== WRONG-OFFSET CONTROLS ===
+CONTROL 0x5c93e1 CH1_strict=0 CH1_loose=0 CH2=0 CH3=0 CH4=0
+CONTROL 0x5c93df CH1_strict=0 CH1_loose=0 CH2=0 CH3=0 CH4=0
+
+=== SENSITIVITY CONTROLS ===
+CH2 known call target 0x5d5b60 hits=7 (proves E8/E9 rel32 scan is sensitive)
+CONTROL 0x5c9440 CH1_strict=0 CH1_loose=0 CH2=0 CH3=1 CH4=1
+  CH4_vfunc_slot_control count=1
+    class=Megawealth slot=0
+  CH3_le_dword_control count=1
+    file_off=0x3ee5f4 section=.rdata va=0x7ee5f4
+Megawealth_slot0_equals_0x5c9440 True
+
+=== INTERPRETATION ===
+H1 CONFIRMED: no static direct caller of 0x5c93e0 is recoverable from PE bytes, insn.tsv operands, or vfunc slots.
+Caller object type and new/allocation size are NOT statically recoverable; resolve by win-main dynamic tracing (Win32/DirectDraw injection sampling).
+The sole body call is 0x5d5b60; it forwards 6 stacked arguments, writes vtable 0x7ee5f4 to [esi], then ret 0x18.
+
+=== SELF TEST ===
+TEST 1 PASS PE sha256 matches card
+TEST 2 PASS section count is 5
+TEST 3 PASS .text VA is 0x1000
+TEST 4 PASS insn.tsv rows > 1000000
+TEST 5 PASS class count is 988
+TEST 6 PASS target CH1 operand refs are zero
+TEST 7 PASS target CH2 rel32 hits are zero
+TEST 8 PASS target CH3 dword hits are zero
+TEST 9 PASS target CH4 vfunc hits are zero
+TEST 10 PASS all four target channels zero implies H1
+TEST 11 PASS wrong offset 0x5c93e1 all four channels zero
+TEST 12 PASS wrong offset 0x5c93df all four channels zero
+TEST 13 PASS body starts at 0x5c93e0
+TEST 14 PASS body ends at 0x5c9411
+TEST 15 PASS body has exactly one call
+TEST 16 PASS sole call target is 0x5d5b60
+TEST 17 PASS no unexplained allocation-size immediate
+TEST 18 PASS CH2 sensitivity control 0x5d5b60 nonzero
+TEST 19 PASS 0x5c9440 is Megawealth vfunc slot 0
+TEST 20 PASS 0x5c9440 has one .rdata dword hit
+TEST 21 PASS true target LE dword e0935c00 absent
+TEST 22 PASS c0935c00 occurrence count is one
+TEST 23 PASS no E8/E9-prefixed c0935c00 5-byte sequence
+TEST 24 PASS output contains no CR bytes
+TEST 25 PASS output contains no backticks
+SELFTEST_SUMMARY 25/25 PASS
+FINAL_SUMMARY H1=CONFIRMED target_caller_static_recoverable=NO allocation_size_static_recoverable=NO
+TASK=1152 ROUNDS_USED=6

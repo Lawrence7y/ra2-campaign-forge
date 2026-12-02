@@ -52255,3 +52255,28 @@ R291E 静态取证：0x5d79d0 call [edx+4] 的 edx 来自 0x5d7590 入参（栈�
 ## §1430（R291H · 第 291 轮第二次静态本体推进）
 
 开局问题：共享基类 +0x28 的参数来源与 0xabfd70/0xabfdb0 的写入方。实测六工厂直接 call 0x5d5b60 为 0，全库 7 条均在构造体内；新增第 7 构造 0x5c9403/虚表 0x7ee5f4（RTTI 未核验）。0x5d5bba 的 edx 源 [esp+0x94] 经栈深推算为入口 +0x10 第 4 参数，原始字节 895628e8ceea1d；七构造该参数均为入口实参，静态类型未定。0xabfd70 33 引用/0xabfdb0 29 引用，0x5d7ce0 自写自读（0x5d7cfd/0x5d7d1a），H1 成立；0xabfdb0 由 0x5d7c14 inc 证明为标量计数，元素数组经 0x5d5ac0 返回对象 +4。主会话 62/62 PASS；卡 1136/1137 hy4 19/18 轮交付。证据 _r291/r291h/EVIDENCE_R291H.md。未取得：第 7 构造 RTTI、参数 C++ 类型、运行期值、0xabfd70 其余写入方语义。
+
+## §1431（R291I · 第 291 轮第三次静态本体推进）
+
+开局问题：第7构造 0x5c93e0 所装虚表 0x7ee5f4 是否第七 Initializer，工厂来源为何。PE 字节层 vftable[-1]=0x8063f8、COL+0xc=0x82fce8、pTD+0xc 名串 Megawealth@@；symbols.json 单类命中 Megawealth，bases=[Megawealth, MultiplayerGameMode]、vfunc_count=52、前7槽与 PE 一致；六 Initializer 均为 vfunc_count=2 且 bases 含 InitializerBase@MultiplayerGameMode。裁决 H2：0x7ee5f4 属 Megawealth，不是第七 Initializer。订正 R291H 简写：0x5c9403 call 0x5d5b60 后由 0x5c9408 装虚表，另有 0x5c9420/0x5c9443 两处安装。工厂链三路扫描对 0x5c93e0 直接 call 为 0，六 Initializer 工厂同构，0x5c93e0 无同构工厂（H2）。卡 1140/1141 hy4 17/35 轮交付，1142 audit 超时未交付，主会话 30/30 PASS。证据 _r291/r291i/EVIDENCE_R291I.md。未取得：调用方对象类型/new size、运行期虚调用落点、另两安装点所属函数、第4参数 C++ 类型与运行期值。
+
+## §1432（R291J · 第 291 轮第四次静态本体推进）
+
+开局问题：0x5c9420/0x5c9443 是否属 Megawealth 构造/析构三件套。判据：0x5c9443 在 0x5c9440 函数体内（call 0x5d5d20 + delete 标志 + ret 4），0x5c9420 为写虚表后 jmp 0x5d5d20 的 dtor 形 stub，slot0=0x5c9440。实测 PE 字节三处全中：0x5c9403 call 0x5d5b60 → 0x5c9408 装 0x7ee5f4 → 0x5c9411 ret 0x18；0x5c9420 mov [ecx],0x7ee5f4 → jmp 0x5d5d20；0x5c9440 push esi → 0x5c9443 装虚表 → 0x5c9449 call 0x5d5d20 → 0x5c944e test [esp+8],1 → 0x5c9456 call 0x7c8b3d → 0x5c9461 ret 4（12 条指令）。slot0 JSON/PE 一致，三路直接 call 0；0x5d5d20 十三引用（6 jmp + 7 call）全复算。cardB 前五槽独立检验支持 slot0 唯一虚析构、其余成员函数；六 Initializer 对照不触发重审。审计 1146 查两处定长窗口越界（cardA 41 条含 nop 与 0x5c9470 的 MultiplayerObserverTeam 函数；cardB slot1/2 ret 4 实为 slot3 0x5c0e52），主会话 9/9 复算订正；0x5c9420 语义降级为静态推断。卡 1144/1145 hy4 17/16 轮交付，主会话 26/26 PASS。证据 _r291/r291j/EVIDENCE_R291J.md。未取得：调用方类型/new size、运行期落点、第4参数类型、其余 12 引用站点类族归属。
+
+## §1433（R291K · 第 291 轮第五次静态本体推进）
+
+开局两问：52 槽终止符口径 census 是否逐槽等于 JSON；0x5c9420 静态可达否。判据：52 PE dword=JSON、每槽首终止符截断、slot1/2 各 2 条、slot0 唯一 call 0x5d5d20；0x5c9420 四路引用全 0 而 0x5d5d20=13、0x5c9440=Megawealth slot0。结论双 H1：52/52 逐字相等且唯一地址 52，错位 0x7ee5f5 全不等；slot0=12 条 ret 4、slot1=2、slot2=2、slot3=2、slot35=5；call 0x5d5d20 仅 slot0；入口重叠 0（尾部共享 ret 为别名重入口）；slot1 定长窗口 43 条 vs 终止符 2 条差 41。988 类 vfuncs 13204 条，50/52 VA 被其他类共享，独占 0x5c9440/0x5c9430。0x5c9420 四路引用全 0、错位全 0；审计另加三通道（任意对齐 E8/E9、0F 8x、thunk 入口 dword）经主会话复算亦全 0。字节 c701f4e57e00e9（jmp 0x5d5d20 位移 0xc8f5）、0x5c9411 ret 0x18 后 12 nop、0x5c9440 body 12 条末址 0x5c9461。静态不可达不等于运行时不可达，禁止升格。卡 1148/1149 hy4 实跑 25/22 轮、1150 deepseek 15 轮；主会话 lead_recalc.py 42/42 PASS。证据 _r291/r291k/EVIDENCE_R291K.md。未取得：动态可达性须 win-main、构造 0x5c93e0 调用方/new size、0x5d5d20 其余 12 站点类族分组、次优先门禁与台账项。
+
+## §1434（R291L · 第 291 轮第六次静态本体推进）
+
+开局两问：0x5d5d20 十三站是否六对加 Megawealth，0x5c93e0 静态调用方与尺寸可否恢复。判据：逐站虚表安装与形态分类、四通道零命中。结论 H0 与 H1：13 站 6 jmp 加 7 call，12 站成六对（MultiplayerBattle 0x7ee184、FreeForAll 0x7ee424、MultiplayerManBattle 0x7ee50c、Megawealth 0x7ee5f4、MultiplayerSiege 0x7ee6fc、UnholyAlliance 0x7ee814），每对一 jmp stub 一标量虚析构；第 13 站 0x5c179a 属函数 0x5c163f 至 0x5c17a2 的向量元素析构循环，邻近 VecTorClass 虚表 0x7ee3b0/0x7e4db8/0x7ee390，无标量析构尾，非 Initializer 对。错位反控全 0。0x5c93e0 四通道全零、错位全零、敏感性对照成立；函数体 20 条唯一 call 0x5d5b60、装 0x7ee5f4、ret 0x18、无分配尺寸，调用方类型与 new size 静态不可恢复须动态。卡 1151/1152 hy4 实跑 12/6 轮；卡 1153 deepseek 审计卡 1154 未交付、主会话 12/12 替代；主会话 29/29 PASS。证据 _r291/r291l/EVIDENCE_R291L.md。
+
+## §1435（R291M · 第 291 轮第七次静态本体推进）
+
+开局两问：0x5c179a 的 0x5d5d20 call 是否可复用 VectorClass 元素析构惯用法，邻近三虚表 0x7ee390/0x7ee3b0/0x7e4db8 是否同属 VectorClass 模板族。判据：前置虚表安装形态加循环归属、symbols.json 类记录加 PE 槽逐字比对。结论 H0 与 H1：七直接 call 中六标量虚析构用 mov [esi],IMM 紧邻安装，唯一 0x5c179a 用 mov [edi+0x58],0x7ee390 于前 37 字节，在函数 0x5c163f 至 0x5c17a2 的 MPCooperative 析构循环出口后，无标量析构尾；三虚表分别属 VectorClass of PAUNodeNameType、CoopCampaignClass、H，各 7 槽 PE 全等、RTTI 一致、无目标槽命中，404 个 VectorClass 类中 395 个 7 槽。卡 1157/1158 hy4 实跑 31/8 轮，卡 1159 deepseek/audit 130 行 8/3；审计三 FAIL 经主会话复算成立并订正，主会话 48/48 PASS。证据 _r291/r291m/EVIDENCE_R291M.md。
+
+
+## §1436（R291N · 第 291 轮第八次静态本体推进）
+
+开局两问：0x5d5d20 七直接 call 是否七函数七虚表七类一一对应，0x5d5d20 是否公共基类隐藏虚槽或共享析构尾代码。判据：逐站 ret 边界加 mov [esi],IMM 安装、三通道 vfunc 与 PE 槽与 RTTI 基类链零命中加函数体形态。结论 H1 与 H0：七站点 0x5c0fe9/0x5c5e49/0x5c61a9/0x5c9449/0x5cabd9/0x5cb549/0x5c179a 分别映射 MultiplayerBattle 0x7ee184、FreeForAll 0x7ee424、MultiplayerManBattle 0x7ee50c、Megawealth 0x7ee5f4、MultiplayerSiege 0x7ee6fc、UnholyAlliance 0x7ee814、VectorClass of CoopCampaignClass 0x7ee3b0，七函数七虚表七类全异、每类一 call，前六标量析构 52 槽第七 7 槽。全库 13204 vfunc 中 005D5D20 零命中，954 PE 虚表槽零命中，七类三层 RTTI 基类链零命中；函数体 55 指令含 3 寄存器间接 call、首装 0x7eed60 后遍历元素调虚析构，为共享尾代码。0x7eed60 实测 vfunc 零命中、vtable_va 一项 MultiplayerGameMode、操作数安装三处，纠正调度卡措辞。反控八错位全 0，灵敏度 Megawealth 成立。卡 task 1161 hy4 实跑 6 轮 24/24 H1、task 1162 hy4 实跑 11 轮 22/22 H0、task 1163 deepseek 审计 13.28 分 OVERTIME 交付 11 PASS/1 FAIL，唯一 FAIL cardB.py 反引号已备份修复。主会话 22/22 PASS。证据 _r291/r291n/EVIDENCE_R291N.md。

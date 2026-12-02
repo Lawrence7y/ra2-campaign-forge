@@ -1,0 +1,130 @@
+R291M CROSS-FAMILY AUDIT (deepseek, audit-only, read-only)
+Auditor family: deepseek | Target families: hy4flash-free (cardA task 1160, cardB task 1161)
+Work dir: /home/t628/projects/ra2-campaign-forge
+
+AUDITED SNAPSHOT (pinned by sha256; cardA was being rewritten concurrently, see CROSS-FINDING X1)
+  cardA.py  14388 bytes  sha256 814e760fde14f0e9f3e91edd08b731ee171b808866d39a8c36b58fc8885b9038
+  cardA.txt 23187 bytes  sha256 44c81273ec51c7b141accf3d7195754f8af3d0c8ec3ba76edd46b1205146a24e
+  cardB.py   9097 bytes  sha256 dce892e154c34fc3816c3db23216a8befe48613daaa9086381dba34f267ab527
+  cardB.txt 40485 bytes  sha256 619bbf89b872631a5c955969e7cc947d6c541df6874f9b28a48fd2fa38516e8c
+  ra2bench/gamemd.exe 4825360 bytes sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  _r281_lead/insn.tsv 41996367 bytes, 1392706 newline-terminated records, no header row
+
+MINIMAL RECOMPUTE COMMANDS (each is one self-contained command)
+  M1 PE identity + ImageBase:
+     python3 -c "import hashlib,struct;b=open('ra2bench/gamemd.exe','rb').read();p=struct.unpack_from('<I',b,0x3c)[0];print(hashlib.sha256(b).hexdigest(),hex(struct.unpack_from('<I',b,p+24+28)[0]))"
+  M2 tsv record count + strict ascending:
+     python3 -c "a=[int(l.split('\t')[0],16) for l in open('_r281_lead/insn.tsv')];print(len(a),all(a[i]<a[i+1] for i in range(len(a)-1)))"
+  M3 constants + install forms:
+     python3 -c "import re;[print(l.strip()) for l in open('_r281_lead/insn.tsv') if re.search(r'0x0*7ee390(?![0-9a-f])',l,re.I)]"
+  M4 site target from raw bytes:
+     python3 -c "import struct;b=open('ra2bench/gamemd.exe','rb').read();o=0x1c179a;print(b[o:o+5].hex(),hex(0x5c179a+5+struct.unpack_from('<i',b,o+1)[0]))"
+  M5 symbol exact lookups:
+     python3 -c "import json;d=json.load(open('out/reverse/symbols.json'))['classes'];[print(n,r['vtable_va'],r['vfunc_count']) for n,r in d.items() if r.get('vtable_va') in ('007EE3B0','007E4DB8','007EE390','007EE5F4')]"
+  M6 hygiene:
+     python3 -c "import glob;[print(f,open(f,'rb').read().count(b'\x60'),open(f,'rb').read().count(b'\r')) for f in sorted(glob.glob('_r291/r291m/card*'))]"
+Note: gamemd.exe raw offset used in M4 equals VA-0x400000+0x400 for the .text section (0x1c179a -> 0x5c179a).
+
+ITEM A1
+CLAIM: PE sha256, insn.tsv row count and ascending order, and IMAGE_BASE are as reported by cardA.
+VERDICT: FAIL
+REASON: Three of four sub-claims recompute exactly; the row count is off by one.
+  sha256 measured 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 = cardA line 2. MATCH.
+  IMAGE_BASE measured 0x400000 (PE32, magic 0x10b, e_lfanew 0x50, ImageBase field at opt+28) = cardA line 5. MATCH.
+  Ascending: strict ascending over all records = TRUE = cardA line 4. MATCH.
+  Row count measured 1392706 records; cardA line 3 reports 1392705. MISMATCH.
+  Root cause: insn.tsv has NO header line (first record is 401000 / 53 / push / ebx). cardA.py calls fh.readline() to skip a header, discarding one real instruction.
+  CORRECTED: INSN_TSV_ROWS must be 1392706, not 1392705. cardA self-test 02 (row_count_1392705) therefore asserts a wrong constant.
+
+ITEM A2
+CLAIM: cardA reports operand-text occurrences of 0x7ee390 and the count of mov dword ptr [reg+offset], 0x7ee390 installs, including one at 0x5c1775.
+VERDICT: FAIL
+REASON: Occurrence count is correct, install count is zero and wrong.
+  Operand-text occurrences of 0x7ee390 measured 7, at 5c1775, 5c58a6, 5c58f6, 5c5a48, 697996, 69bdac, 69c469 = cardA OCCURRENCES 7. MATCH.
+  mov dword ptr [mem], 0x7ee390 installs measured 6 (all six are the dword-ptr store form):
+    5c1775 raw c7475890e37e00  dword ptr [edi + 0x58], 0x7ee390  <- the specific install named in the claim, CONFIRMED
+    5c58a6 raw c70690e37e00    dword ptr [esi], 0x7ee390
+    5c58f6 raw c70690e37e00    dword ptr [esi], 0x7ee390
+    5c5a48 raw c70690e37e00    dword ptr [esi], 0x7ee390
+    69bdac raw c744244c90e37e00 dword ptr [esp + 0x4c], 0x7ee390
+    69c469 raw c744244c90e37e00 dword ptr [esp + 0x4c], 0x7ee390
+  Of these, 3 use the [reg+offset] addressing form (5c1775 edi+0x58; 69bdac and 69c469 esp+0x4c); the other 3 use bare [reg].
+  cardA line 17 reports MEMORY_INSTALLS 0. MISMATCH.
+  Root cause: cardA install_va() anchors on ^mov\s+dword ptr ... but the TSV operand column only carries the operand text ("dword ptr [edi + 0x58], 0x7ee390"); the mnemonic lives in its own column, so the anchored regex never matches.
+  CORRECTED: OCCURRENCES 7 / MEMORY_INSTALLS 6 / of which reg+offset 3 for 0x7ee390. The 0x5c1775 install is real and correctly located by the claim.
+  Same defect corrupts the sibling rows: 0x7ee3b0 OCCURRENCES 4 MEMORY_INSTALLS 0 reported, actual installs 4; 0x7e4db8 OCCURRENCES 101 MEMORY_INSTALLS 0 reported, actual dword-ptr installs 83.
+
+ITEM A3
+CLAIM: Function 0x5c163f..0x5c17a2 boundary from nearest ret instructions, the 0x5c179a call target is 0x5d5d20, and backward jmp count in the function.
+VERDICT: PASS
+REASON: All three sub-claims recompute exactly.
+  Nearest ret strictly below 0x5c163f is 0x5c163c; first ret at or after 0x5c163f is 0x5c17a2. Boundary 0x5c163f..0x5c17a2 holds, body instruction count measured 127 = cardA TARGET_BODY_INSN_COUNT 127. MATCH. Last instructions are 5c1797 mov, 5c179a call, 5c179f pop edi, 5c17a0 pop esi, 5c17a1 pop ebx, 5c17a2 ret.
+  0x5c179a raw bytes e881450100; rel32 0x14581; target 0x5c179f+0x14581 = 0x5d5d20. Operand text 0x5d5d20. CONFIRMED.
+  Backward branches in function measured 4: 5c168f jns 0x5c1671, 5c16b8 jns 0x5c16a8, 5c173b jne 0x5c1713, 5c1770 jne 0x5c1748 = cardA TARGET_BACKWARD_SHORT_NEAR_JMP_COUNT 4. MATCH.
+  Caveat attached to this PASS: all 4 are conditional branches; backward UNCONDITIONAL jmp count is 0. cardA's label "JMP_COUNT" is a misnomer. Neither 0x5c179a nor the 0x5c1775 install is inside any backward branch range (5c1671..5c168f, 5c16a8..5c16b8, 5c1713..5c173b, 5c1748..5c1770), so cardA TEST 18 (call not inside loop) is corroborated, while cardA TEST 19 label "target_enclosing_function_is_loop_destructor" is not supported by any enclosing loop at the site.
+
+ITEM A4
+CLAIM: Wrong-offset controls 0x5c179b and 0x5c1799 have zero operand-text call-target references to 0x5d5d20.
+VERDICT: PASS
+REASON: Both controls recompute as claimed and the card's raw-byte reasoning is right.
+  0x5c1799 raw5 60e8814501 (0x60 pusha, then the call bytes) and 0x5c179b raw5 814501005f (pop edi / add eax, 0x145). Neither address starts with e8. Neither address exists as its own TSV record, so neither can carry an operand-text reference to 0x5d5d20. Zero hits at both. cardA lines 317-318 report NO / STARTS_E8 NO for both. MATCH.
+  Control is discriminating: the real site 0x5c179a is the only record among {5c1799, 5c179a, 5c179b} with operand text 0x5d5d20.
+
+ITEM A5
+CLAIM: 0x7ee5f4 maps to class Megawealth in symbols.json, as a sensitivity control.
+VERDICT: PASS
+REASON: Exact vtable_va index yields exactly one record: name Megawealth, vtable_va 007EE5F4, vfunc_count 52. cardA lines 11 and 319 report Megawealth. MATCH. Given cardA's own class_of path now resolves Megawealth correctly, the sensitivity control is live and not vacuous.
+
+ITEM B1
+CLAIM: JSON records for vtable_va 0x7ee3b0, 0x7e4db8, 0x7ee390 with class name, bases, vfunc_count, and VectorClass status.
+VERDICT: PASS
+REASON: Independent exact-match lookup on symbols.json (988 classes, exact key compare, no prefix or substring matching) returns exactly one record per VA, all matching cardB:
+  0x7EE3B0 -> ?$VectorClass@PAVCoopCampaignClass@@, bases [same], vfunc_count 7, VectorClass YES
+  0x7E4DB8 -> ?$VectorClass@H,                    bases [same], vfunc_count 7, VectorClass YES
+  0x7EE390 -> ?$VectorClass@PAUNodeNameType@@,    bases [same], vfunc_count 7, VectorClass YES
+  cardB lines 32-34, 75-77, 118-120 report these. MATCH. Supporting tally: 404 VectorClass-named classes, vfunc_count distribution {0:1, 4:8, 7:395}, so 7 is dominant and all three targets are 7.
+
+ITEM B2
+CLAIM: PE dword reads at each vtable address match JSON vfuncs for vfunc_count slots.
+VERDICT: PASS
+REASON: Independent PE dword read of 7 slots per vtable, compared against JSON vfuncs elementwise:
+  0x7EE3B0: 005C5940 005C55F0 005C5630 005C56E0 005C5710 005C5750 005C5120 -> match 7, mismatch 0
+  0x7E4DB8: 00478630 00477C30 00477C70 00477D20 00477D50 00477D90 00477890 -> match 7, mismatch 0
+  0x7EE390: 005C58A0 005C5390 005C53D0 005C5480 005C54B0 005C54F0 005C50C0 -> match 7, mismatch 0
+  cardB SLOT_SUMMARY lines 43, 86, 129 report match=7 mismatch=0 for each. MATCH. No mismatch addresses to report.
+
+ITEM B3
+CLAIM: Wrong-offset controls 0x7ee3b1, 0x7e4db9, 0x7ee391 have no exact vtable_va match in symbols.json.
+VERDICT: PASS
+REASON: Exact index lookups return 0 records for 0x7EE3B1, 0x7E4DB9 and 0x7EE391. cardB lines 551-553 report exact_count=0 for each. MATCH. The control set is discriminating: the aligned base addresses each have exactly 1 match while the +1 offsets have 0.
+
+ITEM B4
+CLAIM: No vtable slot among the three equals 0x5d5d20 or lies in 0x5c163f..0x5c17a2.
+VERDICT: PASS
+REASON: Zero hits measured. All 21 slot dwords are outside the destructor function range; nearest values are 0x5C58A0 (0x7EE390 slot 0) and 0x5C5940 (0x7EE3B0 slot 0), both above the 0x5c17a2 upper bound, and none equals 0x5d5d20. cardB SPECIAL_HITS lines 44, 87, 130 report count=0 for all three, and test "no target slot points at 5D5D20 or destructor region" passes. MATCH.
+
+ITEM C1
+CLAIM: Both cards' .py and .txt files contain zero backtick characters and zero CR bytes.
+VERDICT: FAIL
+REASON: Zero CR confirmed everywhere, but the two .py files each contain backtick characters.
+  cardA.py 14388 bytes: backticks 2, CR 0  (lines 341-342, the output sanitizer: if backtick in text / text.replace(backtick, "'"))
+  cardB.py  9097 bytes: backticks 1, CR 0  (line 265, assert backtick not in out)
+  cardA.txt 23187 bytes: backticks 0, CR 0
+  cardB.txt 40485 bytes: backticks 0, CR 0
+  All four files are pure ASCII (no byte above 0x7e). The delivered .txt outputs are clean; the violation is confined to the literal backtick character used inside the sanitizer source.
+  CORRECTED: replace the literal character with an escape, e.g. the three-character sequence backslash-x-60 enclosed in quotes, in cardA.py lines 341-342 and cardB.py line 265, giving 0 backticks in all four files.
+
+ITEM C2
+CLAIM: cardB was produced independently and does not read cardA.py or cardA.txt as input.
+VERDICT: PASS
+REASON: cardB.py declares exactly three path constants (EXE = ra2bench/gamemd.exe, SYM = out/reverse/symbols.json, OUT = _r291/r291m/cardB.txt) and its only open() call targets are those three names. The string cardA does not appear anywhere in cardB.py, cardB.txt, and the string cardB does not appear in cardA.txt. No file handle or data path crosses between the cards.
+  Corroborating provenance: cardB.py/cardB.txt mtimes 2026-12-02 17:24:46/17:24:49, cardA.py/cardA.txt 17:32-17:36, i.e. cardA was written after cardB had completed and could not have fed it. Both cards independently hash the same PE to the same sha256, which is a shared baseline, not a shared code path.
+
+CROSS-FINDINGS (outside the numbered items, reported because they change how the two cards should be used)
+  X1 cardA artifacts were rewritten by another process WHILE this audit ran. Four distinct cardA.py sizes were observed: 14299, 14376, 14398, 14388 bytes, with mtimes advancing 17:33 -> 17:36:41. A sibling file lead_recalc.py/lead_recalc.txt also appeared in the same directory at 17:34. Verdicts above are pinned to the snapshot hashes in the header; a later cardA revision must be re-audited, not assumed to inherit these results.
+  X2 cardA's verdict H0_ONE_OFF is not supported by its own output. Its SUMMARY line reads tests=23/26 with TEST 23, 24 and 25 FAIL (loop_idiom_site_count_1, loop_idiom_site_is_5c179a, loop_idiom_distinct_function_count_1), and its script exits 1 on any failed test. A card whose own self-tests fail cannot license a H0 conclusion.
+  X3 cardA.txt is internally inconsistent: the SUMMARY line prints verdict=H0_ONE_OF while the TASK line prints RESULT H0_ONE_OFF. The verdict token itself is corrupted in one of the two places.
+  X4 cardA's CONST/MEMORY_INSTALLS block (item A2) reports 0 installs for all three constants because its regex cannot match the operand-column format; the real counts are 6, 4 and 83. Any downstream reasoning that consumed that block is built on zeros that do not exist.
+  X5 cardB's own conclusion (H1 shared VectorClass template family) is consistent with every number recomputed here: 3 targets, 3 exact matches, 3 VectorClass names, 7/7 slots matching for each, 0 special hits, 0 wrong-offset matches.
+
+SUMMARY PASS=8 FAIL=3 UNDETERMINED=0
