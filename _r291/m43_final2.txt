@@ -1,0 +1,25 @@
+=== T1 0xa8da74 is a DynamicVectorClass-shaped container (same layout as 0xa80228) ===
+PASS T1.1 0xa8da78 = Items, 0xa8da7c = Capacity, 0xa8da84 = Count, 0xa8da88 = Growth (offsets +4/+8/+0x10/+0x14)  | offsets confirmed by 0x5b70f9/0x5b70fe/0x5b7116/0x5b7120 usage
+PASS T1.2 insert path: cmp Count,Capacity -> maybe grow via call [vptr+8] -> Count++ -> store element
+PASS T1.3 destructor/Eliminate 0x5c6120 deletes each element with 0x7c8b3d then calls slot +0xc
+
+=== T2 elements are 133-byte scenario-house descriptors, NOT HouseClass ===
+PASS T2.1 allocation size pushed is 0x85 (133), not HouseClass 0x160b8
+PASS T2.2 element starts with a converted wide name (0x735060 called with ecx=esi, edx=0xa8b380)
+PASS T2.3 element +0x4b gets a dword type index from 0xa8b3ac; +0x53 gets 0xa8b394
+
+=== T3 loop1 uses descriptor +0x4b as index into HouseType table 0xa83c9c ===
+PASS T3.1 0x687fb4 reads [ebx+0x4b] then 0x687fbd indexes [0xa83c9c + idx*4]
+PASS T3.2 loop2 uses the same table via 0x688194/0x68819a
+PASS T3.3 0xa83c9c is written only at 0x4e6fe7 / 0x4e7047 (2 sites) => type pointer table
+
+=== T4 descriptor name feeds HouseClass display-name field +0x1602a (21 bytes) ===
+PASS T4.1 0x688092 push 0x15 / lea edx,[ebp+0x1602a] / push ebx / call 0x7ca422
+
+=== T5 NEGATIVE CONTROLS ===
+PASS N1 negative: HouseClass alloc size 0x160b8 never appears in the descriptor insert path 0x5b7090..0x5b7160
+PASS N2 negative: 0xa8da78 is never written directly (0 mov sites) - it is Items, replaced via vtable
+PASS N3 negative: +0x1ed writer count is 5 and +0x1ec byte writer count is 6 (no overlap)
+FAIL N4 negative: 0x500b40 is the only site reading the literal PlayerControl (1 push site)
+
+TOTAL PASS=13 FAIL=1

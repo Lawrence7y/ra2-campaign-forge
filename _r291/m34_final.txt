@@ -1,0 +1,30 @@
+=== M1 0x50b730 (139 callers) is the flag-based sibling of 0x50b6f0 ===
+PASS M1.1 bytes a1 38b2a800 / 85c0 / 8a81 ec010000 / 7513
+PASS M1.2 jne target 0x50b752 is a bare ret -> mode!=0 returns byte[ecx+0x1ec]
+PASS M1.3 mode==0 path is 1ec||1ed then ret al
+
+=== M2 0x50b6f0 vs 0x50b730 differ only in the mode!=0 branch ===
+PASS M2.1 0x50b6f0 mode!=0 -> pointer compare with [0xa83d4c]
+PASS M2.2 0x50b730 mode!=0 -> returns flag, no [0xa83d4c] operand anywhere in body
+
+=== M3 MakeComputer 0x50a5c0 clears both flags and names the house Computer ===
+PASS M3.1 0x50a5c0 clears +0x1ec then +0x1ed
+PASS M3.2 it copies literal 0x824fd8 == Computer into the house name
+PASS M3.3 single caller 0x5f031a inside 0x5f0180 (NullDlg.CPP)
+
+=== M4 loop2 upper bound really is the 8-slot constant, not the count ===
+PASS M4.1 0xa8b2bc - 0xa8b29c == 0x20 == 8 slots of 4 bytes
+PASS M4.2 cmp ebx,0xa8b2bc / jl 0x68815d closes the loop
+PASS M4.3 three early "break" jumps (0x688161/0x68816c/0x688175) all target the back edge 0x6882c2, not an exit
+
+=== M5 +0x1EC dword writers are not HouseClass (allocation/field-range control) ===
+PASS M5.1 0x665650 allocator pushes 0x18c0, not HouseClass 0x160b8
+PASS M5.2 HouseClass alloc size 0x160b8 appears in 0x687f10 loop1
+
+=== NEGATIVE CONTROLS ===
+PASS N1 negative: 0x50b6f0 body must NOT contain any reference to 0xa8da78 (different global)
+PASS N2 negative: offset +0x1ef must NOT be reported as a +0x1ec mention (suffix scan is exact)
+PASS N3 negative: 0x1ed has zero dword-width object writes
+PASS N4 negative: 0x5295f0 is NOT HouseClass specific (>=600 direct callers)  | 651
+
+TOTAL PASS=17 FAIL=0

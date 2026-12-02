@@ -52047,3 +52047,70 @@ R280 · 0x52f60b 是 nop 填充 ＋ 0x52f620 命令行解析器 ＋ 0xa8d5f8 位
 **G.** 0x50b6f0 三返回谓词，217 调用点、0 立即数引用。+0x1ec 13 写 / +0x1ed 5 写 / +0x1ee 8 写；+0x1ed 与 +0x1ee 全 byte；+0x1ec 跨 5 类名 ⇒ 多类复用。
 
 **H.** 复算 m02_final.py 35/0、m03_offsets.py 17/0、m04_namechain.py 21/0；objdump 交叉 33 条全一致；门禁 check_disc.py exit 0，C16 345 节全钉、C19 6de76442/531303、C20 三路一致；本轮同时完成 FACT_INDEX 升版 V646→V647→V648（F60 追加 R290 组：0xa80228 = DynamicVectorClass<HouseClass*> 直证 + 0x50c170 按名查索引 + HouseClass 名字字段 +0x15ff4 共 21 字节 + 0x68ace9 索引链 + 模式 4 分支方向订正；新台账 541185 B / sha 660ae46a；facts_floors 的 EXPECT_CUR / CUR_SHA256 / TOTAL_BYTES / MASTER_SHA256、gate_runner.LEDGER、FACT_INDEX_CURRENT.md 五处同步重钉，facts_floors.py exit 0（D0/D5/D6/D7/D8/D9/D10 全绿）；并修复一处证据断链：缺文件 lead/next_re_20261117_r14/_cards/R282-C-AUDIT.md 自发布副本恢复，D7 lost_items 43 / lost_uniq 16 复原）。子代理 #1068 / #1069 均 hy4flash-free 执行卡完成，结论与本轮一致并订正我方两处措辞。；跨家族审计 #1070（deepseek-v4.1-flash，只读复核）判 P1/P2/P3/P5/P7 CONFIRMED、P4/P6 PARTIAL，主会话 _r290/m05_audit_recalc.py 15 项 PASS / 0 FAIL 逐条复算并采纳两条订正：① 0xa83d4c 的写站点由「4 处且无其它形态」改为「直接 mov 4 处 + 经 0x6cf240 的间接写 1 处」（0x67fa04 push 地址 → 0x6cf2a8 c7 07 00.. 写 0），另 0x67f802 / 0x67f9f3 两处为地址外传点；② +0x1ec 的类归属判据由「所属函数首条 RTTI 立即数写」（可证伪地误判，0x4f54a0 首条是 0x4f54cf 的成员子对象 0x7ea5a4）改为「宽度冲突 + call [reg+0x1ec] 间接调用形态」，据此把 0x4f56e5 归属 HouseClass；审计另指 0x6877f9 / 0x6878ab 的 jg 上界有 +1 越界读风险，复算判不可触发（0x50c170 只返 0..Count−1 或 −1 且 −1 已被 je 拦走）；0xa8b238「0 处 ==0 比较」的口径风险如实登记（存在 16 处与 ebx、16 处与 ebp 等寄存器 RHS 的比较），数字不改
+
+## §1412 · R291 HouseClass +0x1ED = PlayerControl（载入/存档双向闭环）＋ 0xa8da74 = 133 字节场景房描述符向量（订正 R290 口径）
+
+**A 问题与判据.** 结转「HouseClass +0x1EC / +0x1ED 业务名未定」。判据：HouseClass 的 INI 载入成员把字面量 PlayerControl 的布尔读结果直接存入 +0x1ED，且存档成员从同一字节写出同名键 ⇒ PlayerControl 落点成立。两条全命中。
+
+**B 载入侧 0x500b40.** 内存 D:\ra2mdpost\House.CPP（0x500cd0 push 0x824724）。键→字段（call 锚定）：TechLevel 0x500b95→0x500b9b call 0x5276d0→0x500bae [ebx+0x1d4]；Credits 0x500ba6→0x500bb4 call 0x5276d0→0x500bd0 [ebx+0x1dc]（×100：0x500bb9/0x500bc5 lea、0x500bcc shl edx,2）；PlayerControl 0x500bbe push 0x824e28→0x500bcf push 节名→0x500bd6 call 0x5295f0（三参布尔读，缺省值 0x500bbc push 0）→0x500bdd 88 83 ed 01 00 00 mov byte [ebx+0x1ed],al。ebx=this（0x500b4d 8b d9）。
+
+**C 存档侧 0x501210（132 条，唯一调用者 0x5011f3，ret 0x501398）.** 九键 Country/TechLevel/Credits/IQ/Edge/PlayerControl/Color/Allies/UIName。PlayerControl：0x5012e1 8a 83 ed 01 00 00 mov al,[ebx+0x1ed]→0x5012ec push 0x824e28→0x5012f4 call 0x529560（三参布尔写：0x529560 8a 44 24 0c 取第三参、0x529577 call 0x528660、0x52957c c2 0c 00）。全语料 push 0x824e28 仅 0x500bbe 与 0x5012ec 两处 ⇒ 载入/存档同键同字段，闭环。
+
+**D +0x1ED 五写站点（全 byte）：** 0x4f56eb ctor 清 0、0x500bdd INI 载入、0x50a5fb 清 0、0x68810f 建屋循环 1 强制置 1（邻 0x688109 写 [0xa83d4c]）、0x68ad18 对 [0xa83d4c] 强制置 1。经 0x50b6f9/0x50b703/0x50b737/0x50b743 消费。
+
+**E +0x1EC：6 byte + 7 dword（宽度冲突）。** byte 0x4f56e5 清 / 0x50a5f4 清 / 0x64c9f4 清 / 0x6880ad 置 1 / 0x6881b1 清 / 0x68ad0c 置 1；dword 0x5f7134 / 0x5f8bea / 0x5f92b5 / 0x6112ec / 0x665916 / 0x669805 / 0x6f2cd5 均落非 HouseClass 函数（0x665650 分配 0x18c0、HouseClass 为 0x160b8），属跨类复用。
+
+**F 0x50a5c0 = 转电脑控制。** 读两标志→双清 0（0x50a5f4 / 0x50a5fb）→0x50a628 push 0x824fd8 字面量 Computer→0x50a62e call 0x7c91d0 改房名。唯一调用者 0x5f031a（0x5f0180，含 NullDlg.CPP 字面量），紧跟 0x5f02f8 mov [0xa8da84],ecx 的数组删项 ⇒ 双清零是「把该房从玩家侧摘除」。
+
+**G 0x50b730 是 0x50b6f0 兄弟谓词（139 调用点）。** 模式非 0 直接返回 byte[ecx+0x1ec]（0x50b73d jne 0x50b752 裸 ret）；模式 0 返回 1ec||1ed 的布尔（0x50b743/0x50b74d/0x50b750）。体内无 [0xa83d4c]。
+
+**H 0xa8da74 是场景房描述符向量（订正 R290）. ** Items=0xa8da78 / Capacity=0xa8da7c / Count=0xa8da84 / Growth=0xa8da88。插入 0x5b70ac push 0x85（133 字节）→0x5b70bb call 0x7c8e17→0x5b70e0 call 0x735060（0xa8b380 串转宽名落描述符首部）→0x5b70ea [esi+0x4b]=[0xa8b3ac]→0x5b70f3 [esi+0x53]=[0xa8b394]→0x5b70f6 [esi+0x73]=-1→0x5b7130 call [edx+8] 扩容→0x5b7140 Count++→0x5b714c [ecx+eax*4]=esi。析构 0x5c6120 逐元素 0x5c6134 call 0x7c8b3d。建屋循环 1 遍历它：0x687f2d cmp [ecx+0x4b],-3、0x687f81 cmp [ebx+0x53],edx 取最小、0x687f88 存索引、0x687fa0 取描述符、0x687fb4 读 +0x4b、0x687fbd 查 0xa83c9c（HouseType* 表，仅 2 写站点 0x4e6fe7/0x4e7047）、0x687fc3 call 0x4f54a0（分配 0x160b8）构造 HouseClass、0x6880ad +0x1ec=1、0x688094 lea [ebp+0x1602a] + 0x68809c call 0x7ca422 拷名。⇒ 0xa8da78 不是 HouseClass 名册；HouseClass 名册仍是 0xa80228（R290 直证不变）。
+
+**I 循环 2 终止（采纳审计订正）.** 0x688161 jge / 0x68816c je / 0x688175 je 三条跳转落点 0x6882c2 是回边前缀而非出口；0x6882c2 add ebx,4 / 0x6882c5 cmp ebx,0xa8b2bc / 0x6882cb jl 0x68815d ⇒ 上界是常量 8 槽，计数 0xa8b274 只决定空转次数。
+
+**J 复算.** m14_verify 19/1（FAIL 为本方判据写错，改 call 锚定口径后归零）、m21_census 逐站宽度归属、m27_audit_recalc 13/0、m34_final 17/0、m35_keys 5/0、m43_final2 13/1（FAIL 亦本方判据错：发现存档侧第二处 push 0x824e28）、m42/m44/m45/m46 存档侧 4/0。反控四条全过。基座 sha256 73201cc0…f67476 / insn.tsv 1392706 行。调用点 0x5295f0=651、0x4f54a0=8、0x50b6f0=217、0x50b730=139、0x500b40=3、0x687f10=2、0x50c170=8。
+
+**K 子代理.** #1073 hy4flash-free/exec R291_B_1EC_LOOPS（P1/P2/P3/P5 CONFIRMED、P4 PARTIAL）、#1072 hy4flash-free/exec R291_A_PLAYERCONTROL（预算内未交付，命题由主会话自证）、#1074 deepseek-v4.1-flash/audit R291_C_AUDIT（两条订正已复算采纳）。
+
+**L 未取得.** +0x1EC 业务名；0x1ee 六写者类归属；133 字节描述符完整字段表；0x4752ad 用 -1 当移位位数是否有意。
+
+
+## §1413 · R292 模式全局 0xa8b238 与 Init.CPP 相位状态机 0x52d9a0（真边界 0x11b7 / 5 张跳转表 19+6+5+5+5 全解 / 三态字面量锚定 / 0x828140 = 人类玩家数 / 0x53ecb0 通用性订正 / 审计 13 条采纳）
+
+0x52d9a0 的边界订正：R291 以「下一个 call 目标」得上界 0x52f3f0，把 11 个无关小函数并入；本轮用栈调整配对得真边界 0x52d9a0..0x52eb57（0x11b7 字节 / 1148 条），依据是 `sub esp,0x110` 在该区唯一、4 处配对 `add esp,0x110`（0x52e810 / 0x52e858 / 0x52e871 / 0x52eb51）全在体内、0x52eb57 为 ret、其后 5 张跳转表 160 字节 + 7 条 nop、0x52ec00 起另一函数。
+
+0xa8b238 全语料写站点 30 处（5 立即数 + 25 寄存器，其中 16 处在体内），寄存器来源全部回溯为 0（ebx 四处 `xor ebx,ebx`、edi 归零、ebp 三处 `xor ebp,ebp`）⇒ 实际写出值集 {0,1,2,3,4,5}，无负值与 6。订正此前把 16 处 `cmp [0xa8b238],ebp` 当 -1 读证据的口径。
+
+相位表 0x52eb58：0x52dcd5 `lea eax,[esi+1]` / 0x52dcd8 `cmp eax,0x12` / 0x52dcdb `ja 0x52e446` / 0x52dce1 `jmp [eax*4+0x52eb58]`，19 项索引表；idx3(esi=2)→0x52dd57 置 mode=4 且 ecx=2、idx4(esi=3)→0x52dd75 置 mode=3 且 ecx=1、idx12(esi=11)→0x52e10f 置 mode=5、idx17/18 共享 0x52e119。二次 0x52e161 `jmp [eax*4+0x52eba4]`（6 项按 mode0..5）、三次 0x52e356 `jmp [eax*4+0x52ebd0]`（5 项 mode1..5）。
+
+模式锚定：1 = 单人战役（0x5f0040 / 0x5f0690 / 0x5f0d60，字面量 NullDlg.CPP）；2 = 联机/互联网（0x48ccc0，Conquer.CPP）；3 = 遭遇战单机（0x53fa90 / 0x685dc0 / 0x693b70，Scenario.CPP）；4 = 战役进行中（117 站点 69 函数，CampScor.cpp + Scenario.CPP）；5 = 联机局内（4 站点）；0 = 空/未选且无立即数比较站点。
+
+0x53f1f0 = 人类玩家数唯一写者（`mov [0x828140],ecx` / ret），两个调用点 0x52dd6b(ecx=2) 与 0x52dd89(ecx=1)；消费侧 ==1 五处、==2 两处、另有 0x53f200 直接 `cmp [0x828140],2`；宽度语义 0x53ecf8..0x53ed19 —— 人数 1 用 dword 键、否则 word 键。
+
+0x53ecb0 定性订正为通用十字节 0xFF 填充器（64 调用点仅 31 处带 0x28 前缀）；0x85 类指纹 29/30 命中。
+
+跨家族审计 #1078 十三条经 m11_audit_recalc 18 PASS / 0 FAIL 复算采纳，其中 B6 REJECTED 最实质：0x85 描述符字段至少延伸到 +0x84（漏 +0x48/+0x49 byte 五站点全落 0x5c3ec0；+0x7f 为判空后使用的 dword 指针 0x5dcfa2 `mov edx,[eax+0x7f]` + `test edx,edx` + GUI:HostNoMap 致命错误路径；+0x7c/+0x84 各一处虚调用）。A4 补 `test [0xa8d5f8],2`（0x64c9c3）门控；A6 订正 92/68 口径（dword 68 中 60 条为 call 虚调用位移）。
+
+遗留：mode5 业务名、mode3/4 的 1 人 vs 2 人直接证据、0xa8b238 初值来源、0x828140 精确语义、描述符 +0x48/+0x49/+0x7f/+0x7c/+0x84 业务名。
+
+## §1414 · R293 0xa8b238 定名 = 存档属性 GameType（属性名表 0x83D658 / 载入器 0x681840 / 0x682570 edi 间接写 / 载入-保存往返闭环），推翻执行卡 A 的 L2
+
+**追问（本轮唯一主题）.** R292 已把 0xa8b238 的值集收到 {0..5} 并断言「Init.CPP 每局阶段状态量」，但没有回答「谁把它从 0 改成非 0」。本轮问：这个全局的初值是不是每局现算的，还是从存档里恢复的。
+
+**能区分两种解释的观察.** 若初值来自存档，则必存在一条「存储 → 某对象字段 → 全局」的写路径，且该字段在保存时被同 id 写回；若初值由 Init.CPP 现算，则全部写点都应落在 0x52D9A0 一族内，且不存在跨进程可复现的同名字段。R293 实测命中前者。
+
+**证据 1：属性名表.** 0x83D658 起 13 个 (id, nameptr)，id 0x66 → UTF-16 串 GameType（0x83D6C0）。同表 id 0x64 Scenario Number、0x65 Campaign、0x9 Version、0x10 Internal Version、0xc Start Time、0xd Last Save Time、0xa Play Time、0x12 Executable Name、0x4/0x8 Player Name/Player Name2、0x2 Scenario Description、0x3 Player House。表 13×8=104 字节，0x83D658+104=0x83D6C0 恰为字符串区起点（算术自洽，非巧合）。查找器 0x683000 用 cmp [eax],ecx / add eax,8 / inc edx / cmp eax,0x83D6C0 线性扫描，未命中返回 0。
+
+**证据 2：载入器字段映射（三组平行）.** 0x681840 体内：id 0x64 → [ebx+0x18C]（0x681AF8/0x681AFF/0x681B04）、id 0x65 → [ebx+0x188]（0x681B34/0x681B3B/0x681B40）、id 0x66 → [ebx+0x3F0]（0x681B70/0x681B77/0x681B7C，另 0x682103/0x68210C/0x68210F 变长路径）。三组都是 lea dest / push id / call helper 的同一形态，故 id→字段的对应不是单点巧合。
+
+**证据 3：helper 真的写目标（此前漏判）.** 0x682570：0x682579 mov edi,[esp+0x2C]（第 3 参 = dest）、0x68258A mov dword [edi],0、0x68259A call [ecx+0x10]、0x6825F4 call [ecx+0xC]（IPropertyStorage::Read）、0x682621 mov dword [edi],edx。⇒ 载入路径把存储值写进 +0x3F0。
+
+**证据 4：往返.** 载入 0x67E440 顺序 0x67E461 call 0x680FF0（构造清零 +0x3F0）→ 0x67E4CA call 0x681840（载入写 +0x3F0）→ 0x67E4E3 call 0x6812D0（getter）→ 0x67E4E8 mov [0xa8b238],eax。保存 0x67CEF0：0x67CFF8 mov edx,[0xa8b238] → 0x67D005 push edx → 0x67D006 call 0x6812C0（setter mov [ecx+0x3F0],eax，全语料唯一调用点）。序列化 0x6812E0 在 0x68158D/0x681598 与 0x6817FB/0x681804 两处把 [esi+0x3F0] 以 id 0x66 写出。
+
+**结论.** 0xa8b238 ≡ 存档对象 +0x3F0 ≡ 结构化存储属性 GameType（id 0x66）。R292「Init.CPP 每局阶段状态量」保留为**初始化缺省与分支选择**语义，不再是字段身份的表述。执行卡 A 的 L2（「0x67E4E8 只是构造函数零填的读回」）被推翻，L1（存储读入值覆盖）成立 —— 依据是 A 未发现 0x682570 的 edi 间接写、且漏看了 0x67E4CA 先于 0x67E4E3 的执行顺序。
+
+**附带订正.** ① 0x680FF0 构造函数：objdump 显示 0x680FF9 处 `mov DWORD PTR [eax+0x188],0xFFFFFFFF`，insn.tsv 在该点失步（c7 80 ... 被解成 .byte）。全语料失步 15 段 / 37 行，长度仅 2..4；反控确认 30 个 mode 写站点与全部 0x3F0 引用无一落入失步区。② 0x6F2F7F / 0x6F4393 / 0x6FF0F8 / 0x711DF8 四处 +0x3F0 写不能判为「别的类」—— 其宿主同样触及 +0x3D8..+0x3FC 字段族，字段族判据无区分力；0x6F2B40 既非拷贝构造也无块拷贝。
+
+**复算.** m10_recalc 23 PASS / 0 FAIL（属性表 13 项 / 表尾算术 / id→字段三组 / edi 间接写 / mode 往返四点 / 唯一性反控）；m11_adjudicate 15 PASS / 0 FAIL（执行顺序、edi 写、id 0x66 双目标、序列化双写出、L2 否证）；m12_audit_recalc 29 PASS / 0 FAIL（属性表 / 唯一性 / 往返 / 边界 / 第二载入路径 / NullDlg 三分支 / 0xa8db30 读者普查 / 0 判据全项复算）。基座 gamemd.exe sha256 73201CC0…F67476、insn.tsv 1392706 行；只读 insn.tsv，未重扫 .text、未开 detail、objdump 仅用两个 <=360 字节窗口、无孤儿进程。
+
+**未取得.** ① GameType 0..5 逐值业务名；② 0x67FD60 第二条载入路径的调用者；③ 序列化器两条写出分支的选择条件。

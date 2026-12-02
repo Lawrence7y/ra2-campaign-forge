@@ -1,0 +1,38 @@
+=== A. 审计订正1：第二循环 0x688161/0x688169/0x688175 的跳转目标是否为回边 0x6882c2 ===
+  00688161 jge 0x6882c2
+  0068816c je 0x6882c2
+  00688175 je 0x6882c2
+  00688192 je 0x6881a9
+  006881a7 jmp 0x6881ab
+  00688201 je 0x688210
+  00688217 jne 0x68821f
+  0068821d jmp 0x688238
+  00688244 je 0x688252
+  0068827f je 0x688293
+  0068829f jle 0x6882b6
+  006882af je 0x6882b6
+  006882b3 jle 0x6882b6
+  006882cb jl 0x68815d
+PASS A.1 0x688161 jge -> 0x6882c2
+PASS A.2 0x68816c je -> 0x6882c2
+PASS A.3 0x688175 je -> 0x6882c2
+PASS A.4 0x6882c2 后是 add ebx,4 / cmp ebx,0xa8b2bc / jl 0x68815d  | add ebx, 4 / cmp ebx, 0xa8b2bc / jl 0x68815d
+PASS A.5 0x6882c2 not a loop exit for early-break (no ret in 0x688161 branch path) -> conclusion: count is not loop bound  | audit correction reproduced
+
+=== B. HouseClass +0x1ED: is it forced to 1 on the player house at both sites? ===
+PASS B.1 0x688109 writes ebp to [0xa83d4c] then 0x68810f sets +0x1ed=1
+PASS B.2 0x68ad0c sets [edx+0x1ec]=1 where edx=[0xa83d4c]; 0x68ad18 sets [eax+0x1ed]=1 where eax=[0xa83d4c]
+
+=== C. 0x1ED writers: verify all 5 and no dword ===
+PASS C.1 exactly 5 object byte writes to +0x1ed  | 4f56eb 500bdd 50a5fb 68810f 68ad18
+
+=== D. 0x5295f0 default-value slot: is 3rd arg pushed as 0 at 0x500bbc? ===
+PASS D.1 0x500bbc push 0 is the 3rd arg of 0x500bd6 call
+PASS D.2 0x5295f0 ret 0xc (three args)
+PASS D.3 0x52974b loads al from [esp+0x28] (3rd arg low byte)  | al, byte ptr [esp + 0x28]
+
+=== E. E1 discriminator: is 0x1EC set for AI houses too? count loop1 vs loop2 sites ===
+PASS E.1 loop1 (0x687f5d..0x688146) contains exactly one +0x1ec write = 0x6880ad
+PASS E.2 loop2 (0x68814c..0x6882cb) contains exactly one +0x1ec write = 0x6881b1
+
+TOTAL PASS=13 FAIL=0
