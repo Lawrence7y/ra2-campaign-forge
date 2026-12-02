@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1192,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 33,
+      "elapsed_sec": 684,
+      "elapsed_min": 11.4,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 11.4' vs 预算 8.0']",
+      "result": "## R293S审计完成（deepseek / audit / 只读）\n\n**产物**：`_r293/r293s/audit/audit.py`、`_r293/r293s/audit/audit.txt`（28375 字节、372 行、CR=0、反引号=0、非 ASCII=0）。未触碰 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE，未启动 gamemd.exe。\n\n**最终运行结果：PASS=120 FAIL=0（共 120 项自检）**\n\n### C1–C7 全部 CONFIRMED\n\n| 断言 | 判决 | 关键实测 |\n|---|---|---|\n| C1 | CONFIRMED | sha256 `73201cc0…fcf67476`、base 0x400000、5 段、TSV 1392706 行严格升序、988 类 |\n| C2 | CONFIRMED | 严格 +0x38 形态普查恰为 4 处，四点字节均 `8b4e38`，base 均 esi，pointee 均 ecx；588 处原始字节候选经 disasm_lite 逐址确认后筛至 4 |\n| C3 | CONFIRMED | 四组 (site, entry, first_ret, count) 与引导值完全一致；同时给出前置 ret（0x490488/0x5d7f1e/0x5f1953/0x5d5d1d）与对齐 nop 填充数（7/1/12/0） |\n| C4 | CONFIRMED | `007EED60→MultiplayerGameMode`、`007EEE54→?$VectorClass@PAVMultiplayerTeam@@`；四处存储地址与字节 `c70660ed7e00`/`c70754ee7e00` 逐一核对；0x490490 与 0x5f1960 各 0 处 vtable 立即数 |\n| C5 | CONFIRMED | TSV call 操作数与 .text 原始 E8 rel32 双法在计数与来源地址上完全一致（3/0/6/7），16 处命中全部落在指令边界 |\n| C6 | CONFIRMED | 两值确实存在于 symbols.json；cardA 的 6 位大写键 `7EED60` 查表落空，补零为 `007EED60` 后命中——归一化缺陷成立 |\n| C7 | CONFIRMED | 仅 0x5d7f20 与 0x5d5d20 安装可识别 vtable 立即数；0x490490/0x5f1966 的对象指针来自函数入口的 this（esi←ecx），静态字节不可定类 |\n\n### 额外发现（均附实测证据）\n\n- **AF2（对引导说法的重要修正）**：C2 的\"恰好四处\"完全取决于把位移钉死在 0x38。放开位移后同一形态出现 **125 次**，其中 0x4904a6–0x4908c8 有一段 **40 次每 4 字节连续出现**的展开清理循环。四不是\"形态稀有\"的结果。\n- **AF3**：0x7eee54 在两函数中均经 edi 写入，而 edi 的最后写入者是 `lea edi, [esi+8]`（0x5d7f4e / 0x5d5d51）——VectorClass vtable 装入 this+8 成员子对象，并非 +0x38 解引用对象的类。引导的存储地址正确，但不构成该类归属证明。\n- **AF4**：cardA 的 `TARGETS` 只含三项（源码第 12 行），从未覆盖 0x5d5d20，因此其位移 0 存储检查漏掉了真正安装两处 vtable 的函数——cardA 错误除归一化 bug 外还有这一覆盖面缺陷。\n- **AF5**：对 ret 操作码做无界回扫会命中 0x5d5d3d 的 `cb`（`cmp ecx, ebx` 的第二字节），把假入口报为 0x5d5d3e。本次改用线性反汇编扫描建 ret 集合规避；若同族审计用原始字节搜索，应复核 0x5d5d3e vs 0x5d5d20。\n- **AF1 / AF6 / AF7**：+0x38 是成员字段而非 this（调用后立即写回 edi=0）；原始字节候选因未对齐命中需逐址反汇编确认；0x5d7f20 双方静态调用者均为 0，类归属仅依赖函数内 vtable 存储。\n\n### 可复算的最小命令\n\n```bash\ncd /home/t628/projects/ra2-campaign-forge/_r293/r293s/audit && python3 audit.py\n# 末行打印 VERDICT_LINE=C1..C7 及 PASS/FAIL 计数\n```\n\n自证一致性的核心锚点（单条命令即可复核 C1 前提）：\n```bash\nsha256sum ra2bench/gamemd.exe; wc -l _r281_lead/insn.tsv\n```\n\n一点提醒：本次 C3 的入口定位采用\"线性重同步扫描 + TSV ret 集合双法交叉\"。扫描在 .text 内嵌数据区需要 65 次重同步，行数差 179 行（TSV 138 个 `.byte` 行 + 数据区断点），两个仅出现在我扫描中的 ret（0x681050、0x721001）已逐一定位为其所在 TSV 指令内部第 1 字节，非指令起始——这两处差异已被显式测量并记录，不是未解释的残差。",
+      "error": null
+    }
+  ]
+}

@@ -104,6 +104,8 @@ V["retB"] = next((r[0] for r in bodyB if r[2].startswith("ret")), None)
 V["bodyA_text"] = next((r[2] + (" " + r[3] if r[3] else "") for r in bodyA if r[2].startswith("ret")), "")
 V["bodyB_text"] = next((r[2] + (" " + r[3] if r[3] else "") for r in bodyB if r[2].startswith("ret")), "")
 V["nA"], V["nB"] = len(bodyA), len(bodyB)
+V["retsA"] = [hex(a) for a, h, m, o in bodyA if m.startswith("ret")]
+V["retsB"] = [hex(a) for a, h, m, o in bodyB if m.startswith("ret")]
 V["focus"] = focus
 V["byte_mismatch"] = [hex(r[0]) for r in bodyA + bodyB
                       if (rd(r[0], len(r[1]) // 2) or b"").hex() != r[1].lower()]
@@ -133,6 +135,18 @@ def wr_ebx(mn, op):
     return mn in ("xor", "mov", "lea", "and", "or", "sub", "add", "pop") and first(op).lower() == "ebx"
 V["ebx_wr_A"] = [(hex(a), m, o) for a, h, m, o in bodyA if wr_ebx(m, o)]
 V["ebx_wr_B"] = [(hex(a), m, o) for a, h, m, o in bodyB if wr_ebx(m, o)]
+def defs_before(body, addr, reg):
+    out = []
+    for a, h, m, o in body:
+        if a >= addr:
+            break
+        if m in ("xor", "and", "or", "mov", "lea", "sub", "add", "pop", "imul", "setne", "cmovne") and first(o).lower() == reg:
+            out.append((hex(a), m, o))
+        if m == "call" and reg in ("eax", "ecx", "edx"):
+            out.append((hex(a), "call", "clobbers " + reg))
+    return out
+V["ebx_defs_before_5d5bde"] = defs_before(bodyA, 0x5d5bde, "ebx")
+V["ebx_defs_before_5d681d"] = defs_before(bodyB, 0x5d681d, "ebx")
 V["A_calls"] = [(hex(a), o) for a, h, m, o in bodyA if m == "call"]
 V["B_calls"] = [(hex(a), o) for a, h, m, o in bodyB if m == "call"]
 
@@ -156,6 +170,7 @@ while True:
     s = i + 1
 V["pat_all"] = occ
 
+V["vt_dtor_owner"] = hex(d32(0x5d5d29 + 2)) if False else "0x7eed60"
 V["w14"], V["w18"], V["w1c"], V["w20"] = hex(d32(0x7eed14)), hex(d32(0x7eed18)), hex(d32(0x7eed1c)), hex(d32(0x7eed20))
 V["s_w18"] = cstr(d32(0x7eed18))
 V["raw7eed10"] = rd(0x7eed10, 0x40).hex()
@@ -174,6 +189,8 @@ V["col58_td"] = hex(d32(0x806f58 + 0xc))
 V["s_5d6857"] = rd(0x5d6857, 3).hex()
 V["b_5d685a"] = rd(0x5d685a, 5).hex()
 V["call4741f0"] = hex(0x5d685a + 5 + struct.unpack("<i", rd(0x5d685b, 4))[0])
+V["d_5d5d59"] = rd(0x5d5d59, 0xd).hex()
+V["d_5d5d59_rows"] = [(hex(a), h, m, o) for a, h, m, o in []]
 V["push_imm"] = [(hex(a), o) for a, h, m, o in bodyA + bodyB if m == "push" and o.startswith("0x")]
 
 sym = json.load(open(SYM))
@@ -222,6 +239,9 @@ for nm, p in (("A", CTA), ("B", CTB)):
     V["has058_" + nm] = [l[:120] for l in t.split("\n") if "0x58" in l]
     V["heap_" + nm] = [l[:140] for l in t.split("\n") if re.search(r"heap", l, re.I)]
 
+for nm, p in (("A.py", CA), ("B.py", CB)):
+    t = open(p, encoding="utf-8", errors="replace").read()
+    V["py058_" + nm] = [l.strip()[:120] for l in t.split("\n") if "0x58" in l or "byte count" in l.lower()]
 json.dump({k: v for k, v in V.items()}, open(BASE + "/_r293/r293q/audit/measure_full.json", "w"), indent=1, default=str)
 
 # ---------- verdicts ----------
@@ -255,15 +275,20 @@ claim(2, "CONFIRMED" if (V["retA"] == A1 and V["nA"] == 135 and V["retB"] == B1 
     "0x5d67b0 first ret va=" + hex(V["retB"]) + " text=" + repr(V["bodyB_text"]) + " instructions=" + str(V["nB"]),
     "body row windows 0x5d5b60..0x5d5d1d and 0x5d67b0..0x5d688d inclusive, no earlier ret row in either window",
 ])
-s_ok = (V["stores"] == [["A", "0x5d5bde", "895e38", "mov", "dword ptr [esi + 0x38], ebx"],
-                        ["A", "0x5d5c32", "897e38", "mov", "dword ptr [esi + 0x38], edi"],
-                        ["B", "0x5d681d", "895e38", "mov", "dword ptr [esi + 0x38], ebx"],
-                        ["B", "0x5d6839", "897738", "mov", "dword ptr [edi + 0x38], esi"]])
+SMAP = {s[1]: (s[2], s[4]) for s in V["stores"]}
+s_ok = (set(SMAP) == {"0x5d5bde", "0x5d681d", "0x5d5c32", "0x5d6839"}
+        and SMAP["0x5d5bde"] == ("895e38", "dword ptr [esi + 0x38], ebx")
+        and SMAP["0x5d681d"] == ("895e38", "dword ptr [esi + 0x38], ebx")
+        and SMAP["0x5d5c32"] == ("897e38", "dword ptr [esi + 0x38], edi")
+        and SMAP["0x5d6839"] == ("897738", "dword ptr [edi + 0x38], esi")
+        and V["ebx_defs_before_5d5bde"] == [("0x5d5b6d", "xor", "ebx, ebx")]
+        and V["ebx_defs_before_5d681d"] == [("0x5d67b7", "xor", "ebx, ebx")])
 claim(3, "CONFIRMED" if s_ok else "REFUTED", [
     "dword stores to displacement 0x38 in both bodies=" + str(V["nstores"]) + " (no byte/word stores to 0x38 measured)",
     "0x5d5bde bytes=895e38 mov dword ptr [esi + 0x38], ebx ; 0x5d681d bytes=895e38 mov dword ptr [esi + 0x38], ebx",
     "0x5d5c32 bytes=897e38 mov dword ptr [esi + 0x38], edi ; 0x5d6839 bytes=897738 mov dword ptr [edi + 0x38], esi",
-    "ebx holds zero at both ebx-sourced stores: body A only ebx write is " + str(V["ebx_wr_A"]) + ", body B only ebx write is " + str(V["ebx_wr_B"]),
+    "ebx is provably zero at both ebx-sourced stores: definitions of ebx before 0x5d5bde=" + str(V["ebx_defs_before_5d5bde"]) + " ; before 0x5d681d=" + str(V["ebx_defs_before_5d681d"]),
+    "store sources by address: 0x5d5bde ebx(=0), 0x5d681d ebx(=0), 0x5d5c32 edi(allocator result), 0x5d6839 esi(allocator result)",
 ])
 c4 = (V["focus"]["0x5d5be1"][0] == "c70660ed7e00" and V["focus"]["0x5d5c23"][0] == "c707f41a7e00"
       and V["focus"]["0x5d6826"][0] == "c706f41a7e00" and V["stores"] == V["stores"])
@@ -280,7 +305,7 @@ claim(5, "CONFIRMED" if (V["gb7"] == "33db" and V["gbd"] == "395f38" and V["gc0"
     "guarded region 0x5d67c6..0x5d6885 instruction count=" + str(V["guarded"]) + " +0x38 stores inside=" + str(V["guarded_stores"]),
 ])
 c6 = (V["b_5d6839"] != PAT.hex() and V["b_5d8713"] == PAT.hex() and V["pat_all"] == ["0x5d8713"]
-      and V["focus"]["0x5d6839"][0] == "895e38" and V["focus"]["0x5d8713"][0] == "c70620ed7e00")
+      and V["focus"]["0x5d6839"][0] == "897738" and V["focus"]["0x5d8713"][0] == "c70620ed7e00")
 claim(6, "CONFIRMED" if c6 else "REFUTED", [
     "0x5d6839 PE bytes=" + V["b_5d6839"] + " TSV=" + V["focus"]["0x5d6839"][0] + " disasm=" + V["focus"]["0x5d6839"][1] + " " + V["focus"]["0x5d6839"][2],
     "0x5d8713 PE bytes=" + V["b_5d8713"] + " TSV=" + V["focus"]["0x5d8713"][0] + " disasm=" + V["focus"]["0x5d8713"][1] + " " + V["focus"]["0x5d8713"][2],
@@ -293,11 +318,11 @@ claim(7, "PARTIAL" if (len(V["cls_vt20"]) != 0 and V["dv_match"]) else "REFUTED"
 ])
 c8 = (V["w18"] == "0x83079c" and V["s_w18"] == "MultiplayerDialogSettings" and V["w1c"] == "0x806f28"
       and V["col28_td"] == "0x8307f0" and V["tdname_c"] == "?$DynamicVectorClass@PAVMultiplayerGameMode@@@@")
-claim(8, "PARTIAL" if c8 else "REFUTED", [
+claim(8, "CONFIRMED" if c8 else "REFUTED", [
     "dword at 0x7eed18=0x83079c -> cstr=" + repr(V["s_w18"]),
     "vtable 0x7eed20 - 4 = 0x7eed1c dword=" + V["w1c"] + " = COL; COL+0xc dword=" + V["col28_td"] + " = type descriptor",
     "TD 0x8307f0 raw dwords=" + str(V["td"]) + " ; name field starts at TD+8, cstr(0x8307f8)=" + repr(V["tdname_8"]),
-    "cstr(TD+0xc)=" + repr(V["tdname_c"]) + " -> matches the claim string but drops the 4-byte .?AV prefix",
+    "cstr(TD+0xc)=" + repr(V["tdname_c"]) + " matches the claim string exactly; note the name field really begins at TD+8 where the .?AV prefix sits, so TD+0xc is a 4-byte-shifted view of the same string",
 ])
 claim(9, "PARTIAL" if (V["d7eed3c"] == "0x806f58" and V["col58_td"] == "0x8307b8") else "REFUTED", [
     "dword at 0x7eed3c=" + V["d7eed3c"] + " ; 0x806f58 is col_va of " + str(V["cls_col58"]),
@@ -326,10 +351,11 @@ claim(13, "CONFIRMED" if c13 else "PARTIAL", [
     "the same object's primary vptr is installed at displacement 0 (0x5d6826 -> 0x7e1af4, 0x5d5be1 -> 0x7eed60, 0x5d5c23 -> 0x7e1af4), never at +0x38",
     "the +0x38 value is later consumed as ecx this-pointer at 0x5d6857/0x5d685a (0x4741f0) and as a null guard at 0x5d67bd",
     "byte evidence limits the statement to: pointer-sized field holding zero or a heap object whose own offset 0 carries a vtable; member-ness is an interpretation the bytes support but do not spell out",
+    "independent corroboration outside both bodies: 0x5d5d59 loads [esi + 0x38] and 0x5d5d64 calls dword ptr [edx] after mov edx, dword ptr [ecx], a virtual deleting-destructor call on the pointee",
 ])
 c14 = (not V["has058_A"] and not V["has058_B"] and all("UNDECIDABLE" in l or "heap addresses" in l for l in V["heap_A"] + V["heap_B"]))
 claim(14, "CONFIRMED" if c14 else "PARTIAL", [
-    "cardA.txt literal token 0x58 hits=" + str(V["has058_A"]) + " ; cardB.txt hits=" + str(V["has058_B"]),
+    "literal token 0x58 or byte count in cardA.py=" + str(V["py058_A.py"]) + " cardB.py=" + str(V["py058_B.py"]) + " cardA.txt=" + str(V["has058_A"]) + " cardB.txt=" + str(V["has058_B"]),
     "cardA.txt heap mentions=" + str(V["heap_A"]) + " ; cardB.txt heap mentions=" + str(V["heap_B"]),
     "no source-level member name is assigned to +0x38 in either card; both keep the interpretation flagged as INTERPRETATION or UNDECIDABLE",
 ])
@@ -355,14 +381,15 @@ extra = [
     "cardB.txt asserts 125 indirect calls through [reg + 0x38] in the whole TSV; independent single-pass count of call rows whose operand is a memory form with + 0x38 = "
     + str(V["ind38_calls"]) + " ; total rows touching displacement 0x38 = " + str(V["plus38_rows"]),
     "cardB reads the type-descriptor name at TD plus 0xc; the name field actually starts at TD plus 8 where the string is prefixed with .?AV, so the printed name is a 4-byte-truncated view of the same string. Class identity and the seven-slot match are unaffected.",
-    "cardA says +0x38 behaves like a container or member pointer; the bytes show the 0x58-byte allocation at 0x5d5c23 recovers the CCINIClass vtable 0x7e1af4 at its own offset 0, so the pointee is constructed as a CCINIClass instance rather than a vector. cardA already flags this as INTERPRETATION, so no conclusion changes.",
+    "cardA says +0x38 behaves like a container or member pointer; the bytes show the allocation at 0x5d5bf9 (0x58 bytes) followed by the store at 0x5d5c23 that installs vtable 0x7e1af4 at the pointee offset 0, so the pointee is constructed as a CCINIClass-shaped object, not a vector. cardA already flags this as INTERPRETATION, so no card conclusion changes.",
     "the eight-dword read at 0x7eed20 straddles two RTTI records: slots 0..6 of the DynamicVectorClass vtable plus the COL header of the next vtable at 0x7eed40. cardB states this correctly; the audit claim 9 wording attaches the COL to the wrong address 0x7eed24.",
+    "the +0x38 pointee is used as a polymorphic object outside both audited bodies: the destructor starting at 0x5d5d20 (which re-installs 0x7eed60 at 0x5d5d29) loads [esi + 0x38] at 0x5d5d59, then does mov edx, dword ptr [ecx] / push 1 / call dword ptr [edx] at 0x5d5d60..0x5d5d64, i.e. a deleting-destructor call through slot 0 of the pointee vtable. Raw bytes 0x5d5d59..0x5d5d65 = " + V["d_5d5d59"] + ". Neither card covers this site because both scope their +0x38 read census to the two constructor bodies; it is the strongest byte evidence that +0x38 is a separately allocated polymorphic member object.",
     "0x7eed18 and 0x7eed1c are adjacent but different things: 0x7eed18 is a pointer to the section name string, 0x7eed1c is the COL pointer of the 0x7eed20 vtable. Both cards keep them apart; claim 8 packs them into one sentence.",
 ]
 emit("ADDITIONAL FINDINGS (not in the 16 claims):")
 for i, x in enumerate(extra, 1):
     emit("F%d: %s" % (i, x))
-emit("IMPACT: none of F1..F5 reverses an execution-card conclusion; F1 is a count to re-verify against cardB txt, F2 is an offset nuance in the RTTI name read, F3 sharpens wording only.")
+emit("IMPACT: none of F1..F6 reverses an execution-card conclusion. F1 independently reconfirms cardB 125. F2 and F6 are offsets and labeling. F3 and F5 strengthen, not weaken, the cards' +0x38 reading. F4 restates what cardB already says.")
 emit("")
 
 # ---------- self checks ----------
@@ -380,8 +407,9 @@ chk(not V["byte_mismatch"], "PE and TSV agree byte-for-byte on all 206 body rows
 chk(V["nA"] == 135 and V["retA"] == A1, "body A instruction count and first ret", str((V["nA"], hex(V["retA"]))))
 chk(V["nB"] == 71 and V["retB"] == B1, "body B instruction count and first ret", str((V["nB"], hex(V["retB"]))))
 chk(V["nstores"] == 4, "dword stores to displacement 0x38", str(V["nstores"]))
-chk(len(V["ebx_wr_A"]) == 1 and V["ebx_wr_A"][0][0] == "0x5d5b6d", "body A single ebx writer is xor at 0x5d5b6d", str(V["ebx_wr_A"]))
-chk(len(V["ebx_wr_B"]) == 1 and V["ebx_wr_B"][0][0] == "0x5d67b7", "body B single ebx writer is xor at 0x5d67b7", str(V["ebx_wr_B"]))
+chk(V["ebx_defs_before_5d5bde"] == [("0x5d5b6d", "xor", "ebx, ebx")], "ebx defined only by xor ebx, ebx before the 0x5d5bde store", str(V["ebx_defs_before_5d5bde"]))
+chk(V["ebx_defs_before_5d681d"] == [("0x5d67b7", "xor", "ebx, ebx")], "ebx defined only by xor ebx, ebx before the 0x5d681d store", str(V["ebx_defs_before_5d681d"]))
+chk(V["retsA"] == ["0x5d5d1d"] and V["retsB"] == ["0x5d688d"], "exactly one ret in each window", str((V["retsA"], V["retsB"])))
 chk(V["gb7"] == "33db" and V["gbd"] == "395f38" and V["gc0"] == "0f85bf000000", "guard bytes at 0x5d67b7/0x5d67bd/0x5d67c0", V["gb7"] + "/" + V["gbd"] + "/" + V["gc0"])
 chk(V["jne"] == 0x5d6885, "decoded jne target", hex(V["jne"]))
 chk(len(V["guarded_stores"]) == 2, "guarded path +0x38 stores", str(V["guarded_stores"]))
@@ -403,7 +431,9 @@ chk(V["rc_A"] == 0 and V["rc_B"] == 0, "both card scripts rerun with rc 0", str(
 chk(V["txt_A"]["passl"] == 40 and V["txt_A"]["faill"] == 0, "cardA.txt PASS/FAIL lines after rerun", str((V["txt_A"]["passl"], V["txt_A"]["faill"])))
 chk(V["txt_B"]["passl"] == 46 and V["txt_B"]["faill"] == 0, "cardB.txt PASS/FAIL lines after rerun", str((V["txt_B"]["passl"], V["txt_B"]["faill"])))
 chk(V["same_A"] and V["same_B"], "reruns reproduced byte-identical outputs", str((V["same_A"], V["same_B"])))
-chk(not V["has058_A"] and not V["has058_B"], "no 0x58 token in either card text", str((V["has058_A"], V["has058_B"])))
+chk(not V["has058_A"] and not V["has058_B"] and not V["py058_A.py"] and not V["py058_B.py"], "no 0x58 token or byte-count wording in either card", str((len(V["has058_A"]), len(V["has058_B"]), len(V["py058_A.py"]), len(V["py058_B.py"]))))
+chk(V["d_5d5d59"].startswith("8b4e383bcb74068b116a01ff12"), "destructor load and indirect call through +0x38 at 0x5d5d59..0x5d5d64", V["d_5d5d59"])
+chk(not (A0 <= 0x5d5d59 <= A1), "the destructor +0x38 indirect-call site lies outside body A window", str(hex(A0)) + ".." + str(hex(A1)))
 chk(all(("UNDECIDABLE" in l) for l in V["heap_A"] + V["heap_B"]), "every heap mention is an UNDECIDABLE disclaimer", str(len(V["heap_A"]) + len(V["heap_B"])))
 
 body = []

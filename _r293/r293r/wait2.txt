@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1186,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 16,
+      "elapsed_sec": 180,
+      "elapsed_min": 3.0,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "已按调度卡完成，产物已写入 `_r293/r293r/cardA/`：\n\n- `cardA.py` — 单遍证据生成器：一次流式扫描 1392706 行 TSV，对 `.text` 做 E8/E9 与 4 字节立即数扫描，`disasm_lite` 用于宽窗口，Capstone detail 仅打开 4 个命中地址。\n- `cardA.txt` — E1–E9 全部证据与 SELF-CHECK。\n\n最终运行 `python3 cardA.py` 结果：**PASS=35 FAIL=0 TOTAL=35**。两文件均为 LF，CR=0，反引号=0。\n\n核心静态结论：\n\n- 函数边界：入口 **0x5d86d0**（前导 5 个对齐 nop 0x5d86cb..cf），首个 `ret 8` 在 **0x5d872a**，共 27 条指令。\n- 0x5d8713 的 `c70620ed7e00` 把 0x7eed20 写入 `[esi+0]`；对应类按 `symbols.json` 为 `?$DynamicVectorClass@PAVMultiplayerGameMode@@`，7 个虚函数的首个为 0x005d8900。\n- 两条分支汇聚到 0x5d8713：`je 0x5d86f1` 与 `jmp 0x5d86fe`；分配路径是 `test ecx,ecx` → `je 0x5d8700` → `shl eax,2` → `push eax` → `call 0x7c8e17`。\n- 调用者链：TSV 与原始 E8 字节都只在 **0x5d7d08** 找到对该入口的直接调用；入口立即数字面量在 `.text` 中 0 次。\n- 常量语义：`shl eax,2` 的移位常数是字节可见的 2，`push` 的是寄存器 eax，**没有**立即数字节数；不能从静态字节断言运行时字节数。\n- 兄弟函数：0x5d86eb 的 0x7eed40 存储位于同一函数，复用同一个 0x7c8e17 调用族与相同的 push 语义。\n- 未决（需运行时）：0x7c8e17 返回值、该参数究竟是元素数还是字节数、超出 `symbols.json` 的源码级类名。\n\n未触碰 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE，也未启动 gamemd.exe。",
+      "error": null
+    },
+    {
+      "task_id": 1187,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 25,
+      "elapsed_sec": 1140,
+      "elapsed_min": 19.0,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 19.0' vs 预算 8.0']",
+      "result": "完成 R293R Card B，仅写入指定目录：\n\n- `_r293/r293r/cardB/cardB.py`\n- `_r293/r293r/cardB/cardB.txt`\n\n最终运行 `cardB.py` 结果：\n\n```text\nPASS=42 FAIL=0\n```\n\n产物已验证：LF only、零 CR、零反引号。",
+      "error": null
+    }
+  ]
+}

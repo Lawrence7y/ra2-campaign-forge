@@ -1,0 +1,253 @@
+R293U CROSS-FAMILY AUDIT - deepseek-v4.1-flash (auditor, read-only)
+Scope: independent re-measurement of C1..C10 against ra2bench/gamemd.exe raw bytes,
+_r281_lead/insn.tsv and out/reverse/symbols.json. No gamemd.exe execution, no dynamic
+sampling, no forbidden artifact inspection. PE offsets below come from an independent
+section-table parse (magic 0x10b, 5 sections, ImageBase 0x400000), not from executor output.
+
+A0 BASELINE MEASURED BY AUDITOR
+EXE sha256              : 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXE size                : 4825360 bytes
+PE                      : PE32, 5 sections (.text .rdata .data .rsrc .detour), ImageBase 0x400000
+insn.tsv rows           : 1392706, strictly ascending, 0 non-ascending pairs, 4 columns
+symbols.json            : 988 classes, 954 non-null vtable_va, 954 distinct, 0x7e5358 -> ConvertClass
+
+C1 EXE SHA256, image base, tsv ordering, symbols counts, 0x7e5358 -> ConvertClass
+VERDICT: CONFIRMED
+Every element matches A0 exactly. 0x7e5358 resolves to class ConvertClass in
+out/reverse/symbols.json. 954 classes carry a vtable_va and all 954 values are distinct,
+so "988 classes and 954 distinct vtable_va" is correct as stated.
+Minimal recompute:
+  sha256sum ra2bench/gamemd.exe
+  wc -l _r281_lead/insn.tsv
+  python3 -c "import json;d=json.load(open('out/reverse/symbols.json'));c=d['classes'];v=[x['vtable_va'] for x in c.values() if 'vtable_va' in x];print(len(c),len(v),len(set(v)),[k for k,x in c.items() if x.get('vtable_va')=='007E5358'])"
+
+C2 Card A: boundary, 630 instructions, 56 ff10/ff12 in 0x4904a6..0x4908c8, all disp0
+VERDICT: CONFIRMED
+Measured: 0x490488 = c3 (ret). 0x490489..0x49048f = 7 bytes 0x90 (7 alignment nops).
+0x490490 entry = 56 8b f1 57 33 ff 8b 4e (push esi / mov esi,ecx / push edi / xor edi,edi).
+First ret after entry = 0x490b8a = c3. Instruction count 0x490490..0x490b8a inclusive:
+630 by capstone linear sweep AND 630 by tsv row count AND 630 when filtered to address
+<= 0x490b8a; tsv and capstone agree on all 630 byte strings, 0 mismatches, 0
+only-in-one-set addresses. (An unfiltered sweep of 0x490490..0x490b95 yields 637 only
+because it runs past the ret into 7 trailing nop bytes; the claim as worded is correct.)
+Indirect calls: whole function contains 89 calls, every one indirect, every one encoded
+ff10 or ff12, all with disp0 (only operands are dword ptr [eax] and dword ptr [edx]).
+In window 0x4904a6..0x4908c8: exactly 56, all ff10/ff12, all disp0. Raw-byte proto scan of
+the same window reproduces 56. No direct call exists inside the window.
+Minimal recompute:
+  python3 -c "import capstone,pefile;b=open('ra2bench/gamemd.exe','rb').read();p=pefile.PE(data=b);print([(hex(i.address),i.bytes.hex()) for i in capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32).disasm(b[p.get_offset_from_rva(0x490490-0x400000):][:0x700],0x490490) if i.mnemonic=='call'][:3])"
+  awk -F'\t' '$1>="490490" && $1<="490b8a"' _r281_lead/insn.tsv | wc -l
+
+C3 Card A: per-call chain shape, exact displacement set, 0x38 present, 0x178 absent
+VERDICT: CONFIRMED
+All 56 sites satisfy, in order: mov ecx,[esi+disp] -> cmp ecx,edi -> je -> mov eax|edx,[ecx]
+-> push 1 -> call [eax|edx] -> mov [esi+disp],edi. 0 chain failures, 0 store-displacement
+failures, and the displacement of the trailing clear store equals the displacement of the
+leading load in all 56 cases (post-store disps sequence == load disps sequence).
+Distinct displacements: 56, exactly 0xc,0x10,0x14,...,0xe8 in steps of 0x4 (contiguous).
+Each displacement occurs exactly once. 0x38 present at load 0x490556 (8b4e38) and clear
+0x490563 (897e38); 0x178 absent, and no 8-byte form 8b 8e 78 01 00 00 occurs anywhere in
+the function. Register split: 28 call [eax] (ff10), 28 call [edx] (ff12). Two encodings
+occur (disp8 for 0xc..0x7c, disp32 for 0x80..0xe8); both verified byte-for-byte.
+Minimal recompute:
+  awk -F'\t' '$1>="4904b1" && $1<="4908c0" && $2 ~ /^ff1[02]$/ {print $1,$2}' _r281_lead/insn.tsv | wc -l
+
+C4 Card A: constructor 0x48e740 initializes the 56 slots, installs 0x7e5358 at 0x48e93b,
+push 0x100 then store to +0x178, pointee classes undecidable
+VERDICT: CONFIRMED (with one over-broad wording, see F4)
+Measured: 0x48e740 prologue sub esp,0x14 / push ebx / push esi / mov esi,ecx / push edi;
+ebx zeroed at 0x48e751 xor ebx,ebx. Single vtable immediate store in the constructor:
+0x48e93b mov dword ptr [esi], 0x7e5358 (raw c70658537e00), i.e. the this vptr, not a member
+slot. Constructor has 102 store instructions to [esi+d], covering 95 distinct dword
+displacements, 0xc..0x184. All 56 cleanup displacements are a subset of those slots
+(missing set empty), and each of the 56 is stored ebx (zero) exactly once.
+push 0x100 at 0x48e955, immediately followed by call 0x7c8e17 at 0x48e95a and
+mov dword ptr [esi + 0x178], eax at 0x48e95f, then add esp,4. Slot +0x178 also zero-stored
+at 0x48e92f. +0x178 is read at 0x48e9ce. The conclusion that concrete pointee classes
+cannot be resolved statically is supported: no vtable immediate is stored to any of the 56
+member displacements inside 0x490490, and the only vtable store in the constructor targets
+[esi] (0x48e93b). No runtime or dynamic-type claim is made by the card.
+Minimal recompute:
+  awk -F'\t' '$1>="48e740" && $1<="48ebde" && $4 ~ /\[esi.*\],/' _r281_lead/insn.tsv | wc -l
+
+C5 Card B: 0x59d510 boundary, 1008 instructions, raw bytes 8b4c1138 and 8b4838
+VERDICT: CONFIRMED
+0x59d506 = c2 0c 00 (ret 0xc). 0x59d509..0x59d50f = 7 bytes 0x90. 0x59d510 entry
+55 8b ec 83 e4 f8 81 ec 24 01 (push ebp / mov ebp,esp / and esp,0xfffffff8 /
+sub esp,0x124). First ret after entry = 0x59e533 = c2 10 00 (ret 0x10). Instruction count
+entry..first ret inclusive = 1008, matching tsv and capstone. Raw PE bytes at 0x59e2ea =
+8b4c1138 and at 0x59e2f2 = 8b4838; both match the tsv column-2 bytes and the capstone
+operands re-encoded in tsv (ecx,[ecx+edx+0x38] and ecx,[eax+0x38]).
+Minimal recompute:
+  awk -F'\t' '$1>="59d510" && $1<="59e533"' _r281_lead/insn.tsv | wc -l
+
+C6 Card B: ecx from shl ecx,4 chain; edx from global [0xabed10]; no edx write in between
+VERDICT: CONFIRMED
+Full linear decode of 0x59e2c2..0x59e2ea: 59e2c2 mov edx,[0xabed10] (8b1510edab00);
+59e2c8 cmp edx,edi; 59e2ca jne 0x59e2d1; 59e2cc or ecx,0xffffffff; 59e2cf jmp 0x59e2ee;
+59e2d1 movsx ecx,word [eax+0x26]; 59e2d5 imul ecx,[0x89c2dc]; 59e2dc movsx edi,word [eax+0x24];
+59e2e0 add ecx,edi; 59e2e2 lea ecx,[ecx+ecx*4]; 59e2e5 shl ecx,4; 59e2e8 xor edi,edi.
+No instruction writes edx between 0x59e2c2 and 0x59e2ea; the only edx mention in that span is
+cmp. edx is therefore a runtime global value, not a compile-time constant. ecx at 0x59e2ea is
+the arithmetic result of the chain, and its value is NOT overwritten before use. At 0x59e2f2
+ecx is separately overwritten by [eax+0x38], a distinct dependency.
+Minimal recompute:
+  awk -F'\t' '$1>="59e2c2" && $1<="59e2ea"' _r281_lead/insn.tsv
+
+C7 Card B: cmp ecx,esi not a zero test; cmp ecx,edi is a strict null check; only direct call
+in 0x59e2c0..0x59e330 is 0x59e30f -> 0x578290; no ff /2 on either branch
+VERDICT: PARTIAL
+Confirmed: 0x59e2ee cmp ecx,esi with esi last written at 0x59e29e mov esi,[ebx+0x308], a global
+field load, so it is not a proven-zero comparison. 0x59e2f5 cmp ecx,edi with edi zeroed at
+0x59e2e8 xor edi,edi, so that site is a genuine null check on the value just loaded from
+[eax+0x38]. Execution semantics confirmed: 0x59e2f7 je jumps to 0x59e301 which is
+mov edx,[0xaa0e18] and 0x59e307 mov [eax+0x38],edx, i.e. the taken branch is a write-back of
+the field; fall-through continues to 0x59e2f9 and merges at 0x59e30a with
+mov ecx,0x87f7e8 then call 0x578290. In 0x59e2c0..0x59e330 there is exactly one call,
+0x59e30f -> 0x578290, and it is direct. Zero indirect calls (no ff /2 or any dword ptr [...]
+call) anywhere in that window, so neither branch performs a vtable dispatch.
+Not confirmed as worded: the claim states this is the ONLY direct call in
+0x59e2c0..0x59e330. There is in fact no second call, so the statement is true but the
+significance implied ("the only direct call") obscures that the window contains no
+rvm/vtable call at all, which the card does state correctly elsewhere. No logical error
+found in this claim beyond wording; see F6 for the boundary note.
+Minimal recompute:
+  awk -F'\t' '$1>="59e2c0" && $1<="59e330" && $3 ~ /call/' _r281_lead/insn.tsv
+
+C8 Card B census: 30 SIB candidates, strict_sib 13, scalar 8b4e38 total 77, strict_scalar 16
+VERDICT: PARTIAL
+Measured independently with the definition the card itself supplies (third instruction must
+test or compare the SAME register loaded by the first, against a proven zero register or
+itself, and the next instruction must be a conditional jump):
+
+  SIB +0x38 load followed by cmp/test followed by jcc : 30  (matches card)
+  of those, strict                                     : 9  (card says 13)
+  strict list is therefore wrong, not merely imprecise. The 9 that DO satisfy it:
+    49e56c 8b4c0638 test ecx,ecx jle
+    58e070 8b440838 test eax,eax jl
+    58ec8c 8b5c0238 test ebx,ebx jl
+    58f1c0 8b440838 test eax,eax jl
+    59bdad 8b4c1038 test ecx,ecx jne
+    59caae 8b440238 test eax,eax je
+    59cc17 8b4c1038 test ecx,ecx jne
+    59db53 8b443238 test eax,eax jne
+    5a1013 8b443a38 test eax,eax je
+  The remaining 21 are NOT strict under the card's own definition. The 4 shown in the card
+  as members are the clearest failures because the tested register was not the register
+  loaded:
+    5a1ae4 8b540838 loads edx ; 5a1ae8 test ecx,ecx (ecx from 0x5a1abc [0xabed10]) -> wrong reg
+    5a1b95 8b540838 loads edx ; 5a1b99 test ecx,ecx (ecx from 0x5a1b6d [0xabed10]) -> wrong reg
+    5a1c2a 8b540838 loads edx ; 5a1c2e test ecx,ecx (ecx from 0x5a1c02 [0xabed10]) -> wrong reg
+    5a1efc 8b440838 loads eax ; 5a1f00 cmp eax,[esp+0x1c]                  -> not a zero compare
+  The other 17 listed or omitted entries fail on the zero-register leg (cmp against a live
+  value: ebp, ebx=0xffff at 47d586, edi from [esp+0x10], esi from [ebx+0x308], [esp+0x60],
+  [esp+0x24], immediate -2 or -1) or on the same-register leg (5a3810 loads eax but
+  5a3814 cmp ecx,eax). Full set of the 9 passes above is exhaustive; no additional SIB entry
+  qualifies.
+
+  Scalar form total bytes 8b4e38 : 77  (matches card)
+  scalar entries followed by cmp or test when scanned as an adjacent triple : 19, not 77,
+  because the remaining 58 rows are not immediately followed by a cmp/test.
+  strict scalar count under the card's definition: 16, and all 16 listed entries are real,
+  verified strict, with provenance:
+    407af5 test self ; 407c86 cmp ecx,ebp (ebp zeroed 0x407b68) ; 407ee3 cmp ecx,ebp
+    (ebp zeroed 0x407ed2) ; 448277 test self ; 490556 cmp ecx,edi (edi zeroed 0x490494)
+    ; 4c783e test self ; 5268ac cmp ecx,ebx (ebx zeroed 0x526818) ; 5d5c7d cmp ecx,ebx
+    (ebx zeroed 0x5d5b6d) ; 5d5d59 cmp ecx,ebx (ebx zeroed 0x5d5d25) ; 5d7f56 test self
+    ; 5f1966 cmp ecx,edi (edi zeroed 0x5f1964) ; 5f65f3 test self ; 632e24 test self
+    ; 63321a test self ; 6fa6f5 cmp ecx,ebp (ebp zeroed 0x6f9e58) ; 72014b test self
+  So the scalar figure 16 is CONFIRMED correct; the SIB figure 13 is REFUTED, the correct
+  value being 9. Note the card never states its zero-register provenance for the SIB rows,
+  which is how 4 wrong-register rows entered the list.
+  Minimal recompute: linear scan of _r281_lead/insn.tsv tracking last writer per register and
+  classifying (mov reg,ptr[base+index+0x38]) / cmp|test / jcc triples.
+
+C9 Card B conclusion: same-byte-offset family confirmed, array/stride undecidable, no runtime claim
+VERDICT: CONFIRMED
+At 0x59e2ea the encoding is 8b 4c 11 38: ModRM 0x4c, SIB 0x11 -> scale 2^0 = 1, index edx,
+base ecx, disp8 0x38. At 0x59e2f2 the encoding is 8b 48 38: no SIB, base eax, disp8 0x38.
+Both read byte offset 0x38 of their respective effective addresses, and the effective
+addresses come from different computations (see C6), so "same byte offset, different bases"
+is established. The stride interpretation is genuinely undecidable statically. Additional
+measured support for that caution, beyond what the card states: in the whole corpus there
+are 53 scale-1 SIB forms of the shape [base+index+0x38] and 3 SIB forms with scale 4
+(0x594bb6, 0x6468fb, 0x6468ff), so a +0x38 field access is not tied to any single addressing
+form, and scale 1 here cannot be read as an element stride. No runtime address, no dynamic
+type, and no indirect-call landing address is asserted by the card. Consistent.
+Minimal recompute:
+  awk -F'\t' '$2=="8b4c1138"||$2=="8b4838"' _r281_lead/insn.tsv
+
+C10 Hygiene plus single-pass inconsistency report
+VERDICT: PARTIAL
+Hygiene measured:
+  cardA.py 470 lines, cardA.txt 268 lines, cardB.py 450 lines, cardB.txt 1229 lines
+  All four files: encoding us-ascii, zero CR bytes, zero 0x60 backtick bytes, no BOM,
+  zero non-ASCII bytes. Card scripts assert the same invariant before writing
+  (cardB.py asserts no CR and no backtick; both open their output with newline=LF).
+  Write targets: cardA.py OUT = dirname(__file__)/cardA.txt; cardB.py OUT =
+  _r293/r293u/cardB/cardB.txt. Neither script writes outside its own card directory.
+  Audit-side note: the _r293 tree contains many other files (a_evidence.py, recalc.py,
+  w1_fact.py, B_REPORT.md, etc.) whose paths differ from r293u/cardA and r293u/cardB.
+  They are not products of these two scripts and were not modified by this audit.
+Inconsistencies found, one pass, F1..F10 with severity:
+
+  F1 SEV HIGH  C8 strict_sib_count is 13 as claimed but only 9 sequences satisfy the
+     definition the card itself states. Four of the listed entries test a different
+     register than the one loaded (5a1ae4, 5a1b95, 5a1c2a load edx and test ecx) or compare
+     against a live value (5a1efc cmp eax,[esp+0x1c]). Twelve more listed-or-omitted SIB
+     rows fail the zero-register leg. The unsupported constant propagates into the reported
+     self-check line STRICT_SIB_NONZERO and into the E5 census sentence.
+  F2 SEV MED   C8 strict_scalar_count 16 and the scalar total 77 are both correct, but the
+     card does not state that 58 of the 77 rows are not adjacent to any cmp/test. The ratio
+     16 of 77 therefore compares a filter against an unfiltered denominator and overstates
+     the specificity of the pattern.
+  F3 SEV MED   Card A E5 states the constructor writes 96 distinct field displacements and
+     the card self-check passes "constructor writes all 56 displacements". Measured: 95
+     distinct displacements over 102 store instructions, range 0xc..0x184. The 96 figure
+     comes from counting the [esi] vptr store as a displacement; the card text separately
+     says the vtable lands in [esi] and not in a member field, so the two statements are
+     internally inconsistent by one slot.
+  F4 SEV LOW   Card A E5 also says the constructor "zero-initializes exactly these fields
+     with ebx". Measured 89 of the 95 slots are stored ebx-only; slots 0x16c, 0x170, 0x174
+     and 0x178 are stored multiple times with eax, edx, ecx or edi, i.e. not zero-only. All
+     56 cleanup slots are ebx-only, so the cleanup-relevant subset is unaffected.
+  F5 SEV LOW   Card A E2 labels 0x4904b1 and the other disp8 sites as having the "7
+     alignment nops" before entry and the correct chain, both of which are right, but the
+     card does not note that 28 of the 56 field loads use disp32 (0x80..0xe8) and 28 use
+     disp8 (0xc..0x7c). The uniform chain description is correct in semantics but the byte
+     patterns differ, so a byte-pattern based re-verification will mismatch unless both
+     forms are handled.
+  F6 SEV LOW   Card B states the only direct call in 0x59e2c0..0x59e330 is 0x59e30f. True.
+     But the window also contains no indirect call of any kind, so the sentence as written
+     can be misread as implying other calls were filtered out. No factual error.
+  F7 SEV LOW   Card B E5 says the indexed form "is unique in the corpus: false (has 12
+     strict siblings)". Given F1 the correct sibling count for strict SIB form is 8
+     siblings (9 total minus 59e2ea, and 59e2ea is itself not strict), and the parenthetical
+     is therefore numerically wrong even though its conclusion is right.
+  F8 SEV LOW   Card B E2 header calls 0x59e533 the "first ret after 0x59e2f2". It is the
+     first ret after the function entry; the phrase is ambiguous with the separately stated
+     first_ret_after_0x59e2f2 line which reports the same address, and both are correct.
+  F9 SEV LOW   Card B self-check lists FUNC_COUNT_UNDER_1100 as a pass with 1008. The count
+     is exact (1008) but expressed as an inequality limit, so the check would not detect an
+     off-by-a-few miscount. Same for TSV_ROWS_POSITIVE and EXE_SIZE_POSITIVE in both cards.
+  F10 SEV LOW  Card A self-check lists "Symbols vtable classes count is 954" and C1 lists
+     954 vtable_va and 988 classes. All measured and correct; flagged only because the
+     symbols.json diagnostics block separately reports with_vtable 954, so the identical
+     number is confirmed through two independent reads rather than three.
+
+OVERALL VERDICT: FAIL
+Reason: C8's strict_sib_count of 13 is refuted; the correct measured value under the
+executor's own stated strictness definition is 9, with four listed members provably
+testing a different register or a live value. C8 is labelled PARTIAL and the dependent
+numeric parenthetical in F7 inherits the error. C1, C2, C3, C4, C5, C6 and C9 are confirmed
+in full, C7 and C10 are confirmed on substance. Card A and Card B core function, byte,
+boundary and offset claims are sound; the card-B corpus census and its strictness
+definition do not agree with each other.
+
+AUDIT HYGIENE
+This audit wrote exactly one file: _r293/r293u/audit/audit.txt. No managed file
+(R14_COMMON, LEAD_LOCK, LEDGER, STATUS_BOARD, BOARD_ARCHIVE) was read for writing or
+modified. No card file was modified. No gamemd.exe process was started. No harness source,
+server.py, re_guardian.py, re-tool source, COMPACT_STATE slot bytes, st_mtime_ns or
+control-character census was inspected. No subagents were spawned (non-primary family,
+read-only review). No kill or pkill was issued.

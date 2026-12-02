@@ -1,0 +1,150 @@
+R293Q AUDIT - cross-family deepseek read-only audit of cardA and cardB
+scope: _r281_lead/insn.tsv read once, ra2bench/gamemd.exe PE bytes once, out/reverse/symbols.json once, single batched pass
+input sha256 exe=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+input sha256 insn.tsv=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+input sha256 symbols.json=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+cardA.py sha256=7872ec88baec428961ce11bd94db0dbc072f22c2a3b5979bfb3f23acce83cf92 cardA.txt sha256=c9a592dda8c7ece3573938082a786da5a157324fbf8224e495ace803f0a9eed0
+cardB.py sha256=44e952f8ae6e95fc59189abb2f95799dc6aa08aef42a6aabb5741e63febf4354 cardB.txt sha256=2e69e9e254183cf0bef157e15e73aab9b4bd63dc1f0d646df1ce05570bdf4dd9
+
+SUMMARY CONFIRMED=14 PARTIAL=2 REFUTED=0 of 16 claims
+
+CLAIM 1: CONFIRMED
+MEASURED: EXE sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True exe_bytes=4825360
+MEASURED: insn.tsv data rows=1392706 strictly_ascending=True rows_with_bad_column_count=0
+MEASURED: symbols.json classes=988 image_base=00400000 exe_image_base=0x400000
+
+CLAIM 2: CONFIRMED
+MEASURED: 0x5d5b60 first ret va=0x5d5d1d text='ret 0x18' instructions=135
+MEASURED: 0x5d67b0 first ret va=0x5d688d text='ret' instructions=71
+MEASURED: body row windows 0x5d5b60..0x5d5d1d and 0x5d67b0..0x5d688d inclusive, no earlier ret row in either window
+
+CLAIM 3: CONFIRMED
+MEASURED: dword stores to displacement 0x38 in both bodies=4 (no byte/word stores to 0x38 measured)
+MEASURED: 0x5d5bde bytes=895e38 mov dword ptr [esi + 0x38], ebx ; 0x5d681d bytes=895e38 mov dword ptr [esi + 0x38], ebx
+MEASURED: 0x5d5c32 bytes=897e38 mov dword ptr [esi + 0x38], edi ; 0x5d6839 bytes=897738 mov dword ptr [edi + 0x38], esi
+MEASURED: ebx is provably zero at both ebx-sourced stores: definitions of ebx before 0x5d5bde=[('0x5d5b6d', 'xor', 'ebx, ebx')] ; before 0x5d681d=[('0x5d67b7', 'xor', 'ebx, ebx')]
+MEASURED: store sources by address: 0x5d5bde ebx(=0), 0x5d681d ebx(=0), 0x5d5c32 edi(allocator result), 0x5d6839 esi(allocator result)
+
+CLAIM 4: CONFIRMED
+MEASURED: 0x5d5be1 PE+TSV bytes=c70660ed7e00 mov dword ptr [esi], 0x7eed60
+MEASURED: 0x5d5c23 PE+TSV bytes=c707f41a7e00 mov dword ptr [edi], 0x7e1af4
+MEASURED: 0x5d6826 PE+TSV bytes=c706f41a7e00 mov dword ptr [esi], 0x7e1af4
+MEASURED: the four +0x38 stores carry register sources only (ebx, edi, ebx, esi); zero +0x38 store carries an immediate vtable
+MEASURED: immediate pushes inside both bodies=[('0x5d5bd9', '0x58'), ('0x5d5ca7', '0x8308dc'), ('0x5d5cc4', '0x8308bc'), ('0x5d5cdf', '0x8308ac'), ('0x5d5cf7', '0x8308a0'), ('0x5d67c7', '0x58')] (0x58 is an allocation size argument, not a vtable store)
+
+CLAIM 5: CONFIRMED
+MEASURED: 0x5d67b7 bytes=33db xor ebx, ebx ; 0x5d67bd bytes=395f38 cmp dword ptr [edi + 0x38], ebx
+MEASURED: 0x5d67c0 bytes=0f85bf000000 jne 0x5d6885 rel32=0x000000bf decoded_target=0x5d6885
+MEASURED: guarded region 0x5d67c6..0x5d6885 instruction count=58 +0x38 stores inside=['0x5d681d', '0x5d6839']
+
+CLAIM 6: CONFIRMED
+MEASURED: 0x5d6839 PE bytes=897738e8efd1 TSV=897738 disasm=mov dword ptr [edi + 0x38], esi
+MEASURED: 0x5d8713 PE bytes=c70620ed7e00 TSV=c70620ed7e00 disasm=mov dword ptr [esi], 0x7eed20
+MEASURED: c70620ed7e00 occurrences in the whole mapped image=['0x5d8713'] (exactly one, outside both bodies)
+
+CLAIM 7: PARTIAL
+MEASURED: symbols classes with vtable_va exactly 0x7eed20=1 ['?$DynamicVectorClass@PAVMultiplayerGameMode@@'] -> the zero-class premise is REFUTED
+MEASURED: vtable 0x7eed20 slots=['0x5d8900', '0x5d8550', '0x5d8730', '0x5d8110', '0x5d87e0', '0x5d8140', '0x5d8160']
+MEASURED: symbols vfuncs of ?$DynamicVectorClass@PAVMultiplayerGameMode@@=['0x5d8900', '0x5d8550', '0x5d8730', '0x5d8110', '0x5d87e0', '0x5d8140', '0x5d8160'] all_seven_match=True
+
+CLAIM 8: CONFIRMED
+MEASURED: dword at 0x7eed18=0x83079c -> cstr='MultiplayerDialogSettings'
+MEASURED: vtable 0x7eed20 - 4 = 0x7eed1c dword=0x806f28 = COL; COL+0xc dword=0x8307f0 = type descriptor
+MEASURED: TD 0x8307f0 raw dwords=['0x7f9594', '0x0', '0x56413f2e', '0x7944243f', '0x696d616e', '0x63655663'] ; name field starts at TD+8, cstr(0x8307f8)='.?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@'
+MEASURED: cstr(TD+0xc)='?$DynamicVectorClass@PAVMultiplayerGameMode@@@@' matches the claim string exactly; note the name field really begins at TD+8 where the .?AV prefix sits, so TD+0xc is a 4-byte-shifted view of the same string
+
+CLAIM 9: PARTIAL
+MEASURED: dword at 0x7eed3c=0x806f58 ; 0x806f58 is col_va of ['?$VectorClass@PAVMultiplayerGameMode@@']
+MEASURED: 0x806f58 COL dwords=['0x0', '0x0', '0x0', '0x8307b8', '0x806f48', '0x806038', '0x0', '0x0'] TD=0x8307b8 ; that COL heads the vtable at 0x7eed40 (symbols ['?$VectorClass@PAVMultiplayerGameMode@@'])
+MEASURED: 0x7eed24 is not a vtable: its dword=0x5d8550 = vtable 0x7eed20 slot 1, symbols classes with vtable 0x7eed24=[]
+
+CLAIM 10: CONFIRMED
+MEASURED: direct call rows with operand 0x5d8110=0 ; operand 0x7eed20=0
+MEASURED: call rows with non-immediate operand (register/memory form)=26531 -> the zero counts hold for direct calls only
+MEASURED: 0x7eed20 lies in .rdata [7e1000..] and is a vtable, never a code target
+
+CLAIM 11: CONFIRMED
+MEASURED: +0x38 read sites in both bodies=9 [('A', '0x5d5c48'), ('A', '0x5d5c7d'), ('A', '0x5d5cad'), ('A', '0x5d5cb8'), ('A', '0x5d5cdc'), ('A', '0x5d5cfd'), ('B', '0x5d67bd'), ('B', '0x5d6857'), ('B', '0x5d6885')]
+MEASURED: read sites whose next three instructions include an indirect call/jmp through a register=0
+MEASURED: detail=[('0x5d5c48', 'mov ecx, dword ptr [esi + 0x38]', ['push ebx', 'lea eax, [esp + 0x14]', 'push ebx']), ('0x5d5c7d', 'mov ecx, dword ptr [esi + 0x38]', ['cmp ecx, ebx', 'je 0x5d5d14', 'mov edx, dword ptr [0x7eed18]']), ('0x5d5cad', 'mov ecx, dword ptr [esi + 0x38]', ['call 0x5295f0', 'mov dl, byte ptr [esi + 0x3e]', 'mov ecx, dword ptr [esi + 0x38]']), ('0x5d5cb8', 'mov ecx, dword ptr [esi + 0x38]', ['mov byte ptr [esi + 0x3d], al', 'mov eax, dword ptr [0x7eed18]', 'push edx']), ('0x5d5cdc', 'mov ecx, dword ptr [esi + 0x38]', ['push 0x8308ac', 'push edx', 'call 0x5295f0']), ('0x5d5cfd', 'mov ecx, dword ptr [esi + 0x38]', ['call 0x5295f0', 'cmp al, bl', 'mov byte ptr [esi + 0x3f], al']), ('0x5d67bd', 'cmp dword ptr [edi + 0x38], ebx', ['jne 0x5d6885', 'push esi', 'push 0x58']), ('0x5d6857', 'mov ecx, dword ptr [edi + 0x38]', ['call 0x4741f0', 'lea ecx, [esp + 0x64]', 'mov dword ptr [esp + 0xc], 0x7e16b0']), ('0x5d6885', 'mov eax, dword ptr [edi + 0x38]', ['pop edi', 'pop ebx', 'add esp, 0x70'])]
+
+CLAIM 12: CONFIRMED
+MEASURED: 0x5d6857 bytes=8b4f38 mov ecx, dword ptr [edi + 0x38]
+MEASURED: 0x5d685a bytes=e891d9e9ff call rel32=0xffffd991 -> decoded target=0x4741f0
+
+CLAIM 13: CONFIRMED
+MEASURED: +0x38 receives allocator results only: bodies push 0x58 then call 0x7c8e17 at 0x5d5bf9 and 0x5d67c9, results stored at 0x5d5c32 and 0x5d6839
+MEASURED: the same object's primary vptr is installed at displacement 0 (0x5d6826 -> 0x7e1af4, 0x5d5be1 -> 0x7eed60, 0x5d5c23 -> 0x7e1af4), never at +0x38
+MEASURED: the +0x38 value is later consumed as ecx this-pointer at 0x5d6857/0x5d685a (0x4741f0) and as a null guard at 0x5d67bd
+MEASURED: byte evidence limits the statement to: pointer-sized field holding zero or a heap object whose own offset 0 carries a vtable; member-ness is an interpretation the bytes support but do not spell out
+MEASURED: independent corroboration outside both bodies: 0x5d5d59 loads [esi + 0x38] and 0x5d5d64 calls dword ptr [edx] after mov edx, dword ptr [ecx], a virtual deleting-destructor call on the pointee
+
+CLAIM 14: CONFIRMED
+MEASURED: literal token 0x58 or byte count in cardA.py=[] cardB.py=[] cardA.txt=[] cardB.txt=[]
+MEASURED: cardA.txt heap mentions=['UNDECIDABLE WITHOUT RUNTIME: concrete heap addresses, runtime object types, and whether the pointee is actually a container instance.'] ; cardB.txt heap mentions=[]
+MEASURED: no source-level member name is assigned to +0x38 in either card; both keep the interpretation flagged as INTERPRETATION or UNDECIDABLE
+
+CLAIM 15: CONFIRMED
+MEASURED: CR bytes total over 4 card files=0 ; backtick bytes total=0
+MEASURED: per file={'A.py': (0, 0, 542, 22089), 'A.txt': (0, 0, 240, 18470), 'B.py': (0, 0, 382, 18691), 'B.txt': (0, 0, 158, 10071)}
+MEASURED: py_compile cardA.py=OK cardB.py=OK
+
+CLAIM 16: CONFIRMED
+MEASURED: independent rerun cardA rc=0 stdout=['PASS 40 FAIL 0 TOTAL 40', 'rows=1392706 bodies=[135, 71]']
+MEASURED: independent rerun cardB rc=0 stdout=['LINES 158', 'PASS_COUNT 46 FAIL_COUNT 0 TOTAL 46']
+MEASURED: regenerated cardA.txt PASS lines=40 FAIL lines=0 ; cardB.txt PASS lines=46 FAIL lines=0
+MEASURED: output byte-identical to pre-audit copy: cardA=True cardB=True
+
+ADDITIONAL FINDINGS (not in the 16 claims):
+F1: cardB.txt asserts 125 indirect calls through [reg + 0x38] in the whole TSV; independent single-pass count of call rows whose operand is a memory form with + 0x38 = 125 ; total rows touching displacement 0x38 = 4331
+F2: cardB reads the type-descriptor name at TD plus 0xc; the name field actually starts at TD plus 8 where the string is prefixed with .?AV, so the printed name is a 4-byte-truncated view of the same string. Class identity and the seven-slot match are unaffected.
+F3: cardA says +0x38 behaves like a container or member pointer; the bytes show the allocation at 0x5d5bf9 (0x58 bytes) followed by the store at 0x5d5c23 that installs vtable 0x7e1af4 at the pointee offset 0, so the pointee is constructed as a CCINIClass-shaped object, not a vector. cardA already flags this as INTERPRETATION, so no card conclusion changes.
+F4: the eight-dword read at 0x7eed20 straddles two RTTI records: slots 0..6 of the DynamicVectorClass vtable plus the COL header of the next vtable at 0x7eed40. cardB states this correctly; the audit claim 9 wording attaches the COL to the wrong address 0x7eed24.
+F5: the +0x38 pointee is used as a polymorphic object outside both audited bodies: the destructor starting at 0x5d5d20 (which re-installs 0x7eed60 at 0x5d5d29) loads [esi + 0x38] at 0x5d5d59, then does mov edx, dword ptr [ecx] / push 1 / call dword ptr [edx] at 0x5d5d60..0x5d5d64, i.e. a deleting-destructor call through slot 0 of the pointee vtable. Raw bytes 0x5d5d59..0x5d5d65 = 8b4e383bcb74068b116a01ff12. Neither card covers this site because both scope their +0x38 read census to the two constructor bodies; it is the strongest byte evidence that +0x38 is a separately allocated polymorphic member object.
+F6: 0x7eed18 and 0x7eed1c are adjacent but different things: 0x7eed18 is a pointer to the section name string, 0x7eed1c is the COL pointer of the 0x7eed20 vtable. Both cards keep them apart; claim 8 packs them into one sentence.
+IMPACT: none of F1..F6 reverses an execution-card conclusion. F1 independently reconfirms cardB 125. F2 and F6 are offsets and labeling. F3 and F5 strengthen, not weaken, the cards' +0x38 reading. F4 restates what cardB already says.
+
+SELF-CHECK LINES:
+SELF-CHECK 01 PASS exe sha256 equals the card constant value=73201cc021497c95
+SELF-CHECK 02 PASS exe byte size value=4825360
+SELF-CHECK 03 PASS tsv data rows value=1392706
+SELF-CHECK 04 PASS tsv addresses strictly ascending value=True
+SELF-CHECK 05 PASS tsv rows with unexpected column count value=0
+SELF-CHECK 06 PASS symbols class count value=988
+SELF-CHECK 07 PASS symbols image base value=00400000
+SELF-CHECK 08 PASS PE and TSV agree byte-for-byte on all 206 body rows value=[]
+SELF-CHECK 09 PASS body A instruction count and first ret value=(135, '0x5d5d1d')
+SELF-CHECK 10 PASS body B instruction count and first ret value=(71, '0x5d688d')
+SELF-CHECK 11 PASS dword stores to displacement 0x38 value=4
+SELF-CHECK 12 PASS ebx defined only by xor ebx, ebx before the 0x5d5bde store value=[('0x5d5b6d', 'xor', 'ebx, ebx')]
+SELF-CHECK 13 PASS ebx defined only by xor ebx, ebx before the 0x5d681d store value=[('0x5d67b7', 'xor', 'ebx, ebx')]
+SELF-CHECK 14 PASS exactly one ret in each window value=(['0x5d5d1d'], ['0x5d688d'])
+SELF-CHECK 15 PASS guard bytes at 0x5d67b7/0x5d67bd/0x5d67c0 value=33db/395f38/0f85bf000000
+SELF-CHECK 16 PASS decoded jne target value=0x5d6885
+SELF-CHECK 17 PASS guarded path +0x38 stores value=['0x5d681d', '0x5d6839']
+SELF-CHECK 18 PASS c70620ed7e00 occurrence list in image value=['0x5d8713']
+SELF-CHECK 19 PASS bytes at 0x5d6839 value=897738e8efd1
+SELF-CHECK 20 PASS +0x38 read sites and indirect-target count value=(9, 0)
+SELF-CHECK 21 PASS direct call rows to 0x5d8110 and 0x7eed20 value=(0, 0)
+SELF-CHECK 22 PASS symbols classes with vtable 0x7eed20 value=['?$DynamicVectorClass@PAVMultiplayerGameMode@@']
+SELF-CHECK 23 PASS seven vtable slots equal the symbols vfunc list value=True
+SELF-CHECK 24 PASS dword at 0x7eed3c value=0x806f58
+SELF-CHECK 25 PASS 0x806f58 is the COL of the vtable at 0x7eed40 value=['?$VectorClass@PAVMultiplayerGameMode@@']
+SELF-CHECK 26 PASS cstr at the pointer held by 0x7eed18 value=MultiplayerDialogSettings
+SELF-CHECK 27 PASS COL+0xc type descriptor pointer value=0x8307f0
+SELF-CHECK 28 PASS type descriptor name at TD+8 value=.?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@
+SELF-CHECK 29 PASS decoded target of the call at 0x5d685a value=0x4741f0
+SELF-CHECK 30 PASS card files carry zero CR and zero backticks value=(0, 0)
+SELF-CHECK 31 PASS both card scripts compile value=OK/OK
+SELF-CHECK 32 PASS both card scripts rerun with rc 0 value=(0, 0)
+SELF-CHECK 33 PASS cardA.txt PASS/FAIL lines after rerun value=(40, 0)
+SELF-CHECK 34 PASS cardB.txt PASS/FAIL lines after rerun value=(46, 0)
+SELF-CHECK 35 PASS reruns reproduced byte-identical outputs value=(True, True)
+SELF-CHECK 36 PASS no 0x58 token or byte-count wording in either card value=(0, 0, 0, 0)
+SELF-CHECK 37 PASS destructor load and indirect call through +0x38 at 0x5d5d59..0x5d5d64 value=8b4e383bcb74068b116a01ff12
+SELF-CHECK 38 PASS the destructor +0x38 indirect-call site lies outside body A window value=0x5d5b60..0x5d5d1d
+SELF-CHECK 39 PASS every heap mention is an UNDECIDABLE disclaimer value=1
+SELF-CHECK TOTAL 39 PASS 39 FAIL 0
+
+VERDICT COUNTS {"1": "CONFIRMED", "2": "CONFIRMED", "3": "CONFIRMED", "4": "CONFIRMED", "5": "CONFIRMED", "6": "CONFIRMED", "7": "PARTIAL", "8": "CONFIRMED", "9": "PARTIAL", "10": "CONFIRMED", "11": "CONFIRMED", "12": "CONFIRMED", "13": "CONFIRMED", "14": "CONFIRMED", "15": "CONFIRMED", "16": "CONFIRMED"}
+OUTPUT POLICY lf_only=true cr_count=0 backtick_count=0

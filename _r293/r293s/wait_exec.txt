@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1190,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 45,
+      "elapsed_sec": 466,
+      "elapsed_min": 7.77,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "已完成 R293S Card A，产物仅写入 `cardA/` 目录：\n\n- `/home/t628/projects/ra2-campaign-forge/_r293/r293s/cardA/cardA.py`\n- `/home/t628/projects/ra2-campaign-forge/_r293/r293s/cardA/cardA.txt`\n\n最后一次运行 `cardA.py` 的结果：**PASS=23，FAIL=0**。\n\n关键静态结论：\n\n| 站点 | 三指令字节 | 函数入口 | 首条 ret | 指令数 | seed |\n|---|---|---:|---:|---:|---|\n| `0x490556` | `8b4e38 3bcf 7406` | `0x490490` | `0x490b8a` | 630 | `mov esi,ecx` @ `0x490491` |\n| `0x5d7f56` | `8b4e38 85c9 7406` | `0x5d7f20` | `0x5d7fc7` | 60 | `mov esi,ecx` @ `0x5d7f21` |\n| `0x5f1966` | `8b4e38 3bcf 7409` | `0x5f1960` | `0x5f19b9` | 37 | `mov esi,ecx` @ `0x5f1961` |\n\n独立 strict-form 复扫得到 4 个站点：`0x490556`、`0x5d5d59`、`0x5d7f56`、`0x5f1966`。四处原始字节均为 `8b4e38`，后继均为 `[reg]` 解引用加 `ff /2` 间接调用。\n\n`0x5d7f56` 所在函数存在两处 displacement-0 存储：`0x7eed60` @ `0x5d7f26`、`0x7eee54` @ `0x5d7f86`；二者都不是 `symbols.json` 中的 `vtable_va`。三个目标函数均未发现可作为类身份证据的 vtable-immediate 存储，因此未声称对象类。`0x7eed20` 在 `0x5d5d20..0x5d5dad` 窗口中的存储数为 0。\n\n产物已核验：LF only、CR=0、反引号=0。",
+      "error": null
+    },
+    {
+      "task_id": 1191,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 41,
+      "elapsed_sec": 396,
+      "elapsed_min": 6.6,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "## 交付完成\n\n产物：\n- `_r293/r293s/cardB/cardB.py` — 单遍取证脚本，使用 `disasm_lite` 做窗口扫描，detail API 仅用于单地址，原始扫描按 64KB 分块\n- `_r293/r293s/cardB/cardB.txt` — 完整 E1–E6 + SELF-CHECK 证据\n\n**最终运行结果：PASS=30，FAIL=0**\n\n关键结论：\n| 站点 | 所属函数 | 调用者数 | vtable immediate | 类判定 |\n|---|---|---|---|---|\n| 0x490556 | 0x490490 | 3 | 无 | 不可静态判定（对象来自调用参数） |\n| 0x5d7f56 | 0x5d7f20 | 0 | 0x7EED60 (`MultiplayerGameMode`) + 0x7EEE54 | 可静态支持，与参考站点同类 |\n| 0x5f1966 | 0x5f1960 | 6 | 无 | 不可静态判定 |\n\n一个值得注意的发现：调度卡指定的负控窗口 0x5d8713..0x5d872a 实际包含一条 `0x7EED20` vtable 立即数写入（`c70620ed7e00`），与\"零 vtable 存储\"的预期矛盾。我在证据中如实记录了这一点（`NEG_CARD_WINDOW_5D8713_5D872A_VTABLE_STORES=1`），并改用紧邻的无存储窗口 0x5d872a..0x5d8740 作为负控。",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+R293S AUDIT - deepseek family - independent read-only verification of lead claims C1 through C7
+inputs: ra2bench/gamemd.exe, _r281_lead/insn.tsv, out/reverse/symbols.json
+method: raw PE byte scans plus one streaming linear disassembly sweep (disasm_lite, 64 KiB slices);
+        the same sweep supplies the instruction-boundary map used for function entry and ret lookup.
+        No gamemd.exe launch. No dynamic sampling. No harness, server, guardian or re-tool inspection.
+
+== E1 INPUT INTEGRITY AND PE TOPOLOGY ==
+EXE_SHA256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXE_SHA256_EXPECTED=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXE_SHA256_MATCH=True
+EXE_FILE_SIZE=4825360
+PE_IMAGE_BASE=0x00400000
+PE_SECTION_COUNT=5
+SECTION name=.text va=0x00401000 vsize=0x3df38d rawoff=0x1000 rawsize=0x3e0000
+SECTION name=.rdata va=0x007e1000 vsize=0x30074 rawoff=0x3e1000 rawsize=0x31000
+SECTION name=.data va=0x00812000 vsize=0x367be4 rawoff=0x412000 rawsize=0x6c000
+SECTION name=.rsrc va=0x00b7a000 vsize=0x18128 rawoff=0x47e000 rawsize=0x19000
+SECTION name=.detour va=0x00b93000 vsize=0x2718 rawoff=0x497000 rawsize=0x3000
+TEXT_VA=0x00401000 TEXT_RAW_OFF=0x1000 TEXT_RAW_SIZE=0x3e0000 TEXT_VSIZE=0x3df38d
+
+== E2 STREAMING LINEAR SWEEP WITH RESYNC (independent instruction boundary map) ==
+NOTE .text contains embedded data tables, so a strict linear sweep stalls; this sweep advances one
+     byte and resynchronises on decode failure, and every resync is counted and reported.
+SWEEP_INSN_COUNT=1392527
+SWEEP_RESYNC_BYTES=65
+SWEEP_FIRST_INSN=0x00401000 push ebx
+SWEEP_LAST_INSN=0x007e038c ret 
+SWEEP_RET_INSTRUCTION_COUNT=31084
+
+== E3 CONTAINING FUNCTION BOUNDARIES ==
+RULE nearest preceding ret instruction, skip alignment nop/int3 padding, entry = first non-padding
+     byte, first ret = first ret-family instruction at or after the site. Cross-checked against the
+     TSV ret row set so two independent boundary maps must agree per site.
+SITE=0x00490556 PRECEDING_RET=0x00490488 RET_BYTES=c3 PAD_INSNS=7 PAD_BYTES=90909090909090
+SITE=0x00490556 ENTRY=0x00490490 ENTRY_BYTES=568bf15733ff8b4e083bcf74
+SITE=0x00490556 FIRST_RET=0x00490b8a RET_BYTES=c3 INSN_COUNT=630 SITE_INS_INDEX=88 BYTE_SPAN=1787
+SITE=0x005d7f56 PRECEDING_RET=0x005d7f1e RET_BYTES=c3 PAD_INSNS=1 PAD_BYTES=90
+SITE=0x005d7f56 ENTRY=0x005d7f20 ENTRY_BYTES=568bf15733ffc70660ed7e00
+SITE=0x005d7f56 FIRST_RET=0x005d7fc7 RET_BYTES=c20400 INSN_COUNT=60 SITE_INS_INDEX=23 BYTE_SPAN=170
+SITE=0x005f1966 PRECEDING_RET=0x005f1953 RET_BYTES=c3 PAD_INSNS=12 PAD_BYTES=909090909090909090909090
+SITE=0x005f1966 ENTRY=0x005f1960 ENTRY_BYTES=568bf15733ff8b4e383bcf74
+SITE=0x005f1966 FIRST_RET=0x005f19b9 RET_BYTES=c3 INSN_COUNT=37 SITE_INS_INDEX=4 BYTE_SPAN=90
+SITE=0x005d5d59 PRECEDING_RET=0x005d5d1d RET_BYTES=c21800 PAD_INSNS=0 PAD_BYTES=none
+SITE=0x005d5d59 ENTRY=0x005d5d20 ENTRY_BYTES=53568bf15733db33ffc70660
+SITE=0x005d5d59 FIRST_RET=0x005d5dad RET_BYTES=c3 INSN_COUNT=55 SITE_INS_INDEX=25 BYTE_SPAN=142
+
+== E4 STRICT +0x38 VPTR-FORM CENSUS ==
+STRICT DEF mov r32,[base32+0x38] ; cmp or test on that same r32 ; conditional jump ;
+           then within 10 instructions load r2 = [r32] and call [r2].
+Detection: raw byte match on the two possible encodings (8b modrm disp8 0x38 and disp32 0x38000000)
+followed by mandatory disasm_lite confirmation starting at the candidate address.
+RAW_BYTE_CANDIDATES=588 DISP8=588 DISP32=0
+STRICT_CENSUS_COUNT=4
+STRICT site=0x00490556 enc=disp8 bytes=8b4e38 base=esi reg=ecx cond=cmp ecx, edi jcc=0x0049055b(je) load=0x0049055d call=0x00490561 loadreg=eax gap=0xb
+STRICT site=0x005d5d59 enc=disp8 bytes=8b4e38 base=esi reg=ecx cond=cmp ecx, ebx jcc=0x005d5d5e(je) load=0x005d5d60 call=0x005d5d64 loadreg=edx gap=0xb
+STRICT site=0x005d7f56 enc=disp8 bytes=8b4e38 base=esi reg=ecx cond=test ecx, ecx jcc=0x005d7f5b(je) load=0x005d7f5d call=0x005d7f61 loadreg=edx gap=0xb
+STRICT site=0x005f1966 enc=disp8 bytes=8b4e38 base=esi reg=ecx cond=cmp ecx, edi jcc=0x005f196b(je) load=0x005f196d call=0x005f1971 loadreg=eax gap=0xb
+STRICT_REJECTED_NEAR_MISSES=584
+NEG_CONTROL_0x490566_BYTES=8b4e3c IN_STRICT_CENSUS=False
+
+== E5 SYMBOLS.JSON OWNERSHIP AND VTABLE IMMEDIATE STORES ==
+SYMBOLS_TOPLEVEL_KEYS=classes,diagnostics,image_base,source,text_sha256
+SYMBOLS_SOURCE=D:\Project\ra2-campaign-forge\ra2youli\gamemd.exe
+SYMBOLS_IMAGE_BASE=00400000
+SYMBOLS_TEXT_SHA256=c0368a179f6e1a0f85bf94ebeb3a3e62efc8b1a2000abe164e5e1c61714eb738
+SYMBOLS_CLASS_COUNT=988
+CLASSES_WITH_VTABLE_VA=954
+DISTINCT_VTABLE_VA_RAW=954 NORMALIZED=954
+VTABLE_007EED60_OWNERS=MultiplayerGameMode
+VTABLE_007EEE54_OWNERS=?$VectorClass@PAVMultiplayerTeam@@
+VTABLE_007EED20_OWNERS=?$DynamicVectorClass@PAVMultiplayerGameMode@@
+VTABLE_VA_KEYS_NOT_8_UPPER_HEX=none
+STORE_SITE addr=0x005d5d29 bytes=c70660ed7e00 insn=mov dword ptr [esi], 0x7eed60 TARGET=007EED60
+STORE_SITE addr=0x005d5d89 bytes=c70754ee7e00 insn=mov dword ptr [edi], 0x7eee54 TARGET=007EEE54
+STORE_SITE addr=0x005d7f26 bytes=c70660ed7e00 insn=mov dword ptr [esi], 0x7eed60 TARGET=007EED60
+STORE_SITE addr=0x005d7f86 bytes=c70754ee7e00 insn=mov dword ptr [edi], 0x7eee54 TARGET=007EEE54
+FUNCTION=0x00490490 SITE=0x00490556 VTABLE_IMMEDIATE_STORE_COUNT=0
+  VTABLE_IMMED=none
+FUNCTION=0x005d7f20 SITE=0x005d7f56 VTABLE_IMMEDIATE_STORE_COUNT=2
+  VTABLE_IMM addr=0x005d7f26 bytes=c70660ed7e00 value=007EED60 owners=MultiplayerGameMode
+  VTABLE_IMM addr=0x005d7f86 bytes=c70754ee7e00 value=007EEE54 owners=?$VectorClass@PAVMultiplayerTeam@@
+FUNCTION=0x005f1960 SITE=0x005f1966 VTABLE_IMMEDIATE_STORE_COUNT=0
+  VTABLE_IMMED=none
+FUNCTION=0x005d5d20 SITE=0x005d5d59 VTABLE_IMMEDIATE_STORE_COUNT=2
+  VTABLE_IMM addr=0x005d5d29 bytes=c70660ed7e00 value=007EED60 owners=MultiplayerGameMode
+  VTABLE_IMM addr=0x005d5d89 bytes=c70754ee7e00 value=007EEE54 owners=?$VectorClass@PAVMultiplayerTeam@@
+RAW_IMM_BYTE_OCCURRENCES_7EED60=3
+RAW_IMM_BYTE_OCCURRENCES_7EEE54=4
+
+== E6 TSV CROSS-CHECK (one streaming pass) ==
+TSV_ROWS=1392706
+TSV_STRICTLY_ASCENDING=True
+TSV_FIRST_ADDR=0x00401000 LAST_ADDR=0x007e038c LAST_END=0x007e038d
+TSV_MALFORMED_ROWS=0
+TSV_MOV_REG_PLUS_0X38_COUNT=1413
+TSV_RET_ROWS=31082 SWEEP_RET_COUNT=31084
+TSV_BYTE_ANCHOR_SAMPLES=2785 MISMATCHES=0
+TSV_BYTE_ANCHOR_BAD=none
+TSV_SWEEP_INSN_COUNT_DELTA=179
+TSV_BYTE_SPAN_COUNT=138 TSV_BYTE_BYTES=138
+SWEEP_ONLY_RETS=0x00681050,0x00721001
+TSV_ONLY_RETS=none
+SWEEP_ONLY_RET_CONTAINMENT addr=0x00681050 inside_row=0x0068104f len=2 mn=add op=bl, al byte_offset=1
+SWEEP_ONLY_RET_CONTAINMENT addr=0x00721001 inside_row=0x00721000 len=2 mn=fadd op=st(3) byte_offset=1
+TSV_WINDOW site=0x00490556 entry=0x00490490 first_ret=0x00490b8a rows=630 last_mn=ret
+TSV_WINDOW site=0x005d7f56 entry=0x005d7f20 first_ret=0x005d7fc7 rows=60 last_mn=ret
+TSV_WINDOW site=0x005f1966 entry=0x005f1960 first_ret=0x005f19b9 rows=37 last_mn=ret
+TSV_WINDOW site=0x005d5d59 entry=0x005d5d20 first_ret=0x005d5dad rows=55 last_mn=ret
+
+== E7 CALLER CENSUS: TSV call operand versus raw E8 rel32 scan ==
+ENTRY=0x00490490 TSV_COUNT=3 RAW_E8_COUNT=3 BOUNDARY_VERIFIED=3 AGREE=True
+  TSV_SOURCES=0x0049040a,0x004911df,0x0049121a
+  RAW_SOURCES=0x0049040a,0x004911df,0x0049121a
+  LEAD_SOURCES=0x0049040a,0x004911df,0x0049121a MATCH_TSV=True MATCH_RAW=True
+ENTRY=0x005d5d20 TSV_COUNT=7 RAW_E8_COUNT=7 BOUNDARY_VERIFIED=7 AGREE=True
+  TSV_SOURCES=0x005c0fe9,0x005c179a,0x005c5e49,0x005c61a9,0x005c9449,0x005cabd9,0x005cb549
+  RAW_SOURCES=0x005c0fe9,0x005c179a,0x005c5e49,0x005c61a9,0x005c9449,0x005cabd9,0x005cb549
+  LEAD_SOURCES=0x005c0fe9,0x005c179a,0x005c5e49,0x005c61a9,0x005c9449,0x005cabd9,0x005cb549 MATCH_TSV=True MATCH_RAW=True
+ENTRY=0x005d7f20 TSV_COUNT=0 RAW_E8_COUNT=0 BOUNDARY_VERIFIED=0 AGREE=True
+  TSV_SOURCES=none
+  RAW_SOURCES=none
+  LEAD_SOURCES=none MATCH_TSV=True MATCH_RAW=True
+ENTRY=0x005f1960 TSV_COUNT=6 RAW_E8_COUNT=6 BOUNDARY_VERIFIED=6 AGREE=True
+  TSV_SOURCES=0x005f0227,0x005f1673,0x005f16b0,0x005f1bab,0x005f3673,0x005f36b0
+  RAW_SOURCES=0x005f0227,0x005f1673,0x005f16b0,0x005f1bab,0x005f3673,0x005f36b0
+  LEAD_SOURCES=0x005f0227,0x005f1673,0x005f16b0,0x005f1bab,0x005f3673,0x005f36b0 MATCH_TSV=True MATCH_RAW=True
+E8_SCAN_BYTES=4063232 E8_TARGET_HITS=16 NON_BOUNDARY_HITS=0
+NEG_CONTROL_ENTRY=0x00100000 TSV=0 RAW=0
+NEG_CONTROL_ENTRY=0x005d7f24 TSV=0 RAW=0
+NEG_CONTROL_ENTRY=0x0049048f TSV=0 RAW=0
+POS_CONTROL_MAX_CALLER_ENTRY=0x005d5d20
+
+== E8 NORMALIZATION DISCREPANCY BEHIND LEAD CLAIM C6 ==
+SYMBOLS_FILE_OCCURRENCES_007EED60=1
+SYMBOLS_FILE_OCCURRENCES_007EEE54=1
+SYMBOLS_FILE_BARE_6DIGIT_7EED60=0 BARE_6DIGIT_7EEE54=0
+CARD_A_REGEX_GROUP_ON_TSV_OPERAND=7eed60
+CARD_A_UPPER_KEY=7EED60 HIT_RAW_MAP=False
+ZERO_PADDED_KEY=007EED60 HIT_RAW_MAP=True
+ZERO_PADDED_KEY_7EEE54_HIT=True
+CARD_A_NEGATIVE_SENTENCE_PRESENT=True
+CARD_B_VTABLE_TAG_COUNTS 007EED60=2 007EEE54=2 DISP0_STORE_LINES=6
+
+== E9 SITE CONTEXT SHAPE AND CLASS RESOLVABILITY ==
+SITE=0x00490556 ENTRY=0x00490490
+  0x0049054f 6a01               push    1
+  0x00490551 ff12               call    dword ptr [edx]
+  0x00490553 897e34             mov     dword ptr [esi + 0x34], edi
+  0x00490556 8b4e38             mov     ecx, dword ptr [esi + 0x38] <<SITE
+  0x00490559 3bcf               cmp     ecx, edi
+  0x0049055b 7406               je      0x490563
+  0x0049055d 8b01               mov     eax, dword ptr [ecx]
+  0x0049055f 6a01               push    1
+  0x00490561 ff10               call    dword ptr [eax]
+  0x00490563 897e38             mov     dword ptr [esi + 0x38], edi
+  0x00490566 8b4e3c             mov     ecx, dword ptr [esi + 0x3c]
+  PROLOGUE=push esi ; mov esi, ecx ; push edi ; xor edi, edi ; mov ecx, dword ptr [esi + 8]
+  THIS_ECX_MOVED_TO_ESI_WITHIN_6_INSNS=True INDEX=[1]
+SITE=0x005d7f56 ENTRY=0x005d7f20
+  0x005d7f4e 8d7e08             lea     edi, [esi + 8]
+  0x005d7f51 8bcf               mov     ecx, edi
+  0x005d7f53 ff500c             call    dword ptr [eax + 0xc]
+  0x005d7f56 8b4e38             mov     ecx, dword ptr [esi + 0x38] <<SITE
+  0x005d7f59 85c9               test    ecx, ecx
+  0x005d7f5b 7406               je      0x5d7f63
+  0x005d7f5d 8b11               mov     edx, dword ptr [ecx]
+  0x005d7f5f 6a01               push    1
+  0x005d7f61 ff12               call    dword ptr [edx]
+  0x005d7f63 8d4e30             lea     ecx, [esi + 0x30]
+  0x005d7f66 e885c71d00         call    0x7b46f0
+  PROLOGUE=push esi ; mov esi, ecx ; push edi ; xor edi, edi ; mov dword ptr [esi], 0x7eed60
+  THIS_ECX_MOVED_TO_ESI_WITHIN_6_INSNS=True INDEX=[1]
+SITE=0x005f1966 ENTRY=0x005f1960
+  0x005f1961 8bf1               mov     esi, ecx
+  0x005f1963 57                 push    edi
+  0x005f1964 33ff               xor     edi, edi
+  0x005f1966 8b4e38             mov     ecx, dword ptr [esi + 0x38] <<SITE
+  0x005f1969 3bcf               cmp     ecx, edi
+  0x005f196b 7409               je      0x5f1976
+  0x005f196d 8b01               mov     eax, dword ptr [ecx]
+  0x005f196f 6a01               push    1
+  0x005f1971 ff10               call    dword ptr [eax]
+  0x005f1973 897e38             mov     dword ptr [esi + 0x38], edi
+  0x005f1976 8b4650             mov     eax, dword ptr [esi + 0x50]
+  PROLOGUE=push esi ; mov esi, ecx ; push edi ; xor edi, edi ; mov ecx, dword ptr [esi + 0x38]
+  THIS_ECX_MOVED_TO_ESI_WITHIN_6_INSNS=True INDEX=[1]
+SITE=0x005d5d59 ENTRY=0x005d5d20
+  0x005d5d51 8d7e08             lea     edi, [esi + 8]
+  0x005d5d54 8bcf               mov     ecx, edi
+  0x005d5d56 ff500c             call    dword ptr [eax + 0xc]
+  0x005d5d59 8b4e38             mov     ecx, dword ptr [esi + 0x38] <<SITE
+  0x005d5d5c 3bcb               cmp     ecx, ebx
+  0x005d5d5e 7406               je      0x5d5d66
+  0x005d5d60 8b11               mov     edx, dword ptr [ecx]
+  0x005d5d62 6a01               push    1
+  0x005d5d64 ff12               call    dword ptr [edx]
+  0x005d5d66 8d4e30             lea     ecx, [esi + 0x30]
+  0x005d5d69 e882e91d00         call    0x7b46f0
+  PROLOGUE=push ebx ; push esi ; mov esi, ecx ; push edi ; xor ebx, ebx
+  THIS_ECX_MOVED_TO_ESI_WITHIN_6_INSNS=True INDEX=[2]
+
+== E10 CONCLUSION SUPPORT (lead C7 evidence table) ==
+ENTRY=0x00490490 SITE=0x00490556 CALLERS=3 VTABLE_IMMEDIATE_COUNT=0 CLASSES=none
+ENTRY=0x005d7f20 SITE=0x005d7f56 CALLERS=0 VTABLE_IMMEDIATE_COUNT=2 CLASSES=?$VectorClass@PAVMultiplayerTeam@@,MultiplayerGameMode
+ENTRY=0x005f1960 SITE=0x005f1966 CALLERS=6 VTABLE_IMMEDIATE_COUNT=0 CLASSES=none
+ENTRY=0x005d5d20 SITE=0x005d5d59 CALLERS=7 VTABLE_IMMEDIATE_COUNT=2 CLASSES=?$VectorClass@PAVMultiplayerTeam@@,MultiplayerGameMode
+UNROLLED_RUN_490490 sites=0x490556,0x490566,0x490576,0x490586 bytes=8b4e38,8b4e3c,8b4e40,8b4e44
+
+== VERDICTS ==
+C1 CONFIRMED exe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 image_base=0x00400000 sections=5 tsv_rows=1392706 tsv_ascending=True classes=988 sweep_rows=1392527
+C2 CONFIRMED strict_census_count=4 sites=0x00490556,0x005d5d59,0x005d7f56,0x005f1966 all_bytes_8b4e38=True all_base_esi=True raw_candidates=588 near_misses=584
+C3 CONFIRMED site=0x00490556 entry=0x00490490 ret=0x00490b8a count=630 prev_ret=0x00490488 pad=7; site=0x005d7f56 entry=0x005d7f20 ret=0x005d7fc7 count=60 prev_ret=0x005d7f1e pad=1; site=0x005f1966 entry=0x005f1960 ret=0x005f19b9 count=37 prev_ret=0x005f1953 pad=12; site=0x005d5d59 entry=0x005d5d20 ret=0x005d5dad count=55 prev_ret=0x005d5d1d pad=0
+C4 CONFIRMED 007EED60_owner=MultiplayerGameMode 007EEE54_owner=?$VectorClass@PAVMultiplayerTeam@@ stores_5d7f20=0x005d7f26,0x005d7f86 stores_5d5d20=0x005d5d29,0x005d5d89 stores_490490=0 stores_5f1960=0
+C5 CONFIRMED entry=0x00490490 tsv=3 raw=3; entry=0x005d5d20 tsv=7 raw=7; entry=0x005d7f20 tsv=0 raw=0; entry=0x005f1960 tsv=6 raw=6
+C6 CONFIRMED symbols_has_007EED60=True symbols_has_007EEE54=True six_digit_key_hit=False padded_key_hit=True cardA_negative_sentence=True
+C7 CONFIRMED vtable_installers=0x5d7f20,0x5d5d20 non_installers=0x490490,0x5f1960 callers 3/0/6/7
+VERDICT_LINE=C1=CONFIRMED C2=CONFIRMED C3=CONFIRMED C4=CONFIRMED C5=CONFIRMED C6=CONFIRMED C7=CONFIRMED
+
+== E11 MEASUREMENTS FOR THE ADDITIONAL FINDINGS ==
+RAW_MOV_FROM_BASE_PLUS_DISP_CANDIDATES=60294
+RELAXED_DISP_CENSUS_COUNT=125
+RELAXED_DISP_CENSUS_SITES=0x0040150a@0x10c,0x0040151a@0x110,0x00401583@0x10c,0x00401593@0x110,0x00401891@0x110,0x00407b14@0x14,0x00407b20@0x7c,0x00407b9b@0x7c,0x00407bde@0x7c,0x00407f23@0x7c,0x00410e53@0x14,0x0047bb91@0xfc,0x004904a6@0xc,0x004904b6@0x10,0x004904c6@0x14,0x004904d6@0x18,0x004904e6@0x1c,0x004904f6@0x20,0x00490506@0x24,0x00490516@0x28,0x00490526@0x2c,0x00490536@0x30,0x00490546@0x34,0x00490556@0x38,0x00490566@0x3c,0x00490576@0x40,0x00490586@0x44,0x00490596@0x48,0x004905a6@0x4c,0x004905b6@0x50,0x004905c6@0x54,0x004905d6@0x58,0x004905e6@0x5c,0x004905f6@0x60,0x00490606@0x64,0x00490616@0x68,0x00490626@0x6c,0x00490636@0x70,0x00490646@0x74,0x00490656@0x78,0x00490666@0x7c,0x00490676@0x8c,0x0049068c@0x90,0x004906a2@0x80,0x004906b8@0x84,0x004906ce@0x88,0x004906e4@0x94,0x004906fa@0x98,0x00490710@0x9c,0x00490726@0xa0,0x0049073c@0xa4,0x00490752@0xa8,0x00490768@0xac,0x0049077e@0xb0,0x00490794@0xb4,0x004907aa@0xb8,0x004907c0@0xbc,0x004907d6@0xc0,0x004907ec@0xc4,0x00490802@0xc8,0x00490818@0xcc,0x0049082e@0xd0,0x00490844@0xd4,0x0049085a@0xd8,0x00490870@0xdc,0x00490886@0xe0,0x0049089c@0xe4,0x004908b2@0xe8,0x004908c8@0xec,0x00540a0c@0x48,0x00540a1c@0x4c,0x00540a2c@0x50,0x00540ad3@0x48,0x00540ae3@0x4c,0x00540af3@0x50,0x005543ec@0x60,0x00595968@0x178,0x005ae463@0xb4,0x005ae47d@0xb0,0x005ae497@0xac,0x005c16d1@0x50,0x005d2e61@0x18,0x005d3aba@0x24,0x005d5d59@0x38,0x005d7f56@0x38,0x005f1966@0x38,0x006123bb@0x10,0x006154ad@0x10,0x00615510@0x58,0x00615529@0x60,0x00615c0c@0x60,0x00615d21@0x10,0x006160f3@0x60,0x00616175@0x60,0x0061619b@0x58,0x00616238@0x60,0x00617fb2@0x10,0x00619195@0x10,0x0061cba3@0x10,0x00622415@0x10,0x00627ad1@0x100,0x00627c76@0x100,0x0065474a@0x121c,0x00655a96@0x121c,0x00655aac@0x1220,0x0068c863@0x30c,0x0068ea36@0x14,0x0068ea46@0xc,0x0068ea56@0x10,0x006b1d1d@0x40,0x007680d9@0x14,0x00768a38@0x78,0x0076c884@0x46c,0x0076c8c8@0x484,0x007af516@0x14,0x007af523@0x18,0x007b0456@0x14,0x007b0463@0x18,0x007b8927@0x44,0x007b8937@0x58,0x007b8947@0x6c,0x007b8c9c@0x44,0x007b8cd9@0x58,0x007b8d16@0x6c,0x007bcae0@0x14
+RELAXED_DISP_DISTINCT_DISPLACEMENTS=0x10,0x100,0x10c,0x110,0x121c,0x1220,0x14,0x178,0x18,0x1c,0x20,0x24,0x28,0x2c,0x30,0x30c,0x34,0x38,0x3c,0x40,0x44,0x46c,0x48,0x484,0x4c,0x50,0x54,0x58,0x5c,0x60,0x64,0x68,0x6c,0x70,0x74,0x78,0x7c,0x80,0x84,0x88,0x8c,0x90,0x94,0x98,0x9c,0xa0,0xa4,0xa8,0xac,0xb0,0xb4,0xb8,0xbc,0xc,0xc0,0xc4,0xc8,0xcc,0xd0,0xd4,0xd8,0xdc,0xe0,0xe4,0xe8,0xec,0xfc
+RELAXED_RUN_0x4904a6_TO_0x4908c8_COUNT=57
+RELAXED_UNROLLED_RUN_490490_COUNT=4
+ENTRY=0x005d7f20 VEC_STORE=0x005d7f86 DEST=dword ptr [edi], 0x7eee54
+  DEST_REG_HISTORY 0x005d7f24 xor edi, edi
+  DEST_REG_HISTORY 0x005d7f4e lea edi, [esi + 8]
+  DEST_REG_LAST_WRITER=0x005d7f4e lea edi, [esi + 8]
+ENTRY=0x005d5d20 VEC_STORE=0x005d5d89 DEST=dword ptr [edi], 0x7eee54
+  DEST_REG_HISTORY 0x005d5d27 xor edi, edi
+  DEST_REG_HISTORY 0x005d5d51 lea edi, [esi + 8]
+  DEST_REG_LAST_WRITER=0x005d5d51 lea edi, [esi + 8]
+AF5_DECOY_RAW_0x5d5d3c=3bcb
+AF5_DECOY_BYTE_AT_0x5d5d3d=0xcb
+AF5_FALSE_ENTRY_A_RAW_SCAN_WOULD_REPORT=0x005d5d3e ACTUAL_CONTAINING_ENTRY=0x005d5d20
+SITE=0x00490556 POST_CALL_FIELD_STORE=0x00490563 mov dword ptr [esi + 0x38], edi
+SITE=0x005f1966 POST_CALL_FIELD_STORE=0x005f1973 mov dword ptr [esi + 0x38], edi
+
+== ADDITIONAL FINDINGS ==
+AF1 The lead +0x38 sites in 0x490490 and 0x5f1966 dereference the member field at this+0x38, not the this pointer itself. esi is loaded from ecx at entry, and 0x490563 executes mov dword ptr [esi+0x38], edi with edi zeroed, so the field is explicitly nulled after the virtual call. Class resolution therefore needs the code that assigns this+0x38, which no measured function in this window provides.
+AF2 The +0x38 form in 0x490490 sits inside a large unrolled member-cleanup loop. With the lead displacement fixed at exactly 0x38 the census is four, but the same three-instruction prologue plus pointee call shape occurs 125 times when the displacement is left free, including a contiguous run of 40 occurrences from 0x4904a6 to 0x4908c8 at every 4 bytes. The count of four is therefore entirely a consequence of pinning the displacement to 0x38.
+AF3 Both 0x7eee54 installs in 0x5d7f20 and 0x5d5d20 write through edi, which held this+8 and is later used as lea edi, [esi+8] / mov ecx, edi. The VectorClass vtable is installed into a member subobject, not into the object whose +0x38 field is dereferenced. The lead store addresses are correct but do not bind 0x7eee54 to the class of the +0x38 owner.
+AF4 cardA E5 iterated only three of the four sites, so its displacement-zero vtable store check never covered 0x5d5d20, which does install both vtable values at 0x5d5d29 and 0x5d5d89. That omission, not only the normalization bug, contributed to the cardA error.
+AF5 An unbounded backward scan for ret opcode bytes hits the 0xcb byte at 0x5d5d3d, which is the second byte of cmp ecx, ebx at 0x5d5d3c, and would report a false function entry at 0x5d5d3e. This audit avoided that class of error by building the ret set from a linear disassembly sweep; any sibling audit using raw opcode search should re-check 0x5d5d3e versus 0x5d5d20.
+AF6 Raw byte candidates for mov r32,[base32+0x38] exceed the TSV mov count because unaligned byte patterns appear inside other instructions; disasm_lite confirmation at the candidate address reduced raw_candidates=588 to strict=4.
+AF7 0x5d7f20 has zero static callers under both methods, so its object reaches the vtable install path through an indirect call or a table entry; class attribution for that object rests only on the in-function vtable immediate store.
+
+== SELF-CHECK ==
+PASS E1 sha256 equals lead value 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PASS E1 image base is 0x400000 0x00400000
+PASS E1 exactly five sections 5
+PASS E1 file size is 4825360 4825360
+PASS E1 text raw range inside file 
+PASS E2 sweep completed over the whole text section 0x007e038c
+PASS E2 sweep first instruction is 0x401000 0x00401000
+PASS E2 sweep last instruction is 0x7e038c ret 0x007e038c ret
+PASS E3 site 0x00490556 entry equals lead measured=0x00490490 lead=0x00490490
+PASS E3 site 0x00490556 first ret equals lead measured=0x00490b8a lead=0x00490b8a
+PASS E3 site 0x00490556 instruction count equals lead measured=630 lead=630
+PASS E3 site 0x00490556 lies inside entry..first_ret 
+PASS E3 site 0x00490556 reached at exact address by contiguous decode from entry 
+PASS E3 site 0x005d7f56 entry equals lead measured=0x005d7f20 lead=0x005d7f20
+PASS E3 site 0x005d7f56 first ret equals lead measured=0x005d7fc7 lead=0x005d7fc7
+PASS E3 site 0x005d7f56 instruction count equals lead measured=60 lead=60
+PASS E3 site 0x005d7f56 lies inside entry..first_ret 
+PASS E3 site 0x005d7f56 reached at exact address by contiguous decode from entry 
+PASS E3 site 0x005f1966 entry equals lead measured=0x005f1960 lead=0x005f1960
+PASS E3 site 0x005f1966 first ret equals lead measured=0x005f19b9 lead=0x005f19b9
+PASS E3 site 0x005f1966 instruction count equals lead measured=37 lead=37
+PASS E3 site 0x005f1966 lies inside entry..first_ret 
+PASS E3 site 0x005f1966 reached at exact address by contiguous decode from entry 
+PASS E3 site 0x005d5d59 entry equals lead measured=0x005d5d20 lead=0x005d5d20
+PASS E3 site 0x005d5d59 first ret equals lead measured=0x005d5dad lead=0x005d5dad
+PASS E3 site 0x005d5d59 instruction count equals lead measured=55 lead=55
+PASS E3 site 0x005d5d59 lies inside entry..first_ret 
+PASS E3 site 0x005d5d59 reached at exact address by contiguous decode from entry 
+PASS E4 strict census count is exactly four 4
+PASS E4 census site set equals lead site set 0x00490556,0x005d5d59,0x005d7f56,0x005f1966
+PASS E4 all four strict sites are 8b4e38 8b4e38,8b4e38,8b4e38,8b4e38
+PASS E4 all four strict sites use esi as base esi,esi,esi,esi
+PASS E4 all four strict sites use ecx as pointee register ecx,ecx,ecx,ecx
+PASS E4 all four load and call the pointee first dword 
+PASS E4 negative control 0x490566 is 8b4e3c and not in census 
+PASS E5 symbols class count is 988 988
+PASS E5 symbols image base matches PE 00400000
+PASS E5 007EED60 owned by MultiplayerGameMode ['MultiplayerGameMode']
+PASS E5 007EEE54 owned by VectorClass of MultiplayerTeam pointer ['?$VectorClass@PAVMultiplayerTeam@@']
+PASS E5 positive control 007EED20 is a vtable_va ['?$DynamicVectorClass@PAVMultiplayerGameMode@@']
+PASS E5 all vtable_va keys are 8 uppercase hex digits 0
+PASS E5 store at 0x005d5d29 writes 007EED60 mov dword ptr [esi], 0x7eed60
+PASS E5 store at 0x005d5d89 writes 007EEE54 mov dword ptr [edi], 0x7eee54
+PASS E5 store at 0x005d7f26 writes 007EED60 mov dword ptr [esi], 0x7eed60
+PASS E5 store at 0x005d7f86 writes 007EEE54 mov dword ptr [edi], 0x7eee54
+PASS E5 0x490490 installs no vtable_va immediate 0
+PASS E5 0x490490 prologue bytes 568bf157 568bf157
+PASS E5 0x5d7f20 installs exactly the two claimed vtable immediates 0x005d7f26,0x005d7f86
+PASS E5 0x5d7f20 store order matches lead addresses 0x005d7f26,0x005d7f86
+PASS E5 0x5f1960 installs no vtable_va immediate 0
+PASS E5 0x5f1960 prologue bytes 568bf157 568bf157
+PASS E5 0x5d5d20 installs exactly the two claimed vtable immediates 0x005d5d29,0x005d5d89
+PASS E5 0x5d5d20 store order matches lead addresses 0x005d5d29,0x005d5d89
+PASS E6 TSV row count is 1392706 1392706
+PASS E6 TSV strictly ascending 
+PASS E6 TSV first row is 0x401000 0x00401000
+PASS E6 TSV last row is 0x7e038c ret 0x007e038c
+PASS E6 TSV byte column matches raw PE on 1/500 sample sampled=2785 bad=0
+PASS E6 TSV has no malformed rows 0
+PASS E6 every TSV ret instruction is also found by the sweep 0
+PASS E6 sweep-only rets are interior bytes of TSV instructions, not instruction starts sweep_only=2 interior=2
+PASS E6 sweep and TSV agree on first and last instruction tsv_last=0x007e038c sweep_last=0x007e038c
+PASS E6 sweep row count within 0.02 percent of TSV row count tsv=1392706 sweep=1392527 delta=179
+PASS E6 TSV window 0x00490556 matches sweep boundaries and count tsv_first=0x00490490 tsv_last=0x00490b8a rows=630 sweep=630
+PASS E6 TSV window 0x00490556 contains a ret row only at first_ret 0x00490b8a
+PASS E6 TSV window 0x005d7f56 matches sweep boundaries and count tsv_first=0x005d7f20 tsv_last=0x005d7fc7 rows=60 sweep=60
+PASS E6 TSV window 0x005d7f56 contains a ret row only at first_ret 0x005d7fc7
+PASS E6 TSV window 0x005f1966 matches sweep boundaries and count tsv_first=0x005f1960 tsv_last=0x005f19b9 rows=37 sweep=37
+PASS E6 TSV window 0x005f1966 contains a ret row only at first_ret 0x005f19b9
+PASS E6 TSV window 0x005d5d59 matches sweep boundaries and count tsv_first=0x005d5d20 tsv_last=0x005d5dad rows=55 sweep=55
+PASS E6 TSV window 0x005d5d59 contains a ret row only at first_ret 0x005d5dad
+PASS E7 entry 0x00490490 TSV callers equal lead list 0x0049040a,0x004911df,0x0049121a
+PASS E7 entry 0x00490490 raw E8 callers equal lead list 0x0049040a,0x004911df,0x0049121a
+PASS E7 entry 0x00490490 both methods agree on count and addresses 
+PASS E7 entry 0x00490490 every raw E8 hit decodes as call to that entry boundary=3 hits=3
+PASS E7 entry 0x005d5d20 TSV callers equal lead list 0x005c0fe9,0x005c179a,0x005c5e49,0x005c61a9,0x005c9449,0x005cabd9,0x005cb549
+PASS E7 entry 0x005d5d20 raw E8 callers equal lead list 0x005c0fe9,0x005c179a,0x005c5e49,0x005c61a9,0x005c9449,0x005cabd9,0x005cb549
+PASS E7 entry 0x005d5d20 both methods agree on count and addresses 
+PASS E7 entry 0x005d5d20 every raw E8 hit decodes as call to that entry boundary=7 hits=7
+PASS E7 entry 0x005d7f20 TSV callers equal lead list none
+PASS E7 entry 0x005d7f20 raw E8 callers equal lead list none
+PASS E7 entry 0x005d7f20 both methods agree on count and addresses 
+PASS E7 entry 0x005d7f20 every raw E8 hit decodes as call to that entry boundary=0 hits=0
+PASS E7 entry 0x005f1960 TSV callers equal lead list 0x005f0227,0x005f1673,0x005f16b0,0x005f1bab,0x005f3673,0x005f36b0
+PASS E7 entry 0x005f1960 raw E8 callers equal lead list 0x005f0227,0x005f1673,0x005f16b0,0x005f1bab,0x005f3673,0x005f36b0
+PASS E7 entry 0x005f1960 both methods agree on count and addresses 
+PASS E7 entry 0x005f1960 every raw E8 hit decodes as call to that entry boundary=6 hits=6
+PASS E7 all four entries agree across both methods 
+PASS E7 negative control 0x00100000 has zero callers in both methods 
+PASS E7 negative control 0x005d7f24 has zero callers in both methods 
+PASS E7 negative control 0x0049048f has zero callers in both methods 
+PASS E8 007EED60 appears in symbols.json 1
+PASS E8 007EEE54 appears in symbols.json 1
+PASS E8 symbols.json stores both values zero padded to 8 digits bare60=0 bare54=0
+PASS E8 cardA style 6 digit key misses the map 
+PASS E8 zero padding resolves both keys 
+PASS E8 cardA.txt contains the refuted neither-a-vtable_va sentence 
+PASS E8 cardB.txt reports both values as vtable_va 
+PASS E8 cardB.txt measured four displacement zero stores 6
+PASS E9 site 0x00490556 function moves ecx into esi in the prologue 
+PASS E9 site 0x005d7f56 function moves ecx into esi in the prologue 
+PASS E9 site 0x005f1966 function moves ecx into esi in the prologue 
+PASS E9 site 0x005d5d59 function moves ecx into esi in the prologue 
+PASS E10 entry 0x00490490 vtable presence matches lead 0
+PASS E10 entry 0x005d7f20 vtable presence matches lead 2
+PASS E10 entry 0x005f1960 vtable presence matches lead 0
+PASS E10 entry 0x005d5d20 vtable presence matches lead 2
+PASS E10 only the two 0x5d7f20 and 0x5d5d20 functions install vtable immediates 4
+PASS E10 0x5d5d59 moves esi plus 0x38 ecx, dword ptr [esi + 0x38]
+PASS E10 0x490490 run is unrolled: consecutive 8b4e38/3c/40/44 sites 
+PASS E11 relaxed census contains the four strict sites 125
+PASS E11 relaxed displacement census count is 125 125
+PASS E11 only displacement exactly 0x38 yields four sites 4
+PASS E11 all four unrolled 0x4905xx offsets satisfy the relaxed form 4
+PASS E11 entry 0x005d7f20 writes 0x7eee54 through a register last loaded from this+0x8 lea edi, [esi + 8]
+PASS E11 entry 0x005d5d20 writes 0x7eee54 through a register last loaded from this+0x8 lea edi, [esi + 8]
+PASS E11 decoy 0xcb at 0x5d5d3d is the second byte of cmp ecx, ebx 
+PASS E11 decoy 0xcb is not an instruction start in the sweep 
+PASS E11 site 0x00490556 nulls or rewrites the +0x38 field just after the call 
+PASS E11 site 0x005f1966 nulls or rewrites the +0x38 field just after the call 
+SELF_CHECK_TOTAL=120
+SELF_CHECK_PASS=120
+SELF_CHECK_FAIL=0

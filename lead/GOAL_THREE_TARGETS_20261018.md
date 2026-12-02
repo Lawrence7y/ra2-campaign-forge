@@ -52293,3 +52293,23 @@ R291E 静态取证：0x5d79d0 call [edx+4] 的 edx 来自 0x5d7590 入参（栈�
 
 ## §1440（R293P：0x7c8e17 调用点形态全表 + 0x7c9442 分配链边界）
 静态可判：0x7c8e17 的 2832 精确调用点由 TSV 与 PE E8 双证；8 指令窗口 imm8=1062/imm32=544/register=1143/none=83；11 个 push 0x58 窗口恢复但紧邻仅 10；四函数边界与 0x7c946a 非指令边界实测；0x7c9442 的 cmp -0x20/ja 与 eax 零且 flag 非零 conjunction 有字节证据。静态不可判：其余调用点业务语义、运行期 size、全局空闲表头、间接落点与分配地址。审计 1180 三条 PARTIAL 经主会话复算成立并订正；门禁 C16b unpinned 11 节仍 FAIL。
+
+
+## §1441（R293Q：+0x38 成员指针字段与 0x7eed20 的 DynamicVectorClass 归属）
+
+静态可判：+0x38 四处 dword store 全为寄存器源（零或分配器指针），无 vtable 立即数；构造与惰性初始化的 slot-0 安装为 0x7eed60 与 0x7e1af4。析构 0x5d5d59/0x5d5d60/0x5d5d64 经 +0x38 pointee 首 dword 间接虚调用，排除第二 vptr install 解释并支持独立多态成员对象。0x7eed20 为 ?$DynamicVectorClass@PAVMultiplayerGameMode@@ 的 vtable（七槽逐项一致，COL 0x806f28，TD 0x8307f0，name 后缀 MultiplayerGameMode）；0x7eed3c=0x806f58 是 0x7eed40 基类 vtable 的 COL，0x7eed24 不是 vtable。0x5d8713 写 0x7eed20 到新对象偏移 0，非 CCINIClass+0x38。静态不可判：运行期分配地址与动态类型、0x4741f0 实参语义、全局 125 处 +0x38 间接调用归属、0x58 字节数含义与源码字段名。审计 1184 两条 PARTIAL 均属提问侧措辞错误，复算后卡片结论成立。证据 _r293/r293q/EVIDENCE_R293Q.md。
+
+## §1442（R293R）
+0x7eed20 构造链入口 0x5d86d0/首 ret 0x5d872a，唯一调用方 0x5d7d08，分配路径 shl eax,2/push eax/call 0x7c8e17；0x7eed40 同函数同族。析构 +0x38 pointee 首 dword 虚调用序列 8b4e38/8b11/ff12，RTTI 两候选 slot0 不同，静态不可择一。TSV +0x38 操作数 1242，严格三指令 vptr 形态四处。task 1186/1187 hy4flash-free 16/25 轮（1187 OVERTIME）35/42 PASS，审计 1188 13 CONFIRMED/3 PARTIAL/0 REFUTED（PARTIAL 为提问侧措辞），主会话 48+12 PASS。运行期值须 win-main；门禁 C16b 重钉 376..389。证据 _r293/r293r/EVIDENCE_R293R.md。
+
+## §1443（R293S）
+三处 +0x38 vptr 形态站点 0x490556/0x5d7f56/0x5f1966 加参考 0x5d5d59 共享 8b4e38 解引用形态，入口 0x490490/0x5d7f20/0x5f1960/0x5d5d20。仅 0x5d7f20 与 0x5d5d20 安装 007EED60 MultiplayerGameMode 与 007EEE54 VectorClass<MultiplayerTeam>；后者写 this+8 子对象，不绑定 +0x38 宿主类。调用方 TSV+E8 双证 3/0/6/7。task 1190/1191 hy4flash-free 45/41 轮 23/30 PASS，审计 1192 33 轮 OVERTIME 120 PASS C1..C7 CONFIRMED，主会话 66 PASS；AF2 修正放宽形态计数 158/连续段 57、位移 0x38 恰 4。运行期须 win-main；门禁 C16b 重钉 376..390。证据 _r293/r293s/EVIDENCE_R293S.md。
+
+
+## §1444（R293T）
+0x490490 清理序列定性：编译期全展开（窗口 0x4904a6..0x4908c8 无向后跳转、字段 4 字节步进、56 个 ff10/ff12 disp0 间接调用、0x490563 写回清零）；调用方回溯补出类身份 ConvertClass（0x7e5358，3 处 vptr 安装 0x48e93b/0x490404/0x491214，唯一虚函 0x491210）。四处 +0x38 vptr 形态全为成员判空，比较 opcodes 3bcf/85c9/3bcf/3bcb 语义等价。严格形态统计 Card B 口径 3bcf×3/85c9×16/3bcb×4，主会话含 SIB 口径 85c9×25（口径差异）。task 1194/1195 hy4flash-free 14/40 轮 33/58 PASS 无 OVERTIME；审计 1196 未交付产物，主会话 39 PASS/0 FAIL。运行期须 win-main；门禁 check_disc exit 0、C16b unpinned 0。证据 _r293/r293t/EVIDENCE_R293T.md。
+
+## §1445（R293U）
+ConvertClass 清理辅助 0x490490 的 56 个间接调用逐条定案：ff10 28 / ff12 28，字段源 [esi+disp] 56 个互异，disp 0x0c..0xe8 步长 4，含 0x38、不含 0x178；的统一形态为 mov ecx,[esi+disp] -> cmp ecx,edi -> je -> mov eax|edx,[ecx] -> push 1 -> call [reg] -> mov [esi+disp],edi。0x48e740 构造零写 56 槽并于 0x48e93b 装 0x7e5358=ConvertClass；push 0x100 分配写入 +0x178。56 槽属 ConvertClass 成员对象家族，pointee 具体类静态不可判。
+0x59d510 索引式 0x59e2ea 8b4c1138 与标量式 0x59e2f2 8b4838 均为偏移 0x38 读取，但语义不同：索引式 base=ecx（shl 4 算术链）、index=edx（全局 [0xabed10]）、后跟 cmp ecx,esi（esi=[ebx+0x308]，非零源），标量式 cmp ecx,edi（edi 由 xor edi,edi 清零）才是严格 vptr 判空；两链均无 ff /2 调用。索引式是否数组元素访问静态不可判。
+task 1198/1199 实跑 31/33 轮 42/55 PASS（1199 OVERTIME）；审计 1200 实跑 27 轮 OVERTIME，总体 FAIL，核心发现 strict_sib 应为 9 而非 13。主会话 lead_recalc 57 PASS/0 FAIL，复算 Card B 口径 13 与审计修正口径 9 均成立。证据 _r293/r293u/EVIDENCE_R293U.md。

@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1184,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 28,
+      "elapsed_sec": 957,
+      "elapsed_min": 15.95,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 15.95' vs 预算 8.0']",
+      "result": "审计完成，产物已写入 `_r293/r293q/audit/audit.txt`（150 行，LF only，CR=0，反引号=0），可为审计脚本复算：`_r293/r293q/audit/audit_run.py`。\n\n## 结论：CONFIRMED 14 / PARTIAL 2 / REFUTED 0（16 条），自检 39 PASS / 0 FAIL\n\n单次批处理完成：`insn.tsv` 一次顺序扫描（1392706 行、严格递增、0 行异常列数）、PE 字节一次加载、`symbols.json` 一次装载。\n\n| Claim | 判定 | 关键实测 |\n|---|---|---|\n| 1 | CONFIRMED | sha256=73201c…7476，行数 1392706，classes=988 |\n| 2 | CONFIRMED | 0x5d5b60→ret 0x18 @0x5d5d1d，135 条；0x5d67b0→ret @0x5d688d，71 条；两窗口内各仅 1 个 ret |\n| 3 | CONFIRMED | 恰 4 个 +0x38 dword store；ebx 在两处 store 前的唯一定义均为 `xor ebx,ebx`（0x5d5b6d / 0x5d67b7），后两处源为 edi / esi（分配器结果） |\n| 4 | CONFIRMED | 0x5d5be1=c70660ed7e00(0x7eed60)、0x5d5c23=c707f41a7e00、0x5d6826=c706f41a7e00(0x7e1af4)；四个 +0x38 store 全为寄存器源 |\n| 5 | CONFIRMED | 33db / 395f38 / 0f85bf000000，rel32=0xbf，目标 0x5d6885；受保护段 58 条，内含 0x5d681d、0x5d6839 两个 +0x38 store |\n| 6 | CONFIRMED | 0x5d6839=897738（非 pattern）；0x5d8713=c70620ed7e00；全镜像该 pattern 仅出现 1 次 |\n| 7 | **PARTIAL** | “vtable_va 恰为 0x7eed20 的类数为 0”**被推翻**：实测 1 个（?$DynamicVectorClass@PAVMultiplayerGameMode@@）；七槽与 vfuncs 完全一致 |\n| 8 | CONFIRMED | 0x7eed18→0x83079c→\"MultiplayerDialogSettings\"；0x7eed1c=0x806f28=COL，COL+0xc=0x8307f0=TD；TD 名串实际起于 TD+8（带 .?AV 前缀），TD+0xc 是同一串的 +4 位移视图 |\n| 9 | **PARTIAL** | 0x7eed3c=0x806f58 属实，且该 COL 属于 **0x7eed40** 的 vtable（symbols ?$VectorClass@PAVMultiplayerGameMode@@），不是 0x7eed24；0x7eed24 根本不是 vtable（其 dword=0x5d8550，是 0x7eed20 的 slot 1） |\n| 10 | CONFIRMED | 操作数为 0x5d8110 / 0x7eed20 的直接 call 均为 0（仅就“直接 call”成立，间接/寄存器形式 26531 条） |\n| 11 | CONFIRMED | +0x38 读取共 9 处（≥5），其后 3 条指令内无 `call/jmp dword ptr [reg]` |\n| 12 | CONFIRMED | 0x5d6857=8b4f38，0x5d685a=e891d9e9ff→0x4741f0 |\n| 13 | CONFIRMED | 0x7eed60 路径在 0x5d5c23 装 0x7e1af4 到 pointee 偏移 0，由 0x58 字节分配得来；主对象 vptr 只在位移 0 装入 |\n| 14 | CONFIRMED | 四文件中 `0x58` / `byte count` 命中数均为 0；唯一 heap 提法是 UNDECIDABLE 免责句 |\n| 15 | CONFIRMED | CR=0、backtick=0；两脚本 py_compile OK |\n| 16 | CONFIRMED | 独立重跑：cardA 40/0、cardB 46/0，且两 txt 与审计前逐字节相同（我未改动交付物，最终 sha 仍为 c9a592… / 2e69e9…） |\n\n## 额外发现（第 7 条之外）\n- **F5（最重要）**：析构函数 0x5d5d20 中 0x5d5d59 读 `[esi+0x38]`，随后 `mov edx,[ecx] / push 1 / call dword ptr [edx]`（0x5d5d60..0x5d5d64）——对 +0x38 所指对象做虚析构调用。两张卡都把 +0x38 读取普查限定在两个 ctor 体内，因此漏掉此站点；这是“+0x38 是独立分配的具多态成员对象”的最强字节证据（支持而非削弱卡面结论）。\n- **F1**：cardB 的 125 条 `[reg+0x38]` 间接调用被我独立复算确认为 125（位移 0x38 相关行共 4331）。\n- F2/F4/F6 为偏移与措辞细节（TD 名起点、8 dword 跨两条 RTTI 记录、0x7eed18 与 0x7eed1c 是两回事），不影响执行卡结论。\n\n净结果：两张执行卡的实质结论全部经受复核；只有 claim 7 的“零类”前提与 claim 9 的“0x7eed24 相邻 vtable”表述被证伪，二者均属审计提问侧的措辞错误，卡片本身（cardB）写的是正确地址 0x7eed40。",
+      "error": null
+    }
+  ]
+}

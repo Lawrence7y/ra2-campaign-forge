@@ -1,0 +1,919 @@
+== E1 INPUT INVENTORY ==
+EXE sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXPECTED sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXE sha256 matches expected: True
+PE image base: 0x400000
+PE section count: 5
+  section .text    VA 0x00401000 vlen 0x3e0000 raw 0x1000 rlen 0x3e0000
+  section .rdata   VA 0x007e1000 vlen 0x31000 raw 0x3e1000 rlen 0x31000
+  section .data    VA 0x00812000 vlen 0x367be4 raw 0x412000 rlen 0x6c000
+  section .rsrc    VA 0x00b7a000 vlen 0x19000 raw 0x47e000 rlen 0x19000
+  section .detour  VA 0x00b93000 vlen 0x3000 raw 0x497000 rlen 0x3000
+insn.tsv row count: 1392706
+insn.tsv strictly ascending addresses: True
+symbols.json class count: 988
+symbols.json distinct vtable_va count: 954
+symbols.json 007EED20 classes: ?$DynamicVectorClass@PAVMultiplayerGameMode@@
+
+== E2 STRICT-FORM CENSUS ==
+Definition: 3 consecutive TSV entries (a, a+1, a+2) where entry 1 is mov r32,[base32+0x38],
+entry 2 is cmp r32,r32 or test r32,r32 whose operands include the loaded destination register,
+entry 3 is je/jne/jz/jnz to an immediate target; within the next 8 entries there is
+mov tmp32,[loaded-destination-register] followed within 3 entries by call dword ptr [tmp32] encoded ff /2.
+Strict-form site count: 4
+  site 0x00490556 seed=esi
+    ins1 00490556  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+    ins2 00490559  3bcf  cmp    ecx, edi
+    ins3 0049055b  7406  je     0x490563
+    deref 0049055d  8b01  mov    eax, dword ptr [ecx]
+    call  00490561  ff10  call   dword ptr [eax]
+  site 0x005d5d59 seed=esi
+    ins1 005d5d59  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+    ins2 005d5d5c  3bcb  cmp    ecx, ebx
+    ins3 005d5d5e  7406  je     0x5d5d66
+    deref 005d5d60  8b11  mov    edx, dword ptr [ecx]
+    call  005d5d64  ff12  call   dword ptr [edx]
+  site 0x005d7f56 seed=esi
+    ins1 005d7f56  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+    ins2 005d7f59  85c9  test   ecx, ecx
+    ins3 005d7f5b  7406  je     0x5d7f63
+    deref 005d7f5d  8b11  mov    edx, dword ptr [ecx]
+    call  005d7f61  ff12  call   dword ptr [edx]
+  site 0x005f1966 seed=esi
+    ins1 005f1966  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+    ins2 005f1969  3bcf  cmp    ecx, edi
+    ins3 005f196b  7409  je     0x5f1976
+    deref 005f196d  8b01  mov    eax, dword ptr [ecx]
+    call  005f1971  ff10  call   dword ptr [eax]
+Sites: 0x490556, 0x5d5d59, 0x5d7f56, 0x5f1966
+
+== E3 SITE NEIGHBOURHOODS AND FUNCTION LISTINGS ==
+Site 0x00490556 neighbourhood (2 before, site, 2 after):
+  00490551  ff12  call   dword ptr [edx]  PE=ff12  TSV=ff12  call dword ptr [edx]
+  00490553  897e34  mov    dword ptr [esi + 0x34], edi  PE=897e34  TSV=897e34  mov dword ptr [esi + 0x34], edi
+  00490556  8b4e38  mov    ecx, dword ptr [esi + 0x38]  PE=8b4e38  TSV=8b4e38  mov ecx, dword ptr [esi + 0x38]
+  00490559  3bcf  cmp    ecx, edi  PE=3bcf  TSV=3bcf  cmp ecx, edi
+  0049055b  7406  je     0x490563  PE=7406  TSV=7406  je 0x490563
+Site 0x005d7f56 neighbourhood (2 before, site, 2 after):
+  005d7f51  8bcf  mov    ecx, edi  PE=8bcf  TSV=8bcf  mov ecx, edi
+  005d7f53  ff500c  call   dword ptr [eax + 0xc]  PE=ff500c  TSV=ff500c  call dword ptr [eax + 0xc]
+  005d7f56  8b4e38  mov    ecx, dword ptr [esi + 0x38]  PE=8b4e38  TSV=8b4e38  mov ecx, dword ptr [esi + 0x38]
+  005d7f59  85c9  test   ecx, ecx  PE=85c9  TSV=85c9  test ecx, ecx
+  005d7f5b  7406  je     0x5d7f63  PE=7406  TSV=7406  je 0x5d7f63
+Site 0x005f1966 neighbourhood (2 before, site, 2 after):
+  005f1963  57  push   edi  PE=57  TSV=57  push edi
+  005f1964  33ff  xor    edi, edi  PE=33ff  TSV=33ff  xor edi, edi
+  005f1966  8b4e38  mov    ecx, dword ptr [esi + 0x38]  PE=8b4e38  TSV=8b4e38  mov ecx, dword ptr [esi + 0x38]
+  005f1969  3bcf  cmp    ecx, edi  PE=3bcf  TSV=3bcf  cmp ecx, edi
+  005f196b  7409  je     0x5f1976  PE=7409  TSV=7409  je 0x5f1976
+Site 0x005d5d59 neighbourhood (2 before, site, 2 after):
+  005d5d54  8bcf  mov    ecx, edi  PE=8bcf  TSV=8bcf  mov ecx, edi
+  005d5d56  ff500c  call   dword ptr [eax + 0xc]  PE=ff500c  TSV=ff500c  call dword ptr [eax + 0xc]
+  005d5d59  8b4e38  mov    ecx, dword ptr [esi + 0x38]  PE=8b4e38  TSV=8b4e38  mov ecx, dword ptr [esi + 0x38]
+  005d5d5c  3bcb  cmp    ecx, ebx  PE=3bcb  TSV=3bcb  cmp ecx, ebx
+  005d5d5e  7406  je     0x5d5d66  PE=7406  TSV=7406  je 0x5d5d66
+
+Function containing 0x00490556: nearest preceding ret 0x00490488; alignment nop padding 0x490489, 0x49048a, 0x49048b, 0x49048c, 0x49048d, 0x49048e, 0x49048f; entry (first non-nop) 0x00490490; first ret after site 0x00490b8a; instruction count 630
+  00490490  56  push   esi
+  00490491  8bf1  mov    esi, ecx
+  00490493  57  push   edi
+  00490494  33ff  xor    edi, edi
+  00490496  8b4e08  mov    ecx, dword ptr [esi + 8]
+  00490499  3bcf  cmp    ecx, edi
+  0049049b  7406  je     0x4904a3
+  0049049d  8b01  mov    eax, dword ptr [ecx]
+  0049049f  6a01  push   1
+  004904a1  ff10  call   dword ptr [eax]
+  004904a3  897e08  mov    dword ptr [esi + 8], edi
+  004904a6  8b4e0c  mov    ecx, dword ptr [esi + 0xc]
+  004904a9  3bcf  cmp    ecx, edi
+  004904ab  7406  je     0x4904b3
+  004904ad  8b11  mov    edx, dword ptr [ecx]
+  004904af  6a01  push   1
+  004904b1  ff12  call   dword ptr [edx]
+  004904b3  897e0c  mov    dword ptr [esi + 0xc], edi
+  004904b6  8b4e10  mov    ecx, dword ptr [esi + 0x10]
+  004904b9  3bcf  cmp    ecx, edi
+  004904bb  7406  je     0x4904c3
+  004904bd  8b01  mov    eax, dword ptr [ecx]
+  004904bf  6a01  push   1
+  004904c1  ff10  call   dword ptr [eax]
+  004904c3  897e10  mov    dword ptr [esi + 0x10], edi
+  004904c6  8b4e14  mov    ecx, dword ptr [esi + 0x14]
+  004904c9  3bcf  cmp    ecx, edi
+  004904cb  7406  je     0x4904d3
+  004904cd  8b11  mov    edx, dword ptr [ecx]
+  004904cf  6a01  push   1
+  004904d1  ff12  call   dword ptr [edx]
+  004904d3  897e14  mov    dword ptr [esi + 0x14], edi
+  004904d6  8b4e18  mov    ecx, dword ptr [esi + 0x18]
+  004904d9  3bcf  cmp    ecx, edi
+  004904db  7406  je     0x4904e3
+  004904dd  8b01  mov    eax, dword ptr [ecx]
+  004904df  6a01  push   1
+  004904e1  ff10  call   dword ptr [eax]
+  004904e3  897e18  mov    dword ptr [esi + 0x18], edi
+  004904e6  8b4e1c  mov    ecx, dword ptr [esi + 0x1c]
+  004904e9  3bcf  cmp    ecx, edi
+  004904eb  7406  je     0x4904f3
+  004904ed  8b11  mov    edx, dword ptr [ecx]
+  004904ef  6a01  push   1
+  004904f1  ff12  call   dword ptr [edx]
+  004904f3  897e1c  mov    dword ptr [esi + 0x1c], edi
+  004904f6  8b4e20  mov    ecx, dword ptr [esi + 0x20]
+  004904f9  3bcf  cmp    ecx, edi
+  004904fb  7406  je     0x490503
+  004904fd  8b01  mov    eax, dword ptr [ecx]
+  004904ff  6a01  push   1
+  00490501  ff10  call   dword ptr [eax]
+  00490503  897e20  mov    dword ptr [esi + 0x20], edi
+  00490506  8b4e24  mov    ecx, dword ptr [esi + 0x24]
+  00490509  3bcf  cmp    ecx, edi
+  0049050b  7406  je     0x490513
+  0049050d  8b11  mov    edx, dword ptr [ecx]
+  0049050f  6a01  push   1
+  00490511  ff12  call   dword ptr [edx]
+  00490513  897e24  mov    dword ptr [esi + 0x24], edi
+  00490516  8b4e28  mov    ecx, dword ptr [esi + 0x28]
+  00490519  3bcf  cmp    ecx, edi
+  0049051b  7406  je     0x490523
+  0049051d  8b01  mov    eax, dword ptr [ecx]
+  0049051f  6a01  push   1
+  00490521  ff10  call   dword ptr [eax]
+  00490523  897e28  mov    dword ptr [esi + 0x28], edi
+  00490526  8b4e2c  mov    ecx, dword ptr [esi + 0x2c]
+  00490529  3bcf  cmp    ecx, edi
+  0049052b  7406  je     0x490533
+  0049052d  8b11  mov    edx, dword ptr [ecx]
+  0049052f  6a01  push   1
+  00490531  ff12  call   dword ptr [edx]
+  00490533  897e2c  mov    dword ptr [esi + 0x2c], edi
+  00490536  8b4e30  mov    ecx, dword ptr [esi + 0x30]
+  00490539  3bcf  cmp    ecx, edi
+  0049053b  7406  je     0x490543
+  0049053d  8b01  mov    eax, dword ptr [ecx]
+  0049053f  6a01  push   1
+  00490541  ff10  call   dword ptr [eax]
+  00490543  897e30  mov    dword ptr [esi + 0x30], edi
+  00490546  8b4e34  mov    ecx, dword ptr [esi + 0x34]
+  00490549  3bcf  cmp    ecx, edi
+  0049054b  7406  je     0x490553
+  0049054d  8b11  mov    edx, dword ptr [ecx]
+  0049054f  6a01  push   1
+  00490551  ff12  call   dword ptr [edx]
+  00490553  897e34  mov    dword ptr [esi + 0x34], edi
+  00490556  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+  00490559  3bcf  cmp    ecx, edi
+  0049055b  7406  je     0x490563
+  0049055d  8b01  mov    eax, dword ptr [ecx]
+  0049055f  6a01  push   1
+  00490561  ff10  call   dword ptr [eax]
+  00490563  897e38  mov    dword ptr [esi + 0x38], edi
+  00490566  8b4e3c  mov    ecx, dword ptr [esi + 0x3c]
+  00490569  3bcf  cmp    ecx, edi
+  0049056b  7406  je     0x490573
+  0049056d  8b11  mov    edx, dword ptr [ecx]
+  0049056f  6a01  push   1
+  00490571  ff12  call   dword ptr [edx]
+  00490573  897e3c  mov    dword ptr [esi + 0x3c], edi
+  00490576  8b4e40  mov    ecx, dword ptr [esi + 0x40]
+  00490579  3bcf  cmp    ecx, edi
+  0049057b  7406  je     0x490583
+  0049057d  8b01  mov    eax, dword ptr [ecx]
+  0049057f  6a01  push   1
+  00490581  ff10  call   dword ptr [eax]
+  00490583  897e40  mov    dword ptr [esi + 0x40], edi
+  00490586  8b4e44  mov    ecx, dword ptr [esi + 0x44]
+  00490589  3bcf  cmp    ecx, edi
+  0049058b  7406  je     0x490593
+  0049058d  8b11  mov    edx, dword ptr [ecx]
+  0049058f  6a01  push   1
+  00490591  ff12  call   dword ptr [edx]
+  00490593  897e44  mov    dword ptr [esi + 0x44], edi
+  00490596  8b4e48  mov    ecx, dword ptr [esi + 0x48]
+  00490599  3bcf  cmp    ecx, edi
+  0049059b  7406  je     0x4905a3
+  0049059d  8b01  mov    eax, dword ptr [ecx]
+  0049059f  6a01  push   1
+  004905a1  ff10  call   dword ptr [eax]
+  004905a3  897e48  mov    dword ptr [esi + 0x48], edi
+  004905a6  8b4e4c  mov    ecx, dword ptr [esi + 0x4c]
+  004905a9  3bcf  cmp    ecx, edi
+  004905ab  7406  je     0x4905b3
+  004905ad  8b11  mov    edx, dword ptr [ecx]
+  004905af  6a01  push   1
+  004905b1  ff12  call   dword ptr [edx]
+  004905b3  897e4c  mov    dword ptr [esi + 0x4c], edi
+  004905b6  8b4e50  mov    ecx, dword ptr [esi + 0x50]
+  004905b9  3bcf  cmp    ecx, edi
+  004905bb  7406  je     0x4905c3
+  004905bd  8b01  mov    eax, dword ptr [ecx]
+  004905bf  6a01  push   1
+  004905c1  ff10  call   dword ptr [eax]
+  004905c3  897e50  mov    dword ptr [esi + 0x50], edi
+  004905c6  8b4e54  mov    ecx, dword ptr [esi + 0x54]
+  004905c9  3bcf  cmp    ecx, edi
+  004905cb  7406  je     0x4905d3
+  004905cd  8b11  mov    edx, dword ptr [ecx]
+  004905cf  6a01  push   1
+  004905d1  ff12  call   dword ptr [edx]
+  004905d3  897e54  mov    dword ptr [esi + 0x54], edi
+  004905d6  8b4e58  mov    ecx, dword ptr [esi + 0x58]
+  004905d9  3bcf  cmp    ecx, edi
+  004905db  7406  je     0x4905e3
+  004905dd  8b01  mov    eax, dword ptr [ecx]
+  004905df  6a01  push   1
+  004905e1  ff10  call   dword ptr [eax]
+  004905e3  897e58  mov    dword ptr [esi + 0x58], edi
+  004905e6  8b4e5c  mov    ecx, dword ptr [esi + 0x5c]
+  004905e9  3bcf  cmp    ecx, edi
+  004905eb  7406  je     0x4905f3
+  004905ed  8b11  mov    edx, dword ptr [ecx]
+  004905ef  6a01  push   1
+  004905f1  ff12  call   dword ptr [edx]
+  004905f3  897e5c  mov    dword ptr [esi + 0x5c], edi
+  004905f6  8b4e60  mov    ecx, dword ptr [esi + 0x60]
+  004905f9  3bcf  cmp    ecx, edi
+  004905fb  7406  je     0x490603
+  004905fd  8b01  mov    eax, dword ptr [ecx]
+  004905ff  6a01  push   1
+  00490601  ff10  call   dword ptr [eax]
+  00490603  897e60  mov    dword ptr [esi + 0x60], edi
+  00490606  8b4e64  mov    ecx, dword ptr [esi + 0x64]
+  00490609  3bcf  cmp    ecx, edi
+  0049060b  7406  je     0x490613
+  0049060d  8b11  mov    edx, dword ptr [ecx]
+  0049060f  6a01  push   1
+  00490611  ff12  call   dword ptr [edx]
+  00490613  897e64  mov    dword ptr [esi + 0x64], edi
+  00490616  8b4e68  mov    ecx, dword ptr [esi + 0x68]
+  00490619  3bcf  cmp    ecx, edi
+  0049061b  7406  je     0x490623
+  0049061d  8b01  mov    eax, dword ptr [ecx]
+  0049061f  6a01  push   1
+  00490621  ff10  call   dword ptr [eax]
+  00490623  897e68  mov    dword ptr [esi + 0x68], edi
+  00490626  8b4e6c  mov    ecx, dword ptr [esi + 0x6c]
+  00490629  3bcf  cmp    ecx, edi
+  0049062b  7406  je     0x490633
+  0049062d  8b11  mov    edx, dword ptr [ecx]
+  0049062f  6a01  push   1
+  00490631  ff12  call   dword ptr [edx]
+  00490633  897e6c  mov    dword ptr [esi + 0x6c], edi
+  00490636  8b4e70  mov    ecx, dword ptr [esi + 0x70]
+  00490639  3bcf  cmp    ecx, edi
+  0049063b  7406  je     0x490643
+  0049063d  8b01  mov    eax, dword ptr [ecx]
+  0049063f  6a01  push   1
+  00490641  ff10  call   dword ptr [eax]
+  00490643  897e70  mov    dword ptr [esi + 0x70], edi
+  00490646  8b4e74  mov    ecx, dword ptr [esi + 0x74]
+  00490649  3bcf  cmp    ecx, edi
+  0049064b  7406  je     0x490653
+  0049064d  8b11  mov    edx, dword ptr [ecx]
+  0049064f  6a01  push   1
+  00490651  ff12  call   dword ptr [edx]
+  00490653  897e74  mov    dword ptr [esi + 0x74], edi
+  00490656  8b4e78  mov    ecx, dword ptr [esi + 0x78]
+  00490659  3bcf  cmp    ecx, edi
+  0049065b  7406  je     0x490663
+  0049065d  8b01  mov    eax, dword ptr [ecx]
+  0049065f  6a01  push   1
+  00490661  ff10  call   dword ptr [eax]
+  00490663  897e78  mov    dword ptr [esi + 0x78], edi
+  00490666  8b4e7c  mov    ecx, dword ptr [esi + 0x7c]
+  00490669  3bcf  cmp    ecx, edi
+  0049066b  7406  je     0x490673
+  0049066d  8b11  mov    edx, dword ptr [ecx]
+  0049066f  6a01  push   1
+  00490671  ff12  call   dword ptr [edx]
+  00490673  897e7c  mov    dword ptr [esi + 0x7c], edi
+  00490676  8b8e8c000000  mov    ecx, dword ptr [esi + 0x8c]
+  0049067c  3bcf  cmp    ecx, edi
+  0049067e  7406  je     0x490686
+  00490680  8b01  mov    eax, dword ptr [ecx]
+  00490682  6a01  push   1
+  00490684  ff10  call   dword ptr [eax]
+  00490686  89be8c000000  mov    dword ptr [esi + 0x8c], edi
+  0049068c  8b8e90000000  mov    ecx, dword ptr [esi + 0x90]
+  00490692  3bcf  cmp    ecx, edi
+  00490694  7406  je     0x49069c
+  00490696  8b11  mov    edx, dword ptr [ecx]
+  00490698  6a01  push   1
+  0049069a  ff12  call   dword ptr [edx]
+  0049069c  89be90000000  mov    dword ptr [esi + 0x90], edi
+  004906a2  8b8e80000000  mov    ecx, dword ptr [esi + 0x80]
+  004906a8  3bcf  cmp    ecx, edi
+  004906aa  7406  je     0x4906b2
+  004906ac  8b01  mov    eax, dword ptr [ecx]
+  004906ae  6a01  push   1
+  004906b0  ff10  call   dword ptr [eax]
+  004906b2  89be80000000  mov    dword ptr [esi + 0x80], edi
+  004906b8  8b8e84000000  mov    ecx, dword ptr [esi + 0x84]
+  004906be  3bcf  cmp    ecx, edi
+  004906c0  7406  je     0x4906c8
+  004906c2  8b11  mov    edx, dword ptr [ecx]
+  004906c4  6a01  push   1
+  004906c6  ff12  call   dword ptr [edx]
+  004906c8  89be84000000  mov    dword ptr [esi + 0x84], edi
+  004906ce  8b8e88000000  mov    ecx, dword ptr [esi + 0x88]
+  004906d4  3bcf  cmp    ecx, edi
+  004906d6  7406  je     0x4906de
+  004906d8  8b01  mov    eax, dword ptr [ecx]
+  004906da  6a01  push   1
+  004906dc  ff10  call   dword ptr [eax]
+  004906de  89be88000000  mov    dword ptr [esi + 0x88], edi
+  004906e4  8b8e94000000  mov    ecx, dword ptr [esi + 0x94]
+  004906ea  3bcf  cmp    ecx, edi
+  004906ec  7406  je     0x4906f4
+  004906ee  8b11  mov    edx, dword ptr [ecx]
+  004906f0  6a01  push   1
+  004906f2  ff12  call   dword ptr [edx]
+  004906f4  89be94000000  mov    dword ptr [esi + 0x94], edi
+  004906fa  8b8e98000000  mov    ecx, dword ptr [esi + 0x98]
+  00490700  3bcf  cmp    ecx, edi
+  00490702  7406  je     0x49070a
+  00490704  8b01  mov    eax, dword ptr [ecx]
+  00490706  6a01  push   1
+  00490708  ff10  call   dword ptr [eax]
+  0049070a  89be98000000  mov    dword ptr [esi + 0x98], edi
+  00490710  8b8e9c000000  mov    ecx, dword ptr [esi + 0x9c]
+  00490716  3bcf  cmp    ecx, edi
+  00490718  7406  je     0x490720
+  0049071a  8b11  mov    edx, dword ptr [ecx]
+  0049071c  6a01  push   1
+  0049071e  ff12  call   dword ptr [edx]
+  00490720  89be9c000000  mov    dword ptr [esi + 0x9c], edi
+  00490726  8b8ea0000000  mov    ecx, dword ptr [esi + 0xa0]
+  0049072c  3bcf  cmp    ecx, edi
+  0049072e  7406  je     0x490736
+  00490730  8b01  mov    eax, dword ptr [ecx]
+  00490732  6a01  push   1
+  00490734  ff10  call   dword ptr [eax]
+  00490736  89bea0000000  mov    dword ptr [esi + 0xa0], edi
+  0049073c  8b8ea4000000  mov    ecx, dword ptr [esi + 0xa4]
+  00490742  3bcf  cmp    ecx, edi
+  00490744  7406  je     0x49074c
+  00490746  8b11  mov    edx, dword ptr [ecx]
+  00490748  6a01  push   1
+  0049074a  ff12  call   dword ptr [edx]
+  0049074c  89bea4000000  mov    dword ptr [esi + 0xa4], edi
+  00490752  8b8ea8000000  mov    ecx, dword ptr [esi + 0xa8]
+  00490758  3bcf  cmp    ecx, edi
+  0049075a  7406  je     0x490762
+  0049075c  8b01  mov    eax, dword ptr [ecx]
+  0049075e  6a01  push   1
+  00490760  ff10  call   dword ptr [eax]
+  00490762  89bea8000000  mov    dword ptr [esi + 0xa8], edi
+  00490768  8b8eac000000  mov    ecx, dword ptr [esi + 0xac]
+  0049076e  3bcf  cmp    ecx, edi
+  00490770  7406  je     0x490778
+  00490772  8b11  mov    edx, dword ptr [ecx]
+  00490774  6a01  push   1
+  00490776  ff12  call   dword ptr [edx]
+  00490778  89beac000000  mov    dword ptr [esi + 0xac], edi
+  0049077e  8b8eb0000000  mov    ecx, dword ptr [esi + 0xb0]
+  00490784  3bcf  cmp    ecx, edi
+  00490786  7406  je     0x49078e
+  00490788  8b01  mov    eax, dword ptr [ecx]
+  0049078a  6a01  push   1
+  0049078c  ff10  call   dword ptr [eax]
+  0049078e  89beb0000000  mov    dword ptr [esi + 0xb0], edi
+  00490794  8b8eb4000000  mov    ecx, dword ptr [esi + 0xb4]
+  0049079a  3bcf  cmp    ecx, edi
+  0049079c  7406  je     0x4907a4
+  0049079e  8b11  mov    edx, dword ptr [ecx]
+  004907a0  6a01  push   1
+  004907a2  ff12  call   dword ptr [edx]
+  004907a4  89beb4000000  mov    dword ptr [esi + 0xb4], edi
+  004907aa  8b8eb8000000  mov    ecx, dword ptr [esi + 0xb8]
+  004907b0  3bcf  cmp    ecx, edi
+  004907b2  7406  je     0x4907ba
+  004907b4  8b01  mov    eax, dword ptr [ecx]
+  004907b6  6a01  push   1
+  004907b8  ff10  call   dword ptr [eax]
+  004907ba  89beb8000000  mov    dword ptr [esi + 0xb8], edi
+  004907c0  8b8ebc000000  mov    ecx, dword ptr [esi + 0xbc]
+  004907c6  3bcf  cmp    ecx, edi
+  004907c8  7406  je     0x4907d0
+  004907ca  8b11  mov    edx, dword ptr [ecx]
+  004907cc  6a01  push   1
+  004907ce  ff12  call   dword ptr [edx]
+  004907d0  89bebc000000  mov    dword ptr [esi + 0xbc], edi
+  004907d6  8b8ec0000000  mov    ecx, dword ptr [esi + 0xc0]
+  004907dc  3bcf  cmp    ecx, edi
+  004907de  7406  je     0x4907e6
+  004907e0  8b01  mov    eax, dword ptr [ecx]
+  004907e2  6a01  push   1
+  004907e4  ff10  call   dword ptr [eax]
+  004907e6  89bec0000000  mov    dword ptr [esi + 0xc0], edi
+  004907ec  8b8ec4000000  mov    ecx, dword ptr [esi + 0xc4]
+  004907f2  3bcf  cmp    ecx, edi
+  004907f4  7406  je     0x4907fc
+  004907f6  8b11  mov    edx, dword ptr [ecx]
+  004907f8  6a01  push   1
+  004907fa  ff12  call   dword ptr [edx]
+  004907fc  89bec4000000  mov    dword ptr [esi + 0xc4], edi
+  00490802  8b8ec8000000  mov    ecx, dword ptr [esi + 0xc8]
+  00490808  3bcf  cmp    ecx, edi
+  0049080a  7406  je     0x490812
+  0049080c  8b01  mov    eax, dword ptr [ecx]
+  0049080e  6a01  push   1
+  00490810  ff10  call   dword ptr [eax]
+  00490812  89bec8000000  mov    dword ptr [esi + 0xc8], edi
+  00490818  8b8ecc000000  mov    ecx, dword ptr [esi + 0xcc]
+  0049081e  3bcf  cmp    ecx, edi
+  00490820  7406  je     0x490828
+  00490822  8b11  mov    edx, dword ptr [ecx]
+  00490824  6a01  push   1
+  00490826  ff12  call   dword ptr [edx]
+  00490828  89becc000000  mov    dword ptr [esi + 0xcc], edi
+  0049082e  8b8ed0000000  mov    ecx, dword ptr [esi + 0xd0]
+  00490834  3bcf  cmp    ecx, edi
+  00490836  7406  je     0x49083e
+  00490838  8b01  mov    eax, dword ptr [ecx]
+  0049083a  6a01  push   1
+  0049083c  ff10  call   dword ptr [eax]
+  0049083e  89bed0000000  mov    dword ptr [esi + 0xd0], edi
+  00490844  8b8ed4000000  mov    ecx, dword ptr [esi + 0xd4]
+  0049084a  3bcf  cmp    ecx, edi
+  0049084c  7406  je     0x490854
+  0049084e  8b11  mov    edx, dword ptr [ecx]
+  00490850  6a01  push   1
+  00490852  ff12  call   dword ptr [edx]
+  00490854  89bed4000000  mov    dword ptr [esi + 0xd4], edi
+  0049085a  8b8ed8000000  mov    ecx, dword ptr [esi + 0xd8]
+  00490860  3bcf  cmp    ecx, edi
+  00490862  7406  je     0x49086a
+  00490864  8b01  mov    eax, dword ptr [ecx]
+  00490866  6a01  push   1
+  00490868  ff10  call   dword ptr [eax]
+  0049086a  89bed8000000  mov    dword ptr [esi + 0xd8], edi
+  00490870  8b8edc000000  mov    ecx, dword ptr [esi + 0xdc]
+  00490876  3bcf  cmp    ecx, edi
+  00490878  7406  je     0x490880
+  0049087a  8b11  mov    edx, dword ptr [ecx]
+  0049087c  6a01  push   1
+  0049087e  ff12  call   dword ptr [edx]
+  00490880  89bedc000000  mov    dword ptr [esi + 0xdc], edi
+  00490886  8b8ee0000000  mov    ecx, dword ptr [esi + 0xe0]
+  0049088c  3bcf  cmp    ecx, edi
+  0049088e  7406  je     0x490896
+  00490890  8b01  mov    eax, dword ptr [ecx]
+  00490892  6a01  push   1
+  00490894  ff10  call   dword ptr [eax]
+  00490896  89bee0000000  mov    dword ptr [esi + 0xe0], edi
+  0049089c  8b8ee4000000  mov    ecx, dword ptr [esi + 0xe4]
+  004908a2  3bcf  cmp    ecx, edi
+  004908a4  7406  je     0x4908ac
+  004908a6  8b11  mov    edx, dword ptr [ecx]
+  004908a8  6a01  push   1
+  004908aa  ff12  call   dword ptr [edx]
+  004908ac  89bee4000000  mov    dword ptr [esi + 0xe4], edi
+  004908b2  8b8ee8000000  mov    ecx, dword ptr [esi + 0xe8]
+  004908b8  3bcf  cmp    ecx, edi
+  004908ba  7406  je     0x4908c2
+  004908bc  8b01  mov    eax, dword ptr [ecx]
+  004908be  6a01  push   1
+  004908c0  ff10  call   dword ptr [eax]
+  004908c2  89bee8000000  mov    dword ptr [esi + 0xe8], edi
+  004908c8  8b8eec000000  mov    ecx, dword ptr [esi + 0xec]
+  004908ce  3bcf  cmp    ecx, edi
+  004908d0  7406  je     0x4908d8
+  004908d2  8b11  mov    edx, dword ptr [ecx]
+  004908d4  6a01  push   1
+  004908d6  ff12  call   dword ptr [edx]
+  004908d8  8b8ef0000000  mov    ecx, dword ptr [esi + 0xf0]
+  004908de  89beec000000  mov    dword ptr [esi + 0xec], edi
+  004908e4  3bcf  cmp    ecx, edi
+  004908e6  7406  je     0x4908ee
+  004908e8  8b01  mov    eax, dword ptr [ecx]
+  004908ea  6a01  push   1
+  004908ec  ff10  call   dword ptr [eax]
+  004908ee  8b8ef4000000  mov    ecx, dword ptr [esi + 0xf4]
+  004908f4  89bef0000000  mov    dword ptr [esi + 0xf0], edi
+  004908fa  3bcf  cmp    ecx, edi
+  004908fc  7406  je     0x490904
+  004908fe  8b11  mov    edx, dword ptr [ecx]
+  00490900  6a01  push   1
+  00490902  ff12  call   dword ptr [edx]
+  00490904  8b8ef8000000  mov    ecx, dword ptr [esi + 0xf8]
+  0049090a  89bef4000000  mov    dword ptr [esi + 0xf4], edi
+  00490910  3bcf  cmp    ecx, edi
+  00490912  7406  je     0x49091a
+  00490914  8b01  mov    eax, dword ptr [ecx]
+  00490916  6a01  push   1
+  00490918  ff10  call   dword ptr [eax]
+  0049091a  8b8efc000000  mov    ecx, dword ptr [esi + 0xfc]
+  00490920  89bef8000000  mov    dword ptr [esi + 0xf8], edi
+  00490926  3bcf  cmp    ecx, edi
+  00490928  7406  je     0x490930
+  0049092a  8b11  mov    edx, dword ptr [ecx]
+  0049092c  6a01  push   1
+  0049092e  ff12  call   dword ptr [edx]
+  00490930  8b8e00010000  mov    ecx, dword ptr [esi + 0x100]
+  00490936  89befc000000  mov    dword ptr [esi + 0xfc], edi
+  0049093c  3bcf  cmp    ecx, edi
+  0049093e  7406  je     0x490946
+  00490940  8b01  mov    eax, dword ptr [ecx]
+  00490942  6a01  push   1
+  00490944  ff10  call   dword ptr [eax]
+  00490946  8b8e04010000  mov    ecx, dword ptr [esi + 0x104]
+  0049094c  89be00010000  mov    dword ptr [esi + 0x100], edi
+  00490952  3bcf  cmp    ecx, edi
+  00490954  7406  je     0x49095c
+  00490956  8b11  mov    edx, dword ptr [ecx]
+  00490958  6a01  push   1
+  0049095a  ff12  call   dword ptr [edx]
+  0049095c  8b8e08010000  mov    ecx, dword ptr [esi + 0x108]
+  00490962  89be04010000  mov    dword ptr [esi + 0x104], edi
+  00490968  3bcf  cmp    ecx, edi
+  0049096a  7406  je     0x490972
+  0049096c  8b01  mov    eax, dword ptr [ecx]
+  0049096e  6a01  push   1
+  00490970  ff10  call   dword ptr [eax]
+  00490972  8b8e0c010000  mov    ecx, dword ptr [esi + 0x10c]
+  00490978  89be08010000  mov    dword ptr [esi + 0x108], edi
+  0049097e  3bcf  cmp    ecx, edi
+  00490980  7406  je     0x490988
+  00490982  8b11  mov    edx, dword ptr [ecx]
+  00490984  6a01  push   1
+  00490986  ff12  call   dword ptr [edx]
+  00490988  8b8e10010000  mov    ecx, dword ptr [esi + 0x110]
+  0049098e  89be0c010000  mov    dword ptr [esi + 0x10c], edi
+  00490994  3bcf  cmp    ecx, edi
+  00490996  7406  je     0x49099e
+  00490998  8b01  mov    eax, dword ptr [ecx]
+  0049099a  6a01  push   1
+  0049099c  ff10  call   dword ptr [eax]
+  0049099e  8b8e14010000  mov    ecx, dword ptr [esi + 0x114]
+  004909a4  89be10010000  mov    dword ptr [esi + 0x110], edi
+  004909aa  3bcf  cmp    ecx, edi
+  004909ac  7406  je     0x4909b4
+  004909ae  8b11  mov    edx, dword ptr [ecx]
+  004909b0  6a01  push   1
+  004909b2  ff12  call   dword ptr [edx]
+  004909b4  8b8e18010000  mov    ecx, dword ptr [esi + 0x118]
+  004909ba  89be14010000  mov    dword ptr [esi + 0x114], edi
+  004909c0  3bcf  cmp    ecx, edi
+  004909c2  7406  je     0x4909ca
+  004909c4  8b01  mov    eax, dword ptr [ecx]
+  004909c6  6a01  push   1
+  004909c8  ff10  call   dword ptr [eax]
+  004909ca  8b8e1c010000  mov    ecx, dword ptr [esi + 0x11c]
+  004909d0  89be18010000  mov    dword ptr [esi + 0x118], edi
+  004909d6  3bcf  cmp    ecx, edi
+  004909d8  7406  je     0x4909e0
+  004909da  8b11  mov    edx, dword ptr [ecx]
+  004909dc  6a01  push   1
+  004909de  ff12  call   dword ptr [edx]
+  004909e0  8b8e20010000  mov    ecx, dword ptr [esi + 0x120]
+  004909e6  89be1c010000  mov    dword ptr [esi + 0x11c], edi
+  004909ec  3bcf  cmp    ecx, edi
+  004909ee  7406  je     0x4909f6
+  004909f0  8b01  mov    eax, dword ptr [ecx]
+  004909f2  6a01  push   1
+  004909f4  ff10  call   dword ptr [eax]
+  004909f6  8b8e24010000  mov    ecx, dword ptr [esi + 0x124]
+  004909fc  89be20010000  mov    dword ptr [esi + 0x120], edi
+  00490a02  3bcf  cmp    ecx, edi
+  00490a04  7406  je     0x490a0c
+  00490a06  8b11  mov    edx, dword ptr [ecx]
+  00490a08  6a01  push   1
+  00490a0a  ff12  call   dword ptr [edx]
+  00490a0c  8b8e28010000  mov    ecx, dword ptr [esi + 0x128]
+  00490a12  89be24010000  mov    dword ptr [esi + 0x124], edi
+  00490a18  3bcf  cmp    ecx, edi
+  00490a1a  7406  je     0x490a22
+  00490a1c  8b01  mov    eax, dword ptr [ecx]
+  00490a1e  6a01  push   1
+  00490a20  ff10  call   dword ptr [eax]
+  00490a22  8b8e2c010000  mov    ecx, dword ptr [esi + 0x12c]
+  00490a28  89be28010000  mov    dword ptr [esi + 0x128], edi
+  00490a2e  3bcf  cmp    ecx, edi
+  00490a30  7406  je     0x490a38
+  00490a32  8b11  mov    edx, dword ptr [ecx]
+  00490a34  6a01  push   1
+  00490a36  ff12  call   dword ptr [edx]
+  00490a38  8b8e30010000  mov    ecx, dword ptr [esi + 0x130]
+  00490a3e  89be2c010000  mov    dword ptr [esi + 0x12c], edi
+  00490a44  3bcf  cmp    ecx, edi
+  00490a46  7406  je     0x490a4e
+  00490a48  8b01  mov    eax, dword ptr [ecx]
+  00490a4a  6a01  push   1
+  00490a4c  ff10  call   dword ptr [eax]
+  00490a4e  8b8e34010000  mov    ecx, dword ptr [esi + 0x134]
+  00490a54  89be30010000  mov    dword ptr [esi + 0x130], edi
+  00490a5a  3bcf  cmp    ecx, edi
+  00490a5c  7406  je     0x490a64
+  00490a5e  8b11  mov    edx, dword ptr [ecx]
+  00490a60  6a01  push   1
+  00490a62  ff12  call   dword ptr [edx]
+  00490a64  8b8e38010000  mov    ecx, dword ptr [esi + 0x138]
+  00490a6a  89be34010000  mov    dword ptr [esi + 0x134], edi
+  00490a70  3bcf  cmp    ecx, edi
+  00490a72  7406  je     0x490a7a
+  00490a74  8b01  mov    eax, dword ptr [ecx]
+  00490a76  6a01  push   1
+  00490a78  ff10  call   dword ptr [eax]
+  00490a7a  8b8e3c010000  mov    ecx, dword ptr [esi + 0x13c]
+  00490a80  89be38010000  mov    dword ptr [esi + 0x138], edi
+  00490a86  3bcf  cmp    ecx, edi
+  00490a88  7406  je     0x490a90
+  00490a8a  8b11  mov    edx, dword ptr [ecx]
+  00490a8c  6a01  push   1
+  00490a8e  ff12  call   dword ptr [edx]
+  00490a90  8b8e40010000  mov    ecx, dword ptr [esi + 0x140]
+  00490a96  89be3c010000  mov    dword ptr [esi + 0x13c], edi
+  00490a9c  3bcf  cmp    ecx, edi
+  00490a9e  7406  je     0x490aa6
+  00490aa0  8b01  mov    eax, dword ptr [ecx]
+  00490aa2  6a01  push   1
+  00490aa4  ff10  call   dword ptr [eax]
+  00490aa6  8b8e44010000  mov    ecx, dword ptr [esi + 0x144]
+  00490aac  89be40010000  mov    dword ptr [esi + 0x140], edi
+  00490ab2  3bcf  cmp    ecx, edi
+  00490ab4  7406  je     0x490abc
+  00490ab6  8b11  mov    edx, dword ptr [ecx]
+  00490ab8  6a01  push   1
+  00490aba  ff12  call   dword ptr [edx]
+  00490abc  8b8e48010000  mov    ecx, dword ptr [esi + 0x148]
+  00490ac2  89be44010000  mov    dword ptr [esi + 0x144], edi
+  00490ac8  3bcf  cmp    ecx, edi
+  00490aca  7406  je     0x490ad2
+  00490acc  8b01  mov    eax, dword ptr [ecx]
+  00490ace  6a01  push   1
+  00490ad0  ff10  call   dword ptr [eax]
+  00490ad2  8b8e4c010000  mov    ecx, dword ptr [esi + 0x14c]
+  00490ad8  89be48010000  mov    dword ptr [esi + 0x148], edi
+  00490ade  3bcf  cmp    ecx, edi
+  00490ae0  7406  je     0x490ae8
+  00490ae2  8b11  mov    edx, dword ptr [ecx]
+  00490ae4  6a01  push   1
+  00490ae6  ff12  call   dword ptr [edx]
+  00490ae8  8b8e50010000  mov    ecx, dword ptr [esi + 0x150]
+  00490aee  89be4c010000  mov    dword ptr [esi + 0x14c], edi
+  00490af4  3bcf  cmp    ecx, edi
+  00490af6  7406  je     0x490afe
+  00490af8  8b01  mov    eax, dword ptr [ecx]
+  00490afa  6a01  push   1
+  00490afc  ff10  call   dword ptr [eax]
+  00490afe  8b8e54010000  mov    ecx, dword ptr [esi + 0x154]
+  00490b04  89be50010000  mov    dword ptr [esi + 0x150], edi
+  00490b0a  3bcf  cmp    ecx, edi
+  00490b0c  7406  je     0x490b14
+  00490b0e  8b11  mov    edx, dword ptr [ecx]
+  00490b10  6a01  push   1
+  00490b12  ff12  call   dword ptr [edx]
+  00490b14  8b8e58010000  mov    ecx, dword ptr [esi + 0x158]
+  00490b1a  89be54010000  mov    dword ptr [esi + 0x154], edi
+  00490b20  3bcf  cmp    ecx, edi
+  00490b22  7406  je     0x490b2a
+  00490b24  8b01  mov    eax, dword ptr [ecx]
+  00490b26  6a01  push   1
+  00490b28  ff10  call   dword ptr [eax]
+  00490b2a  8b8e5c010000  mov    ecx, dword ptr [esi + 0x15c]
+  00490b30  89be58010000  mov    dword ptr [esi + 0x158], edi
+  00490b36  3bcf  cmp    ecx, edi
+  00490b38  7406  je     0x490b40
+  00490b3a  8b11  mov    edx, dword ptr [ecx]
+  00490b3c  6a01  push   1
+  00490b3e  ff12  call   dword ptr [edx]
+  00490b40  8b8e60010000  mov    ecx, dword ptr [esi + 0x160]
+  00490b46  89be5c010000  mov    dword ptr [esi + 0x15c], edi
+  00490b4c  3bcf  cmp    ecx, edi
+  00490b4e  7406  je     0x490b56
+  00490b50  8b01  mov    eax, dword ptr [ecx]
+  00490b52  6a01  push   1
+  00490b54  ff10  call   dword ptr [eax]
+  00490b56  8b8e64010000  mov    ecx, dword ptr [esi + 0x164]
+  00490b5c  89be60010000  mov    dword ptr [esi + 0x160], edi
+  00490b62  3bcf  cmp    ecx, edi
+  00490b64  7406  je     0x490b6c
+  00490b66  8b11  mov    edx, dword ptr [ecx]
+  00490b68  6a01  push   1
+  00490b6a  ff12  call   dword ptr [edx]
+  00490b6c  8b8e68010000  mov    ecx, dword ptr [esi + 0x168]
+  00490b72  89be64010000  mov    dword ptr [esi + 0x164], edi
+  00490b78  3bcf  cmp    ecx, edi
+  00490b7a  7406  je     0x490b82
+  00490b7c  8b01  mov    eax, dword ptr [ecx]
+  00490b7e  6a01  push   1
+  00490b80  ff10  call   dword ptr [eax]
+  00490b82  89be68010000  mov    dword ptr [esi + 0x168], edi
+  00490b88  5f  pop    edi
+  00490b89  5e  pop    esi
+  00490b8a  c3  ret    
+
+Function containing 0x005d7f56: nearest preceding ret 0x005d7f1e; alignment nop padding 0x5d7f1f; entry (first non-nop) 0x005d7f20; first ret after site 0x005d7fc7; instruction count 60
+  005d7f20  56  push   esi
+  005d7f21  8bf1  mov    esi, ecx
+  005d7f23  57  push   edi
+  005d7f24  33ff  xor    edi, edi
+  005d7f26  c70660ed7e00  mov    dword ptr [esi], 0x7eed60
+  005d7f2c  8b4618  mov    eax, dword ptr [esi + 0x18]
+  005d7f2f  85c0  test   eax, eax
+  005d7f31  7e18  jle    0x5d7f4b
+  005d7f33  8b460c  mov    eax, dword ptr [esi + 0xc]
+  005d7f36  8b0cb8  mov    ecx, dword ptr [eax + edi*4]
+  005d7f39  85c9  test   ecx, ecx
+  005d7f3b  7406  je     0x5d7f43
+  005d7f3d  8b11  mov    edx, dword ptr [ecx]
+  005d7f3f  6a01  push   1
+  005d7f41  ff12  call   dword ptr [edx]
+  005d7f43  8b4618  mov    eax, dword ptr [esi + 0x18]
+  005d7f46  47  inc    edi
+  005d7f47  3bf8  cmp    edi, eax
+  005d7f49  7ce8  jl     0x5d7f33
+  005d7f4b  8b4608  mov    eax, dword ptr [esi + 8]
+  005d7f4e  8d7e08  lea    edi, [esi + 8]
+  005d7f51  8bcf  mov    ecx, edi
+  005d7f53  ff500c  call   dword ptr [eax + 0xc]
+  005d7f56  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+  005d7f59  85c9  test   ecx, ecx
+  005d7f5b  7406  je     0x5d7f63
+  005d7f5d  8b11  mov    edx, dword ptr [ecx]
+  005d7f5f  6a01  push   1
+  005d7f61  ff12  call   dword ptr [edx]
+  005d7f63  8d4e30  lea    ecx, [esi + 0x30]
+  005d7f66  e885c71d00  call   0x7b46f0
+  005d7f6b  8d4e2c  lea    ecx, [esi + 0x2c]
+  005d7f6e  e87dc71d00  call   0x7b46f0
+  005d7f73  8d4e24  lea    ecx, [esi + 0x24]
+  005d7f76  e8e5e71d00  call   0x7b6760
+  005d7f7b  8d4e20  lea    ecx, [esi + 0x20]
+  005d7f7e  e8dde71d00  call   0x7b6760
+  005d7f83  8b4704  mov    eax, dword ptr [edi + 4]
+  005d7f86  c70754ee7e00  mov    dword ptr [edi], 0x7eee54
+  005d7f8c  85c0  test   eax, eax
+  005d7f8e  7417  je     0x5d7fa7
+  005d7f90  8a4f0d  mov    cl, byte ptr [edi + 0xd]
+  005d7f93  84c9  test   cl, cl
+  005d7f95  7410  je     0x5d7fa7
+  005d7f97  50  push   eax
+  005d7f98  e8a00b1f00  call   0x7c8b3d
+  005d7f9d  83c404  add    esp, 4
+  005d7fa0  c7470400000000  mov    dword ptr [edi + 4], 0
+  005d7fa7  8a44240c  mov    al, byte ptr [esp + 0xc]
+  005d7fab  c6470d00  mov    byte ptr [edi + 0xd], 0
+  005d7faf  a801  test   al, 1
+  005d7fb1  c7470800000000  mov    dword ptr [edi + 8], 0
+  005d7fb8  7409  je     0x5d7fc3
+  005d7fba  56  push   esi
+  005d7fbb  e87d0b1f00  call   0x7c8b3d
+  005d7fc0  83c404  add    esp, 4
+  005d7fc3  8bc6  mov    eax, esi
+  005d7fc5  5f  pop    edi
+  005d7fc6  5e  pop    esi
+  005d7fc7  c20400  ret    4
+
+Function containing 0x005f1966: nearest preceding ret 0x005f1953; alignment nop padding 0x5f1954, 0x5f1955, 0x5f1956, 0x5f1957, 0x5f1958, 0x5f1959, 0x5f195a, 0x5f195b, 0x5f195c, 0x5f195d, 0x5f195e, 0x5f195f; entry (first non-nop) 0x005f1960; first ret after site 0x005f19b9; instruction count 37
+  005f1960  56  push   esi
+  005f1961  8bf1  mov    esi, ecx
+  005f1963  57  push   edi
+  005f1964  33ff  xor    edi, edi
+  005f1966  8b4e38  mov    ecx, dword ptr [esi + 0x38]
+  005f1969  3bcf  cmp    ecx, edi
+  005f196b  7409  je     0x5f1976
+  005f196d  8b01  mov    eax, dword ptr [ecx]
+  005f196f  6a01  push   1
+  005f1971  ff10  call   dword ptr [eax]
+  005f1973  897e38  mov    dword ptr [esi + 0x38], edi
+  005f1976  8b4650  mov    eax, dword ptr [esi + 0x50]
+  005f1979  3bc7  cmp    eax, edi
+  005f197b  740c  je     0x5f1989
+  005f197d  50  push   eax
+  005f197e  e8ba711d00  call   0x7c8b3d
+  005f1983  83c404  add    esp, 4
+  005f1986  897e50  mov    dword ptr [esi + 0x50], edi
+  005f1989  8b4604  mov    eax, dword ptr [esi + 4]
+  005f198c  3bc7  cmp    eax, edi
+  005f198e  740c  je     0x5f199c
+  005f1990  50  push   eax
+  005f1991  e8a7711d00  call   0x7c8b3d
+  005f1996  83c404  add    esp, 4
+  005f1999  897e04  mov    dword ptr [esi + 4], edi
+  005f199c  8b460c  mov    eax, dword ptr [esi + 0xc]
+  005f199f  3bc7  cmp    eax, edi
+  005f19a1  740c  je     0x5f19af
+  005f19a3  50  push   eax
+  005f19a4  e894711d00  call   0x7c8b3d
+  005f19a9  83c404  add    esp, 4
+  005f19ac  897e0c  mov    dword ptr [esi + 0xc], edi
+  005f19af  897e3c  mov    dword ptr [esi + 0x3c], edi
+  005f19b2  5f  pop    edi
+  005f19b3  b801000000  mov    eax, 1
+  005f19b8  5e  pop    esi
+  005f19b9  c3  ret    
+
+== E4 SEED REGISTER BACKWARD TRACE ==
+Site 0x00490556 load 00490556  8b4e38  mov    ecx, dword ptr [esi + 0x38]; seed register esi
+  esi writer: 00490491  8bf1  mov    esi, ecx  kind=register-to-register move
+  LAST writer before load: 00490491  8bf1  mov    esi, ecx  kind=register-to-register move
+  Provenance: esi receives this from ecx, the function-entry this pointer under the stdcall/cdecl conventions (callee-saved register at entry).
+  Static decidability: the copy is explicit within this function; an intervening call could still perturb esi by ABI violation only. The concrete object type is not statically decidable.
+  Indirect calls before the load in this function: 12
+    call before load: 004904a1  ff10  call   dword ptr [eax]
+    call before load: 004904b1  ff12  call   dword ptr [edx]
+    call before load: 004904c1  ff10  call   dword ptr [eax]
+    call before load: 004904d1  ff12  call   dword ptr [edx]
+    call before load: 004904e1  ff10  call   dword ptr [eax]
+    call before load: 004904f1  ff12  call   dword ptr [edx]
+    call before load: 00490501  ff10  call   dword ptr [eax]
+    call before load: 00490511  ff12  call   dword ptr [edx]
+    call before load: 00490521  ff10  call   dword ptr [eax]
+    call before load: 00490531  ff12  call   dword ptr [edx]
+    call before load: 00490541  ff10  call   dword ptr [eax]
+    call before load: 00490551  ff12  call   dword ptr [edx]
+  Call boundary crossed between last writer and load: True
+  Explicit propagation is statically visible, but any callee side effect on esi is statically undecidable.
+  Report mode: direct static trace only; no heap-address or dynamic-type inference.
+Site 0x005d7f56 load 005d7f56  8b4e38  mov    ecx, dword ptr [esi + 0x38]; seed register esi
+  esi writer: 005d7f21  8bf1  mov    esi, ecx  kind=register-to-register move
+  LAST writer before load: 005d7f21  8bf1  mov    esi, ecx  kind=register-to-register move
+  Provenance: esi receives this from ecx, the function-entry this pointer under the stdcall/cdecl conventions (callee-saved register at entry).
+  Static decidability: the copy is explicit within this function; an intervening call could still perturb esi by ABI violation only. The concrete object type is not statically decidable.
+  Indirect calls before the load in this function: 2
+    call before load: 005d7f41  ff12  call   dword ptr [edx]
+    call before load: 005d7f53  ff500c  call   dword ptr [eax + 0xc]
+  Call boundary crossed between last writer and load: True
+  Explicit propagation is statically visible, but any callee side effect on esi is statically undecidable.
+  Report mode: direct static trace only; no heap-address or dynamic-type inference.
+Site 0x005f1966 load 005f1966  8b4e38  mov    ecx, dword ptr [esi + 0x38]; seed register esi
+  esi writer: 005f1961  8bf1  mov    esi, ecx  kind=register-to-register move
+  LAST writer before load: 005f1961  8bf1  mov    esi, ecx  kind=register-to-register move
+  Provenance: esi receives this from ecx, the function-entry this pointer under the stdcall/cdecl conventions (callee-saved register at entry).
+  Static decidability: the copy is explicit within this function; an intervening call could still perturb esi by ABI violation only. The concrete object type is not statically decidable.
+  Indirect calls before the load in this function: 0
+  Call boundary crossed between last writer and load: False
+  Report mode: direct static trace only; no heap-address or dynamic-type inference.
+
+== E5 VTABLE IMMEDIATES AND DISPLACEMENT-ZERO STORES ==
+Function 0x00490556 (entry 0x00490490, first ret 0x00490b8a):
+  No immediate in this function matches any symbols.json vtable_va.
+  No vtable-immediate store to displacement 0 in this function.
+  No store to displacement 0 of any register in this function.
+  Class identity claim: NOT CLAIMED - no vtable immediate present.
+Function 0x005d7f56 (entry 0x005d7f20, first ret 0x005d7fc7):
+  No immediate in this function matches any symbols.json vtable_va.
+  No vtable-immediate store to displacement 0 in this function.
+  STORE TO DISPLACEMENT 0: 005d7f26  c70660ed7e00  mov    dword ptr [esi], 0x7eed60
+  STORE TO DISPLACEMENT 0: 005d7f86  c70754ee7e00  mov    dword ptr [edi], 0x7eee54
+  Class identity claim: NOT CLAIMED - no vtable immediate present.
+Function 0x005f1966 (entry 0x005f1960, first ret 0x005f19b9):
+  No immediate in this function matches any symbols.json vtable_va.
+  No vtable-immediate store to displacement 0 in this function.
+  No store to displacement 0 of any register in this function.
+  Class identity claim: NOT CLAIMED - no vtable immediate present.
+
+Negative control window 0x5d5d20..0x5d5dad (control function):
+  (context) 005d5d29  c70660ed7e00  mov    dword ptr [esi], 0x7eed60
+  stores of 0x7eed20 to displacement 0 in window: 0
+
+== E6 CONTROLS ==
+raw 00490556 (3 bytes) = 8b4e38 ; TSV bytes = 8b4e38
+raw 005d7f56 (3 bytes) = 8b4e38 ; TSV bytes = 8b4e38
+raw 005f1966 (3 bytes) = 8b4e38 ; TSV bytes = 8b4e38
+raw 005d5d59 (3 bytes) = 8b4e38 ; TSV bytes = 8b4e38
+007EED20 class = ?$DynamicVectorClass@PAVMultiplayerGameMode@@
+TSV row count prior-round expectation 1392706; measured 1392706
+
+== E7 CONCLUSION ==
+Statically confirmed:
+  1. All four strict-form sites exist with identical 8b4e38 + cmp/test + je/jne + deferred deref and indirect vptr call pattern.
+  2. Each seed pointer is loaded from [esi+0x38]; esi is established by mov esi,ecx at function entry in all three target functions.
+  3. Function boundaries and instruction counts are measured from TSV ret/nop structure.
+  4. No symbols.json vtable_va immediate appears as a store to displacement 0 in the three target functions. The only displacement-0 stores observed are 0x7eed60 at 0x5d7f26 and 0x7eee54 at 0x5d7f86, both in the 0x5d7f56 function and neither a vtable_va. Object class identity is NOT claimed.
+  5. The control destructor window stores 0x7eed60, not 0x7eed20; 0x7eee54 is stored in the 0x5d5d59-containing destructor after the strict-form site.
+Undecidable without runtime:
+  a. Actual heap address or concrete dynamic type pointed to by [esi+0x38] at each site.
+  b. Whether an intervening indirect call in a function changes the seed register in ways not explicit in the static listing.
+  c. Whether the vptr call target corresponds to any particular C++ method beyond the raw ff /2 encoding.
+No heap addresses or runtime dynamic types are asserted.
+
+== SELF-CHECK ==
+PASS E1 sha256 matches expected
+PASS E1 image base 0x400000
+PASS E1 section count 5
+PASS E1 TSV row count 1392706
+PASS E1 TSV addresses ascending
+PASS E1 symbols class count 988
+PASS E1 symbols contains 007EED20
+PASS E2 census count 4
+PASS E2 control 0x5d5d59 found
+PASS E2 all three target sites found
+PASS E3 all four sites have 8b4e38 in TSV
+PASS E3 all four sites have 8b4e38 raw from PE
+PASS E3 function 0x490556 first non-nop entry 0x490490
+PASS E3 function 0x5d7f56 first non-nop entry 0x5d7f20
+PASS E3 function 0x5f1966 first non-nop entry 0x5f1960
+PASS E4 0x490556 seed esi
+PASS E4 0x5d7f56 seed esi
+PASS E4 0x5f1966 seed esi
+PASS E5 zero vtable-immediate stores to displacement 0 in three target functions
+PASS E5 zero stores of 0x7eed20 in 0x5d5d20 destructor window
+PASS E6 control raw 8b4e38 at 0x5d5d59
+PASS E6 all target raw 8b4e38
+PASS E6 TSV row count equals prior rounds
+SELF-CHECK TOTAL: PASS=23 FAIL=0
+CHECKS=23
