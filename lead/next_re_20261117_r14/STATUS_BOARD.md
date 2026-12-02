@@ -234,3 +234,25 @@
 - 四件套与归档：R14_COMMON 2.365（CR 1081）、台账 §1418（CR 337）、LEAD_LOCK VV（CR 137）、看板本轮（CR 0）；开BOARD_ARCHIVE 追加最早两段（R288/R289，37 行），看板 265→228，归档 CR 2952 未变；四份 .bak 于 R17_LEAD_BASELINE 以 wx 独占创建并断言旧 sha 与 CR。
 - 下轮待办：继续静态本体——① 对 367 条非栈 +0x28 写按调用图/对象工厂缩小类型归属，优先查 0xabfda0 容器元素构造路径与 7 槽函数直接调用者；② 五宿主语义类名从 RTTI/字面量旁证定名；③ 次优先门禁 C11 十二永不 FAIL id 现态复测、C7 三死分支自然真实行；④ 台账 F24/F29 正文精度跨家族审计。禁止元审计待办。
 
+## R296 (2026-12-02) · 静态本体：367 条 +0x28 非栈写仍无类型归属，五宿主部分定名
+
+#1100 hy4flash-free/exec 16/80 轮 H2，#1101 hy4flash-free/exec 11/80 轮 H1（降级表述），#1102 deepseek/audit 27/50 轮 [OVERTIME] 交付，复算采纳 6/35 单位订正、16 条缩放变址订正与 1+1 假阳性订正。主会话双卡复算 2385/367/2018；CCFileClass 六槽为 vfuncs 归属而非逐槽函数名。证据 _r296/EVIDENCE_R296.md。
+
+## R297 (2026-12-02) · 静态本体：0xabfda0 元素构造链首次定位，+0x28 写站点仍为 0
+
+#1104 hy4flash-free/exec 33/80 轮 [OVERTIME]，#1105 hy4flash-free/exec 35/80 轮，#1106 deepseek/audit 后台回收中。首次静态证明容器元素构造链：0x5d79d0 间接 call → 0x5d7b4d mov [eax],edx → 0x5d7c10 mov [eax+esi*4+4],edx → 0x5d7c14 inc Count，对象初始化 0x5d86d0 写 vtable 0x7eed40 + Items/Count/Capacity + allocator thunk；45 处容器头写。但 +0x28 仍只有读/比较，写站点 0，裁决 H2_by_strict_criterion。七槽函数直接调用者 0、无唯一语义，H2。主会话复算 98/6/0/0、虚表全槽、链指令原文全 PASS；insn.tsv 3677ef4c，gamemd.exe 73201cc0。证据 _r297/EVIDENCE_R297.md。
+
+## R298 (2026-12-02) · 静态本体：call [edx+4] 来源 H2 与 slot1 定名 operator==
+
+卡1108 hy4flash-free/exec 14/80 轮、卡1109 hy4flash-free/exec 14/80 轮均无 OVERTIME，卡1110 deepseek/audit 回收中。0x5d79d0 的 edx 静态不可收敛到唯一虚表对象，[edx+4] 不可解析为唯一函数（已排除函数内虚表直赋 edx，函数内 mov edi,0x7eed20 与 edx 不同源）。虚表 0x7eed20 slot1 0x5d8550 定名为 DynamicVectorClass 相等比较 operator==（ret 4，两 ret 出口，无 call/无 +0x28/无 allocator 命中），R297 以来七槽首次确定函数体语义，独立排除 slot1 是元素工厂。主会话复算语料 3677ef4c/exe 73201cc0/sym 4446f4f6，PE 小窗口逐条一致，订正 edx 写口径 18、函数边界 0x5d7590/472、B 卡首 ret 漏 false 分支，均不影响裁决。证据 _r291/r291b/EVIDENCE_R291B.md。未取得：+0x28 写站点、间接调用目标、31 调用者子系统名。
+
+补订：卡1110 deepseek/audit 20/50 轮 [OVERTIME] P6 截断，主会话复算采纳四点（A卡T5指标口径、T3栈槽链假失败可补证、B卡边界31条、LCS为固定序言样板），H2 与 operator== 裁决不变；证据 _r291/r291b/EVIDENCE_R291B.md 已补订。
+## R292 (2026-12-02) · 静态本体：0x7b5230 构造路径排除；slot2 深拷贝赋值 / slot0 初始化重置定名
+
+卡1112 hy4flash-free/exec 23/80 轮 H2（call [edx+4] 目标不可收敛，+0x28 写站点仍 0），卡1113 hy4flash-free/exec 22/80 轮（slot2 H1 字面/语义深拷贝，slot0 H3 主证据但 Capacity 未写），卡1114 deepseek/audit 回收中。0x7b5230 是字符串构造例程，108 条中 imm 内存写 4 条全为 0、虚表写 0；0xabfda0 29 条引用、+0x28 写 0。slot2 0x5d8730 73 条含 2 allocator call 与 1 间接 call [edx+0xc]，slot0 0x5d8900 24 条写 vtable 0x7eed40 与 Items/Count/flag 清零、Capacity 未写。三槽直接调用者均 0。主会话复算 sha 3677ef4c/73201cc0/4446f4f6，PE 小窗口逐字节一致，未开整段 detail。证据 _r292/slot_semantics/EVIDENCE_R292.md。
+
+补订：卡1114 deepseek/audit 18 轮 [OVERTIME]，主会话复算采纳 +0x28 写口径订正：0x5d58ec fstp qword ptr [0xabfdc8] 是绝对地址 0xabfda0+0x28 的真实标量写（qword 覆盖 +0x2c），卡1112 字面 +0x28 写 0 结论过窄；Q2 降级 INCONCLUSIVE，指针型 +0x28 写仍 0，Q1 与 slot2/slot0 定名不变。
+## R293 (2026-12-02) · 静态本体：虚表 slot3/5/6/4 正向定名；0xabfda0 +0x28 标量化裁决
+
+卡1116 hy4flash-free/exec 16/80 轮 +0x28 H2（写站点唯一 0x5d58ec fstp，无指针写），卡1117 hy4flash-free/exec 18/80 轮 slot3/5/6/4 定名，卡1118 deepseek/audit result 回传 killed、报告文件落盘。slot3 0x5d8110 清空/释放式 reset（19 条、1 allocator call、写 +4/+8/+0xd/+0x10），slot5 0x5d8140 地址转下标（非 size getter），slot6 0x5d8160 operator[]，slot4 0x5d87e0 find/index-of。四槽直接 call 0。0xabfdc8 字面 2 命中（写 fstp 唯一），叶子函数 0x5d58e0 做 ÷60（0x7eed08=60.0），审计降级 H1 为未发现、+0xc 为 unknown-byte。主会话复算 29+12 项 PASS，语料 sha 3677ef4c/exe 73201cc0，未开整段 detail。证据 _r293/EVIDENCE_R293.md。
+

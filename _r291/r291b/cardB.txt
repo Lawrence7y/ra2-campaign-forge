@@ -1,0 +1,126 @@
+## INPUTS / INTEGRITY
+insn.tsv lines read: 1392706
+insn.tsv unique addresses: 1392706
+insn.tsv sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+gamemd.exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols.json sha256: 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+
+## SYMBOL TABLE CHECK
+symbols.json top-level keys: classes, diagnostics, image_base, source, text_sha256
+allocator-name regex hits in symbols.json: NONE
+address 005d8550 literal in symbols.json: NO
+address 005d79d0 literal in symbols.json: NO
+address 007c8e17 literal in symbols.json: NO
+address 007c9442 literal in symbols.json: NO
+address 007c8b3d literal in symbols.json: NO
+
+## T1 — 0x5d8550 entry, exit and full instruction listing
+entry: 005d8550  first ret: 005d8583  instruction count: 26
+005d8550	53	push	ebx
+005d8551	56	push	esi
+005d8552	8b7108	mov	esi, dword ptr [ecx + 8]
+005d8555	57	push	edi
+005d8556	8b7c2410	mov	edi, dword ptr [esp + 0x10]
+005d855a	3b7708	cmp	esi, dword ptr [edi + 8]
+005d855d	7527	jne	0x5d8586
+005d855f	33d2	xor	edx, edx
+005d8561	85f6	test	esi, esi
+005d8563	7e19	jle	0x5d857e
+005d8565	8b4104	mov	eax, dword ptr [ecx + 4]
+005d8568	8b4f04	mov	ecx, dword ptr [edi + 4]
+005d856b	2bc8	sub	ecx, eax
+005d856d	8b38	mov	edi, dword ptr [eax]
+005d856f	8b1c01	mov	ebx, dword ptr [ecx + eax]
+005d8572	3bfb	cmp	edi, ebx
+005d8574	7510	jne	0x5d8586
+005d8576	42	inc	edx
+005d8577	83c004	add	eax, 4
+005d857a	3bd6	cmp	edx, esi
+005d857c	7cef	jl	0x5d856d
+005d857e	5f	pop	edi
+005d857f	5e	pop	esi
+005d8580	b001	mov	al, 1
+005d8582	5b	pop	ebx
+005d8583	c20400	ret	4
+positive control: tsv first bytes=53  PE RVA 0x001d8550 bytes=53  match=True
+negative control: adjacent slot 0x5d8900 tsv bytes=56  PE bytes=56  differs_from_target=True
+
+## T2 — calls inside 0x5d8550
+direct call targets (dedup): NONE
+indirect call [reg+off]: NONE
+allocator hit list: NONE — no call to 0x7c8e17 / 0x7c9442 / 0x7c8b3d and no allocator-named direct target
+
+## T3 — [reg+0x28] accesses and read/write classifier
+accesses to +0x28 in 0x5d8550: NONE
+positive control: known read-side 0x5d7a7e
+  005d7a7e	8b4a28	mov	ecx, dword ptr [edx + 0x28]  classified=READ
+negative control: synthetic write mov [eax+0x28],edx
+  00000000	895028	mov	dword ptr [eax + 0x28], edx  classified=WRITE
+
+## T4 — sequence similarity 0x5d8550 vs 0x5d79d0 prefix through call [edx+4]
+0x5d8550 length=26  0x5d79d0 function-entry=005d7589  prefix length=288
+LCS length=4  LCS/min_len=0.1538
+same_implementation_or_high_overlap: NO
+
+## T5 — capstone detail=True over 64-byte PE window at 0x5d8550
+PE bytes (64): 53568b7108578b7c24103b7708752733d285f67e198b41048b4f042bc88b388b1c013bfb75104283c0043bd67cef5f5eb0015bc204005f5e32c05bc204009090
+005d8550	53	push	ebx
+005d8551	56	push	esi
+005d8552	8b7108	mov	esi, dword ptr [ecx + 8]
+005d8555	57	push	edi
+005d8556	8b7c2410	mov	edi, dword ptr [esp + 0x10]
+005d855a	3b7708	cmp	esi, dword ptr [edi + 8]
+005d855d	7527	jne	0x5d8586
+005d855f	33d2	xor	edx, edx
+005d8561	85f6	test	esi, esi
+005d8563	7e19	jle	0x5d857e
+005d8565	8b4104	mov	eax, dword ptr [ecx + 4]
+005d8568	8b4f04	mov	ecx, dword ptr [edi + 4]
+005d856b	2bc8	sub	ecx, eax
+005d856d	8b38	mov	edi, dword ptr [eax]
+005d856f	8b1c01	mov	ebx, dword ptr [ecx + eax]
+005d8572	3bfb	cmp	edi, ebx
+005d8574	7510	jne	0x5d8586
+005d8576	42	inc	edx
+005d8577	83c004	add	eax, 4
+005d857a	3bd6	cmp	edx, esi
+005d857c	7cef	jl	0x5d856d
+005d857e	5f	pop	edi
+005d857f	5e	pop	esi
+005d8580	b001	mov	al, 1
+005d8582	5b	pop	ebx
+005d8583	c20400	ret	4
+005d8586	5f	pop	edi
+005d8587	5e	pop	esi
+005d8588	32c0	xor	al, al
+005d858a	5b	pop	ebx
+005d858b	c20400	ret	4
+005d858e	90	nop	
+005d858f	90	nop	
+compared first 10 instructions vs insn.tsv: ALL MATCH
+capstone detail mem.disp==0x28 operands in window: NONE
+
+## T6 — verdict
+H1 evidence: allocator/thunk direct calls=False  +0x28 WRITE=False  high sequence overlap=False
+VERDICT: H2 (non-allocator; equality/accessor semantics)
+observed semantics: compares two DynamicVectorClass<MultiplayerGameMode> objects via this(ecx) and argument at [esp+0x10]:
+  - esi = [ecx+8] (this count), edi = [arg+8] (arg count); unequal -> return false
+  - if count==0 -> return true without comparing elements
+  - eax=[ecx+4] (this base), ecx=[arg+4] (arg base), ecx-=eax (byte span), then loop edx=0..count-1:
+    edi=[eax] (this element), ebx=[ecx+eax] (arg element at same offset); unequal -> return false
+  - loop increments edx, eax+=4; return true via al=1 at 0x5d8580; false via xor al,al at 0x5d8588
+  - ret 4 (callee-pops one stack argument), stdcall-like; no heap calls, no allocator thunk, no +0x28 access at all
+missing evidence: no call 0x7c8e17/0x7c9442/0x7c8b3d, no operator new/malloc named target in symbols.json,
+  no [reg+0x28] write (none even read), and sequence overlap with 0x5d79d0 is low (see T4).
+
+## SELF-TEST
+PASS  tsv line count  value=1392706
+PASS  0x5d8550 first bytes tsv==PE  value=53
+PASS  0x5d8900 differs from 0x5d8550  value=56
+PASS  0x5d8550 instruction count ~26  value=26
+PASS  0x5d8550 no direct calls  value=0
+PASS  0x5d8550 no +0x28 accesses  value=0
+PASS  read control 0x5d7a7e classified READ  value=READ
+PASS  fake write classified WRITE  value=WRITE
+PASS  capstone first 10 match tsv  value=0
+SELF-TEST RESULT: ALL PASS

@@ -52186,3 +52186,29 @@ BCD 0x805388: [0]=0x829E80 [1]=0 [2]=0 [3]=0xFFFFFFFF [4]=0 [5]=0 ⇒ numBaseCla
 
 审计前结论：#1096 A 卡（hy4flash-free/exec，30/80 轮，cardA.py/cardA.txt）H2(A) 静态无可证 +0x28 写站点，容器 0xabfda0 Items=0xabfda4/Count=0xabfdb0/Capacity=0xabfdb4，0x5d5e10 GetFirstElement，82 处容器写全落 header，7 槽虚表操作函数体内非栈 +0x28 写 0；16 调用者 ecx 来源 [0xa8b250]=5 / [0xa8b23c]=0 / 其它=11。#1097 B 卡（27/80 轮，cardB.py/cardB.txt）H2(B) 五宿主 0x697f10/0x698f90/0x6990a0/0x6994f0/0x69a3b0 不同源，仅 0x697f10 有查表链且 ecx 是外部参数，0x6991b1 走 0x6991bb ecx=0x8870c0 + 0x6991c0 call 0x5275c0 不经 5d5f30。主会话复算 22/22 PASS；证据 _r295/EVIDENCE_R295.md。审计 #1098 50 轮上限，结论以主会话复算为准。
 
+## §1419 · R296 +0x28 非栈写归属与 GameMode 五宿主语义定名
+
+A 卡 #1100 16/80 轮裁决 H2：367 条非栈 +0x28 写无可证归到元素初始路径，不可称写站点。主会话复算 2385/367/2018，审计 #1102（27/50 轮 [OVERTIME]）订正三处：6 与 35 是宿主数/指令数的单位差异；A 卡 16 条缩放变址写把变址寄存器误当基址，正确的首个非缩放寄存器分组为 esi234/eax40/ebx32/ecx30/edi26/edx5，其中 16 条的 +0x28 是数组元素偏移；entry+0x2000 窗口的 1+1 call 命中是跨函数假阳性（0x6ada90 真实起点 0x6ada21、0x6ad346 真实起点 0x6ad346，均非宿主）。B 卡 #1101 11/80 轮 H1：0x6990a0 MultiPlayer INI 加载，0x6994f0/0x69a3b0 MPR 场景链，CCFileClass 六槽按 symbols.json vfuncs 归属但逐槽函数名未取得，0x697f10/0x698f90 不升级为实名。审计结论均经主会话复算采纳。证据 _r296/EVIDENCE_R296.md。
+
+## §1420 · R297 容器元素构造链与七槽虚表调用链
+
+#1104 hy4flash-free/exec 33/80 轮 [OVERTIME] H2_by_strict_criterion：首次静态定位 0xabfda0 元素构造链（0x5d79d0 间接 call → 0x5d7b4d mov [eax],edx → 0x5d7c10 mov [eax+esi*4+4],edx → 0x5d7c14 inc Count）与对象初始化 0x5d86d0（写 vtable 0x7eed40、Items/Count/Capacity、allocator thunk 0x7c8e17），45 处容器头写；+0x28 字段写仍 0，仅读/比较。#1105 hy4flash-free/exec 35/80 轮 H2：七槽函数无静态直接调用者、无唯一语义。主会话复算全 PASS，正控 0x5d5ec7 读命中、反控 0x83efd0 操作数口径 6（整行子串口径 8 为 call 字节假阳性）。证据 _r297/EVIDENCE_R297.md。
+
+## §1421 · R291B call [edx+4] 来源 H2 与 slot1 operator== 定名
+
+卡1108/1109 两张独立证据线：A 从调用者回溯 edx，B 从被调函数体正向取证。A 裁决 H2：0x5d79d0 的 edx 无静态虚表立即数赋值，call 前最后写来自 0x5d79be mov edx,[ecx] 运行期解引用，[edx+4] 不可解析为唯一函数；已排除函数内虚表直赋 edx 的解释，仍缺 ecx 对象身份或跨函数传播证据。B 裁决 H2 但定名 slot1 0x5d8550 为 DynamicVectorClass 相等比较 operator==，非分配器/工厂，函数体无 call、无 +0x28、无 allocator 命中。两卡交叉一致：间接调用目标既不能从 edx 静态收敛，也不能从 slot1 定性为工厂。主会话复算 edx 写口径订正为 18、函数边界 0x5d7590/472、B 卡首个 ret 漏 false 分支 0x5d8586..0x5d858b，均不影响裁决。仍在追：+0x28 写站点、31 调用者子系统名；下轮静态追 0x7ca090/allocator thunk 调用图或转 win-main 动态。
+
+**R291B 审计补订.** 卡1110 deepseek/audit 20/50 轮 [OVERTIME]，结果 P6 截断。主会话复算采纳：A 卡 T5 edxwrites 指标口径错（文本含 edx 非实际写），A 卡 T3 传播算法把内存操作数当寄存器名致假失败但可补证栈槽链（0x5d79b5 / 0x5d786c / 0x5d7864 / 0x5d786d call 0x7b5230）；B 卡函数边界实为 31 条、LCS 匹配全为固定序言样板。四点均强化 H2 与 operator== 定名，不改裁决。
+
+
+## §1422 · R292 栈临时构造路径排除与 slot2/slot0 函数体正向定名
+
+0x7b5230 栈临时构造路径排除：108 条指令，imm 内存写 4 条全为 0，虚表区写 0；深度 2 callee 亦无 vtable 写，[edx+4] 目标仍不可收敛。0xabfda0 全局对象路径 29 条引用，+0x28 写站点 0（0x5d5bba 假阳性排除）。slot2 0x5d8730 73 条，2 allocator call + 1 间接 call [edx+0xc]，语义为容器级重新分配/深拷贝赋值，非单元素工厂。slot0 0x5d8900 24 条，写 vtable 0x7eed40 + Items/Count/flag 清零，Capacity 未写，疑似重建/初始化或析构式重置，非确证符号。slot0/slot2/slot1 直接调用者均 0（纯虚表间接）。证据 _r292/slot_semantics/EVIDENCE_R292.md。
+
+
+**R292 审计订正.** 卡1114 deepseek/audit 18 轮 [OVERTIME]，主会话复算采纳：+0x28 写站点由『0』订正为『存在标量写 0x5d58ec fstp qword ptr [0xabfdc8]，指针型 +0x28 写仍 0』；Q2 降级 INCONCLUSIVE，Q1 与 slot2/slot0 定名不变。虚表高亮窗口口径与 A 卡 SIZE 算法瑕疵记录但不影响裁决。
+
+
+## §1423 · R293 虚表 slot3/5/6/4 正向定名与 +0x28 标量化裁决
+
+slot3 0x5d8110 清空/释放式 reset（19 条、allocator 0x7c8b3d、写 +4/+8/+0xd/+0x10、void ret）；slot5 0x5d8140 地址转下标（10 条、ret 4、byte [+0xc] 开关、(arg−Items)>>2，非 size getter）；slot6 0x5d8160 元素访问 operator[]（4 条、ret 4、Items[index]）；slot4 0x5d87e0 find/index-of（17 条、上界 +0x10、未命中 −1）。四槽直接调用者 0，纯虚表间接。0xabfdc8 字面命中 2（写 fstp 0x5d58ec 唯一、读 fdiv 0x5d5906），叶子函数 0x5d58e0 做 ÷60（0x7eed08=60.0），审计降级 H1 为未发现、+0xc 标 unknown-byte。证据 _r293/EVIDENCE_R293.md。

@@ -20345,3 +20345,38 @@ RTTI 链：COL 0x8053B8 = [0,0,0, TypeDescriptor 0x829E80, CHD 0x8053A8]；TypeD
 
 主会话复算：#1096/#1097 核心断言 22/22 PASS（字节 394828 / 8b4028 / 8b4604 / 8b4828 / b9c0708800 / e8fbe3e8ff；0x83efd0 引用 6、0x83efcf/0x83efd1 引用 0；call 0x5d5f30=16、call 0x5d5e10=15；0x6990a0 体内 248 条无查表链）。insn.tsv 1392706 行、sha 3677ef4c；gamemd.exe sha 73201cc0…f67476。证据 _r295/EVIDENCE_R295.md。审计 #1098 deepseek/audit 结论见同节补订。未取得：+0x28 写站点、五宿主语义类名、367 条非栈写类型归属。
 
+## 2.366 R296 静态本体：+0x28 非栈写归属与 GameMode 五宿主语义定名
+
+#1100 hy4flash-free/exec 16/80 轮 H2：367 条非栈 +0x28 写无可证归到元素初始路径，不可称写站点。主会话复算 2385/367/2018。#1101 hy4flash-free/exec 11/80 轮 H1：3/5 宿主有主题字符串与可证调用者证据，反控 0/5；CCFileClass 六槽为虚方法槽归属而非逐槽函数名。#1102 deepseek/audit 27/50 轮 [OVERTIME] 交付，主会话复算采纳：6 宿主/35 指令为单位差异，16 条缩放变址误归，宽松窗口 1+1 call 为假阳性；H2 不变。证据 _r296/EVIDENCE_R296.md。
+
+## 2.367 R297 静态本体：0xabfda0 容器元素构造链首次定位，+0x28 写站点仍为 0
+
+卡1104 hy4flash-free/exec 33/80 轮 [OVERTIME] 裁决 H2_by_strict_criterion：全语料容器头引用 98 条（abfda0=29/abfda4=22/abfdb0=29/abfdb4=18），首次静态证明 45 处容器头写与元素槽写链 0x5d7b4d mov [eax],edx / 0x5d7c10 mov [eax+esi*4+4],edx / 0x5d7c14 inc Count，对象初始化函数 0x5d86d0 写 vtable 0x7eed40 与 Items/Count/Capacity；但构造链旁 +0x28 只有读/比较（0x5d7a7e/0x5d7a85/0x5d5fe6），写站点 0。间接调用 0x5d79d0 call [edx+4] 目标静态不可解析。#1105 hy4flash-free/exec 35/80 轮裁决 H2：七槽函数指令数 24/26/67/19/17/5/4，直接调用者均 0（纯虚表间接），无唯一语义。#1106 deepseek/audit 审计后台回收中，结论以主会话复算为准。主会话复算 98/6/0/0 正反控、虚表全槽字节、构造链指令原文全 PASS；证据 _r297/EVIDENCE_R297.md。
+
+## 2.368 R291B 静态本体：0x5d79d0 call [edx+4] 来源回溯与 slot1 定名 operator==
+
+卡1108 hy4flash-free/exec 14/80 轮裁决 H2：edx 静态不可收敛到唯一虚表对象，[edx+4] 不可解析为唯一函数地址。0x5d79d0 所在函数入口 0x5d7590，首个 ret 0x5d7cc8，472 条指令；operand-first 口径 edx 写 18 条（卡口径 10），call 前最后一条写 0x5d79be 8b11 mov edx,[ecx] 源为运行期 ecx 解引用，0x5d7bbd 8b15a0fdab00 mov edx,[0xabfda0] 为全局对象加载；18 条中无 lea/mov edx,[虚表立即数]，vtable-zone 计数 0。主会话额外发现函数内 0x5d79f5/0x5d7a20 有 mov edi,0x7eed20，虚表指针入 edi 而非 edx，二者不同源。全语料 0x7eed20 引用 13、0x7eed24 为 0、0x7eed21/0x7eed23 各 0；85 个直接 call 目标无一含 ff5204/ff5104/ff5004。
+
+卡1109 hy4flash-free/exec 14/80 轮裁决 H2 但产出正向新事实：虚表 0x7eed20 的 +4 槽 0x5d8550 定名为两个 DynamicVectorClass 对象的相等比较 operator==（ret 4 stdcall）。函数体 0x5d8550 有两个 ret：0x5d8583 true 出口与 0x5d858b false 出口；首个 ret 定界漏 false 分支 0x5d8586..0x5d858b（审计 P4 口径差异，不影响语义）。关键指令 0x5d8552 mov esi,[ecx+8] / 0x5d855a cmp esi,[edi+8] 比 Count，0x5d8565/0x5d8568 取双方 Items，0x5d856b sub ecx,eax 求字节跨度，0x5d856d/0x5d856f 逐元素取 4 字节，0x5d8572 cmp edi,ebx 逐元素比较，0x5d8580 mov al,1 / 0x5d8588 xor al,al。直接 call 0、间接 call 0、+0x28 访问 0、allocator 集合命中 0、symbols.json 无 new/alloc/malloc 命名；与 0x5d79d0 所在函数前缀 LCS/min=0.1538，非同一实现。这是 R297 以来七槽函数首次确定的函数体语义，独立排除 slot1 是元素工厂/分配器的候选。
+
+主会话复算语料 sha 3677ef4c（1392706 行）、gamemd.exe sha 73201cc0、symbols.json sha 4446f4f6；PE 小窗口 0x5d79d0 ff5204 / 0x5d8550 53568b710857 / 0x5d8900 568bf18b4604 / 虚表 0x7eed1c 全槽逐条一致，未开整段 detail。证据 _r291/r291b/EVIDENCE_R291B.md。
+
+**R291B 审计补订.** 卡1110 deepseek/audit 20/50 轮（13.87 分 [OVERTIME]，结果于 P6 截断），主会话复算采纳四点：① A 卡 T5 edxwrites 列为文本含 edx 计数而非写入数（0x52ace0=14 文本/1 实际写、0x5256f0=12/6），不影响 T2 主函数结论；② A 卡 T3 把内存操作数当寄存器名匹配致 depth1 假失败，主会话补证 ecx 来自 0x5d79b5 mov ecx,[esp+0x78]，栈槽由 0x5d786c push edx 写，edx 来自 0x5d7864 lea edx,[esp+0x58]，栈临时对象 0x5d786d call 0x7b5230 构造、vptr 由被调方写，H2 理由更精确；③ B 卡函数真实边界 0x5d8550..0x5d858b 共 31 条（非 26 条），内容未丢；④ LCS 匹配的 4 token 全是固定序言/清零样板，0.1538 不构成相似证据，但 slot1 非工厂由无 call/无 allocator/无 +0x28 独立成立。P6..P8 截断未交付，以主会话复算为准。
+
+
+## 2.369 R292 静态本体：0x7b5230 构造路径排除与虚表 slot2/slot0 语义
+
+卡1112 hy4flash-free/exec 23/80 轮、卡1113 hy4flash-free/exec 22/80 轮均无 OVERTIME。Q1/Q2 结论：0x7b5230 函数体 0x7b5230..0x7b532e 108 条，mov [mem],imm 4 条（imm 全 0），虚表区立即数写 0，6 个直接 call 的深度 2 callee 亦无 this+0 虚表写；0x7b5230 是字符串构造例程，栈临时对象 vptr 非 0x7eed20，[edx+4] 仍不可解析。全语料 0xabfda0 引用 29 条，直接 +0x28 写 0；0x5d5bba mov [esi+0x28],edx 的 esi=调用者 this、edx=栈参数，排除。裁决 H2。
+slot2 0x5d8730..0x5d87dd 73 条（2 ret），2 个 allocator call 0x7c8e17/0x7c8b3d、1 个间接 call [edx+0xc]，写 Items/Count/flags/Capacity，+0x28 读写 0、虚表立即数写 0；语义为容器级重新分配/深拷贝赋值，排除单元素工厂。slot0 0x5d8900..0x5d8946 24 条（ret 4），0x5d8906 mov [esi],0x7eed40，Items/Count/flag 清零、Capacity 未写、条件 call 0x7c8b3d、ret this；疑似重建/初始化或析构式重置方法，非确证 YRpp 名。slot1 正控 31 条/2 ret/0 call。三个 slot 全语料直接 call 均 0。
+主会话复算语料 sha 3677ef4c（1392706 行）、exe sha 73201cc0、sym sha 4446f4f6；PE 48 字节窗口与 insn.tsv 逐字节一致，虚表 0x7eed1c dword 全序一致。卡 B 自纠 0x5d8731 反控无效（push ebx 1 字节），改用 0x5d8733，主会话复算确认。证据 _r292/slot_semantics/EVIDENCE_R292.md。
+
+
+**R292 审计订正.** 卡1114 deepseek/audit 18 轮 [OVERTIME 14.92 分] 交付，主会话逐条复算采纳关键订正：A 卡 T4/T5 的『+0x28 写站点 0』口径过窄——真实存在 0x5d58ec dd1dc8fdab00 fstp qword ptr [0xabfdc8]，即绝对地址 0xabfda0+0x28 的 8 字节浮点写（0x5d5906 dc35c8fdab00 fdiv 为读侧），操作数文本不含 0xabfda0 故卡 A 字面扫描漏掉；连同 +0x2c 反控 0 也被证伪（该 qword 写覆盖 +0x28..+0x2f）。主会话 PE 小窗口 dd1dc8fdab00c3 与 insn.tsv 一致，确认该站点。注意这是 double/float 标量写而非指针写，针对指针型 +0x28 的追问仍无证据，Q2 从 False 降级为 INCONCLUSIVE；Q1 的 H2（0x7b5230 非 vtable 写者）证据充分不变。审计另指出 A 卡 SIZE 255 实为跨度算法（字节和 257）、虚表高亮窗口 0x7e0000..0x7f0000 比 .rdata 窄；均不影响 Q1。B 卡 T1/T2/T3/T4/T5 主会话已独立复算 PASS，审计显示的 allocator set hits 4 为展示层重复计数（同一 call 按助记符与 imm 各计一次），实际唯一 call 地址 2 个。
+
+
+## 2.370 R293 静态本体：虚表 slot3/5/6/4 定名与全局 0xabfda0 +0x28 标量化裁决
+
+卡1116 hy4flash-free/exec 16/80 轮、卡1117 hy4flash-free/exec 18/80 轮均无 OVERTIME；卡1118 deepseek/audit 上限 50 轮 result 回传被 killed，三份报告文件已落盘（audit.txt 367 行/audit2.txt 3945 行/audit3.txt 146 行），主会话逐项复算采纳订正。
+虚表 0x7eed20 四槽定名：slot3 0x5d8110 清空/释放式 reset（19 条、1 allocator call 0x7c8b3d@0x5d8126、写 +4/+8/+0xd/+0x10、void ret）；slot5 0x5d8140 地址转下标 ItemToIndexLike（10 条、ret 4、读 byte [+0xc] 开关、返回 (arg−[ecx+4])>>2，非无参 size getter）；slot6 0x5d8160 元素访问 operator[]（4 条、ret 4、mov eax,[Items+index*4]）；slot4 0x5d87e0 find/index-of by value（17 条、ret 4、上界 [ecx+0x10]、未命中返回 −1，附带观察）。四槽静态直接 call 全 0。虚表 0x7eed1c 八 dword 全序 PE 实测与复算一致。
+全局 0xabfda0 +0x28（0xabfdc8）字面命中 2：写 0x5d58ec fstp qword（scalar-float 唯一）、读 0x5d5906 fdiv；叶子函数 0x5d58e0..0x5d58f2 计算 [0xabfd58]÷[0x7eed08] 写入。审计 C5 常量解码：0x7eed08=60.0、0x7eed10=π/180、0x7e1718=1.0，故该 double 为除以 60 的速率换算，非对象成员。审计订正：H1 指针写由『证伪』降级『未发现 INCONCLUSIVE』（mov reg,0xabfda0 立即载入 10 处、后 40 条内 [reg+0x28] 写 0，窗口有限不构成排除）；slot3 +0xc 无访问、slot5 +0xc 为 byte 标志，不得标 Capacity，降级 unknown-byte。语义名均为谨慎建议，非确证 YRpp 符号。
+主会话复算 recalc.py 29 项 PASS、recalc_audit.py 12 项 PASS，语料 sha 3677ef4c/exe sha 73201cc0，PE 小窗口逐字节一致，未开整段 detail。证据 _r293/EVIDENCE_R293.md。

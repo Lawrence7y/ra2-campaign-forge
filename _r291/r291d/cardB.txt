@@ -1,0 +1,136 @@
+=== R291D-B card B report ===
+script: _r291/r291d/cardB.py
+report: _r291/r291d/cardB.txt
+
+BIN: ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase=0x400000 SizeOfImage=0x796000 image_end=0xb96000
+
+SECT name=.text RVA=0x1000 VA=0x401000 VSz=0x3df38d RawSz=0x3e0000 RawPtr=0x1000
+SECT name=.rdata RVA=0x3e1000 VA=0x7e1000 VSz=0x30074 RawSz=0x31000 RawPtr=0x3e1000
+SECT name=.data RVA=0x412000 VA=0x812000 VSz=0x367be4 RawSz=0x6c000 RawPtr=0x412000
+SECT name=.rsrc RVA=0x77a000 VA=0xb7a000 VSz=0x18128 RawSz=0x19000 RawPtr=0x47e000
+SECT name=.detour RVA=0x793000 VA=0xb93000 VSz=0x2718 RawSz=0x3000 RawPtr=0x497000
+
+=== T1: PE header + raw bytes at 0x806f28 ===
+T1 target VA=0x806f28 RVA=0x406f28 section=.rdata
+T1 bytes20=000000000000000000000000f0078300186f8000
+T1 dword[0] VA=0x806f28 value=0x0 valid_va=False
+T1 dword[1] VA=0x806f2c value=0x0 valid_va=False
+T1 dword[2] VA=0x806f30 value=0x0 valid_va=False
+T1 dword[3] VA=0x806f34 value=0x8307f0 valid_va=True
+T1 dword[4] VA=0x806f38 value=0x806f18 valid_va=True
+T1 positive_control first_dword_valid=False
+T1 control VA=0x806f30 bytes8=00000000f0078300 differ_from_0x806f28=True
+T1 note: first three dwords are zero, which fails H1 expected nonzero pointer to type descriptor
+
+=== T2: dereference T1 dwords that are valid VAs ===
+T2 dword[0]=0x0 not a valid VA -> skipped
+T2 dword[1]=0x0 not a valid VA -> skipped
+T2 dword[2]=0x0 not a valid VA -> skipped
+T2 dword[3]=0x8307f0 section=.data bytes64=94957f00000000002e3f41563f2444796e616d6963566563746f72436c617373405041564d756c7469706c6179657247616d654d6f6465404040400000000000
+T2 dword[3] ascii64=.........?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@.....
+T2 HIT name=DynamicVectorClass in dword[3] at VA=0x8307fe (chunk offset 14)
+T2 HIT name=MultiplayerGameMode in dword[3] at VA=0x830814 (chunk offset 36)
+T2 dword[4]=0x806f18 section=.rdata bytes64=000000000000000002000000086f8000000000000000000000000000f0078300186f8000d86e800000000000000000000000000000000000010000003c6f8000
+T2 dword[4] ascii64=.............o...................o...n......................<o..
+T2 dword[4] no target class name substring
+T2 total_name_hits=2
+T2 reverse_control: zero dwords and small integers cannot yield continuous readable class names of length >= 8
+
+=== T3: search .rdata for ASCII class names (case-insensitive) ===
+T3 name=DynamicVectorClass matches=0
+T3 name=MultiplayerGameMode matches=0
+T3 positive_control: symbols.json name presence would imply PE ASCII; see hits above
+T3 reverse_control: if matches=0 then PE bytes contain no such ASCII string and symbols.json cannot substitute
+T3 supplemental: global PE ASCII search across all sections (case-insensitive)
+T3 supplemental filter: only MultiplayerGameMode hits and DynamicVectorClass hits within +/-0x80 of dword[3]=0x8307f0 are printed
+T3 global name=DynamicVectorClass total_matches=205 printed_matches_below
+T3 global hit name=DynamicVectorClass file_off=0x4307fe VA=0x8307fe diff_to_dword3=0xe near=True
+T3 global ctx=657247616d654d6f6465404040400000000094957f00000000002e3f41563f2444796e616d6963566563746f72436c617373405041564d756c7469706c6179657247616d654d6f6465404040400000000000
+T3 global ascii=erGameMode@@@@.............?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@.....
+T3 global rel dword[3](0x8307f0) -> hit VA=0x8307fe diff=0xe
+T3 global rel dword[4](0x806f18) -> hit VA=0x8307fe diff=0x298e6
+T3 global name=MultiplayerGameMode total_matches=10 printed_matches_below
+T3 global hit name=MultiplayerGameMode file_off=0x42da8c VA=0x82da8c diff_to_dword3=0xffffd29c near=False
+T3 global ctx=42696e6b4d6f76696548616e646c65404000000094957f00000000002e3f41564d756c7469706c6179657247616d654d6f646540400000000000000094957f00000000002e3f41564d756c7469706c61796572
+T3 global ascii=BinkMovieHandle@@............?AVMultiplayerGameMode@@................?AVMultiplayer
+T3 global rel dword[3](0x8307f0) -> hit VA=0x82da8c diff=0xffffd29c
+T3 global rel dword[4](0x806f18) -> hit VA=0x82da8c diff=0x26b74
+T3 global hit name=MultiplayerGameMode file_off=0x4307d5 VA=0x8307d5 diff_to_dword3=0xffffffe5 near=True
+T3 global ctx=00000094957f00000000002e3f41563f24566563746f72436c617373405041564d756c7469706c6179657247616d654d6f6465404040400000000094957f00000000002e3f41563f2444796e616d6963566563
+T3 global ascii=............?AV?$VectorClass@PAVMultiplayerGameMode@@@@.............?AV?$DynamicVec
+T3 global rel dword[3](0x8307f0) -> hit VA=0x8307d5 diff=0xffffffe5
+T3 global rel dword[4](0x806f18) -> hit VA=0x8307d5 diff=0x298bd
+T3 global hit name=MultiplayerGameMode file_off=0x430814 VA=0x830814 diff_to_dword3=0x24 near=True
+T3 global ctx=000000002e3f41563f2444796e616d6963566563746f72436c617373405041564d756c7469706c6179657247616d654d6f646540404040000000000094957f00000000002e3f41563f24566563746f72436c61
+T3 global ascii=.....?AV?$DynamicVectorClass@PAVMultiplayerGameMode@@@@..............?AV?$VectorCla
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830814 diff=0x24
+T3 global rel dword[4](0x806f18) -> hit VA=0x830814 diff=0x298fc
+T3 global hit name=MultiplayerGameMode file_off=0x4309dc VA=0x8309dc diff_to_dword3=0x1ec near=False
+T3 global ctx=640a000094957f00000000002e3f4156496e697469616c697a657242617365404d756c7469706c6179657247616d654d6f64654040000000443a5c7261326d64706f73745c4d756c7469706c617965722e6370
+T3 global ascii=d............?AVInitializerBase@MultiplayerGameMode@@...D:\ra2mdpost\Multiplayer.cp
+T3 global rel dword[3](0x8307f0) -> hit VA=0x8309dc diff=0x1ec
+T3 global rel dword[4](0x806f18) -> hit VA=0x8309dc diff=0x29ac4
+T3 global hit name=MultiplayerGameMode file_off=0x430a50 VA=0x830a50 diff_to_dword3=0x260 near=False
+T3 global ctx=2e3f41563f24496e697469616c697a6572405646726565466f72416c6c4040404d756c7469706c6179657247616d654d6f6465404000000094957f00000000002e3f41563f24496e697469616c697a65724056
+T3 global ascii=.?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@............?AV?$Initializer@V
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830a50 diff=0x260
+T3 global rel dword[4](0x806f18) -> hit VA=0x830a50 diff=0x29b38
+T3 global hit name=MultiplayerGameMode file_off=0x430a94 VA=0x830a94 diff_to_dword3=0x2a4 near=False
+T3 global ctx=3f24496e697469616c697a65724056556e686f6c79416c6c69616e63654040404d756c7469706c6179657247616d654d6f646540400000000000000094957f00000000002e3f41563f24496e697469616c697a
+T3 global ascii=?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@................?AV?$Initializ
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830a94 diff=0x2a4
+T3 global rel dword[4](0x806f18) -> hit VA=0x830a94 diff=0x29b7c
+T3 global hit name=MultiplayerGameMode file_off=0x430ade VA=0x830ade diff_to_dword3=0x2ee near=False
+T3 global ctx=496e697469616c697a657240564d756c7469706c6179657253696567654040404d756c7469706c6179657247616d654d6f64654040000000000094957f00000000002e3f41563f24496e697469616c697a6572
+T3 global ascii=Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@..............?AV?$Initializer
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830ade diff=0x2ee
+T3 global rel dword[4](0x806f18) -> hit VA=0x830ade diff=0x29bc6
+T3 global hit name=MultiplayerGameMode file_off=0x430b2a VA=0x830b2a diff_to_dword3=0x33a near=False
+T3 global ctx=69616c697a657240564d756c7469706c617965724d616e426174746c654040404d756c7469706c6179657247616d654d6f646540400094957f00000000002e3f41563f24496e697469616c697a657240564d75
+T3 global ascii=ializer@VMultiplayerManBattle@@@MultiplayerGameMode@@..........?AV?$Initializer@VMu
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830b2a diff=0x33a
+T3 global rel dword[4](0x806f18) -> hit VA=0x830b2a diff=0x29c12
+T3 global hit name=MultiplayerGameMode file_off=0x430b6f VA=0x830b6f diff_to_dword3=0x37f near=False
+T3 global ctx=6e697469616c697a657240564d756c7469706c61796572426174746c654040404d756c7469706c6179657247616d654d6f646540400000000094957f00000000002e3f41563f24496e697469616c697a657240
+T3 global ascii=nitializer@VMultiplayerBattle@@@MultiplayerGameMode@@.............?AV?$Initializer@
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830b6f diff=0x37f
+T3 global rel dword[4](0x806f18) -> hit VA=0x830b6f diff=0x29c57
+T3 global hit name=MultiplayerGameMode file_off=0x430bb3 VA=0x830bb3 diff_to_dword3=0x3c3 near=False
+T3 global ctx=563f24496e697469616c697a657240564d50436f6f70657261746976654040404d756c7469706c6179657247616d654d6f6465404000000000436f6f70657261746976650046726565466f72416c6c0000556e
+T3 global ascii=V?$Initializer@VMPCooperative@@@MultiplayerGameMode@@....Cooperative.FreeForAll..Un
+T3 global rel dword[3](0x8307f0) -> hit VA=0x830bb3 diff=0x3c3
+T3 global rel dword[4](0x806f18) -> hit VA=0x830bb3 diff=0x29c9b
+
+=== T4: link check around 0x806f28 and vftable -1 slot ===
+T4 direct_equal_in_T1_dwords=[]
+T4周边扫描 range=[0x806e28,0x807028] step=4 hits=0
+T4 vftable VA=0x7eed1c bytes32=286f800000895d0050855d0030875d0010815d00e0875d0040815d0060815d00
+T4 vftable[-1]=0x806f28 == 0x806f28 ? True
+T4 vftable slots[0..6]=0x5d8900,0x5d8550,0x5d8730,0x5d8110,0x5d87e0,0x5d8140,0x5d8160
+T4 reverse_control: coincidence values outside 0x806f28..0x806f3c must not be called COL link fields
+
+=== supplemental: MSVC x86 RTTICompleteObjectLocator layout check ===
+supp note: card H1 assumes first dword of COL is pTypeDescriptor. Measured PE bytes show a COL-shaped object at 0x806ef0 with layout pTD(+0)=0x8307f0 sig(+4)=1 offset(+8)=0 cdOffset(+0xC)=0xffffffff
+supp check: scan whole PE for aligned dwords equal to 0x8307f0 (type descriptor found in T2/T3)
+supp refs_to_0x8307f0 count=2
+supp COL_candidate VA=0x806ef0 section=.rdata bytes20=f00783000100000000000000ffffffff00000000
+supp COL_candidate pTD=0x8307f0 sig=0x1 offset=0x0 cdOffset=0xffffffff next=0x0
+supp COL sig==1 ? True pTD==0x8307f0 ? True
+supp COL_candidate VA=0x806f34 section=.rdata bytes20=f0078300186f8000d86e80000000000000000000
+supp COL_candidate pTD=0x8307f0 sig=0x806f18 offset=0x806ed8 cdOffset=0x0 next=0x0
+supp COL sig==1 ? False pTD==0x8307f0 ? True
+supp finding: VA=0x806ef0 meets pTD=0x8307f0 sig=1 offset=0 cdOffset=0xffffffff, a valid COL for DynamicVectorClass<MultiplayerGameMode> under layout pTD-first
+supp distinction: 0x806f28 (vftable -1 slot target) has pTD at +0xC but sig(+0)=0, so it is NOT the same COL object; it may be a secondary structure with embedded pTD reference
+
+=== T5: verdict ===
+T5 H1_conditions: first_dword_valid=False name_hits=2 direct_vftable_link=False
+T5 verdict=H2
+T5 relation=仍缺链接 (0x7eed1c -1 slot points to 0x806f28; 0x806f28 is not a standard COL. A separate pTD-first COL at 0x806ef0 links to DynamicVectorClass<MultiplayerGameMode> type descriptor, but no PE-byte field connects 0x806f28 to 0x806ef0 or to 0x7eed20/0x7eed1c)
+T5 note: a separate pTD-first COL at 0x806ef0 exists with sig=1, but the vftable -1 slot points to 0x806f28, not 0x806ef0. No PE-byte field links 0x806f28 to 0x806ef0.
+T5 symbols.json is not used as PE byte evidence
+
+=== script self-test ===
+selftest pefile=2024.8.26 capstone_imported=False
+selftest sections=5 bytes_len=4825360
+selftest output_written=_r291/r291d/cardB.txt
