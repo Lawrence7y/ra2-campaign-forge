@@ -20496,3 +20496,27 @@ EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，in
 Card A 实测：56 调用 = ff10 28 / ff12 28，全部 mov ecx,[esi+disp]、cmp ecx,edi、je、mov eax|edx,[ecx]、push 1、call [reg]、mov [esi+disp],edi；56 个 disp 各异，范围 0x0c..0xe8 步长 4，含 0x38、不含 0x178。0x48e740 构造在无符号范围内写 95 个不同 esi 字段位移（102 次存、0x0c..0x184，含被计为 vptr 的 0 号字段时口径为 96），其中 56 个清理槽全部由 ebx 零初始化；0x48e93b 仅把 0x7e5358=ConvertClass 写入 [esi]，0x48e955 push 0x100 -> 0x48e95f [esi+0x178]。⇒ 56 槽归 ConvertClass 成员对象家族；具体 pointee 类无 vtable 立即数/构造链接，静态不可判。
 Card B 实测：0x59e2ea 8b4c1138 = base ecx/index edx/scale 1/disp 0x38；ecx 来自 0x59e2e5 shl ecx,4 的算术链，edx 来自 0x59e2c2 mov edx,[0xabed10] 全局运行值，区间无 edx 写；后随 cmp ecx,esi，esi 来自 0x59e29e mov esi,[ebx+0x308]，不是零证明。0x59e2f2 为独立标量形式 [eax+0x38] 后 cmp ecx,edi，edi 由 0x59e2e8 xor edi,edi 清零，是严格判空；两条链无 ff /2 间接调用，窗口唯一直接调用 0x59e30f -> 0x578290。索引式读有效地址偏移 0x38，scale 1 不等于元素步长；数组语义静态不可判。
 task 1198/1199 hy4flash-free/exec 实跑 31/33 轮，42/55 PASS，1199 标 OVERTIME（9.77' > 8'）；审计 1200 deepseek 27 轮标 OVERTIME（9.48' > 8'），总体 FAIL 的核心为 Card B strict_sib=13 与自身严格定义不符。主会话复算 57 PASS/0 FAIL，确认 Card B 口径 strict_sib=13 可复现，但按审计同寄存器+零源严格定义修正为 9；sib 候选 30、标量 8b4e38 77、严格标量 16 均确认。运行期值/动态类型/间接落点须 win-main。证据 _r293/r293u/EVIDENCE_R293U.md。
+
+## 2.393
+
+R294A 静态本体取证：gamemd.exe 0x48e740 ConvertClass 构造函数的 esi 相对清零连续覆盖 0x0c..0x168 步长4 共 88 槽（0x48e751 xor ebx,ebx 唯一零源，首 0x48e759，末 0x48e917），0x490490 清理的 56 槽 0x0c..0xe8 是其前缀。唯一 vptr 安装 0x48e93b c70658537e = mov [esi],0x7e5358（晚于清零），唯一立即数分配 0x48e955 push 0x100。0x490490 三调用方：0x49040a/0x49121a 经薄壳安装 ConvertClass vptr；0x4911df 经 0x4911dd mov ecx,esi，上游 0x556523 安装 0x7ed0a4=LightConvertClass，0x556529 调 ConvertClass 薄壳 0x490400。主会话 final_recalc 14 PASS/0 FAIL。证据 _r294/r294a/EVIDENCE_R294A.md。
+
+## 2.394
+
+R295: 0x556520 实测为标量删除析构器 ret 4 零调用者，真构造器 0x555da0 三调用者先 0x48e740 装 0x7e5358 后 0x555e23 装 0x7ed0a4；薄壳 0x490400 覆写 [esi] 为 0x7e5358。0x5f1960 的 [esi+0x38] 为取 vtable->ff10 调用->置空拥有指针，6 调用者本地无 +0x38 播种；14 处 [esi+0x38] 立即数写其中 6 处 vtable。0x59e2ea 步长 5*16=0x50 网格读取，0x59e2f2 为整数哨兵槽。task 1205/1206 hy4flash-free/exec，task 1207 deepseek/audit 实跑44轮 OVERTIME；主会话 lead_recalc 34 PASS/0 FAIL，audit_recalc 21 PASS/0 FAIL。证据 _r295/EVIDENCE_R295.md。
+
+## 2.395
+
+R293F: 0x5f1960 的 [esi+0x38] 实测为取 vtable->ff10 带参 1 调用后置空；6 处 RTTI VectorClass 族 vptr 写入宿主 0x4f7139/0x6af359/0x6af433/0x6b6f92/0x7b1aa9/0x7b2779 均非 0x5f1960 亦非其 6 个直接调用者，pointee 类属静态未决。0x555da0 真构造器与 0x556520 析构器非字节镜像，仅共享 [esi+0] vptr c706a4d07e00；真 E8 调用点 0x544f74/0x54508f/0x68c4e2。task 1209/1210 hy4flash-free/exec 各申请80轮，cardA 81 PASS/6 FAIL（6 FAIL 为卡面错误期望谓词，细节字节正确），cardB all_pass True；task 1211 deepseek/audit 申请50轮未产出结论不采信；主会话 lead_recalc 38 PASS/0 FAIL。证据 _r293/r293f/EVIDENCE_R293F.md。
+
+## 2.396
+
+R293V: [0xabed10] 证为拥有指针，指向按 [0x89c2dc]^2*0x50 重建的一维扁平缓冲，8 处加载后入栈调用 0x7c8b3d 释放并置零；0x42ac70 的 dim^2*4 是独立路径。0x5f1960 六调用者宿主 RTTI 为 NullModemClass/ConnManClass，与 R293F VectorClass 宿主不相交，宿主内 +0x38 零写入、构造器 0x5f15fa 仅清零，pointee 类静态不可判。free 卡 1213/1214 实跑 16/35 轮无 OVERTIME；deepseek 审计 1215 实跑 37 轮 OVERTIME，78 PASS，6 CONFIRMED/1 PARTIAL，主会话复算 37 PASS/0 FAIL；入口订正 0x5f0180 为真实 prologue，0x5f0170 为 switch 表。证据 _r293/r293v/EVIDENCE_R293V.md。
+
+## 2.397
+
+R293W: 网格重建器 0x58bdc0 实测 28 条指令、唯一 ret c3，无 RTTI vptr 写入、无 E8 调用；0x58bdef 894838 清零 +0x38，0x58be0e c6404a01 置 +0x4a=1，写入偏移并集 65/80，0x04..0x07 缺口；4 处直接调用者，三簇 [0xabed10] 在 dim² 次 0x50 步进后存缓冲起点。0x59d510 真末条 0x59e62f（0x59e533 只是早退），体 1077 条，12 条 c7 全为栈浮点写、vptr 命中 0；对象级 +0x38 访存 14 处；0x59e2ea 为网格槽读，0x59e2f2 为 0x578290 队列弹出对象读，0/0xffff→[0xaa0e18] 是小整数哨兵替换。free 卡 1217/1218 实跑 66/26 轮（1217 OVERTIME），审计 1219/1220 实跑 38/26 轮（1219 OVERTIME）；主会话复算 57 PASS/0 FAIL。证据 _r293/r293w/EVIDENCE_R293W.md。
+
+## 2.398
+
+R293X: 0x58bdc0 最终口径订正为 25 条内存写指令/25 个位移起点/72 字节覆盖（0x50 步长，缺口 0x04..0x07 与 0x4c..0x4f），前一 ret 订正为 0x58bda3（0x58bdbf 实为 90 nop，其间为 5 项跳转表）；4 个 E8 直达调用者 0x578ea7/0x57a109/0x5856ff/0x585d4e，全文件无 jmp 落点、无 dword 指针引用。0x585d4e 所在函数真入口 0x585d00，缺口写入 0 处；0x585d83 +0x4a 写的是 0x58c2c0 返回的 [0xabed10]+idx*0x50 网格槽，非刚构造对象。0x59e533..0x59e62f 窗口 70 条、PE/TSV 0 失配、ret 2、E8 6；6 处 +0x38 中 4 处 ECX 基确从 [0xabed10]+idx*0x50 来、2 处 EAX 基为 0x578290 环形缓冲头弹出返回值；0x59e2f2 字节订正为 8b4838。free 卡 1222/1223 申请80实跑16/36轮无 OVERTIME；deepseek 审计 1224 实跑29轮 OVERTIME（36 PASS/1 FAIL，4 CONFIRMED/3 PARTIAL/0 REFUTED），主会话 lead_recalc 37 PASS/0 FAIL、audit_recalc 21 PASS/0 FAIL。证据 _r293/r293x/EVIDENCE_R293X.md。

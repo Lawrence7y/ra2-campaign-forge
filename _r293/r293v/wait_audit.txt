@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1215,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 37,
+      "elapsed_sec": 649,
+      "elapsed_min": 10.82,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 10.82' vs 预算 8.0']",
+      "result": "R293V 只读复核完成。三个产物已写入 `_r293/r293v/audit/`，未触碰任何托管文件。\n\n## 结论（6 CONFIRMED / 1 PARTIAL）\n\n| 声明 | 判定 | 复算要点 |\n|---|---|---|\n| A1 | CONFIRMED | `0x585904 a110edab00` 载入 → `0x585909 50` 入栈 → `0x58590a e82e322400` 调 `0x7c8b3d` → `0x585912 892d10edab00` 存回。ebp 仅在 `0x58578c` 被 `xor` 清零或拷贝 `0x7c8e17` 返回值，故存回只能写 0 或重存自身缓冲区 |\n| A2 | CONFIRMED | `0x578e7b` 载 dim → `imul` → `lea [esi+esi*4]` → `shl 4` = 5×16 = **0x50/元素**；`0x42ac60-0x42ac70` 独立路径 `lea [eax*4]` 调 `0x7c8e17`，结果入 `[esi+0x1c]`，全程不含 abed10 |\n| A3 | CONFIRMED（修正一处） | 四处 `0x58bdc0` 调用 rel32 **字节各不相同**（e8142f0100/e8b21c0100/e8bc660000/e86d600000），必须解位移而非比字节。`0x585d53` 是增量 `add esi,0x50`，调用在 `0x585d4e` |\n| B1 | CONFIRMED | 精确 6 个 E8 调用点，六个字节串全对，PE 原始字节一致 |\n| B2 | CONFIRMED | 宿主仅装 `0x7eefdc`/`0x7ec1d4`；无 Convert/LightConvert 装点；与 R293F 六个宿主不交集 |\n| B3 | CONFIRMED | 八个宿主窗口内 `+0x38` 写入数 = 0；`0x5f15ca 33c9` + `0x5f15fa 894838` 为寄存器零化 |\n| B4 | **PARTIAL** | 两种约定均复现，但**两边都不全对** |\n\n## B4 关键发现\n\n`0x5f0170` 不是函数起始，而是被 `0x5f012d  jmp dword ptr [ecx*4 + 0x5f0170]` 引用的**四字 switch 跳转表**（0x5f0142/0x5f0142/0x5f0134/0x5f0154）。\n\n`0x5f0185` 也晚了一条指令。原始字节：\n\n```\n0x5f0180  a14cb5a800        mov eax, [0xa8b54c]\n0x5f0185  81eca0000000      sub esp, 0xa0\n```\n\nCard B 在三个 nop 填充宿主（0x5f1650/0x5f1b70/0x5f3650）判定正确，但在 `0x5f0180` 这个宿主上比 lead 的 `0x5f0170` 只得一半：真实起点是 **0x5f0180**。\n\n**但类归属结论不变**：任何争议间隙内都没有 vptr 装点或 `+0x38` 写入，两种约定产出的类证据逐宿主完全相同。\n\n## 两个需上报的遗留问题\n\n1. lead 的宿主标签 `0x5f0170` 应更正为 `0x5f0180`（0x5f0170 是跳转表数据）。\n2. `symbols.json` 里**没有** `VectorClass` 键（是缺失而非空类），B2 的 Vector 措辞只能靠\"无 Vector 命名装点\"支撑；此外 Card B 拿 6 个调用点地址与 4 个函数起始地址比对，属类别错配（结论恰好仍成立）。\n\n## 自检\n\n78 项检查全 PASS。正控 7 项（含 `892d10edab00`、`c70510edab0000000000`、`a3dcc28900`、`0fafc0`、`8d3c8500000000`、`c706dcef7e00`、`c706d4c17e00`）原始字节全符。负控 3 项：`0x5f1973 897e38` 寄存器源、`0x4717f6 c746380a000000` 立即数非 vtable、`0x578eac 83c750` 寄存器增量。单次 Python 命令产出全部证据，未启动 gamemd.exe，产物无反引号。\n\n复算最小命令：\n```bash\npython3 /home/t628/projects/ra2-campaign-forge/_r293/r293v/audit/audit.py\n```",
+      "error": null
+    }
+  ]
+}

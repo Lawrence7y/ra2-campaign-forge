@@ -1,31 +1,3 @@
-## R293（2026-12-02）· 0xa8b238 定名 = 存档属性 GameType（+0x3F0 双向等价）+ 0x83D658 属性名表 13 项全解 + 载入器 0x681840 id→字段三组映射 + 0x682570 edi 间接写 + 载入/保存往返闭环
-
-- 本轮追问：0xa8b238 的初值是每局现算还是从存档恢复。区分观察：若来自存档，必存在「存储 → 对象字段 → 全局」写路径且保存时以同 id 写回。
-- 定名链三条：① 属性名表 0x83D658 共 13 项，id 0x66 → 0x83D6C0 的 UTF-16 串 GameType（同行 0x64 Scenario Number / 0x65 Campaign / 0x9 Version / 0x10 Internal Version / 0xc Start Time / 0xd Last Save Time / 0xa Play Time / 0x12 Executable Name / 0x4,0x8 Player Name,2 / 0x2 Scenario Description / 0x3 Player House）；表 13×8=104 字节，0x83D658+104=0x83D6C0 恰为字符串区起点；查找器 0x683000 线性扫描止于 0x83D6C0。② 载入器 0x681840 三组平行映射：0x64→[ebx+0x18C]、0x65→[ebx+0x188]、0x66→[ebx+0x3F0]（0x681B70/0x681B77/0x681B7C；另一变长路径 0x682103/0x68210C/0x68210F call 0x6824B0）。③ 0x682570 经 edi 间接写（0x682579 edi=[esp+0x2C] / 0x68258A mov [edi],0 / 0x6825F4 call [ecx+0xC] Read / 0x682621 mov [edi],edx）—— 本轮关键漏判点。
-- 往返闭环：载入 0x67E440 顺序为 0x67E461 call 0x680FF0（构造清 +0x3F0）→ 0x67E4CA call 0x681840（写 +0x3F0）→ 0x67E4E3 getter → 0x67E4E8 mov [0xa8b238],eax；保存 0x67CEF0：0x67CFF8 读 mode → 0x67D005 push → 0x67D006 call 0x6812C0（setter，唯一调用点）；序列化 0x6812E0 在 0x68158D/0x681598 与 0x6817FB/0x681804 以 id 0x66 写出 [esi+0x3F0]。
-- 推翻执行卡 A 的 L2（「0x67E4E8 只是构造零填的读回」）：A 未发现 0x682570 的 edi 间接写，且漏看 0x67E4CA 先于 0x67E4E3；L1 成立。m11_adjudicate 15 PASS / 0 FAIL。
-- 类归属不断言：另 4 处 +0x3F0 写 0x6F2F7F/0x6F4393/0x6FF0F8/0x711DF8 的宿主同触 +0x3D8..+0x3FC 字段族（0x6F2B40 无块拷贝、非拷贝构造），字段族判据无区分力，记为「同族布局的更大对象」。
-- insn.tsv 失步订正：0x680FF9 起 c7 80 … 被解成 .byte 序列；objdump 真值 `mov DWORD PTR [eax+0x188],0xFFFFFFFF`。全语料失步 15 段 / 37 行（长度仅 2..4），反控确认 30 个 mode 写站点与全部 0x3F0 引用无一落入失步区。
-- 旁证：0x43E174 mov eax,[ebp+0x3F0] / test / je / fld [ebp+0x3EC] ⇒ +0x3F0 以 0 作「无」，与 mode0「空/未选」一致；0x559F9F（宿主 0x559ED0，115 条，唯一字面量 SAVEGAME.NET；0x559F60 是宿主内的一条 call 指令而非函数入口）把三个属性成组写入 [ebp+0x120]/[ebp+0x1A8]/[ebp+0x1B8]。
-- 复算：m10_recalc 23 PASS / 0 FAIL、m11_adjudicate 15 PASS / 0 FAIL；反控全过。基座 sha256 73201cc0…f67476、insn.tsv 1392706 行；只读 insn.tsv，未重扫 .text、未开 detail、objdump 仅两个 <=360 字节窗口、无孤儿进程。
-- 子代理：#1080 hy4flash-free/exec R293-A-MODE-SRC 交付 A_REPORT.md（结论 L2，本轮被推翻）、#1081 hy4flash-free/exec R293-B-NULLDLG 交付 B_REPORT.md（真宿主 0x5EF4E0、0xa8db30 4 写点）、#1082 deepseek-v4.1-flash/audit R293-C-AUDIT 交付 C_AUDIT.md。
-- FACT_INDEX 升 V651→V652（556658 B / sha a4a37190），facts_floors 的 EXPECT_CUR/CUR_SHA256/TOTAL_BYTES/MASTER_SHA256、gate_runner.LEDGER、FACT_INDEX_CURRENT.md 五处同步重钉；check_disc exit 0（C19 a4a37190/556658/V652、C20 三路一致）、facts_floors exit 0（D0..D10 全绿，master 296395a0）、gate_runner exit 0（G1/G2/G3 全 ok）。
-- 未取得：① GameType 0..5 逐值业务名；② 0x67FD60 第二条载入路径的调用者；③ 序列化器两条写出分支（0x682B80 vs 0x682A90）的选择条件。
-
-## R293 续（2026-12-02）· LoadOptionsClass 定名（RTTI 逐跳）+ 载入器「主+回退」订正 + 审计 #1082 十三条全部复算
-
-- 本轮追问：0xa8b238 的 GameType 值由哪层代码驱动。区分观察：若消费方是虚函数则没有直接调用者，只能从 .rdata 函数指针表反查 —— 沿 call 边追溯断链正好指向虚分派。
-- RTTI 实证：虚表 0x7ed2e4，-1 槽 0x7ed2e0=COL 0x8053b8；TypeDescriptor 0x829e80 名字 ".?AVLoadOptionsClass@@"；CHD=[0,0,1,0x8053a0]、BCD=[0x829e80,0,0,-1,0,0] ⇒ 单继承无基类。
-- 槽位语义：slot1 0x559d60（0x559dc5 call 0x67e440 LOADING GAME）、slot2 0x559e40（0x559e85 call 0x67cef0 SAVING GAME）、slot4 0x559ed0（0x559f22 call 0x67fd20 → 0x67fd84 call 0x681840，字面量 SAVEGAME.NET，不写 mode）、slot5/6/7 字面量 LoadDlg.CPP、slot3 0x559eb0 是唯一有调用者（0x597d55）的槽。
-- 断链原因：slot1/slot2/slot4 的 callers 集合全空（纯虚分派），三个地址作为 4 字节常量在全镜像各只出现 1 次（即各自虚表槽）。
-- 载入器两路径订正：0x681b83 test / 0x681b85 jge 0x682132 ⇒ 0x682570 成功即跳过 0x682103/0x6824b0。两路径是「主（0x682615 cmp WORD [esp+0x10],3 类型门）+ 回退（push 0/push 4/push edi/call [edx+0xc] 直读）」，不是顺序两写。原 A 卡与审计都说反了。
-- 审计 #1082（deepseek 只读）13 条：A1/A4/A5/A6/B2/B4/B5 CONFIRMED；A2/B1/B6 PARTIAL；A3/B3 REJECTED。m15_audit_fix 16 PASS / 0 FAIL 全部复算，采纳三点：A3 补 0x682615 类型门与 0x6824b0 直读路径；B1 订正 0x5efed6 是 pop esi 不是 ret、失败 stub 0x5efed6..0x5efee0 有体内入边（严格函数体 [0x5ef4e0,0x5efee0] 共 712 条）；B4 订正「edi 恒为 0」的理由（区间内有 5 处 edi 定义，但分支 C 内无重定义，结论仍成立）。
-- 本方自查两处错：① m11_adjudicate 原有 2 条空断言（chk 传 True），已全部改写为实算判据，现 19 PASS / 0 FAIL；② 此前「181 处 cmp」口径错 —— 立即数形式 130 + 寄存器形式 50 = 180，第 181 条是 [ecx+0xa8b238]（不同寻址）。
-- 另全文改正：0x559f60 此前误标为「SUN.EXE 相关宿主」，实为 0x559ed0 内的一条 call 0x6810c0 指令；SUN.EXE 字面量全语料只在 0x67cfee（保存侧）引用一次。
-- 复算合计 129 PASS / 0 FAIL：m10 23 + m11 19 + m12 53 + m13 8 + m14 10 + m15 16。反控全过。基座 gamemd.exe sha256 73201cc0…f67476、insn.tsv 1392706 行；只读 insn.tsv，objdump 仅 0x680ff0..0x681051（97 B）窗口，未对 .text 开 detail，无孤儿进程。
-- 子代理：#1080 hy4flash-free/exec R293-A-MODE-SRC（52 轮，交付 A_REPORT.md，结论 L2 被推翻）、#1081 hy4flash-free/exec R293-B-NULLDLG（34 轮，交付 B_REPORT.md，结论部分订正）、#1082 deepseek-v4.1-flash/audit R293-C-AUDIT（521 行，13 条裁决）。
-- 未取得：① GameType 0..5 逐值业务名；② LoadOptionsClass 其余槽（slot0/slot3/slot5/slot6/slot7）业务名与对象完整布局；③ 0x67fd20（SAVEGAME.NET）路径载入后为何不写 mode。
-
 ## R294（2026-12-02）· 0xa8b238 订正为「单例对象基址」：27 个成员方法实证 + GameType = +0x00 + 对象下界 0x30DC + LoadOptionsClass 补第 9 槽
 
 - 本轮追问：0xa8b238 是标量全局还是对象基址。区分观察：this 调用形态（mov ecx,0xa8b238 后紧跟 call，且被调方法体内出现 [ecx+k]）只在该假设下存在；标量假设只需 [0xa8b238] 直接读写。
@@ -243,3 +215,26 @@
 - Card B：0x59e2ea 8b4c1138 base=ecx（0x59e2e5 shl ecx,4）、index=edx（0x59e2c2 [0xabed10]）、scale1/disp0x38，cmp ecx,esi 中 esi=[ebx+0x308] 非零源；0x59e2f2 为独立标量 [eax+0x38]，cmp ecx,edi 且 edi=xor edi,edi，才是严格判空。两链无 ff /2，窗口唯一直接 call 0x59e30f -> 0x578290。索引式数组语义静态不可判。
 - 子代理：1198/1199 hy4flash-free/exec 31/33 轮，42/55 PASS，1199 OVERTIME；1200 deepseek/audit 27 轮 OVERTIME，总体 FAIL：strict_sib=13 不符其自身严格定义，正确同寄存器+零源口径为 9；另测得构造字段 95 个不同位移（含 [esi] vptr 则 96），Card A 的 96 属混合口径。
 - 主会话 lead_recalc 57 PASS/0 FAIL：复现 Card B 口径 strict_sib=13、审计修正口径 9、sib 候选 30、标量 8b4e38 77、严格标量 16；check_disc exit 0；无孤儿进程。证据 _r293/r293u/EVIDENCE_R293U.md。
+## R294A (2026-12-02 22:35)
+
+- 静态本体主攻：0x48e740 清零 88 槽，0x490490 清理 56 槽为前缀；三调用方两类；task 1202 hy4flash-free/exec 申请80实跑35轮 403 PASS/0 FAIL；task 1203 deepseek/audit 产物 audit.txt 在声明2 NameError 中断，主会话 final_recalc.py 14 PASS/0 FAIL 全量复算；88槽修正来自审计声明1并已复算。证据 _r294/r294a/EVIDENCE_R294A.md。
+## R295 (2026-12-02)
+
+- 静态本体主攻：0x556520 证伪构造器说（ret 4/零调用者/标量删除析构器），真构造器 0x555da0 三调用者，构造顺序与析构镜像；0x5f1960 +0x38 拥有指针 6 调用者无本地播种、14 处立即数写其中 6 处 vtable；0x59e2ea 步长 0x50、0x59e2f2 哨兵槽，否认同布局族。task 1205/1206 hy4flash-free/exec，task 1207 deepseek/audit 实跑44轮 OVERTIME；lead_recalc 34 PASS/0 FAIL，audit_recalc 21 PASS/0 FAIL。证据 _r295/EVIDENCE_R295.md。
+## R293F (2026-12-02)
+
+- 静态本体主攻：0x5f1960 [esi+0x38] 虚拟清理与 6 处 VectorClass RTTI 宿主排除，pointee 静态未决；构造/析构非字节镜像仅共享 vptr；真构造器调用点订正。task 1209/1210 hy4flash-free/exec，1211 deepseek/audit；lead_recalc 38 PASS/0 FAIL。证据 _r293/r293f/EVIDENCE_R293F.md。
+## R293V (2026-12-02)
+
+- 静态本体主攻：全局 [0xabed10] 拥有指针与 dim^2*0x50 分配链定案；0x5f1960 调用者宿主类属 NullModemClass/ConnManClass 排除 ConvertClass 路径，pointee 静态未决。free 卡 1213/1214（16/35 轮），审计 1215（37 轮 OVERTIME，78 PASS，6 CONFIRMED/1 PARTIAL），主会话复算 37 PASS/0 FAIL；入口订正 0x5f0180。证据 _r293/r293v/EVIDENCE_R293V.md。
+## R293W (2026-12-03)
+
+- 静态本体主攻：0x58bdc0 定为无 vptr 的 0x50 槽部分初始化器（28 条、ret c3、+0x38 清零、+0x4a=1、偏移并集 65），0x59d510 真边界订正为 0x59e62f（1077 条，+0x38 对象访存 14 处），+0x38 哨兵替换与网格槽读分离。free 卡 1217/1218 实跑 66/26 轮（1217 OVERTIME），审计 1219/1220 实跑 38/26 轮（1219 OVERTIME），主会话复算 57 PASS/0 FAIL；证据 _r293/r293w/EVIDENCE_R293W.md。
+
+## R293X（2026-12-03）· 0x58bdc0 口径订正（72字节/25写指令）+ 0x59e533 后段 +0x38 四网格槽二弹出对象分离
+
+- 静态本体主攻：0x58bdc0 最终 25 写指令/72 字节覆盖/缺口 8 字节（0x04..0x07、0x4c..0x4f），前一 ret 订正 0x58bda3（0x58bdbf 为 nop），4 E8 调用者无 jmp/指针落点；0x585d4e 函数缺口写 0，0x585d83 +0x4a 经 0x58c2c0 写网格槽非构造对象。0x59e533..0x59e62f 70 条，6 处 +0x38 中 4 处 ECX 基 [0xabed10]+idx*0x50、2 处 EAX 基 0x578290 环形头弹出；0x59e2f2 订正为 8b4838。
+- 子代理：free 卡 1222/1223 申请80实跑16/36轮无 OVERTIME；deepseek 审计 1224 申请50实跑29轮 OVERTIME，36 PASS/1 FAIL，4 CONFIRMED/3 PARTIAL/0 REFUTED；主会话 lead_recalc 37 PASS/0 FAIL、audit_recalc 21 PASS/0 FAIL，独立确认三处订正。
+- 四件套：R14_COMMON 2.398、台账 §1451、LEAD_LOCK XX、看板 R293X；CR 1081/337/137/0，看板 '+str(lines(files['BOARD'])+board.count('
+'))+' 行，归档 CR 2952（开轮已归档最老 2 段）。
+- 未取得：动态类型/运行期值须 win-main；门禁 C20/C7/C11、F23/F35 次优先。证据 _r293/r293x/EVIDENCE_R293X.md。

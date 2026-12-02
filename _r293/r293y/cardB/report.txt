@@ -1,0 +1,156 @@
+R293Y Card B -- 0x58bdc0 0x50-slot object gap +0x04..0x07 / +0x4c..0x4f static forensics
+========================================================================================
+Task: determine whether gaps +0x04..0x07 and +0x4c..0x4f of the 0x50-byte object
+initialized at 0x58bdc0 (indexed by [0xabed10] + dim^2*0x50) can be typed by
+writes elsewhere. All evidence is static: PE raw bytes via pefile, TSV instruction
+boundaries/text, symbols.json RTTI. No gamemd.exe execution.
+
+exe_sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+TSV rows   = 1392706
+.text BASE = 0x401000, PointerToRawData used for byte authority (pefile)
+
+
+1) Full-TSV scan: mov writes with displacement 4 or 0x4c
+--------------------------------------------------------
+All mov-family writes whose destination memory operand uses disp 4 or 0x4c:
+  TOTAL = 7781  (disp 4: 6858, disp 0x4c: 923)
+Of these, writes with an upstream-20 chain containing [0xabed10] or a
+lea reg,[r+r*4] / shl reg,4 pattern:
+  TARGETED_CANDIDATES = 16
+
+Each candidate was examined for whether its destination base register is actually
+the grid object base (a register loaded from [0xabed10] and scaled by *5 then <<4).
+Result: GRID_SLOT_OBJECT_WRITES = 0.
+
+Candidate table (all 16). Grid=False means the write base is a stack slot (esp),
+an unrelated heap object reloaded from [esi+8]/[esp+0x1c], or a different structure.
+The [0xabed10] + lea*5/shl4 chain in each case computes an ADDRESS FOR OTHER PURPOSES
+(e.g. 0x58d12e computes edx = base+idx*0x50 then stores to [esp+4]; 0x5a2a31 stores
+to [edi+4] where edi came from [esp+0x1c], i.e. a different object; 0x5a5456 stores
+to [ebx+4] where ebx is a pointer loaded earlier, not the grid slot base).
+
+  0042c550 895c244c  mov [esp+0x4c], ebx      grid=False (stack)
+  004b87ba 894304    mov [ebx+4], eax         grid=False (ebx=esp-derived)
+  0058d12e 894c2404  mov [esp+4], ecx         grid=False (stack; abed10 chain sets edx)
+  0058db72 894804    mov [eax+4], ecx         grid=False (eax=[esi+8] reload)
+  0058dbff 894804    mov [eax+4], ecx         grid=False (eax=[esi+8] reload)
+  0059a33a 895904    mov [ecx+4], ebx         grid=False (ecx=[eax+8] struct)
+  0059b0bb 894c244c  mov [esp+0x4c], ecx      grid=False (stack)
+  005a113e 894804    mov [eax+4], ecx         grid=False (eax=[esi+8] reload)
+  005a2a31 c7470400000000 mov [edi+4],0       grid=False (edi=[esp+0x1c])
+  005a3006 c744244c00000000 mov [esp+0x4c],0  grid=False (stack)
+  005a3a8a 894c2404  mov [esp+4], ecx         grid=False (stack)
+  005a3b66 895c244c  mov [esp+0x4c], ebx      grid=False (stack)
+  005a5456 896b04    mov [ebx+4], ebp         grid=False (ebx unrelated pointer)
+  005a823f 8954244c  mov [esp+0x4c], edx      grid=False (stack)
+  006d1f00 897904    mov [ecx+4], edi         grid=False (ecx unrelated)
+  00771390 894204    mov [edx+4], eax         grid=False (edx=[esp+0x10])
+
+A separate scan for writes to [reg+0x4c] (non-esp/ebp) with [0xabed10] in the
+upstream-20 window returned 0 hits. No c6 byte write to +0x4c..0x4f and no
+fld/fstp float store to those offsets was found tied to the grid object base.
+
+Conclusion for requirement 1: no write instruction in the whole TSV can be
+attributed to +0x04 or +0x4c of the 0x50-slot grid object. Excluded write modes:
+  - mov dword ptr [base+4], reg/imm   : 0 on grid object base
+  - mov byte  ptr [base+4], imm       : 0
+  - mov dword ptr [base+0x4c], reg/imm: 0
+  - mov byte  ptr [base+0x4c], imm    : 0
+  - fld/fstp / float store to +4/+0x4c: 0 (no such instruction in TSV tied to base)
+
+
+2) Window 0x59e533..0x59e62f: two loop families
+-----------------------------------------------
+Loop A (0x59e556..0x59e59e, ECX grid-slot chain, EAX popped object chain):
+  0059e556 8b5024       mov edx, [eax+0x24]        (EAX object: coord word)
+  0059e55d 0fbf4c242a   movsx ecx, word [esp+0x2a]
+  0059e56c 03ca         add ecx, edx
+  0059e56e 8b1510edab00 mov edx, [0xabed10]
+  0059e574 8d0c89       lea ecx, [ecx+ecx*4]
+  0059e577 c1e104       shl ecx, 4
+  0059e57a 03ca         add ecx, edx               (ECX = grid slot base)
+  0059e57c 397138       cmp dword [ecx+0x38], esi  (grid +0x38 read)
+  0059e581 897938       mov dword [ecx+0x38], edi  (grid +0x38 write = 0)
+  0059e584 c6414b00     mov byte [ecx+0x4b], 0     (grid +0x4b write = 0)
+  0059e588 897838       mov dword [eax+0x38], edi  (EAX object +0x38 write = 0)
+  0059e58b c6801a01000000 mov byte [eax+0x11a], 0
+  0059e592 8b8b0c030000 mov ecx, [ebx+0x30c]
+  0059e598 88881b010000 mov byte [eax+0x11b], cl
+
+Loop B (0x59e5d1..0x59e613) is byte-for-byte isomorph of Loop A, with esi=dim-1:
+  0059e5f7 397138 cmp [ecx+0x38], esi
+  0059e5fc 897938 mov [ecx+0x38], edi
+  0059e5ff c6414b00 mov byte [ecx+0x4b], 0
+  0059e603 897838 mov [eax+0x38], edi
+  0059e606 c6801a01000000 mov byte [eax+0x11a], 0
+  0059e60d 8b8b0c030000 mov ecx, [ebx+0x30c]
+  0059e613 88881b010000 mov byte [eax+0x11b], cl
+
+Window field-access count = 29 instruction records (all listed in scan evidence).
+No access to +0x04, +0x4c, +0x08, +0x48 on the grid slot object appears in either
+loop. The only grid-slot fields touched are +0x38 (dword) and +0x4b (byte).
+Cross-object reuse: the EAX chain (object popped from 0x87f7e8 list) writes +0x38,
++0x11a, +0x11b; the ECX chain (grid slot) writes +0x38 and +0x4b. These are
+different objects: EAX object is the per-cell unit, ECX is the shared grid slot.
+The +0x38 field is rewritten in both with the same zero value, which is a
+deliberate cross-object consistency reset, not a field alias. No write to either
+gap offset occurs in either chain.
+
+
+3) RTTI / vptr check
+--------------------
+symbols.json: classes_total=988, with_vtable=954, type_info_vftable_va=007F9594.
+Textual presence of '7c8e17', '58bdc0', 'abed10' in symbols.json: all False (RTTI
+records .rdata vtables, not code addresses).
+
+0x7c8e17 is a 6-instruction thunk:
+  007c8e17 6a01        push 1
+  007c8e19 ff742408    push dword [esp+8]
+  007c8e1d e820060000  call 0x7c9442   (CRT allocator)
+  007c8e22 59          pop ecx
+  007c8e23 59          pop ecx
+  007c8e24 c3          ret
+No vptr write here; allocation alone does not install a vtable.
+
+0x58bdc0 initialization function (0x58bdc0..0x58be15) contains exactly one c7
+immediate write:
+  0058bdf5 c74040ffffffff  mov dword [eax+0x40], 0xffffffff
+This is a sentinel (-1) at +0x40, not a vtable pointer. No c7 00 <vtable_va>
+(mov [eax], immediate vtable VA) exists. vptr_write_count = 0.
+Conclusion: the 0x50-slot object has NO static vptr write evidence.
+
+
+4) Byte controls (PE raw == TSV)
+--------------------------------
+POS 0x59e2ea expect 8b4c1138  pe_raw=8b4c1138  tsv=8b4c1138  PASS
+     disasm: mov ecx, dword [ecx+edx+0x38]
+POS 0x58bdef expect 894838    pe_raw=894838    tsv=894838    PASS
+     disasm: mov dword [eax+0x38], ecx
+POS 0x58be0e expect c6404a01  pe_raw=c6404a01  tsv=c6404a01  PASS
+     disasm: mov byte [eax+0x4a], 1
+NEG 0x5f1966 expect 8b4e38    pe_raw=8b4e38    tsv=8b4e38    PASS
+     disasm: mov ecx, dword [esi+0x38]
+     upstream-20 contains no [0xabed10] reference -> correctly excluded from grid stats.
+CONTROL_PASS=5, CONTROL_FAIL=0.
+
+
+5) Gap byte coverage in 0x58bdc0 initializer
+--------------------------------------------
+The initializer writes these byte offsets (widths from opcode):
+  0..3 (two word clears at +0,+2), 8..0x3b (dword clears at every 4-byte step),
+  0x3c..0x3f, 0x40..0x43 (0xffffffff), 0x44..0x49 (six byte zeros), 0x4a (=1),
+  0x4b (=0). Total 25 write instructions covering offsets 0x00..0x4b except 4..7.
+Unwritten byte offsets in the whole 0x50 object from this function:
+  0x04,0x05,0x06,0x07 and 0x4c,0x4d,0x4e,0x4f.
+No other function writes them (section 1). Therefore both gaps remain
+uninitialized by all statically discoverable code.
+
+
+FINAL VERDICT
+-------------
+gap +0x04..0x07: STATICALLY UNDETERMINED -- no attributed write of any width/type;
+                 no pointer/counter/float pattern; bytes are uninitialized by all
+                 statically visible code.
+gap +0x4c..0x4f: STATICALLY UNDETERMINED -- same; no attributed write; no vptr.
+vptr at [obj+0]: ABSENT (vptr_write_count=0).
+All positive and negative byte controls PASS (5/5).

@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1224,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 29,
+      "elapsed_sec": 699,
+      "elapsed_min": 11.65,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 11.65' vs 预算 8.0']",
+      "result": "审计已完成，产物仅写入 `_r293/r293x/audit/`。\n\n## 产物\n\n| 文件 | sha256 |\n|---|---|\n| `_r293/r293x/audit/R293X_AUDIT.md`（217 行，无反引号） | d088095185948c472dd6d8d62f6d3af33464c9cd04c3c5441148ef49aed0fc36 |\n| `_r293/r293x/audit/r293x_final.py`（可复跑，37 项判定） | b10e46268d9e1613e7ef9322d32635113851ec10ab6ca2ec32c7b266599295c6 |\n| `_r293/r293x/audit/r293x_final.txt` | 959b59015e50405306e47d635a5354fd6820ab612294dc0236f2e548a41928bf |\n\n基线：exe 73201cc0…fcf67476，insn.tsv 3677ef4c…555bd6e（1392706 行，0 间隙，.text 0x401000..0x7e038d 全覆盖）。\n\n## 判定：CONFIRMED 4 / PARTIAL 3 / REFUTED 0\n\n- **A1 PARTIAL** — 28 条、c3@0x58be15、894838、c6404a01 全对；但 **0x58bdbf 是 90 nop，不是 ret**。真前一 ret 在 0x58bda3，0x58bda4..0x58bdb8 是 5 项跳转表（目标 0x58bd8c/95/9e/95/95，全部 <0x58bdc0），其后 3 个 nop 对齐。函数边界结论仍成立，锚点错。\n- **A2 CONFIRMED** — 4 个 E8 调用者；加严：全文件 jmp 引用 0、dword 指针出现 0 处。\n- **A3 PARTIAL** — 72 字节/8 字节缺口成立；但主会话 **23 是解析漏项**：TSV 把小位移打成十进制（`[eax + 8]` 0x58bdc4、`[eax + 2]` 0x58bdd9），lead 正则只吃 0x 前缀，漏 0x8 与 0x2 → 真实位移起点 25 个。\"23 个偏移\"应收口为\"25 条写指令 / 72 字节 / 步长 0x50\"。\n- **A4 PARTIAL** — 缺口写 0 成立（按全部基址+绝对地址做字节区间交集，跨缺口 0 处）；但\"同对象\"不成立：0x585d68 `eb21` 跳过 0x585d6a..0x585d89，0x585d83 只在 0x585d29 `jne 0x585d77` 分支到达，其 eax 来自 0x58c2c0 = `[0xabed10]+ecx*0x50`，是网格槽不是刚构造对象。另 0x585cf9..0x585cff 是 7 个 nop，真入口 0x585d00（149 条而非 156）。\n- **B1 CONFIRMED** — 70 条/255 字节连续/0 失配/ret 2（0x59e533、0x59e62f 均 c21000）/E8 6。\n- **B2 CONFIRMED** — 6 处字节 PE↔TSV 双向一致且窗口内无第 7 处。ECX 链实测 `8b1510edab00 / 8d0c89 / c1e104 / 03ca` 两循环同构，**确有 [0xabed10]**；EAX 区间内写者 0 条、回边前必重调 0x578290，故必为弹出对象；0x578290 静态可定为环形缓冲头弹（计数 0x114、游标 0x118、`mov eax,[ebp]`）。\n- **B3 CONFIRMED** — 8b4c1138 / **8b4838（卡片 8b4038 字面错，modrm 0x40 会与后续 cmp 对不上，自证矛盾）** / 负控 8b4e38 基 ESI 异对象。补：0xaa0e18 全文件仅 0x545a4a、0x545d54 两处写。\n\n## 对主会话复算的问题项（报告第 3 节）\n\n1. `A_ctor_prev_ret_58bdbf` 只比较上一条指令的起始 VA，TSV 连续无间隙下**恒真**，无鉴别力。\n2. `B_neg_5f1966_outside` 同样恒真。\n3. offset_union 的 23 是十进制位移漏项副产物。\n4. 缺口检查只验\"不在起点集合\"，未验\"跨缺口宽写\"（本次字节交集补做，结论仍为 0）。\n5. 未追踪 0x585d83 的 eax 来源，使\"唯一同对象写\"这句从未被证伪。\n\n静态不可判项：无（0x578290 的队列语义可静态定，窗口内 6 处调用前均写常量 ecx=0x87f7e8；仅\"索引是否越界/与对象池重叠\"需运行期地址）。\n\n报告第 4 节给了 8 条可复算最小命令，均已实测跑通并附实测输出，可直接对照。",
+      "error": null
+    }
+  ]
+}

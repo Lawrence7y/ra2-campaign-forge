@@ -1,0 +1,43 @@
+CHECK                                                      RES  DETAIL
+C01_exe_sha256                                             PASS 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+C02_tsv_integrity_no_gaps_full_text                        PASS rows=1392706 gaps=0 head=401000 tail=7e038d vsize=3df38d
+C03_text_base_401000                                       PASS 401000 raw=1000
+C04_A1_ctor_body_28_insns                                  PASS count=28 bytes=86 contiguous=True
+C05_A1_ret_c3_at_58be15                                    PASS 58be15 c3
+C06_A1_plus38_clear_894838                                 PASS 0058bdef 894838  dword ptr [eax + 0x38], ecx
+C07_A1_plus4a_one_c6404a01                                 PASS 0058be0e c6404a01  byte ptr [eax + 0x4a], 1
+C08_A1_claim_prev_ret_58bdbf_FALSE                         FAIL insn at 0x58bdbf = nop (no operands) -> not a ret; lead check A_ctor_prev_ret_58bdbf only compared the VA, never the opcode
+C09_A1_true_prev_ret_58bda3                                PASS prev ret=58bda3 c3; 0x58bda4..0x58bdb8 is a switch jump table ['0x58bd8c', '0x58bd95', '0x58bd9e', '0x58bd95', '0x58bd95'] whose targets are all < 0x58bdc0
+C10_A1_all_28_pe_tsv_equal                                 PASS mismatch=0
+C11_A2_exactly_4_e8_callers                                PASS 00578ea7 e8142f0100; 0057a109 e8b21c0100; 005856ff e8bc660000; 00585d4e e86d600000
+C12_A2_no_jmp_no_vtable_slot                               PASS jmp_refs=0 dword_hits_in_whole_file=0
+C13_A2_not_a_call_target_of_any_other_route                PASS all 4 are E8 rel32 with target==0x58bdc0 recomputed as va+5+signed32
+C14_A3_byte_union_72_of_80                                 PASS covered_bytes=72 range=0x0..0x4b
+C15_A3_gap_bytes_exactly_8                                 PASS ['0x4', '0x5', '0x6', '0x7', '0x4c', '0x4d', '0x4e', '0x4f']
+C16_A3_write_insn_count_25                                 PASS memory_write_insns=25 dist_disp=25
+C17_A3_lead_23_undercounts_by_0x8_0x2                      PASS lead=23 actual=25 missing=['0x2', '0x8'] cause: TSV prints small displacements as DECIMAL (0x58bdc4 disasm is "dword ptr [eax + 8], ecx" not [eax + 0x8]); lead regex matched only 0x-prefixed displacements
+C18_A3_byte_level_and_dword_level_reconciled               PASS card A byte union 72 bytes / stride 0x50 -> 80-byte object, 8-byte hole; lead 23 = dword-style disp count, not bytes, and additionally omits 0x8/0x2
+C19_A4_entry_is_585d00_585cf9_is_nop_pad                   PASS seven nops 0x585cf9..0x585cff then 0x585d00 sub esp,8; insns 0x585cf9..0x585eda=156, 0x585d00..0x585eda=149
+C20_A4_function_gap_writes_0                               PASS gap_crossing_writes=0 bases_seen=['0x87f8f4', '0x87f8f8', '0x87f8fc', '0x87f900', '0x88098c', '0x880990', '0xabed10', 'eax', 'esp']
+C21_A4_post20_exactly_one_base_write_plus4a                PASS base_reg_writes_in_next_20=[('0x585d83', 'byte ptr [eax + 0x4a]')]
+C22_A4_that_plus4a_write_targets_GRID_SLOT_not_ctor_obj    PASS path: 0x585d68 jmp 0x585d8b skips 0x585d77; 0x585d83 is reached only from 0x585d77 test edi/0x585d7b mov ecx,esi/0x585d7d call 0x58c2c0 -> 0x58c2c0 returns [0xabed10]+ecx*0x50, i.e. eax at 0x585d83 is a grid slot, not the object just constructed -> claim text "same object" is not supported; zero writes to the constructed object fields in the next 20 insns
+C23_B1_window_70_contiguous                                PASS n=70 bytes=255 span=255 first=59e533 last=59e62f
+C24_B1_pe_tsv_zero_mismatch                                PASS mismatch=0/70
+C25_B1_ret_2                                               PASS [('0x59e533', 'c21000'), ('0x59e62f', 'c21000')]
+C26_B1_e8_6                                                PASS [('0x59e543', '0x578350'), ('0x59e54d', '0x578290'), ('0x59e5a3', '0x578290'), ('0x59e5be', '0x578350'), ('0x59e5c8', '0x578290'), ('0x59e61e', '0x578290')]
+C27_B2_six_site_bytes_pe_and_tsv                           PASS 59e57c=397138/397138; 59e581=897938/897938; 59e588=897838/897838; 59e5f7=397138/397138; 59e5fc=897938/897938; 59e603=897838/897838
+C28_B2_no_seventh_plus38_in_window                         PASS all +0x38 accesses in window=6 [('0x59e57c', 'dword ptr [ecx + 0x38], esi'), ('0x59e581', 'dword ptr [ecx + 0x38], edi'), ('0x59e588', 'dword ptr [eax + 0x38], edi'), ('0x59e5f7', 'dword ptr [ecx + 0x38], esi'), ('0x59e5fc', 'dword ptr [ecx + 0x38], edi'), ('0x59e603', 'dword ptr [eax + 0x38], edi')]
+C29_B2_ecx_chain_really_loads_0xabed10                     PASS eax=*? no: edx=[eax+0x24]; ecx=movsx high16(edx)*[0x89c2dc]+movsx low16(edx); edx=[0xabed10]; ecx=ecx*5; ecx<<=4; ecx+=edx  => ecx=[0xabed10]+idx*0x50
+C30_B2_second_loop_same_grid_chain                         PASS 0x59e5e9 mov edx,[0xabed10] / 0x59e5ef lea ecx,[ecx+ecx*4] / 0x59e5f2 shl ecx,4 / 0x59e5f5 add ecx,edx
+C31_B2_eax_at_59e588_is_call_ret_no_clobber                PASS true_writers_of_eax_0x59e54d..0x59e588=[] (cmp eax,edi at 0x59e552 is a read, my first-run FAIL was a dst-parse artefact); back-edge 0x59e5aa jne 0x59e556 re-enters only after a fresh call 0x59e5a3 -> eax at the site is always a 0x578290 return
+C32_B2_578290_is_ringbuffer_pop_returning_head_element     PASS mov eax,[ecx+0x114] count; mov ebp,[ecx+0x118] cursor; ... mov eax,dword ptr [ebp]; ret  (0x5782d4) ; empty path 0x5782d5.. with rewind and second ret 0x578341
+C33_B2_grid_slot_stride_equals_ctor_object_size            PASS grid index*5<<4 = idx*0x50; ctor alloc count*5<<4 = count*0x50 -> grid slots and ctor objects share the 0x50 layout
+C34_B3_59e2ea_8b4c1138                                     PASS ecx, dword ptr [ecx + edx + 0x38]
+C35_B3_59e2f2_is_8b4838_card_literal_8b4038_wrong          PASS pe=8b4838 tsv=8b4838  ecx, dword ptr [eax + 0x38]
+C36_B3_neg_5f1966_8b4e38_base_esi                          PASS 0x5f1961 mov esi,ecx -> base ESI is a parameter, different VA and different object from 0x59e2f2
+C37_B3_aa0e18_written_by_two_other_sites                   PASS writers of global 0xaa0e18 = 0x545a4a (esi) and 0x545d54 (ebx); 0x59e301 only reads it and 0x59e307 stores it into the popped object +0x38
+
+TOTAL 37 checks: PASS=36 FAIL=1
+exe_sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv_sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+lead_recalc.py_sha256 eec1e26d55ab3ab630626470fe0e110d4bd215d5a8fbcc5a4270da446ee190ff

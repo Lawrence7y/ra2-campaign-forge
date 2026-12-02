@@ -1,0 +1,203 @@
+==============================================================================
+R293W-AUDIT2  read-only static re-audit (deepseek family)
+==============================================================================
+exe            /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+exe sha256     73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  MATCH
+insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+symbols sha256  4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+insn rows      1392706   (expected 1392706 MATCH)
+rtti vtable set 954 distinct VA / 988 classes
+image_base 0x400000  .text raw offset 0x1000 (raw = VA - 0x400000)
+
+------------------------------------------------------------------------------
+A1  real function boundary
+------------------------------------------------------------------------------
+TSV rows in 0x59d510..0x59e62f : 1077 ; card range 0x59d510..0x59e533 : 1008
+prev ret : 0x59d506  bytes c20c00  tsv=c20c00  pe=c20c00
+next ret after entry : 0x59e533 bytes c21000  pe=c21000   (mnemonic ret, imm 0x10)
+last insn of body    : 0x59e62f bytes c21000 mnemonic=ret operands=0x10
+PE bytes right after 0x59e533 : 33ff8bb308030000b9e8f78700e8089e
+  -> 0x59e536 xor edi,edi (33ff) ; 0x59e538 mov esi,[ebx+0x308] (8bb308030000)
+    CODE CONTINUES AFTER 0x59e533; the ret there is a mid-body early-exit,
+    not the last instruction of the function.
+jump evidence: instructions INSIDE the body that target >= 0x59e536
+  0x59e3c9  0f8469010000     je     0x59e538   pe=0f8469010000
+  0x59e3fd  0f8433010000     je     0x59e536   pe=0f8433010000
+  0x59e4c6  7470             je     0x59e538   pe=7470
+  0x59e508  742e             je     0x59e538   pe=742e
+  -> 4 in-body jumps land past the 0x59e533 ret; therefore 0x59e533 cannot be
+     the function end (it would make 0x59e536.. unreachable code).
+A1 verdict: PASS   (true range 0x59d510..0x59e62f, 1077 insns)
+
+------------------------------------------------------------------------------
+A2  [reg+0x38] object access + c7 immediate vptr writes in 0x59d510..0x59e62f
+------------------------------------------------------------------------------
+stack-frame [esp/ebp+0x38] hits (excluded from object count): 0
+object [reg+0x38] hits (esp/ebp excluded): 14  (read 7 / write 7)
+  0x59db53 8b443238     mov  eax, dword ptr [edx + esi + 0x38]          read  two-index  pe_ok=True
+  0x59db9d 8b443238     mov  eax, dword ptr [edx + esi + 0x38]          read  two-index  pe_ok=True
+  0x59dbd4 89543038     mov  dword ptr [eax + esi + 0x38], edx          write two-index  pe_ok=True
+  0x59dc07 894838       mov  dword ptr [eax + 0x38], ecx                write single-base pe_ok=True
+  0x59e2ea 8b4c1138     mov  ecx, dword ptr [ecx + edx + 0x38]          read  two-index  pe_ok=True
+  0x59e2f2 8b4838       mov  ecx, dword ptr [eax + 0x38]                read  single-base pe_ok=True
+  0x59e307 895038       mov  dword ptr [eax + 0x38], edx                write single-base pe_ok=True
+  0x59e44e 8b4c3938     mov  ecx, dword ptr [ecx + edi + 0x38]          read  two-index  pe_ok=True
+  0x59e57c 397138       cmp  dword ptr [ecx + 0x38], esi                read  single-base pe_ok=True
+  0x59e581 897938       mov  dword ptr [ecx + 0x38], edi                write single-base pe_ok=True
+  0x59e588 897838       mov  dword ptr [eax + 0x38], edi                write single-base pe_ok=True
+  0x59e5f7 397138       cmp  dword ptr [ecx + 0x38], esi                read  single-base pe_ok=True
+  0x59e5fc 897938       mov  dword ptr [ecx + 0x38], edi                write single-base pe_ok=True
+  0x59e603 897838       mov  dword ptr [eax + 0x38], edi                write single-base pe_ok=True
+c7 immediates in body: 12 ; of which base not esp/ebp: 0 ; vtable-imm hits: 0 if empty -> 0
+all body c7 targets are [esp+...] stack slots; immediates seen: ['0x382d7365', '0x3fd41b2f', '0x3fe00000', '0x3fe0c152', '0x769cf0e0']
+prior R293W-A cardA plus38_accesses listed 8 ; this audit recomputes 14
+  entries cardA MISSED : ['0x59e57c', '0x59e581', '0x59e588', '0x59e5f7', '0x59e5fc', '0x59e603']
+     0x59e57c 397138 cmp dword ptr [ecx + 0x38], esi   (outside the card-end 0x59e533 -> why cardA lost it)
+     0x59e581 897938 mov dword ptr [ecx + 0x38], edi   (outside the card-end 0x59e533 -> why cardA lost it)
+     0x59e588 897838 mov dword ptr [eax + 0x38], edi   (outside the card-end 0x59e533 -> why cardA lost it)
+     0x59e5f7 397138 cmp dword ptr [ecx + 0x38], esi   (outside the card-end 0x59e533 -> why cardA lost it)
+     0x59e5fc 897938 mov dword ptr [ecx + 0x38], edi   (outside the card-end 0x59e533 -> why cardA lost it)
+     0x59e603 897838 mov dword ptr [eax + 0x38], edi   (outside the card-end 0x59e533 -> why cardA lost it)
+  entries only in cardA: none
+A2 verdict: PASS (object [reg+0x38] = 14, vptr c7 writes = 0)
+
+------------------------------------------------------------------------------
+A3  0x59e2ea grid-slot read vs 0x59e2f2 parameter-object read
+------------------------------------------------------------------------------
+[A3-1] 0x59e2ea grid slot read (index chain + base edx)
+  0x59e2e0  03cf             add    ecx, edi
+  0x59e2e2  8d0c89           lea    ecx, [ecx + ecx*4]
+  0x59e2e5  c1e104           shl    ecx, 4
+  0x59e2e8  33ff             xor    edi, edi
+  0x59e2ea  8b4c1138         mov    ecx, dword ptr [ecx + edx + 0x38]  <<<
+  0x59e2ee  3bce             cmp    ecx, esi
+  0x59e2f0  7518             jne    0x59e30a
+  0x59e2f2  8b4838           mov    ecx, dword ptr [eax + 0x38]
+  0x59e2f5  3bcf             cmp    ecx, edi
+  ecx = (signed16[obj+0x26] * [0x89c2dc] + signed16[obj+0x24]) * 5 << 4  == idx * 0x50
+  edx = [0xabed10]  (grid slot array base)  ->  [ecx+edx+0x38] = grid[idx].field_0x38
+
+[A3-2] 0x59e2f2 parameter/queue object read (base eax)
+  0x59e2e8  33ff             xor    edi, edi
+  0x59e2ea  8b4c1138         mov    ecx, dword ptr [ecx + edx + 0x38]
+  0x59e2ee  3bce             cmp    ecx, esi
+  0x59e2f0  7518             jne    0x59e30a
+  0x59e2f2  8b4838           mov    ecx, dword ptr [eax + 0x38]  <<<
+  0x59e2f5  3bcf             cmp    ecx, edi
+  0x59e2f7  7408             je     0x59e301
+  0x59e2f9  81f9ffff0000     cmp    ecx, 0xffff
+  0x59e2ff  7509             jne    0x59e30a
+  eax = return value of call 0x578290 with ecx = 0x87f7e8 (0x59e30a..0x59e30f,
+        loop back edge 0x59e316 jne 0x59e2c2) -> eax is the dequeued object, NOT [ebp+8].
+  -> two DIFFERENT base registers: (ecx+edx) grid-indexed vs (eax) popped object.
+
+[A3-3] sentinel detection 0 / 0xffff and replacement from [0xaa0e18]
+  0x59e2f0  7518             jne    0x59e30a                               pe=7518
+  0x59e2f2  8b4838           mov    ecx, dword ptr [eax + 0x38]            pe=8b4838
+  0x59e2f5  3bcf             cmp    ecx, edi                               pe=3bcf
+  0x59e2f7  7408             je     0x59e301                               pe=7408
+  0x59e2f9  81f9ffff0000     cmp    ecx, 0xffff                            pe=81f9ffff0000
+  0x59e2ff  7509             jne    0x59e30a                               pe=7509
+  0x59e301  8b15180eaa00     mov    edx, dword ptr [0xaa0e18]              pe=8b15180eaa00
+  0x59e307  895038           mov    dword ptr [eax + 0x38], edx            pe=895038
+  0x59e30a  b9e8f78700       mov    ecx, 0x87f7e8                          pe=b9e8f78700
+  0x59e2f5 cmp ecx,edi(=0)   ; 0x59e2f9 cmp ecx,0xffff  ; 0x59e2f7 je -> replace path
+  0x59e301 mov edx,[0xaa0e18]; 0x59e307 mov [eax+0x38],edx  -> sentinel replaced by global
+  0x59e2ff jne 0x59e30a skips the store when ecx is neither 0 nor 0xffff.
+A3 verdict: PASS
+
+------------------------------------------------------------------------------
+A4  0x58bdc0 0x50-byte initializer write coverage
+------------------------------------------------------------------------------
+ctor rows 0x58bdc0..0x58be15 : 28
+first bytes 8bc133c98948088948108948188948208948288948306689  last instruction 0x58be15 bytes c3
+  0x58bdc4  894808           mov    dword ptr [eax + 8], ecx                 covers 0x08..0x0b  pe_ok=True
+  0x58bdc7  894810           mov    dword ptr [eax + 0x10], ecx              covers 0x10..0x13  pe_ok=True
+  0x58bdca  894818           mov    dword ptr [eax + 0x18], ecx              covers 0x18..0x1b  pe_ok=True
+  0x58bdcd  894820           mov    dword ptr [eax + 0x20], ecx              covers 0x20..0x23  pe_ok=True
+  0x58bdd0  894828           mov    dword ptr [eax + 0x28], ecx              covers 0x28..0x2b  pe_ok=True
+  0x58bdd3  894830           mov    dword ptr [eax + 0x30], ecx              covers 0x30..0x33  pe_ok=True
+  0x58bdd6  668908           mov    word ptr [eax], cx                       covers 0x00..0x01  pe_ok=True
+  0x58bdd9  66894802         mov    word ptr [eax + 2], cx                   covers 0x02..0x03  pe_ok=True
+  0x58bddd  89480c           mov    dword ptr [eax + 0xc], ecx               covers 0x0c..0x0f  pe_ok=True
+  0x58bde0  894814           mov    dword ptr [eax + 0x14], ecx              covers 0x14..0x17  pe_ok=True
+  0x58bde3  89481c           mov    dword ptr [eax + 0x1c], ecx              covers 0x1c..0x1f  pe_ok=True
+  0x58bde6  894824           mov    dword ptr [eax + 0x24], ecx              covers 0x24..0x27  pe_ok=True
+  0x58bde9  89482c           mov    dword ptr [eax + 0x2c], ecx              covers 0x2c..0x2f  pe_ok=True
+  0x58bdec  894834           mov    dword ptr [eax + 0x34], ecx              covers 0x34..0x37  pe_ok=True
+  0x58bdef  894838           mov    dword ptr [eax + 0x38], ecx              covers 0x38..0x3b  pe_ok=True
+  0x58bdf2  89483c           mov    dword ptr [eax + 0x3c], ecx              covers 0x3c..0x3f  pe_ok=True
+  0x58bdf5  c74040ffffffff   mov    dword ptr [eax + 0x40], 0xffffffff       covers 0x40..0x43  pe_ok=True
+  0x58bdfc  884844           mov    byte ptr [eax + 0x44], cl                covers 0x44..0x44  pe_ok=True
+  0x58bdff  884845           mov    byte ptr [eax + 0x45], cl                covers 0x45..0x45  pe_ok=True
+  0x58be02  884846           mov    byte ptr [eax + 0x46], cl                covers 0x46..0x46  pe_ok=True
+  0x58be05  884847           mov    byte ptr [eax + 0x47], cl                covers 0x47..0x47  pe_ok=True
+  0x58be08  884848           mov    byte ptr [eax + 0x48], cl                covers 0x48..0x48  pe_ok=True
+  0x58be0b  884849           mov    byte ptr [eax + 0x49], cl                covers 0x49..0x49  pe_ok=True
+  0x58be0e  c6404a01         mov    byte ptr [eax + 0x4a], 1                 covers 0x4a..0x4a  pe_ok=True
+  0x58be12  88484b           mov    byte ptr [eax + 0x4b], cl                covers 0x4b..0x4b  pe_ok=True
+distinct bytes written: 72 of 0x50
+gap bytes in 0x00..0x4f : ['0x04', '0x05', '0x06', '0x07', '0x4c', '0x4d', '0x4e', '0x4f']
+  -> 0x04..0x07 are NEVER written; offsets 0x4c..0x4f also untouched
+  -> claim "covers 0x00..0x4b fully": FAIL (hard gap 0x04,0x05,0x06,0x07)
+object extent: highest written byte 0x4b -> 0x50-byte slot, tail 0x4c..0x4f untouched
+  anchor 0x58bdef 894838           mov    dword ptr [eax + 0x38], ecx      tsv=894838 pe=894838 match=True  [+0x38 cleared to 0 (ecx=0 from 0x58bdc2 xor ecx,ecx)]
+  anchor 0x58be0e c6404a01         mov    byte ptr [eax + 0x4a], 1         tsv=c6404a01 pe=c6404a01 match=True  [+0x4a set to 1]
+c7 immediates in ctor: 1
+  0x58bdf5 c74040ffffffff dword ptr [eax + 0x40], 0xffffffff imm=0xffffffff vtable_hit=False
+RTTI vptr writes in ctor: 0  (no mov [reg], vtable_imm ; no call at all)
+calls in ctor: 0
+gap attribution: every caller allocates the 0x50 slots via 0x7c8e17 -> 0x7c9442;
+  0x7c9442 has no memset of the returned block (see 0x7c9442..0x7c946d), so 0x04..0x07
+  are NOT pre-zeroed by the allocator -> the gap is real, not a false negative.
+  caller loops: 0x578ea5/0x578eac (+0x50 stride), 0x5856fd/0x585704, 0x585d4c/0x585d53,
+  0x57a107/0x57a10e all call 0x58bdc0 per slot and never touch [slot+4..7].
+A4 sub-claim "covers 0x00..0x4b fully" : FAIL (hard gap 0x04,0x05,0x06,0x07)
+A4 main claim "0x50-slot zero filler, NO vptr" : PASS
+
+------------------------------------------------------------------------------
+A5  positive control: c7 [reg],vtable_imm outside both bodies
+------------------------------------------------------------------------------
+global c7 rows=16108 ; imm hits any RTTI vtable=3309 ; [reg] base=2964 ; [abs] global=345
+positive-control set excludes 0x58bdc0..0x58be15 and 0x59d510..0x59e62f : 2964 [reg] hits remain
+  hits INSIDE the two audited bodies: 0  (must be 0)
+  [abs] form 0x40b563  c705d8f58700cc177e00     dword ptr [0x87f5d8], 0x7e17cc -> 0x7e17cc ?$DynamicVectorClass@PAVBombClass@@
+  [abs] form 0x40b587  c705f0f58700ac177e00     dword ptr [0x87f5f0], 0x7e17ac -> 0x7e17ac ?$DynamicVectorClass@PAVTechnoClass@@
+  [abs] form 0x40b5d4  c705f0f587000c187e00     dword ptr [0x87f5f0], 0x7e180c -> 0x7e180c ?$VectorClass@PAVTechnoClass@@
+  0x401953  c70668167e00       dword ptr [esi], 0x7e1668          -> 0x7e1668  CDFileClass  (vtable 0x7e1668, vfunc 17)
+  0x4019a6  c706b0167e00       dword ptr [esi], 0x7e16b0          -> 0x7e16b0  CCFileClass  (vtable 0x7e16b0, vfunc 17)
+  0x4019ba  c70668167e00       dword ptr [esi], 0x7e1668          -> 0x7e1668  CDFileClass  (vtable 0x7e1668, vfunc 17)
+  0x40b09a  c7067c177e00       dword ptr [esi], 0x7e177c          -> 0x7e177c  ?$VectorClass@USubzoneConnectionStruct@@  (vtable 0x7e177c, vfunc 7)
+  0x40b0dc  c7067c177e00       dword ptr [esi], 0x7e177c          -> 0x7e177c  ?$VectorClass@USubzoneConnectionStruct@@  (vtable 0x7e177c, vfunc 7)
+  0x40b306  c7067c177e00       dword ptr [esi], 0x7e177c          -> 0x7e177c  ?$VectorClass@USubzoneConnectionStruct@@  (vtable 0x7e177c, vfunc 7)
+  -> scanner/ classifier is NOT broken: the same predicate that returns 0 hits inside
+     0x58bdc0 and 0x59d510 returns 2964 hits in the rest of the image.
+A5 verdict: PASS
+
+------------------------------------------------------------------------------
+RTTI / host-class cross-check
+------------------------------------------------------------------------------
+callers of 0x59d510 (call/jmp E8 target): 2
+  0x59c5cb e8400f0000
+  0x59df9d e86ef5ffff
+callers of 0x58bdc0: 4
+  0x578ea7 e8142f0100
+  0x57a109 e8b21c0100
+  0x5856ff e8bc660000
+  0x585d4e e86d600000
+body uses global 0x87f7e8 (0x59e30a mov ecx,0x87f7e8) as the queue this-pointer;
+that absolute slot receives an RTTI vptr at 0x40d1b2 -> 0x7e1964 MouseClass
+but it is the QUEUE object, not the 0x59d510 this; the host class of 0x59d510
+remains INDETERMINATE from static evidence (needs win-main dynamic pointee typing).
+
+==============================================================================
+TOTAL: PASS (R17 static conclusion HOLDS; A4 coverage sub-claim FAILS and is corrected)
+  A1 PASS  true range 0x59d510..0x59e62f, 1077 insns; 0x59e533 c21000 is mid-body early ret
+  A2 PASS  14 object [reg+0x38] accesses (esp/ebp excluded), 0 c7 reg vptr writes;
+           prior cardA list undercounted by 6 (all > 0x59e533)
+  A3 PASS  0x59e2ea = grid (ecx+edx, idx*0x50) ; 0x59e2f2 = popped object (eax);
+           sentinel 0/0xffff -> [0xaa0e18] replacement at 0x59e2f5/2f9/307
+  A4 PASS-with-correction  0x50-slot zero filler, no vptr; coverage of 0x00..0x4b FAIL,
+           hard gap 0x04..0x07 (and 0x4c..0x4f never written)
+  A5 PASS  >=3 c7 [reg],vtable writes exist elsewhere -> scan predicate valid
+==============================================================================

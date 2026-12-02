@@ -12476,3 +12476,33 @@ SJ · R286 第十六段（2026-12-02）· 槽 8（Execute）调用站点定案�
 **B 实证.** 56 调用 = ff10 28/ff12 28，disp 0x0c..0xe8 步长 4 共 56 个，含 0x38 不含 0x178；0x48e740 95 个 esi 字段位移中 56 清理槽全由 ebx 清零，0x48e93b 装 0x7e5358，0x48e955 push 0x100 -> 0x48e95f +0x178。0x59e2ea=8b4c1138 base ecx/index edx/scale1/disp0x38，ecx 来自 shl ecx,4、edx 来自 [0xabed10]，cmp ecx,esi 中 esi=[ebx+0x308]；0x59e2f2=8b4838 后 cmp ecx,edi，edi=xor edi,edi 严格零。两链无 ff /2，窗口唯一直接 call 0x59e30f。
 **C 审计与订正.** task 1198/1199 hy4flash-free 31/33 轮 42/55 PASS，1199 OVERTIME；审计 1200 deepseek 27 轮 OVERTIME，总体 FAIL，strict_sib 9 而非 13；主会话 57 PASS/0 FAIL，确认 Card B 口径 13 与审计同寄存器+零源口径 9 两口径，sib 候选 30、标量 8b4e38 77、严格标量 16 均复现。
 **D 未取得.** 56 槽 pointee 动态类型、0xabed10 运行期值、间接落点须 win-main；门禁 C20/C7/C11 与 F23/F35 仍次优先。证据 _r293/r293u/EVIDENCE_R293U.md。
+
+TT R294A：新证据 ConvertClass 构造清零 88 槽，清理 56 槽为前缀；0x4911df 属 LightConvertClass 路径。仍未得：56 槽 pointee 具体类静态不可判、0x59e2ea ecx/edx 上游数组语义、运行期类型均需 win-main。门禁 C20/C7/C11 与 F23/F35 仍未优先。证据 _r294/r294a/EVIDENCE_R294A.md。
+
+TT R295: 新增字节证据 0x556520 ret 4 属标量删除析构器（非构造器），0x555da0 真构造器先 0x48e740 后 0x555e23；0x490400 薄壳最终 vptr 0x7e5358。0x5f1960 [esi+0x38] 指针清理 6 调用者无本地播种，pointee 静态不可判；0x59e2ea 网格步长 0x50、0x59e2f2 哨兵槽，共享 +0x38 非同族证据。未取得：pointee 动态类型、0x578290 返回对象类型、全局 0xabed10/0xaa0e18 语义须 win-main；门禁 C20/C7/C11、F23/F35 次优先。证据 _r295/EVIDENCE_R295.md。
+
+TT R293F: 0x5f1960 [esi+0x38] 为拥有指针虚拟槽0带参1调用后置空，6 处 RTTI VectorClass 族 vptr 写入均属无关宿主且非 6 个直接调用者，pointee 类属静态不可判；0x555da0 构造与 0x556520 析构非字节镜像，仅 [esi+0] vptr 相同；真 E8 调用点 0x544f74/0x54508f/0x68c4e2。未取得：pointee 动态类型、运行期容器值须 win-main；门禁 C20/C7/C11、F23/F35 次优先，check_disc 现态仅已知 C16b FAIL。证据 _r293/r293f/EVIDENCE_R293F.md。
+
+=== R293V (R293 轮，VV) ===
+**A 两问两判据.** 问一 [0xabed10]/[0x89c2dc] 语义，判据为分配尺寸 dim^2*0x50 或 dim^2*4 与释放链；问二 0x5f1960 调用者宿主类属，判据为 this-vptr RTTI、宿主内 +0x38 写与首 80 E8 播种。结论：候选 B 双成立，全局为拥有指针扁平缓冲，宿主为网络/串口类。
+**B 实证.** 0x578e7b 读 dim→imul→lea*5→shl4→call 0x7c8e17 = dim^2*0x50；8 处 [0xabed10] 加载后传入 0x7c8b3d；六调用者宿主装 0x7eefdc NullModemClass/0x7ec1d4 ConnManClass，+0x38 写零，构造器 0x5f15ca xor ecx,ecx→0x5f15fa [eax+0x38]=ecx 清零；与 R293F 六 Vector 宿主不相交。
+**C 审计与订正.** task 1213/1214 hy4flash-free 16/35 轮无 OVERTIME，32/16 PASS；1215 deepseek 37 轮 OVERTIME，78 PASS，A1/A2/A3/B1/B2/B3 CONFIRMED、B4 PARTIAL；主会话 lead_recalc 37 PASS/0 FAIL。入口订正：0x5f0170 为 jmp [ecx*4+0x5f0170] switch 表数据，真实 prologue 0x5f0180；0x585d4e 是 call、0x585d53 是 add esi,0x50。
+**D 未取得.** 网格槽具名字段类型、+0x38 pointee 动态类型、0xa8ea70 运行期值须 win-main；门禁 C20/C7/C11、F23/F35 次优先。证据 _r293/r293v/EVIDENCE_R293V.md。
+
+VV short: R293V 全局 0xabed10 ownership chain closed, caller host classes pinned to NullModemClass/ConnManClass, pointee stays dynamic-only. Evidence _r293/r293v/EVIDENCE_R293V.md.
+
+=== R293W (R293 轮，WW) ===
+**A 两问两判据.** 问一 0x58bdc0 是否给 0x50 槽 +0x38 播种 vptr；判据为体内 c7 命中 RTTI、+0x38 写源、[0xabed10] 存起点还是 cursor。问二 0x59d510 宿主类与 +0x38 语义；判据为真边界内 this-vptr 与两组基址/哨兵字节。结论：构造器无 vptr，宿主类静态不可判，+0x38 为哨兵替换。
+**B 实证.** 0x58bdc0 28 条、ret c3、c7 仅 0x58bdf5 [eax+0x40]=-1、E8=0；0x58bdef 894838 清零 +0x38，0x58be0e c6404a01；写偏移并集 65，0x04..0x07 缺口。4 调用者，三簇基址 store 在 add 0x50 循环后。0x59d510 真末条 0x59e62f，0x59e533 早退；体 1077 条、12 c7 全栈、vptr=0、+0x38 对象访存 14。0x59e2ea 网格槽读 vs 0x59e2f2 队列弹出对象读（0x578290 8b8114010000），0x59e2f9 81f9ffff0000 + 0x59e301 8b15180eaa00 + 0x59e307 895038 证哨兵替换。
+**C 审计与订正.** 1217 hy4free 66 轮 OVERTIME，1218 hy4free 26 轮，1219 deepseek 38 轮 OVERTIME，1220 deepseek 26 轮；审计订正函数边界与覆盖缺口，主会话 lead_recalc 57 PASS/0 FAIL，订正上一 ret 0x58bdbf 与偏移并集 65。
+**D 未取得.** 网格槽 +0x38 具名字段类型、队列弹出对象与 [0xaa0e18] 运行期值须 win-main；门禁 C20/C7/C11、F23/F35 次优先。证据 _r293/r293w/EVIDENCE_R293W.md。
+
+WW short: R293W 0x58bdc0 no-vptr 0x50 initializer and 0x59d510 true boundary 0x59e62f established; +0x38 sentinel replacement separated from grid slot read; pointee stays dynamic-only. Evidence _r293/r293w/EVIDENCE_R293W.md.
+
+=== R293X (R293 轮，XX) ===
+**A 两问两判据.** 问一 0x585d4e 簇的对象来源与 0x58bdc0 缺口是否补齐；判据为调用点后同对象缺口字节写。问二 0x59e533 之后 6 处 +0x38 属网格槽还是队列弹出对象；判据为基址寄存器来源链。结论：缺口在 0x585d4e 函数内未补齐（0 写），6 处访存 4:2 分离。
+**B 实证.** 0x58bdc0 25 写指令/72 字节/缺口 8 字节，前一 ret 0x58bda3（0x58bdbf nop），4 E8 调用者，无 jmp/指针引用；0x585d32 为 0x7c8e17 分配构造对象，0x585d83 +0x4a 经 0x58c2c0 写网格槽。0x59e533..0x59e62f 70 条，ECX 链两循环同构到 [0xabed10]+idx*0x50，EAX 链为 0x578290 环形头弹出；0x59e2ea 8b4c1138、0x59e2f2 8b4838、0x5f1966 8b4e38 异对象负控。
+**C 审计与订正.** 1222/1223 hy4free 申请80实跑16/36轮无 OVERTIME；1224 deepseek 实跑29轮 OVERTIME，36 PASS/1 FAIL，A2/B1/B2/B3 CONFIRMED、A1/A3/A4 PARTIAL；主会话 lead_recalc 37 PASS/0 FAIL、audit_recalc 21 PASS/0 FAIL，采纳三处订正并作废旧 23 偏移/68 字节口径。
+**D 未取得.** 0x578290 返回对象动态类型、[0xaa0e18] 运行期值须 win-main；其它调用者是否后续写缺口静态不可判；门禁 C20/C7/C11、F23/F35 次优先。证据 _r293/r293x/EVIDENCE_R293X.md。
+
+XX short: R293X 0x58bdc0 coverage corrected to 72 bytes/25 writes and 0x585d4e gap stays unwritten; 0x59e533+38 accesses split 4 grid slots vs 2 ring-pop objects. Evidence _r293/r293x/EVIDENCE_R293X.md.

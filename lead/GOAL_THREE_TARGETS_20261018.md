@@ -52313,3 +52313,22 @@ R291E 静态取证：0x5d79d0 call [edx+4] 的 edx 来自 0x5d7590 入参（栈�
 ConvertClass 清理辅助 0x490490 的 56 个间接调用逐条定案：ff10 28 / ff12 28，字段源 [esi+disp] 56 个互异，disp 0x0c..0xe8 步长 4，含 0x38、不含 0x178；的统一形态为 mov ecx,[esi+disp] -> cmp ecx,edi -> je -> mov eax|edx,[ecx] -> push 1 -> call [reg] -> mov [esi+disp],edi。0x48e740 构造零写 56 槽并于 0x48e93b 装 0x7e5358=ConvertClass；push 0x100 分配写入 +0x178。56 槽属 ConvertClass 成员对象家族，pointee 具体类静态不可判。
 0x59d510 索引式 0x59e2ea 8b4c1138 与标量式 0x59e2f2 8b4838 均为偏移 0x38 读取，但语义不同：索引式 base=ecx（shl 4 算术链）、index=edx（全局 [0xabed10]）、后跟 cmp ecx,esi（esi=[ebx+0x308]，非零源），标量式 cmp ecx,edi（edi 由 xor edi,edi 清零）才是严格 vptr 判空；两链均无 ff /2 调用。索引式是否数组元素访问静态不可判。
 task 1198/1199 实跑 31/33 轮 42/55 PASS（1199 OVERTIME）；审计 1200 实跑 27 轮 OVERTIME，总体 FAIL，核心发现 strict_sib 应为 9 而非 13。主会话 lead_recalc 57 PASS/0 FAIL，复算 Card B 口径 13 与审计修正口径 9 均成立。证据 _r293/r293u/EVIDENCE_R293U.md。
+
+## §1446
+
+R294A：0x48e740 构造函数清零 88 槽（0x0c..0x168 步长4），清理函数 0x490490 的 56 槽是前缀子集；vptr 0x7e5358 安装 0x48e93b 在清零之后；三调用方分 ConvertClass（0x49040a/0x49121a）与 LightConvertClass（0x4911df，上游 0x556523 vptr 0x7ed0a4）两路。free 执行卡 task 1202 实跑 35 轮 403 PASS/0 FAIL；deepseek 审计 task 1203 产物 audit.txt 在声明2处 NameError 中断，主会话 final_recalc.py 14 PASS/0 FAIL 全量复算。证据 _r294/r294a/EVIDENCE_R294A.md。
+
+## §1447
+
+R295: 0x556520 标量删除析构器证伪构造器说；0x555da0 真构造器构造顺序与析构镜像，共享偏移0单 vptr 槽。0x5f1960 +0x38 拥有指针生产静态未决；0x59e2ea 步长 0x50 且 0x59e2f2 为哨兵槽，同偏移不构成同布局证据。free 卡 task 1205/1206，deepseek 审计 task 1207 实跑44轮 OVERTIME；主会话复算 34+21 PASS。证据 _r295/EVIDENCE_R295.md。
+
+## §1448
+
+R293F: +0x38 虚拟调用清理证据与 6 处 VectorClass RTTI 宿主排除，pointee 类属仍静态未决；构造/析构仅共享 vptr 非字节镜像；真构造器三调用点订正为 0x544f74/0x54508f/0x68c4e2。free 卡 1209/1210，deepseek 审计 1211 未产出不采信；主会话复算 38 PASS/0 FAIL。证据 _r293/r293f/EVIDENCE_R293F.md。
+## §1449（R293V）
+R293V：[0xabed10] 定为拥有指针，指向按 dim^2*0x50 重建的一维扁平缓冲（8 处加载后调用 0x7c8b3d 释放并置零）；[0x89c2dc] 为维度，0x42ac70 的 dim^2*4 属独立路径。0x5f1960 六调用者宿主 RTTI 为 NullModemClass 0x7eefdc / ConnManClass 0x7ec1d4，非 ConvertClass 析构路径，宿主内 +0x38 零写入、构造器仅清零，与 R293F Vector 宿主不交集；pointee 具体类静态未决。free 卡 1213/1214 实跑 16/35 轮 32+16 PASS 无 OVERTIME；deepseek 审计 1215 实跑 37 轮 OVERTIME，78 PASS 6 CONFIRMED/1 PARTIAL；主会话 37 PASS/0 FAIL。入口订正：0x5f0170 为 switch 表数据，真实 prologue 0x5f0180。证据 _r293/r293v/EVIDENCE_R293V.md。
+## §1450（R293W）
+R293W：0x58bdc0 定案为 0x50 槽部分字段初始化器，无 vptr、无 E8，+0x38 清零、+0x4a=1，写偏移并集 65，0x04..0x07 与 0x4c..0x4f 缺口；四调用者 0x578ea7/0x57a109/0x5856ff/0x585d4e，[0xabed10] 存缓冲起点。0x59d510 真边界 0x59d510..0x59e62f（1077 条），0x59e533 为早退；体无 [reg] vptr 写（12 条 c7 全是栈浮点常量），宿主类静态不可判；对象 +0x38 访存 14 处（早退后 6 处曾被截断漏计），0x59e2ea 网格槽与 0x59e2f2 队列弹出对象分离，0x59e2f9 0xffff 与 0x59e301 [0xaa0e18] 证明哨兵替换而非 vptr。1217/1218 实跑 66/26 轮，1219/1220 实跑 38/26 轮，主会话 57 PASS/0 FAIL。证据 _r293/r293w/EVIDENCE_R293W.md。
+
+## §1451（R293X）
+R293X: 0x58bdc0 口径订正为 25 写指令/72 字节覆盖/8 字节缺口（0x04..0x07、0x4c..0x4f），前一 ret 实为 0x58bda3（非 0x58bdbf），4 个 E8 调用者不变；0x585d83 +0x4a 经 0x58c2c0 作用于网格槽，非 0x585d32 构造对象。0x59e533..0x59e62f 70 条，6 处 +0x38 中 4 处 ECX=[0xabed10]+idx*0x50 网格槽、2 处 EAX=0x578290 环形缓冲弹出对象，0x59e2f2 字节 8b4838。free 卡 1222/1223 实跑 16/36 轮无 OVERTIME，审计 1224 实跑 29 轮 OVERTIME，主会话复算 37+21 PASS/0 FAIL。证据 _r293/r293x/EVIDENCE_R293X.md。

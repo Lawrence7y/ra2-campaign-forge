@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1217,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 66,
+      "elapsed_sec": 537,
+      "elapsed_min": 8.95,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 8.95' vs 预算 8.0']",
+      "result": "R293W 卡 A 已完成，产物仅写入 `_r293/r293w/cardA/`（三件套，无反引号）：\n\n- `cardA.py`：一次性取证脚本（PE/TSV/RTTI 全量证据、正反控、sha256 同轮输出）\n- `cardA.txt`：纯文本报告（10 节，逐条地址/字节/反汇编/RTTI 映射）\n- `summary.json`：含 exe_sha256、函数边界、1008 条指令、vptr_writes、call_targets、plus38_accesses、15 项 PASS/FAIL 明细\n\n核心结论：\n\n- **函数边界**：`0x59d510..0x59e533`（上一 ret `0x59d506 c20c00`，下一 ret `0x59e62f c21000`），函数体 1008 条指令。\n- **this 类属：静态不可判**。函数体内 12 处 `C7` 立即数写全部是 `mov [esp+disp], imm32`（浮点常量），0 处匹配 `symbols.json` 的 `vtable_va`；`89xx` 写 `[edi+0..0xc]` 是栈上 16 字节参数结构。CellClass `0x7e4eec`、MapClass `0x7ed404`、WaypointPathClass `0x7f6e70` 虽在 RTTI 中存在，但未被写入任何 `[reg]`。\n- **+0x38 布局**：8 次对象字段访存（5 读 3 写），地址 `0x59db53/0x59db9d/0x59dbd4/0x59dc07/0x59e2ea/0x59e2f2/0x59e307/0x59e44e`。由 `imul [0x89c2dc]` + `lea*5`/`shl*4`（x80=0x50，5 处步进点）计算索引，访问 `[0xabed10]` 基址网格记录。`+0x38=56`，`56/8=7`，即 0x50 字节记录（10 个 8 字节槽）中的第 8 个槽。\n- **相邻槽**：同函对象级 `+0x30` 和 `+0x40` 读写均为 0；其余 22/17 处是 `[esp+0x30]/[esp+0x40]` 浮点暂存，已单列在 `summary.json` 的 `stack_offset_hits`。\n- **锚点**：`0x59e2f2 8b4838`（读 `[eax+0x38]`）、`0x59e2f5 3bcf`（与 0 比较）、`0x59e2f9 81f9ffff0000`（与 0xffff 比较）、`0x59e301 8b15180eaa00`（读 `[0xaa0e18]`）、`0x59e307 895038`（写回 `[eax+0x38]`），PE 与 TSV 字节逐项一致。\n- **正反控**：RTTI 映射机制 3/3 PASS；`0x5f1966 8b4e38` 在函数外，已排除；`0x58bdc0` 的 4 次调用全部在区间外，且入口本身为 `8bc1 mov eax,ecx`，非 vptr 构造。函数体 56 次 E8 调用目标已全部列出。\n\n自检 **15 PASS / 0 FAIL**；exe sha256 与调度卡一致。未启动 gamemd.exe，未触碰四件套/门禁文件。",
+      "error": null
+    },
+    {
+      "task_id": 1218,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 26,
+      "elapsed_sec": 204,
+      "elapsed_min": 3.4,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "全部 31 项自检 PASS。任务完成。\n\n## R293W 卡 B 取证结论\n\n**产物目录**：`_r293/r293w/cardB/`（`cardB.py`、`cardB.txt`、`run.log`、`summary.json`、`stdout.log`）\n\n### 核心发现\n\n| 项目 | 证据 |\n|---|---|\n| 构造器边界 | `0x58bdc0` 入口，首个 `ret 0x58be15`，28 条指令，上一 `ret` 在 `0x58bda3`；PE raw 与 TSV 字节 28/28 全匹配 |\n| c7 立即数写 | 仅 1 处：`0x58bdf5 c74040ffffffff` → `[eax+0x40]=-1`（非 vptr），**RTTI 映射 0 处** |\n| E8 直接调用 | 无，构造器是 leaf |\n| `[obj+0x38]` 写 | `0x58bdef 894838` → `mov [eax+0x38],ecx`（ecx 入口 `xor` 清零） |\n| 直接调用者 | 4 处：`0x578ea7`(edi)、`0x57a109`(edi)、`0x5856ff`(ebx)、`0x585d4e`(esi) |\n| 三簇播种 | dim² 网格循环，`dim*5<<4 = dim*0x50`；`add reg,0x50` 在 call 后；`[0xabed10]` 基址写在循环全部完成后才发生 |\n| 正控 | 构造器内 RTTI vptr 安装 = 0（判据判定 PASS：首个 c7 立即数是 `0xffffffff`，不与任何 RTTI vtable_va 匹配） |\n| 负控 | `0x5f15fa mov [eax+0x38],ecx` 邻近 `0x5f15f1` 安装 `0x7eefdc` → 映射 `NullModemClass`，属另一类，未混入 |\n\n### 明确回答调度卡问题\n\n`0x58bdc0` **不是 RTTI 对象构造器**——它是纯清零/初始化 0x50 字节对象的 leaf 函数，无任何 vptr 立即数安装。它确实清零 `[obj+0x38]`，但那是清零而非播种指针。R293V 网格槽的 `+0x38` 若承载指针/对象，只能是运行时播种或继承链他处安装；三簇在写 `[0xabed10]` 前已通过 `dim*dim` 次 `+=0x50` 完整构造网格。\n\n自检 PASS=31 / FAIL=0，未修改四件套、FACT_INDEX、门禁文件或任何卡外路径。",
+      "error": null
+    },
+    {
+      "task_id": 1219,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 38,
+      "elapsed_sec": 827,
+      "elapsed_min": 13.78,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 13.78' vs 预算 8.0']",
+      "result": "## 交付物\n\n`_r293/r293w/audit/` 三件，无其他写入：\n\n| 文件 | sha256 |\n|---|---|\n| `audit.py` | `497e476ec520ee40b641b8bad2989032899596d00e251df1ef18bd0d037d8e56` |\n| `audit.txt` (395 行) | `7478b03d743b0fd89d47ac5d9bc048fd9b056cfa5a792bdf1498bb0ffce1456c` |\n| `summary.json` | `0c3e8ddeba7ff7a757c330220143a0da6d28f09f52ed6af5c9289a1d3df56f15` |\n\n数据完整性：`gamemd.exe` = `73201cc0…7476`（与卡面一致）、`insn.tsv` 1392706 行（与卡面一致）、`.text` VA `0x401000`/raw `0x1000`。托管文件（三张卡、insn.tsv、symbols.json）sha256 与开工时逐字一致，未改。\n\n## 八项判定（selfcheck PASS=32 / FAIL=5 / 37）\n\n| 项 | 判定 | 关键字节 |\n|---|---|---|\n| A1 指令 24 条 | **FAIL** | 实测 **28 条** `0x58bdc0..0x58be15`，边界链连续、PE 双验 OK |\n| A1 ret 4 字节 | **FAIL** | 唯一 ret 是 `0x58be15 c3` = **1 字节** |\n| A1 无 c7 vptr / 无 E8 | PASS | 体内仅 1 条 c7：`0x58bdf5 c74040ffffffff`（`[eax+0x40]=0xffffffff`，非 vtable）；E8 = 0 |\n| A1 +0x38 清零 / +0x4a=1 | PASS | `0x58bdef 894838`（ecx 由 `0x58bdc2 33c9` 置 0）；`0x58be0e c6404a01` |\n| A2 不写 +0x4c..+0x4f | PASS | 4 字节全无写点 |\n| A2 「写满 0x00..0x4b」 | **FAIL** | 覆盖 72/80；**+0x04..+0x07 无任何写点**（`0x58bdc4` 直接跳 +0x08） |\n| A3 入口 ecx/参数 | PASS | `0x59d52e 894c243c`；`0x59d524 8b4508`；`0x59d52a 663918` + `0x59d541 66395802` 双 cmp word |\n| A4 无 [reg] c7 vptr 写 | PASS | 1008 条声明体、12 条 c7 **全是 `[esp+…]`**，vtable 命中 0 |\n| A4 函数边界 | **FAIL** | 真实下一 ret = `0x59e62f c21000`；`0x59e533` 只是成功分支早退（`0x59e3c9/0x59e4c6/0x59e508` 从体内跳向 `0x59e538`） |\n| A5 语义分离 | PASS | `0x59e2ea 8b4c1138`=[`[ecx+edx+0x38]`，edx=`[0xabed10]`，idx*0x50]；`0x59e2f2 8b4838`=[eax+0x38] |\n| A6 哨兵替换 | PASS | `0x59e2f9 81f9ffff0000` / `0x59e301 8b15180eaa00` / `0x59e307 895038`；vtable 954 个，**0..0xffff 内 0 个**，min=`0x7e1668` max=`0x7fa498` |\n| A7 三簇 call<add、存起点 | PASS | C1 `578ea7<578eac`→store `578eb2`(ebp)；C2 `57a109<57a10e`→store `57a114`(ebx)；C3 `5856ff<585704`→store `58570a`(ebp)；cursor 分别为 edi/edi/ebx，store 值≠cursor |\n| A8 「清零初始化器」 | **FAIL** | 非纯清零：`+0x40=0xffffffff`、`+0x4a=1`、`+0x04..+0x07` 未写 → 应为「部分字段播种 + 哨兵写入器」 |\n| A8 主体（无 vptr / 哨兵替换 / pointee 需 win-main） | PASS | 全文无任何 vptr 安装或 vtable 命中的硬性字节 |\n\n## 需要修正卡面的两处（都有硬性字节）\n\n1. **函数体 24 条 / ret 4 字节**：28 条、`c3` = 1 字节。`0x58be15` 后接 `0x58be16` 9×`90`，`0x58be20` 起是另一个函数。\n2. **`0x59d510` 体边界**：不是 `0x59e533`，而是 `0x59e62f`（1077 条）。`0x59e533` 是成功路径 `pop edi/esi/ebx; mov esp,ebp; pop ebp; ret 0x10` 的早退；失败路径继续到 `0x59e62f`。**该更正不改变 A4/A6 结论**（全域仍 0 条 vptr 写、0 条 vtable 命中）。\n\n## 3 正控 / 3 负控（全 PASS）\n\n- PC1：同一解析器全表扫出 **4271** 处 c7 立即数命中 RTTI、857 个 vtable（如 `0x4014c4 c744242068 16` → `CDFileClass 0x7e1668`）→ 证明 ctor/0x59d510 的 0 是「真没有」，非漏扫。\n- PC2：`894838`/`c6404a01`/`33c9` 三锚点 PE 原文一致。\n- PC3：三簇 store 均用未推进的起点寄存器。\n- NC1 `0x5f15fa`、NC2 `0x5f1966` 均在目标区间外；NC3 体内 12 条 c7 立即数 `382d7365/3fd41b2f/3fe00000/3fe0c152/769cf0e0` 无一命中 vtable。\n\n## 额外发现（未在卡面要求内，供主会话判断）\n\n- `0x59e2f2` 的 eax **不是入口 `[ebp+8]` 参数**，而是 `0x578290(0x87f7e8)` 队列弹出返回值（`0x578290 8b8114010000 mov eax,[ecx+0x114]`）。「参数对象」表述需改为「队列弹出项」。\n- `[0xaa0e18]` 位于 `.data` 虚拟尾（无文件后备，文件后备止于 `0x87e000`），加载即 0；全表写点仅 `0x545a4a`、`0x545d54` 两处。\n- `0x59e533` 之后还有 6 处网格槽 `+0x38` 访问（`0x59e57c/59e581/59e588/59e5f7/59e5fc/59e603`），只看声明体会漏。\n- `0x58bdc0` 的 E8 调用者实为 **4 处**（`0x578ea7/57a109/5856ff/585d4e`），第 4 处 `0x585d4e` 同构（`0x585d53 83c650`、`0x585d5d 891d10edab00`）。\n\n复算：`python3 _r293/r293w/audit/audit.py`（约 13 s，幂等，已两次跑出同一 audit.txt hash）。",
+      "error": null
+    }
+  ]
+}

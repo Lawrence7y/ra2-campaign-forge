@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1213,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 16,
+      "elapsed_sec": 379,
+      "elapsed_min": 6.32,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "已完成 R293V Card A，仅写入指定目录：\n\n- /home/t628/projects/ra2-campaign-forge/_r293/r293v/cardA/cardA.py\n- /home/t628/projects/ra2-campaign-forge/_r293/r293v/cardA/cardA.txt\n- /home/t628/projects/ra2-campaign-forge/_r293/r293v/cardA/summary.json\n\n结论：\n\n- 支持候选 B。\n- [0xabed10] 是被重建的一维扁平缓冲区的所有者指针，不是标量，也不是这里定义的 0x50 字节记录数组基址语义。\n- [0x89c2dc] 是用于元素数量和分配大小的维度。\n- 分配证据可以区分两个候选的全局语义：0x578e7b、0x578e81、0x578e84、0x578e87 以及同类 sibling 计算得到 dim^2 * 0x50，按 0x50 步长循环构造。\n- 0x42ac60、0x42ac65、0x42ac68、0x42ac70 是另一个目标 0x7c8e17 的 dim^2 * 4 分配路径，不是 [0xabed10] 的重建路径。\n- 0x585904 加载 [0xabed10]，0x585909 入栈，0x58590a 调用 0x7c8b3d，0x585912 清零，确认拥有权语义。\n- 0x59e2ea 的 +0x38 是 0x50 字节槽位内偏移，但静态证据不能证明命名记录字段类型，因此网格元素布局仍未静态决定。\n\n关键 sibling 边界：\n\n- 0x578eb2：上一 ret 0x578e5a，下一 ret 0x579009；allocator call 0x578ea7，add 0x50 在 0x578eac，dec 在 0x578eaf。\n- 0x57a114：上一 ret 0x57a0b6，下一 ret 0x57a310；allocator call 0x57a109，add 0x50 在 0x57a10e，dec 在 0x57a111。\n- 0x58570a：上一 ret 0x5856ad，下一 ret 0x585921；allocator call 0x5856ff，add 0x50 在 0x585704，dec 在 0x585707。\n\n自检：\n\n- 32 项检查全部 PASS。\n- 744 条引用指令均通过 TSV 与 PE 原始字节一致性校验。\n- 5 个正控全部 PASS。\n- 3 个负控全部 PASS。\n- 三个产物均无反引号。\n- 未启动 gamemd.exe，未修改 R14_COMMON、LEAD_LOCK、LEDGER、STATUS_BOARD 或 BOARD_ARCHIVE。",
+      "error": null
+    },
+    {
+      "task_id": 1214,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 35,
+      "elapsed_sec": 322,
+      "elapsed_min": 5.37,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。已按调度卡执行纯静态取证，仅写入 `_r293/r293v/cardB/`。\n\n## 交付物\n\n| 文件 | 说明 |\n|---|---|\n| `cardB.py` | 单次执行取证脚本：加载 TSV/symbols/PE，一次跑完所有任务、统计、正负对照与自检 |\n| `cardB.txt` | 完整证据与结论文本 |\n| `summary.json` | 结构化结果，16 项自检全部 PASS |\n| `run.log` | 执行日志 |\n\n## 核心结论\n\n**候选 B 成立，候选 A 被排除。**\n\n关键证据：\n\n1. **宿主类归属**：六个调用点的宿主函数经 RTTI 映射为 `NullModemClass`（vptr `0x7eefdc`，如 `0x5f1657`、`0x5f3657`）和 `ConnManClass`（vptr `0x7ec1d4`，如 `0x5f16cf`、`0x5f36d3`），属于网络/串口类，不是 `ConvertClass`/`LightConvertClass`。\n\n2. **无静态 seed**：六个调用点所在函数内 `+0x38` 写入数均为 0；首 80 条指令内的 E8 调用目标（含 `0x7c8b3d` 析构器、`0x774950` 全局实例访问等）均未向 `[ecx/eax+0x38]` 写 vtable，也没有对 `0x7c8e17` 分配器的调用。\n\n3. **构造函数反证**：`NullModemClass` 构造函数 `0x5f15c0` 在 `0x5f15ca` 处 `xor ecx, ecx`，随后 `0x5f15fa` 写 `[eax+0x38]=ecx`（即 0），这是空指针初始化，不是对象播种。\n\n4. **与 R293F 无交集**：调用方宿主集合 `{0x5f0185, 0x5f1650, 0x5f1b70, 0x5f3650}` 与向量族宿主 `{0x4f7139, ...}` 无重叠；类集合也不含任何 `Convert*` 或 `Vector*` 类型。\n\n5. **对照通过**：六个 E8 调用字节与 PE 原始字节完全一致；`ConnManClass`、`NullModemClass` 的 `vtable_va` 在 `.rdata` 中存在；负对照 `0x5f1973`（寄存器源 `edi`）和 `0x4717f6`（立即数 `0xa`，非 vtable）均验证为合法的非 vtable 写入。\n\n**静态所有者类**：可按宿主命名为 `NullModemClass` / `ConnManClass`（非 `ConvertClass` 析构路径）。**`+0x38` 被指对象类仍静态不可决**——该指针在运行时赋值（很可能来自全局对象 `0xa8ea70`，其位于未初始化 `.data`，文件内无静态 vptr）。\n\n自检结果：`PASS=16, FAIL=0`，输出文件均无反引号。",
+      "error": null
+    }
+  ]
+}
