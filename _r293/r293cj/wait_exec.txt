@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1349,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 16,
+      "elapsed_sec": 148,
+      "elapsed_min": 2.47,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。所有取证在单次脚本调用中完成，产物已写入指定目录，未触碰任何不变量文件。\n\n## 结论：Q1 = H1（Set_Capacity / resize）\n\n`0x5d8730` 是 `DynamicVectorClass<MultiplayerGameMode*>::Set_Capacity`（slot2/+8），字节证据完全支持容量调整假设：\n\n**A1 入口字节**：`53558b6c240c5685ed` 精确匹配。线性解码 67 条指令至 `0x5d87d4` 的 `ret 8`（opcode `c20800`）。\n\n**A2 字段语义**（访问集合 `+0, +4, +8, +0xc, +0xd, +0x10`）：\n- `+4`（数组指针）：新数组写入 `0x5d87aa`，旧数组在释放前先置零于 `0x5d87a1`\n- `+8`（used count）：写入 `0x5d87b2`\n- `+0x10`（capacity clamp）：`0x5d87cb`，当 `used < capacity` 时把 capacity 下调到 used\n- `+0xc` / `+0xd`（两个 bool 标志）：分别于 `0x5d8742/0x5d8762` 和 `0x5d878e/0x5d87b5` 读写\n- `+0`：仅零计数路径上通过 vptr 做一次间接调用（`call [edx+0xc]`）\n\n**A3 直接调用**：恰好两个 E8 —— 分配 `0x7c8e17`（`0x5d8752`）与释放 `0x7c8b3d`（`0x5d8799`），均已核验。\n\n**A4 元素拷贝循环**：`mov edx,[edx+eax*4-4]` / `mov [edi+eax*4-4],edx`，scale 4 表示元素为 4 字节指针，源为旧数组 `[esi+4]`。\n\n**A5 控制**：正向在 `0x5d8906` 检出 vptr 写入 `0x7eed40`，反向全零窗口 0 次字段访问 / 0 次 E8 —— 均通过。\n\n**A6 边扫描**：`.text` 全域 `disasm_lite` 测得指向 `0x5d8730` 的 E8 调用边 = **0**（E9 亦为 0），与上一轮一致；总计 55424 条 E8、2634 条 E9。\n\n**A7 哈希**：\n- `gamemd.exe` = `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`\n- `symbols.json` = `4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688`\n\n产物文件：\n- `_r293/r293cj/cardA/forensic.py`（336 行）\n- `_r293/r293cj/cardA/EVIDENCE_R293CJ_A.md`（412 行）\n- `_r293/r293cj/cardA/summary.json`（249 行）",
+      "error": null
+    },
+    {
+      "task_id": 1350,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 13,
+      "elapsed_sec": 254,
+      "elapsed_min": 4.23,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "取证完成，结论为 **H2：两个 slot2 函数体实质不同**。\n\n产物（仅写在 `_r293/r293cj/cardB/`）：\n- `forensic.py`（单次可重算脚本）\n- `EVIDENCE_R293CJ_B.md`（204 行完整证据）\n- `summary.json`\n- `run.log`\n\n关键实测结果：\n\n| 检查 | 结果 |\n|---|---|\n| B1 两函数体 | `0x5d8590` 28 条指令、69 B，`ret 8` @ `0x5d85d2`（`c20800`）；`0x5d8730` 67 条指令、167 B，`ret 8` @ `0x5d87d4`（`c20800`）；归一化后 49 处不同，首处 `0x5d859c: je L+158` vs `0x5d873c: je L+138`；raw 首字节差异在偏移 12（`0f` vs `74`） |\n| B2 直接 E8 调用 | A `{0x7c8e17}`；B `{0x7c8e17, 0x7c8b3d}`；集合不等 |\n| B3 `[esi+off]` | A 仅 `{0xc}`；B `{0x0,0x4,0x8,0xc,0xd,0x10}`；**否证**「0x5d8590 同 0x5d8730 一样访问 +4/+8/+0xc/+0xd/+0x10」 |\n| B4 写点 | 9 处 `c7 05` 直写（均写 `0xabfda0`，8 处 `0x7eed20`、1 处 `0x5d5b28` 写 `0x7eed40`）+ 1 处 mov-imm/store 链 `0x5d79f5 → 0x5d7a05`（`0x7eed20 → [0xabfda0]`）；共 10 处 |\n| B5 控制 | 正控 `0x5d5af1` 检出；伪全局 `0xabfdfc`/伪 vptr `0x7eee78` 零命中；`controls_pass=true` |\n| B6 符号 | `0x7eed20` = `?$DynamicVectorClass@PAVMultiplayerGameMode@@`, slot2 `0x5d8730`；`0x7eed40` = `?$VectorClass@PAVMultiplayerGameMode@@`, slot2 `0x5d8590`；均与 `.rdata [vt+8]` 原始 dword 一致 |\n| B7 SHA256 | gamemd `73201cc0…f67476`；symbols `4446f4f6…f73688` |\n\n写点完整地址：`0x5d5af1, 0x5d5b28, 0x5d5e45, 0x5d5ea5, 0x5d5f01, 0x5d604d, 0x5d60a0, 0x5d6181, 0x5d61d4, 0x5d7a05`。\n\n未触碰 `R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE`；未启动任何 GUI/进程；脚本退出码 0。",
+      "error": null
+    }
+  ]
+}

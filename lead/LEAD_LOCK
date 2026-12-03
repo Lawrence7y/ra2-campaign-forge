@@ -12617,3 +12617,24 @@ ZZ short: R293BI confirms the indirect allocator at 0x5d79d0 stays register-deri
 
 
 **CC · R293CF/CG/CH 收口.** 静态本体两问：① 六种 Initializer 子类 vptr 0x7eeebc/0x7eeeb0/0x7eeea4/0x7eee98/0x7eee8c/0x7eee80 均为真实 .rdata 虚表，各 2 槽与 symbols.json/RTTI 完全匹配，0x7eee8c 确认 FreeForAll。② 0x5d7590 的 0x5d759a saved EDX 归一化槽 -176 全窗唯一写，三条间接调用无数据流相连，H2 维持；审计 1342 C4 FAIL 经逐字节复算为 lea 实参口径差异订正。free 1340 实跑 9 轮、1341 实跑 11 轮，audit 1342 超 13 分钟记 OVERTIME。证据 _r293/r293cf/EVIDENCE_R293CF.md。
+
+
+**DD · R293CF Q2 订正.** 审计 1342 最终回收（41 轮/16.0 分 OVERTIME）带来闭式 ESP 模型：delta@ret=0、间接弹栈唯一解 24/8/8 与压栈数 6/2/2 一致。0x5d759a 写槽 -176 与 0x5d79b5 读槽 -176 同槽且中间无写，接 0x5d79be/0x5d79d0 ff5204 call [edx+4] 构成 saved EDX 到间接分派基址的数据流，Q2 由 H2 改判 H1（限 0x5d79d0；另两处仍不连）。0x5d7655 规一化值订正为 -292/-184，旧 -312/-204 作废。先前的「审计 C4 FAIL 为 lea 口径」说法作废，以最终审计 C5/C6 FAIL 为准。证据 _r293/r293cf/EVIDENCE_R293CF.md。
+
+
+**SR · R293CI 两问与门禁现态.** 静态 Q1 判 H2：0x5d7590 函数窗内六个 Initializer vptr 常量写 0，0x5d79d0 call [edx+4] 的 slot1 运行期分派，静态不可锁子类；slot1 值 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0 与符号全等但 E8 边 0。Q2 判 H1：0xabfda0 写 0x7eed20 = DynamicVectorClass<MultiplayerGameMode*>，slot2(+8)=0x5d8730，直接 E8 边 0 已订正。门禁现态 2 FAIL（C16 两节缺 2/12 字节、C16b 未钉 13 节 416..428），C11 ok=0/fail=0/frozen=12/claims-none=19，旧五 FAIL 过期。free 1344/1345/1346 实跑 15/45/13 轮，audit 1347 实跑 13 轮 8/8 PASS，规则 D 复算全 PASS。证据 _r293/r293ci/EVIDENCE_R293CI.md。
+
+
+**CJ · R293CJ slot2 函数体与双 vtable 对照.** 静态两问闭合：Q1 H1——0x5d8730 为 DynamicVectorClass<MultiplayerGameMode*> 的 Set_Capacity，67 指令、字段 {0,4,8,0xc,0xd,0x10}、E8 0x7c8e17/0x7c8b3d + 间接 [edx+0xc]、元素拷贝 scale 4，到 0x5d8730 的 E8/E9 边 0。Q2 H2——0x5d8590 基类版完整 body 三 ret 到 0x5d863b、字段 {0,4,8,0xc,0xd} 缺 +0x10、两直接 E8 加一间接，与 0x5d8730 实质不同；订正首 ret 截断。c7 写 0xabfda0=0x7eed20 八处、=0x7eed40 一处，0xabfda8 无写。free 1349/1350 实跑 16/13 轮，audit 1351 实跑 21 轮 PARTIAL，规则 D 复算全 PASS。运行期 vptr 装载/落点留 win-main。证据 _r293/r293cj/EVIDENCE_R293CJ.md。
+
+
+**CK · R293CK/CL 收口.** 静态本体两问：Q1 H1——0xabfda0 的 29 引用分为立即写 9（7eed20 八/7eed40 一）、reg 写 8、地址装 10、真读 2；8 条 reg 写源均 0x7eed20 使语义写 16。八立即写点中 0x5d604d/0x5d6181 经 0x5d609b/0x5d61cf call 0x5d89f0 到 0x5d8a25 call 0x7c8e17，为容量分配静态触发候选；订正 0x5d89f0 与 0x7c93e8 首 ret 截断。Q2 H1——slot2 0x5d8730/0x5d8590 各 73 条、共享前 21 归一化指令、首分歧 je/jne，派生版两 ret 含 +0x10、基类版三 ret 缺 +0x10/+0x14，属两独立实现，PE 与 symbols 证实 0x7eed20/0x7eed40 分属 DynamicVector/Vector，直接入边 0。free 1353 6 轮、1354 31 轮无 OVERTIME（1354 曾 OOM kill 137 后改流式），audit 1355 10 轮 OVERTIME 且输出 4000 字截断；规则 D 主会话 8+8 PASS。运行期触发路径/间接落点留 win-main，F23/F35 禁止预估。证据 _r293/r293ck/EVIDENCE_R293CK.md。
+
+
+**DA · R294 静态本体收口.** 基类初始化器 0x5d89f0 六个静态调用点 capacity/count 全零，0x5d8a25 分配分支无具体静态供给；派生站点 0x5d7d08 仅装载 ecx 与读 0xabfdb0，四字段零写，裁 rebinding-only。等价关键顺序：0x5d86eb base 0x7eed40 → 0x5d8704 call 0x7c8e17 → 0x5d8713 derived 0x7eed20。free 1357 21 轮、1358 29 轮无 OVERTIME，主会话 30/30 PASS。运行期分配地址/容器内容留 win-main；F23/F35 禁止预估。证据 _r294/EVIDENCE_R294.md。
+
+
+**DB · R293DB 静态本体收口.** 两零容量站点 0x5d5f62/0x5d79f0 宿主均构造式重置角色：edi=0x7eed20 经寄存器写 [0xabfda0] 2 处与 4 处，配套写 0xabfda4/0xabfdb0/0xabfdb4；订正为 CONSTANT_REGISTER 写，非 c7 immediate store。0x5d86d0 27 条，0x5d8704 call 0x7c8e17 后 0x5d870c eax 写回 [esi+4]，再写 derived vptr、+0x14=10、+0x10=0；0x5d8730 0x5d87cb 写 +0x10，0x5d8590 无 +0x10/+0x14。free 1360 12 轮、1361 14 轮无 OVERTIME，audit 1362 未回收未采信；主会话 38/38 与 43/43 PASS。运行期字段值留 win-main，F23/F35 禁止预估。证据 _r293/EVIDENCE_R293DB.md。
+
+
+**SR · R293DC 静态本体收口.** 七个 MultiplayerGameMode Initializer 虚表全字节-backed、两两不同：vt 两槽、vt-4=COL、COL+12=td、td+8 内联 RTTI 名七条全等；订正 vt-4=CHD 例外仅适用 0x7eed20 表。14 入口函数体 slot0 七体 12 指令同构、slot1 六体 20 指令同构；严格 8 位掩码 12 体各异、任意位宽掩码 slot0/slot1 各 1 组。七 slot0 全写基类 vptr 0x7eee74，子类 vptr 安装点不在 12 体内须另证。free 1364 9 轮、1365 11 轮无 OVERTIME，audit 1366 12 轮 A1-A7 全 PASS；主会话 88/88 PASS。F01 升 V656 走版本目录+指针+门禁重钉，C19/C20 绿，门禁 exit 1、2 FAIL（C16/C16b）。运行期 vptr/callee 落点留 win-main，F23/F35 禁止预估。证据 _r293/r293dc/EVIDENCE_R293DC.md。

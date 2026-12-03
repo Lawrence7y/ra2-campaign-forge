@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1351,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 21,
+      "elapsed_sec": 359,
+      "elapsed_min": 5.98,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "Audit complete. Product written: `_r293/r293cj/audit/audit.txt` (364 lines, sha256 `a31e4c80…1eb625a4`). Read-only: only `_r293/r293cj/audit/` was created; no invariant file, no GUI, no process started.\n\n## Verdict: PARTIAL (controls_pass=true)\n\n| Item | Verdict | Recomputed value |\n|---|---|---|\n| A1 | **PASS** | `53558b6c240c5685ed` at 0x5d8730; 67 insns; `ret 8` @0x5d87d4 (`c20800`); `[esi+off]` = {0,4,8,0xc,0xd,0x10} exact; E8 0x5d8752→0x7c8e17, 0x5d8799→0x7c8b3d |\n| A2 | **PARTIAL** | 0 edges to 0x5d8730 confirmed (E8+E9, raw rel32 scan **and** sweep). Totals **wrong**: measured 68253/15006, not 55424/2634 |\n| A3 | **PASS** | `8b5482fc` / `895487fc`, scale=4 on both mem operands |\n| B1 | **PARTIAL** | 28/`0x5d85d2` and 67/`0x5d87d4` confirmed. cardB's \"+0xc only\" claim is **wrong** |\n| B2 | **PASS** | 9× `c7 05` (8×0x7eed20 + 0x5d5b28=0x7eed40), chain bytes exact, 10 total |\n| B3 | **PASS** | `.rdata`[0x7eed28]=0x5d8730, [0x7eed48]=0x5d8590, both match symbols.json slot2 |\n| C1 | **PASS** | both positives hit, both negatives 0 |\n| C2 | **PASS** | both hashes match |\n\n## Two corrections for the lead\n\n**1. 0x5d8590 is truncated at the first ret — in cardB *and* your baseline.**\nThe instructed window `0x5d8590..0x5d862e` itself ends mid-body: 0x5d862e is the `je` target, not the epilogue. Full body runs to **0x5d863b** (`ret 8`; next function 0x5d8640 = vtable 0x7eed40 slot3 per symbols.json):\n\n- 73 instructions, **three** `ret 8`: 0x5d85d2 (early fail), 0x5d862b (main), 0x5d863b (zero-count tail)\n- `[esi+off]` = **{0x0,0x4,0x8,0xc,0xd}** — not `{0xc}`\n- direct E8 = **0x7c8e17 @0x5d85b6 and 0x7c8b3d @0x5d8606** — not one call\n- plus indirect `call [edx+0xc]` @0x5d8632, same pattern as 0x5d87ba in the other body\n\nYour `baseline_probe2.txt` carries the identical artifact; `lead/ruleD_corrected.txt` already supersedes it correctly (it records offs `[0x4,0x8,0xc,0xd]`, calls both, n=63). So cardB needs the same correction.\n\n**2. A2 totals are not a reproducible measurement.** Capstone's strict linear sweep dies at 0x46f59d (data island inside `.text`); resync gives 68253/15006; raw byte counts are 81715/9133. Any E8/E9 total over this `.text` is method-dependent, so 55424/2634 should not be carried forward as a fact — the zero-edge claim alone is sound.\n\n**B2 nuance:** all 10 sites target `0xabfda0`; there is no writer for `0xabfda8`. The claim is framed as a pair, so it stands, but `0xabfda8` is unwritten in `.text`.\n\nRecompute snippet is embedded at `audit.txt:217-229` (self-tested verbatim; outputs A1/A3/B1/A2raw/B2/B3/C2). Note `lead/ruleD_recalc.txt` shows `totE=6958 totJ=1328` — the same strict-sweep truncation; both of our numbers are sweep artifacts, which is why I left the totals marked non-reproducible rather than substituting my own.",
+      "error": null
+    }
+  ]
+}

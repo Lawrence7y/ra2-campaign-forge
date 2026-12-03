@@ -1,0 +1,16 @@
+R293CJ Card A: DynamicVector slot2 function body and field semantics
+
+WORKDIR /home/t628/projects/ra2-campaign-forge. Read-only static forensics; never start gamemd.exe or any GUI. Do not modify invariant files. Request 80 turns. Deliver one complete recomputable result in one script invocation, not incremental probing.
+
+QUESTION Q1: At 0x5d8730, the DynamicVectorClass<MultiplayerGameMode*>::slot2 (+8) function reached by the indirect call at 0x5d79d0 is believed to be a capacity/resize method. Determine its exact field semantics from raw bytes. Hypotheses: H1 = 0x5d8730 is a Set_Capacity that reads/writes exactly fields +4 (array pointer), +8 (used count), +0x10 (capacity), +0xc and +0xd (flags), with two allocator/deallocator calls and a backward element-copy loop; H2 = it is some other operation. The observation distinguishing them is the complete instruction decode of 0x5d8730 through its ret, plus the field displacement set and direct call targets.
+
+METHOD: write one Python3 script to _r293/r293cj/cardA/forensic.py which prints all evidence in one Bash invocation and writes _r293/r293cj/cardA/EVIDENCE_R293CJ_A.md plus summary.json. Use pefile for VA-to-offset mapping and capstone with detail=True only on the small window 0x5d8730..0x5d8800. Obey the anti-OOM red line: never md.disasm() on the whole .text with detail=True; for any full .text edge scan use disasm_lite or <=64KB chunks and release objects.
+
+CHECKS (all in one invocation, with positive and negative controls):
+A1: read raw bytes at 0x5d8730 (at least 0xd0 bytes), print first 16 bytes hex and full linear decode from entry through the first ret. Report entry bytes 53558b6c240c5685ed and the ret instruction address and opcode.
+A2: enumerate every distinct field displacement accessed via [esi+off] in that function, with address, raw bytes, mnemonic, operands and whether read or write. Expect a set including +4, +8, +0xc, +0xd, +0x10. Report exact addresses for the write of +4 (new array pointer), +8 (used count), +0x10 (capacity clamp).
+A3: enumerate all direct E8 calls with resolved target from that function, report target VAs and raw call bytes. Verify the allocation call 0x7c8e17 and deallocation call 0x7c8b3d and any other. Report count and each target.
+A4: decode the element copy loop from 0x5d876e to 0x5d878c: print the pointer arithmetic instructions, the source load mov edx,[edx+eax*4-4] and destination store mov [edi+eax*4-4],edx, and state the element size implied by scale 4 and the source field.
+A5: positive control: the same scanner applied to known function 0x5d8900 must detect its vptr write 0x7eed40 at 0x5d8906. Negative control: scanning a zero-filled 0x80-byte window at 0x5d8730+0x200 must yield zero [esi+off] accesses and zero E8 calls.
+A6: by linear disasm_lite scan of the entire .text section, count direct E8 call edges whose target is 0x5d8730. Report the exact count (previous rounds measured 0; do not assume nonzero). Also count E9 jmp edges.
+A7: print sha256 of gamemd.exe and out/reverse/symbols.json. Finish with a JSON block with keys Q1, verdict, entry_bytes, field_offsets, direct_calls, e8_edges_to_8730, controls_pass, sha256. All numbers must be measured, not estimated.

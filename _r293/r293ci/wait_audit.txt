@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1347,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 13,
+      "elapsed_sec": 270,
+      "elapsed_min": 4.5,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "审计完成。产物已写入 `_r293/r293ci/audit/audit.txt`（127 行），未改动任何不变量文件（gate 运行前后 4 个文件 sha 一致）。\n\n## 逐项结论\n\n| 项 | 结论 | 复算值 |\n|---|---|---|\n| A1 | PASS | 四地址原字节全中：`8954246c` / `8b4c2478` / `8b11` / `ff5204`；PE ImageBase 实测 0x400000。窗口 `0x5d7590..0x5d7cc8` 内 detail 解码得 4 条 `c7`-mov imm32（`0x5d75e8`/`0x5d761d`/`0x5d7c92`/`0x5d7cb0`，值分别 `0x7e1afc`/`0x7ea5f4`/`0x7e16b0`/`0x7e1668`），无一指向六个 vptr；六常量在该窗口的裸字节出现次数全为 0 |\n| A2 | PASS | 六个 slot1 = `0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0`，与 `symbols.json` vfuncs[1] 全等；E8 直接边 0（capstone 线性扫描与纯字节 `E8 rel32` 反算两法一致） |\n| B1 | PASS | 0x7eed20 slot2(+8) 原字节 `30875d00` = 0x5d8730，symbols vtable_va/vfuncs[2] 全等。**E8 直接调用边到 0x5d8730 = 0（两法一致，非零假设不成立）**；同 vtable 另三槽 0x5d8900/0x5d8550/0x5d8110 亦为 0 |\n| B2 | PASS | `0x5d5af1` = `c705a0fdab0020ed7e00`（mov [0xabfda0],0x7eed20）；`0x5d79f5` = `bf20ed7e00` mov edi,0x7eed20；`0x5d7a05` = `893da0fdab00` mov [0xabfda0],edi。该 10 字节写模式在 .text 共 8 处（附卡未提） |\n| C1 | PASS | gate exit=1，2 条 FAIL（`[exit 1] 2 FAIL`），elapsed 2.97s 无超时；C11 行 `ok=0 fail=0 frozen-unverifiable=12 claims-none=19`；c16b_ids 恰为 416..428；运行前后不变量 sha 不变 |\n| C2 | PASS | 按 gate 同算法（`newline=''` + UTF-8，节头 `^##\\s+2\\.(\\d+)\\b` 到下一节头）：2.348 = **13706**（pin 13708，缺 2），2.350 = **12664**（pin 12676，缺 12）；字节偏移独立法交叉验证同为 13706/12664 |\n| D1 | PASS | 正控两处命中；负控 `0x7eee78` 在 symbols.json 既非 vtable_va 也无字面出现；`0xabfdfc` 的 `c7 05` imm32 写 = 0 |\n| D2 | PASS | exe/symbols sha256 与卡面完全一致 |\n\n**verdict = CONFIRMED，controls_pass = true。**\n\n## 需要 Lead 处理的两点\n\n1. **C1 卡产物路径错误（C1path FAIL）**：cardC 的 `summary.json`/`EVIDENCE_R293CI_C.md` 不在调度卡指定的 `_r293/r293ci/cardC/`，而被写进了 `lead/next_re_20261117_r14/_r293/r293ci/cardC/`（即污染了 lead 轮次目录）。内容本身复算全对，但交付位置不符，且 `wait1.txt` 中该子代理自述\"写入 `_r293/r293ci/cardC/`\"不实。建议 Lead 移回正确位置后清理 R14 下的 `_r293/`。\n2. **B1 的 E8 边不存在**：卡面措辞\"confirm an E8 direct call edge exists\"对 0x5d8730 不成立（count=0）。cardB 的 H1 结论依赖的是 `0xabfda0` vptr 装载 + `ff5008/ff5208` 虚调用（间接），不依赖直接 E8 边，故 H1 未受影响；但后续引用不得声称\"存在直接调用边到 0x5d8730\"。\n\n最小复算命令（一次到位）：\n\n```bash\ncd /home/t628/projects/ra2-campaign-forge && python3 /tmp/r293ci_audit.py\n```\n\n脚本源码在 `/tmp/r293ci_audit.py`（pefile + capstone disasm_lite 全镜像扫描，detail=True 仅用于三个 tiny 窗口），如需长期留存建议由 Lead 决定是否移入 `tools/`。",
+      "error": null
+    }
+  ]
+}

@@ -13770,3 +13770,48 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 - 三路径：0x7eed60 安装 0x5d5be1/0x5d5d29/0x5d7f26，三函数签名两两不同；0x5d5d20 13 引用 7 call/6 jmp；共享上游静态不可判。
 - 订正：cardA C5/+8 计数与 cardB 0x7edf60 负控误报经审计与主会话复算订正；cardA.py 反引号已备份修复。卡 task 1165/1166/1167 实跑 14/25/28 轮，两执行卡与审计卡均 OVERTIME；主会话 42/42 PASS。证据 _r291/r291o/EVIDENCE_R291O.md。
 - 未取得：元素类型/运行期实例、分配点/new size、动态落点须 win-main；次优先门禁与台账业务项。
+## R291P（2026-12-02）· CCINIClass +0x38 两路径 + +8 VectorClass 字段实证
+- 两问：+0x38 两安装是否同路径、+8 子对象 slot3 落点能否静态固定；判据为函数边界/入口引用/调用目标/字段写序列与 vtable 构造安装/调用重装先后。
+- 两路径：0x5d5c23 属 0x5d5b60..0x5d5d1d 构造路径（7 入口/17 调用），0x5d6826 属 0x5d67b0..0x5d688d 条件惰性路径（2 入口/8 调用）；0x7c8e17 有 2832 条 call。
+- +8：构造装 0x7eee34 slot3=0x5d80b0，0x5d5d56 间接 slot3 调用早于 0x5d5d89 重装 0x7eee54 slot3=0x5d83e0，落点动态不可固定；0x7eee54 store 4 处，0x5c0e50/0x5d7f20 直接分支 0。
+- 订正：审计 D1 动态落点断言与 L1 最近 ret 0x5d67a2 经主会话复算成立并订正；task 1169/1170 hy4flash-free 实跑 51/31 轮、task 1171 deepseek 实跑 43 轮均 OVERTIME；主会话 37/37 PASS。证据 _r291/r291p/EVIDENCE_R291P.md。
+- 未取得：运行期分配点、new size、对象实例、动态落点须 win-main；次优先门禁与台账业务项。
+
+
+## R292P（2026-12-02）· +0x38 写站点订正 + 0x7c8e17 分配器包装与 cdecl 实参清理
+- 两问：+0x38 两 vptr 安装之外写站点与惰性判空上游、0x7c8e17 边界与实参约定能否静态分 cdecl/stdcall。判据为区间内 [reg+0x38] 存储、call/jmp 双证、最近 ret、callee ret 形态与调用点栈调整。
+- 订正：0x5d5c23/0x5d6826 是 mov [reg],0x7e1af4 vptr slot0 安装非 +0x38 存储；真 +0x38 写四站点 0x5d5bde/0x5d5c32/0x5d681d/0x5d6839。构造 7 调用方、惰性 2 调用方双证；惰性门控 0x5d67b7 xor ebx,ebx → 0x5d67bd cmp [edi+0x38],ebx → 0x5d67c0 jne 0x5d6885。
+- 0x7c8e17 六指令 6a01ff742408e8200600005959c3 转调 0x7c9442（堆分配包装含 0x7c946e/0x7d06e8）；两调用点 callee 裸 ret + caller add esp,4 ⇒ 单次实参 cdecl caller-clean；完整栈平衡静态不可闭合。push 0x58 后 6 内 call 共 11 对含 0x5d67c9；0x7c8e18/0x7e1af5 错址 0。
+- 子代理：task 1173/1174 hy4flash-free 实跑 15/11 轮无 OVERTIME，task 1175 deepseek 实跑 23 轮 OVERTIME 8 CONFIRMED/2 PARTIAL/0 REFUTED。审计两条 PARTIAL 与 cardB E5 imm32 误报 0 经主会话复算成立并订正（cardB 重跑 32/32 PASS）。主会话 72 项全 PASS。开局看板 262 行先归档 R289/R290 两段至 BOARD_ARCHIVE，降至 228 行，CR 0/2952 保持。证据 _r292/r292p/EVIDENCE_R292P.md。
+- 未取得：0x58 运行期值/分配地址/源码类名须 win-main；次优先门禁 C16b unpinned 10 节重钉（check_disc exit 1 历史欠账）、C11/C7；台账 F24/F29/F23/F35。
+
+## R293P（2026-12-02）· 0x7c8e17 调用点形态全表 + 0x7c9442 分配链边界
+- 两问：2832 调用点静态实参形态与分配链边界；判据为 TSV/PE 双证、8 指令窗口与最近 ret。
+- 精确 call 双证 2832；imm8=1062/imm32=544/register=1143/none=83；11 push 0x58 全恢复但紧邻仅 10，0x48be97 隔 mov；0x5d5bd9 距 call 9 条指令，全表 6a58=12。
+- 四边界 0x7c8e24/0x7c946d/0x7c94bb/0x7d06ff；0x7c946a 非边界；0x7c9442 拒绝 0xffffffe1..0xffffffff，eax 零且 flag 非零才回退 0x7d06e8。
+- 子代理 1177/1178 实跑 20/14 轮无 OVERTIME，1179 审计失败 OVERTIME，1180 重派 38 轮成功标 OVERTIME；审计 14 CONFIRMED/3 PARTIAL/0 REFUTED；主会话 44+13 PASS/0 FAIL。
+- 未取得：其余 2821 调用点语义、运行期 size/分配地址/间接落点须 win-main；门禁 C16b unpinned 11 节、C11/C7；台账 F24/F29/F23/F35。
+## R293Q（2026-12-02）· CCINIClass +0x38 字段身份与 0x7eed20 RTTI 链
+- 两问：+0x38 是否第二 vptr、0x7eed20 属何 RTTI 类；判据为逐指令 field census、store 源、析构虚调用、COL/TD/name 与 symbols 精确匹配。
+- +0x38 四处 store 全为寄存器源（0x5d5bde/0x5d681d 存 0，0x5d5c32/0x5d6839 存指针），slot0 安装 0x7eed60 与 0x7e1af4；析构 0x5d5d59/0x5d5d60/0x5d5d64 经 pointee 首 dword 虚调用，排除第二 vptr install。
+- 0x7eed20 七槽逐项匹配 ?$DynamicVectorClass@PAVMultiplayerGameMode@@；COL 0x806f28、TD 0x8307f0；第 8 dword 0x806f58 属相邻 0x7eed40 基类 vtable；0x5d8713 是唯一 0x7eed20→[esi] 安装，0x5d6839=897738 否定调度卡原假设。
+- 子代理 1182/1183 hy4flash-free 28/50 轮（1183 OVERTIME）40/46 PASS；1184 deepseek 28 轮 OVERTIME，14 CONFIRMED/2 PARTIAL/0 REFUTED，两 PARTIAL 为提问侧错前提；主会话 56 PASS/0 FAIL。
+- 未取得：运行期值/动态类型/全局 +0x38 调用归属须 win-main；门禁 C16b 未钉 12 节仍 exit 1；台账 F24/F29/F23/F35。证据 _r293/r293q/EVIDENCE_R293Q.md。
+
+
+
+## R293R（2026-12-02）· 0x7eed20 构造链 + +0x38 pointee 虚调用
+- 两问：0x5d8713 构造链边界/调用方/分配族；+0x38 pointee 虚调用能否静态锁定 RTTI。判据为最近 ret、TSV+E8 双证、call 窗口、逐字节数据流与 slot0 对比。
+- 入口 0x5d86d0、首 ret 0x5d872a、27 指令；0x5d86eb/0x5d8713 同函数。唯一调用方 0x5d7d08；分配 shl eax,2/push eax/call 0x7c8e17。symbols 007EED20/007EED40 两类七槽。
+- 析构 8b4e38/3bcb/7406/8b11/6a01/ff12→0x5d5d66；元素循环同形态。RTTI 两候选 slot0 不同，静态不可择一；TSV +0x38 操作数 1242，严格 vptr 形态四处。
+- 子代理 1186 16 轮无 OVERTIME 35 PASS，1187 25 轮 OVERTIME 42 PASS；审计 1188 13 CONFIRMED/3 PARTIAL/0 REFUTED（提问侧措辞），主会话 48+12 PASS/0 FAIL。
+- 未取得：运行期地址/动态类型须 win-main；门禁 C16b 重钉 376..389，台账 F24/F29/F23/F35。证据 _r293/r293r/EVIDENCE_R293R.md。
+
+## R293S（2026-12-02）· 三处 +0x38 vptr 站点与类归属
+- 两问：0x490556/0x5d7f56/0x5f1966 的函数边界/seed/调用方；pointee 能否静态锁 RTTI。判据为 ret+nop、TSV+E8 双证、vtable_va 立即数存储。
+- 四处严格形态含参考 0x5d5d59 均为 8b4e38 开头；入口 0x490490/0x5d7f20/0x5f1960/0x5d5d20，指令数 630/60/37/55。seed 均为入口 this。
+- 仅 0x5d7f20/0x5d5d20 安装 007EED60 MultiplayerGameMode 与 007EEE54 VectorClass<MultiplayerTeam>；后者写 this+8 子对象，不绑定 +0x38 宿主。调用方双证 3/0/6/7。
+- 子代理 1190/1191 实跑 45/41 轮无 OVERTIME 23/30 PASS；审计 1192 实跑 33 轮 OVERTIME 120 PASS C1..C7 CONFIRMED；主会话 66 PASS/0 FAIL，AF2 计数修正 158/57/4。
+- 未取得：运行期实例/动态类型须 win-main；门禁 C16b 重钉 376..390，台账 F24/F29/F23/F35。证据 _r293/r293s/EVIDENCE_R293S.md。
+
+

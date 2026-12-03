@@ -1,0 +1,364 @@
+R293CJ CROSS-FAMILY AUDIT   role=audit  family=deepseek  model=work/cn:deepseek-v4.1-flash
+mode: READ-ONLY. no GUI, no process start, no invariant files touched.
+workdir   /home/t628/projects/ra2-campaign-forge
+gamemd.exe  sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols.json sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+PE: ImageBase=0x400000  .text VA=0x401000  VirtualSize=0x3df38d (4060045 B)
+method: pefile RVA->raw for every BYTE fact (no disasm); capstone 5.0.7 disasm_lite for instruction facts;
+        detail=True only on <=8-instruction windows; full-.text edge claims cross-checked by a METHOD-INDEPENDENT raw E8/E9 target scan.
+============================================================================================================
+[raw xref] method-independent E8 rel32 scan: sites targeting 0x5d8730 = 0 ; 0x5d8590 = 0
+           method-independent E9 rel32 scan: sites targeting 0x5d8730 = 0 ; 0x5d8590 = 0
+[sweep] method1 strict linear (capstone default): insns=155215, STOPS at 0x46f59d after a data island -> cannot reach end, total counts unusable
+[sweep] method2 resync linear (skip 1 byte on failure): insns=1392519, direct E8=68253, direct E9=15006, restarts=66
+[sweep] method3 raw byte frequency: 0xE8 bytes=81715, 0xE9 bytes=9133 (upper bounds, include data/imm)
+        calls->0x5d8730 under method2 = [] ; calls->0x5d8590 under method2 = []
+============================================================================================================
+A1  cardA verdict H1: entry bytes / decode 0x5d8730..ret / count / [esi+off] / direct E8
+  bytes @0x5d8730 (16) = 53558b6c240c5685ed578bf1747c8b5c
+  asserted prefix      = 53558b6c240c5685ed -> MATCH
+  terminal insn        = 0x5d87d4 size=3 ret 8 raw=c20800 -> ret 8 @0x5d87d4 PASS
+  instruction count    = 67 (card 67) -> PASS
+  [esi+off] measured   = ['0x0', '0x10', '0x4', '0x8', '0xc', '0xd']
+  [esi+off] asserted   = ['0x0', '0x10', '0x4', '0x8', '0xc', '0xd'] -> EXACT MATCH
+      0x5d8742 c6460c00               byte ptr [esi + 0xc], 0
+      0x5d8762 c6460c01               byte ptr [esi + 0xc], 1
+      0x5d8768 8b4604                 eax, dword ptr [esi + 4]
+      0x5d876f 8b4e08                 ecx, dword ptr [esi + 8]
+      0x5d877e 8b5604                 edx, dword ptr [esi + 4]
+      0x5d878e 8a460d                 al, byte ptr [esi + 0xd]
+      0x5d8795 8b4604                 eax, dword ptr [esi + 4]
+      0x5d87a1 c7460400000000         dword ptr [esi + 4], 0
+      0x5d87aa 897e04                 dword ptr [esi + 4], edi
+      0x5d87b2 896e08                 dword ptr [esi + 8], ebp
+      0x5d87b5 88460d                 byte ptr [esi + 0xd], al
+      0x5d87ba 8b16                   edx, dword ptr [esi]
+      0x5d87c1 8b4608                 eax, dword ptr [esi + 8]
+      0x5d87c4 8b4e10                 ecx, dword ptr [esi + 0x10]
+      0x5d87cb 894610                 dword ptr [esi + 0x10], eax
+  direct E8 calls      = [('0x5d8752', '0x7c8e17'), ('0x5d8799', '0x7c8b3d')] -> PASS
+============================================================================================================
+A2  cardA: E8 edges to 0x5d8730 = 0 ; E9 = 0 ; totals E8 55424 / E9 2634
+  E8 edges -> 0x5d8730 = 0  [raw rel32 scan + resync sweep agree] -> PASS
+  E9 edges -> 0x5d8730 = 0  [raw rel32 scan] -> PASS
+  totals: asserted 55424 / 2634 ; measured resync 68253 / 15006 ; strict sweep truncated at 0x46f59d ; raw byte freq 81715 / 9133
+  totals reproducible  -> FAIL (NOT REPRODUCED as stated; count is sweep-method dependent, measured values above)
+  => substantive half of A2 (zero edges) CONFIRMED by two independent methods; the totals 55424/2634 are NOT reproducible.
+============================================================================================================
+A3  loop: 0x5d8784 src load, 0x5d8788 dst store, scale 4
+  0x5d877e 8b5604           mov    edx, dword ptr [esi + 4]
+  0x5d8781 40               inc    eax
+  0x5d8782 3bc1             cmp    eax, ecx
+  0x5d8784 8b5482fc         mov    edx, dword ptr [edx + eax*4 - 4]
+  0x5d8788 895487fc         mov    dword ptr [edi + eax*4 - 4], edx
+  0x5d878c 7cf0             jl     0x5d877e
+  raw @0x5d8784=8b5482fc  raw @0x5d8788=895487fc
+  detail mem operands = [('0x5d8784', 'edx', 'eax', 4, -4), ('0x5d8788', 'edi', 'eax', 4, -4)]
+  src load  0x5d8784 : edx <- [edx+eax*4-4] -> PASS
+  dst store 0x5d8788 : [edi+eax*4-4] <- edx   -> PASS
+  scale==4 on both mem operands -> PASS
+============================================================================================================
+B1  cardB verdict H2 + CORRECTION TASK on 0x5d8590
+  [first-ret stop] 0x5d8590: n=28 ret=0x5d85d2 raw=c20800 offs=['0xc'] calls=[('0x5d85b6', '0x7c8e17')]
+  [first-ret stop] 0x5d8730: n=67 ret=0x5d87d4 raw=c20800 offs=['0x0', '0x10', '0x4', '0x8', '0xc', '0xd'] calls=[('0x5d8752', '0x7c8e17'), ('0x5d8799', '0x7c8b3d')]
+  cardB counts: 0x5d8590 n=28 ret8@0x5d85d2 -> PASS ; 0x5d8730 n=67 ret8@0x5d87d4 -> PASS
+  FUNCTION BOUNDARY: instructed window 0x5d8590..0x5d862e ENDS MID-BODY. 0x5d862e is the je target, not the epilogue.
+  measured body extent 0x5d8590..0x5d863b ; ret 8 sites = 0x5d85d2 (early), 0x5d862b (main), 0x5d863b (zero-count tail) ; 0x5d863e=nop ; next fn 0x5d8640 (=vtable 0x7eed40 slot3, per symbols.json).
+  [FULL BODY] 0x5d8590..0x5d863b, 73 instructions:
+    0x5d8590 53                     push    ebx
+    0x5d8591 55                     push    ebp
+    0x5d8592 8b6c240c               mov     ebp, dword ptr [esp + 0xc]
+    0x5d8596 56                     push    esi
+    0x5d8597 85ed                   test    ebp, ebp
+    0x5d8599 57                     push    edi
+    0x5d859a 8bf1                   mov     esi, ecx
+    0x5d859c 0f848c000000           je      0x5d862e
+    0x5d85a2 8b5c2418               mov     ebx, dword ptr [esp + 0x18]
+    0x5d85a6 c6460c00               mov     byte ptr [esi + 0xc], 0
+    0x5d85aa 85db                   test    ebx, ebx
+    0x5d85ac 7514                   jne     0x5d85c2
+    0x5d85ae 8d04ad00000000         lea     eax, [ebp*4]
+    0x5d85b5 50                     push    eax
+    0x5d85b6 e85c081f00             call    0x7c8e17
+    0x5d85bb 83c404                 add     esp, 4
+    0x5d85be 8bf8                   mov     edi, eax
+    0x5d85c0 eb02                   jmp     0x5d85c4
+    0x5d85c2 8bfb                   mov     edi, ebx
+    0x5d85c4 85ff                   test    edi, edi
+    0x5d85c6 c6460c01               mov     byte ptr [esi + 0xc], 1
+    0x5d85ca 7509                   jne     0x5d85d5
+    0x5d85cc 5f                     pop     edi
+    0x5d85cd 5e                     pop     esi
+    0x5d85ce 5d                     pop     ebp
+    0x5d85cf 32c0                   xor     al, al
+    0x5d85d1 5b                     pop     ebx
+    0x5d85d2 c20800                 ret     8
+    0x5d85d5 8b4604                 mov     eax, dword ptr [esi + 4]
+    0x5d85d8 85c0                   test    eax, eax
+    0x5d85da 7439                   je      0x5d8615
+    0x5d85dc 8b4e08                 mov     ecx, dword ptr [esi + 8]
+    0x5d85df 3be9                   cmp     ebp, ecx
+    0x5d85e1 7d02                   jge     0x5d85e5
+    0x5d85e3 8bcd                   mov     ecx, ebp
+    0x5d85e5 33c0                   xor     eax, eax
+    0x5d85e7 85c9                   test    ecx, ecx
+    0x5d85e9 7e10                   jle     0x5d85fb
+    0x5d85eb 8b5604                 mov     edx, dword ptr [esi + 4]
+    0x5d85ee 40                     inc     eax
+    0x5d85ef 3bc1                   cmp     eax, ecx
+    0x5d85f1 8b5482fc               mov     edx, dword ptr [edx + eax*4 - 4]
+    0x5d85f5 895487fc               mov     dword ptr [edi + eax*4 - 4], edx
+    0x5d85f9 7cf0                   jl      0x5d85eb
+    0x5d85fb 8a460d                 mov     al, byte ptr [esi + 0xd]
+    0x5d85fe 84c0                   test    al, al
+    0x5d8600 7413                   je      0x5d8615
+    0x5d8602 8b4604                 mov     eax, dword ptr [esi + 4]
+    0x5d8605 50                     push    eax
+    0x5d8606 e832051f00             call    0x7c8b3d
+    0x5d860b 83c404                 add     esp, 4
+    0x5d860e c7460400000000         mov     dword ptr [esi + 4], 0
+    0x5d8615 33c0                   xor     eax, eax
+    0x5d8617 897e04                 mov     dword ptr [esi + 4], edi
+    0x5d861a 85db                   test    ebx, ebx
+    0x5d861c 0f94c0                 sete    al
+    0x5d861f 896e08                 mov     dword ptr [esi + 8], ebp
+    0x5d8622 88460d                 mov     byte ptr [esi + 0xd], al
+    0x5d8625 5f                     pop     edi
+    0x5d8626 5e                     pop     esi
+    0x5d8627 5d                     pop     ebp
+    0x5d8628 b001                   mov     al, 1
+    0x5d862a 5b                     pop     ebx
+    0x5d862b c20800                 ret     8
+    0x5d862e 8b16                   mov     edx, dword ptr [esi]
+    0x5d8630 8bce                   mov     ecx, esi
+    0x5d8632 ff520c                 call    dword ptr [edx + 0xc]
+    0x5d8635 5f                     pop     edi
+    0x5d8636 5e                     pop     esi
+    0x5d8637 5d                     pop     ebp
+    0x5d8638 b001                   mov     al, 1
+    0x5d863a 5b                     pop     ebx
+    0x5d863b c20800                 ret     8
+  FULL [esi+off] = ['0x0', '0x4', '0x8', '0xc', '0xd']   (first-ret truncated decode gave ['0xc'])
+  FULL direct E8 = [('0x5d85b6', '0x7c8e17'), ('0x5d8606', '0x7c8b3d')]
+  under-reported by first-ret stop: offsets ['0x0', '0x4', '0x8', '0xd'] ; calls [('0x5d8606', '0x7c8b3d')]
+  FULL body also has indirect call: 0x5d8632 call dword ptr [edx + 0xc] (vptr slot3) on the zero-count path -> identical pattern to 0x5d87ba in the other body
+  cardB claim "base body 0x5d8590 only touches +0xc and calls only 0x7c8e17" -> WRONG. corrected value: offsets=['0x0', '0x4', '0x8', '0xc', '0xd'] calls=['0x7c8e17', '0x7c8b3d']
+  lead baseline (lead/baseline_probe.txt, baseline_probe2.txt: 0x5d8590 offs=[0xc] calls=[0x7c8e17]) needs CORRECTION -> YES — same first-ret truncation defect; corrected offsets=['0x0', '0x4', '0x8', '0xc', '0xd'] calls=['0x7c8e17', '0x7c8b3d']
+  material difference still holds: first-ret n 28 vs 67 | full-body offs ['0x0', '0x4', '0x8', '0xc', '0xd'] vs ['0x0', '0x10', '0x4', '0x8', '0xc', '0xd'] | calls ['0x7c8e17', '0x7c8b3d'] vs ['0x7c8e17', '0x7c8b3d']
+  => quantified difference: 0x5d8730 additionally reads/writes +0x10 (capacity clamp mov [esi+0x10],eax @0x5d87cb) — consistent with DynamicVectorClass vs VectorClass. H2 (bodies differ) SUPPORTED; cardB semantic claim about 0x5d8590 REFUTED.
+============================================================================================================
+B2  vptr write sites to 0xabfda0/0xabfda8: 9x c7 05 + 1 mov-imm/store chain
+  c7 05 imm32 hits (dst in {0xabfda0,0xabfda8} AND imm in {0x7eed20,0x7eed40}) over full .text = 9
+    0x5d5af1 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d5b28 raw=c705a0fdab0040ed7e00 dst=0xabfda0 imm=0x7eed40  [mov dword ptr [0xabfda0], 0x7eed40] aligned-verified=True
+    0x5d5e45 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d5ea5 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d5f01 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d604d raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d60a0 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d6181 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+    0x5d61d4 raw=c705a0fdab0020ed7e00 dst=0xabfda0 imm=0x7eed20  [mov dword ptr [0xabfda0], 0x7eed20] aligned-verified=True
+  imm=0x7eed20 x8 : ['0x5d5af1', '0x5d5e45', '0x5d5ea5', '0x5d5f01', '0x5d604d', '0x5d60a0', '0x5d6181', '0x5d61d4']
+  imm=0x7eed40 x1 : ['0x5d5b28']
+  dst 0xabfda0 x9 ; dst 0xabfda8 x0 (no write site targets 0xabfda8)
+  chain load  @0x5d79f5 = bf20ed7e00 (asserted bf20ed7e00) -> PASS
+  chain store @0x5d7a05 = 893da0fdab00 (asserted 893da0fdab00) -> PASS
+      0x5d79f5 bf20ed7e00         mov edi, 0x7eed20
+      0x5d79fa 892db4fdab00       mov dword ptr [0xabfdb4], ebp
+      0x5d7a00 68205b5d00         push 0x5d5b20
+  cardB breakdown 8x0x7eed20 + 1x0x7eed40@0x5d5b28 + 1 chain = 10 total -> PASS
+============================================================================================================
+B3  cardB B6: vtable 0x7eed20 / 0x7eed40 symbols + slot2 dwords
+  .rdata dword @0x7eed28 = 0x5d8730  (asserted 0x5d8730) -> PASS
+  .rdata dword @0x7eed48 = 0x5d8590  (asserted 0x5d8590) -> PASS
+  vtable 0x7eed20 (7 slots) = ['0x5d8900', '0x5d8550', '0x5d8730', '0x5d8110', '0x5d87e0', '0x5d8140', '0x5d8160']
+  vtable 0x7eed40 (7 slots) = ['0x5d88b0', '0x5d8550', '0x5d8590', '0x5d8640', '0x5d8670', '0x5d86b0', '0x5d8160']
+  symbols.json entry key="?$DynamicVectorClass@PAVMultiplayerGameMode@@"
+     vtable_va=007EED20  kind=V  vfunc_count=7  bases=['?$DynamicVectorClass@PAVMultiplayerGameMode@@', '?$VectorClass@PAVMultiplayerGameMode@@']
+     vfuncs=['005D8900', '005D8550', '005D8730', '005D8110', '005D87E0', '005D8140', '005D8160']
+     slot2(+8)=005D8730  vs raw dword 0x5d8730 -> MATCH
+  symbols.json entry key="?$VectorClass@PAVMultiplayerGameMode@@"
+     vtable_va=007EED40  kind=V  vfunc_count=7  bases=['?$VectorClass@PAVMultiplayerGameMode@@']
+     vfuncs=['005D88B0', '005D8550', '005D8590', '005D8640', '005D8670', '005D86B0', '005D8160']
+     slot2(+8)=005D8590  vs raw dword 0x5d8590 -> MATCH
+  asserted naming/linkage (0x7eed20=?$DynamicVectorClass@PAVMultiplayerGameMode@@, 0x7eed40=?$VectorClass@PAVMultiplayerGameMode@@) -> PASS
+============================================================================================================
+C1  controls
+  positive#1 bytes @0x5d759a = 8954246c ; asserted 8954246c -> PASS
+  positive#2 bytes @0x5d5af1 = c705a0fdab0020ed7e00 ; asserted c705a0fdab0020ed7e00 -> PASS
+  positive#2 detected by the same c7 05 scanner used for B2 -> True
+  negative#1 fake global 0xabfdfc -> 0 c7-imm write sites (must be 0)
+  negative#2 fake vptr   0x7eee78 -> 0 c7-imm write sites (must be 0)
+============================================================================================================
+C2  sha256
+  gamemd.exe   = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 -> PASS
+  symbols.json = 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 -> PASS
+============================================================================================================
+ITEM VERDICTS
+  A1 PASS
+  A2 PARTIAL
+  A3 PASS
+  B1 PARTIAL
+  B2 PASS
+  B3 PASS
+  C1 PASS
+  C2 PASS
+  verdict=PARTIAL  controls_pass=True
+
+CORRECTED MEASURED VALUES (where a card/lead claim does not hold):
+  1) A2 totals: 55424/2634 NOT reproducible. Measured: resync-sweep E8=68253 E9=15006; strict sweep truncates at 0x46f59d; raw 0xE8 bytes=81715 0xE9 bytes=9133. Zero-edge claim (E8=0,E9=0 to 0x5d8730) holds under all three methods.
+  2) B1 cardB + lead baseline, 0x5d8590: real body = 0x5d8590..0x5d863b, 3x ret 8 (0x5d85d2,0x5d862b,0x5d863b), 73 instructions,
+     [esi+off] = ['0x0', '0x4', '0x8', '0xc', '0xd'], direct calls = ['0x7c8e17', '0x7c8b3d'], plus indirect call [edx+0xc] @0x5d8632.
+     "only +0xc / only 0x7c8e17" is a first-ret truncation artifact in BOTH cardB and the lead baseline.
+  3) B2: 0 write sites target 0xabfda8; all 10 sites target 0xabfda0 (claim framed as a pair, so it stands).
+
+RECOMPUTE (single read-only command):
+  cd /home/t628/projects/ra2-campaign-forge && python3 -c '
+import pefile,capstone,struct,hashlib;pe=pefile.PE("ra2bench/gamemd.exe",fast_load=True);img=open("ra2bench/gamemd.exe","rb").read();s=pe.sections[0]
+o=lambda va:s.PointerToRawData+(va-0x400000-s.VirtualAddress);rb=lambda va,n:img[o(va):o(va)+n]
+md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
+d=[i for i in md.disasm_lite(rb(0x5d8730,512),0x5d8730) if i[0]<=0x5d87d4]
+print("A1",rb(0x5d8730,9).hex(),rb(0x5d87d4,3).hex(),len(d),hex(d[-1][0]))
+print("A3",rb(0x5d8784,4).hex(),rb(0x5d8788,4).hex())
+print("B1",len([i for i in md.disasm_lite(rb(0x5d8590,0xb4),0x5d8590) if i[0]<=0x5d863b]),[(hex(i[0]),i[3]) for i in md.disasm_lite(rb(0x5d8590,0xb4),0x5d8590) if i[3].startswith(("edx, dword ptr [esi","dword ptr [esi","al, byte ptr [esi")) or (i[2]=="mov" and i[3] in ("edx, dword ptr [esi]","eax, dword ptr [esi + 4]"))])
+tx=rb(0x401000,0x3df38d)
+print("A2raw",sum(1 for i,b in enumerate(tx) if b==0xe8 and 0x400000+i+5+struct.unpack("<i",tx[i+1:i+5])[0]==0x5d8730))
+h=[x for x in range(len(tx)-10) if tx[x]==0xc7 and tx[x+1]==5 and struct.unpack("<I",tx[x+2:x+6])[0]==0xabfda0 and struct.unpack("<I",tx[x+6:x+10])[0] in (0x7eed20,0x7eed40)]
+print("B2",[hex(0x401000+x) for x in h])
+print("B3",hex(struct.unpack("<I",rb(0x7eed28,4))[0]),hex(struct.unpack("<I",rb(0x7eed48,4))[0]))
+print("C2",hashlib.sha256(img).hexdigest())'
+  # <-- END RECOMPUTE: paste lines 217-229 above; outputs A1/A3/B1/A2raw/B2/B3/C2
+JSON
+{
+ "checks": {
+  "A1": "PASS",
+  "A2": "PARTIAL",
+  "A3": "PASS",
+  "B1": "PARTIAL",
+  "B2": "PASS",
+  "B3": "PASS",
+  "C1": "PASS",
+  "C2": "PASS"
+ },
+ "verdict": "PARTIAL",
+ "controls_pass": true,
+ "measured": {
+  "A1": {
+   "entry_prefix": "53558b6c240c5685ed",
+   "ret_va": "0x5d87d4",
+   "ret_opcode": "c20800",
+   "insn_count": 67,
+   "esi_offsets": [
+    "0x0",
+    "0x10",
+    "0x4",
+    "0x8",
+    "0xc",
+    "0xd"
+   ],
+   "direct_calls": [
+    [
+     "0x5d8752",
+     "0x7c8e17"
+    ],
+    [
+     "0x5d8799",
+     "0x7c8b3d"
+    ]
+   ]
+  },
+  "A2": {
+   "e8_to_0x5d8730": 0,
+   "e9_to_0x5d8730": 0,
+   "total_e8_measured_resync": 68253,
+   "total_e9_measured_resync": 15006,
+   "total_e8_asserted": 55424,
+   "total_e9_asserted": 2634,
+   "totals_reproduced": false
+  },
+  "A3": {
+   "bytes_0x5d8784": "8b5482fc",
+   "bytes_0x5d8788": "895487fc",
+   "scale4": true
+  },
+  "B1": {
+   "n_firstret_0x5d8590": 28,
+   "ret_0x5d8590": "0x5d85d2",
+   "n_firstret_0x5d8730": 67,
+   "ret_0x5d8730": "0x5d87d4",
+   "full_body_0x5d8590_range": [
+    "0x5d8590",
+    "0x5d863b"
+   ],
+   "full_body_insn_count": 73,
+   "full_body_rets": [
+    "0x5d85d2",
+    "0x5d862b",
+    "0x5d863b"
+   ],
+   "firstret_offsets": [
+    "0xc"
+   ],
+   "full_body_offsets": [
+    "0x0",
+    "0x4",
+    "0x8",
+    "0xc",
+    "0xd"
+   ],
+   "full_body_calls": [
+    "0x7c8e17",
+    "0x7c8b3d"
+   ],
+   "cardB_offset_claim_correct": false,
+   "lead_baseline_needs_correction": true
+  },
+  "B2": {
+   "direct_c7_sites": [
+    "0x5d5af1",
+    "0x5d5b28",
+    "0x5d5e45",
+    "0x5d5ea5",
+    "0x5d5f01",
+    "0x5d604d",
+    "0x5d60a0",
+    "0x5d6181",
+    "0x5d61d4"
+   ],
+   "direct_c7_values": [
+    "0x7eed20",
+    "0x7eed40",
+    "0x7eed20",
+    "0x7eed20",
+    "0x7eed20",
+    "0x7eed20",
+    "0x7eed20",
+    "0x7eed20",
+    "0x7eed20"
+   ],
+   "direct_total": 9,
+   "sites_to_0xabfda8": 0,
+   "chain_load_0x5d79f5": "bf20ed7e00",
+   "chain_store_0x5d7a05": "893da0fdab00",
+   "site_total_including_chain": 10
+  },
+  "B3": {
+   "dword_0x7eed28": "0x5d8730",
+   "dword_0x7eed48": "0x5d8590"
+  },
+  "C2": {
+   "gamemd": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+   "symbols": "4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688"
+  }
+ },
+ "corrections": {
+  "A2_totals": "NOT reproducible; measured resync E8=68253 E9=15006 (strict sweep truncates at 0x46f59d)",
+  "B1_0x5d8590": "body 0x5d8590..0x5d863b, 73 insns, 3 ret8 (0x5d85d2/0x5d862b/0x5d863b), offsets ['0x0', '0x4', '0x8', '0xc', '0xd'], calls ['0x7c8e17', '0x7c8b3d']; cardB + lead baseline both truncated at first ret"
+ },
+ "controls": {
+  "pos_0x5d759a": true,
+  "pos_0x5d5af1": true,
+  "neg_global_0xabfdfc_hits": 0,
+  "neg_vptr_0x7eee78_hits": 0
+ }
+}

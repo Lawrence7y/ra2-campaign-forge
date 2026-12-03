@@ -20676,3 +20676,47 @@ R293AL 静态本体：六个零 E8/E9 目标在 .rdata 的 31 处 4 字节对齐
 - 问题一 H1：上轮六种 Initializer 子类对象的 vptr 写 0x7eeebc/0x7eeeb0/0x7eeea4/0x7eee98/0x7eee8c/0x7eee80 是否真虚表且槽布局可复算。实测六址均在 .rdata，各恰好 2 个连续 .text 指针，第三 dword 非 .text；12 槽与 symbols.json vfuncs 逐项相等，TD+8 名称分别 .?AV?$Initializer@V{MultiplayerBattle,MultiplayerManBattle,MultiplayerSiege,UnholyAlliance,FreeForAll,MPCooperative}@@@MultiplayerGameMode@@，COL+12 等于各自 TD。槽对：0x7eeebc 0x5d7ff0/0x5d8170；0x7eeeb0 0x5d8010/0x5d81b0；0x7eeea4 0x5d8030/0x5d81f0；0x7eee98 0x5d8050/0x5d8230；0x7eee8c 0x5d8070/0x5d8270；0x7eee80 0x5d8090/0x5d82b0；全部解码为合法指令起点。0x7eee8c 确认 FreeForAll 非笔误；负控 0x7eee7c/0x7eee78 零匹配。
 - 问题二 H2：0x5d7590 的 0x5d759a 8954246c 保存入口 EDX 至归一化槽 -176，全窗唯一同槽写即该指令；0x5d7655 8b74246c 字面同 disp 读实为不同归一化槽（-204 或 -184），三条间接调用 0x5d79d0 ff5204、0x5d7b16 ff5008、0x5d7bcc ff5208 的基址链分别来自 [esp+0x78] 对象、0xabfda8/0xabfda0 全局，均不连到 saved EDX 槽，故运行期 vptr 分派链静态不成立。
 - 跨家族审计 task 1342 八项 C1/C2/C3/C5/C6/C7/C8 PASS，C4 FAIL 报 convention-correct 模型下三处 lea ecx,[esp+0x68] 也落槽 -176；主会话逐字节复算 0x5d7880..0x5d78d0 确认 0x5d7898/0x5d78a8/0x5d78b6 均为字符串构造实参地址运算（callee 0x7b4630/0x7b51d0/0x7b46f0），非写、非 vptr 装载、非间接调用，C4 FAIL 作为 lea/write 口径差异订正，唯一写与 H2 维持。free 1340 实跑 9 轮、free 1341 实跑 11 轮；audit 1342 超 13 分钟未自然回收，结果文件已完整，记 OVERTIME。证据 _r293/r293cf/EVIDENCE_R293CF.md。
+
+## 2.428 · R293CF 订正：闭式 ESP 模型下 saved EDX 喂养 0x5d79d0 间接调用（Q2 改判 H1）
+
+- 初始 free 1341 卡 B 报 H2，但其 ESP 模型只给 0x7b4630 记 ret 4，其余直接/间接 callee 不记弹栈，落到函数末尾 delta 为 -212 而非 0，故模型不闭合。deepseek 1342 最终审计（41 轮/16.0 分，OVERTIME）用控制流工作表按直接 callee 实际 ret 形态弹栈（30/30 同形，0x4739f0/0x473c50/0x7b4630 均以 c20400 ret 4），并对三处间接调用按闭合条件反解弹栈量，得唯一解 24/8/8，恰等于各自压栈数 6/2/2 的 4 倍；末态 delta 0、循环头 0x5d7659 与回边 0x5d7c7a 同为 -292。
+- 该闭式模型下 0x5d759a 8954246c 写槽 -176，0x5d79b5 8b4c2478 读同槽 -176，其间无同槽写；0x5d79be 8b11 mov edx,[ecx] 后 0x5d79d0 ff5204 call [edx+4] 构成从保存 EDX 到间接分派基址的完整数据流，Q2 由 H2 改判 H1（仅此一处；0x5d7b16/0x5d7bcc 仍绑全局 0xabfda0，不连 saved EDX）。0x5d7655 仍非 saved 槽，但正确规一化值为 delta -292/槽 -184，旧卡 -312/-204 作废。审计最终报告 C1/C2/C3/C4/C7/C8 PASS，C5/C6 FAIL（均为卡 B 模型口径错，非审计错）。证据 _r293/r293cf/EVIDENCE_R293CF.md、_r293/r293cf/audit/audit.txt、_r293/r293cf/audit/r293_final.py。
+
+## 2.429 · R293CI 静态本体两问：saved EDX 虚分派静态不可锁 + 全局 0xabfda0 容器类型定名
+
+- 问题一 H2：0x5d759a 8954246c 保存入口 EDX 至归一化槽 -176，0x5d79b5/0x5d79be/0x5d79d0 链字节均实测。六个 Initializer 子类 vptr 常量在 0x5d7590..0x5d7cc8 函数窗内出现 0 次（六命中全在窗外调用者 stub 0x5d7d49/70/9c/c8/f4/0x5d7e20），窗内无 c7 立即数写、无到 0x5d7d3c..0x5d7e4a 安装区的 E8 边。六表 slot1 原字节 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0 与 symbols.json vfuncs[1] 逐项相等，E8 直接入边全 0 ⇒ slot1 属运行期虚分派，静态不可锁定具体子类。正控 0x5d7d45/0x5d7582 命中，负控 0x7eee78/0x7fffffff 零。
+- 问题二 H1：0x5d5af1 c705a0fdab0020ed7e00 写 [0xabfda0]=0x7eed20（同形 .text 共 8 处），0x5d79f5 bf20ed7e00 与 0x5d7a05 893da0fdab00 在两间接调用前重装；0x7eed20 在 symbols.json 为 ?$DynamicVectorClass@PAVMultiplayerGameMode@@，slot2(+8)=0x5d8730，0x7eed40 为基类 ?$VectorClass@PAVMultiplayerGameMode@@，slot2=0x5d8590。**订正**：到 0x5d8730 的直接 E8 边实测为 0，H1 只依赖全局 vptr 装载与间接虚调用；运行期选择哪一表须 win-main。负控 0xabfdfc 零。
+- 次问门禁现态：check_disc.py exit 1、2 FAIL（C16 节 2.348 缺 2 字节、2.350 缺 12 字节；C16b 未钉节 13 个 id 416..428）。C11 现态 ok=0/fail=0/frozen=12/claims-none=19，R137 五 FAIL 描述已过期；两节自然真实行 UNDETERMINED，禁止编造行或未留证同改 floor 表与 SHA 钉，本轮不重钉。
+- 子代理：free 1344 卡 A 15 轮/2.32 分 H2，free 1345 卡 B 45 轮/5.60 分 H1，free 1346 卡 C 13 轮/2.58 分现态，audit 1347 deepseek 13 轮/4.50 分 8/8 PASS CONFIRMED，均无 OVERTIME；卡 C 产物路径由主会话移正。规则 D 主会话复算 12 项全 PASS。证据 _r293/r293ci/EVIDENCE_R293CI.md。
+
+## 2.430 · R293CJ 静态本体两问：DynamicVector slot2 函数体语义与双 vtable 对照
+
+- Q1 H1：0x5d8730 是 DynamicVectorClass<MultiplayerGameMode*> slot2(+8) 的 Set_Capacity。入口 53558b6c240c5685ed，67 指令至 0x5d87d4 ret 8(c20800)；字段集 {0x0,4,8,0xc,0xd,0x10}（+0 裸 [esi] 在 0x5d87ba 取 vptr，+4 数组指针 0x5d87aa 写新值，+8 used 0x5d87b2，+0xc/+0xd 标志，+0x10 容量 0x5d87cb）；直接 E8 0x7c8e17(0x5d8752)/0x7c8b3d(0x5d8799) 加间接 call [edx+0xc] 0x5d87be；元素拷贝 8b5482fc/895487fc scale 4。.text 到 0x5d8730 的 E8/E9 边均 0（raw rel32 与 disasm_lite 双法），E8/E9 总数因 0x46f59d 数据岛 strict disasm 截断不可复算，不落盘。
+- Q2 H2：0x7eed40 基类 slot2=0x5d8590 与 0x5d8730 实质不同。订正子代理首 ret 截断假象：0x5d8590 完整 body 到 0x5d863b，三 ret（0x5d85d2/0x5d862b/0x5d863b），字段集 {0x0,4,8,0xc,0xd}（缺 +0x10），调用 0x7c8e17/0x7c8b3d 与间接 [edx+0xc] 0x5d8632。c7 05 写 0xabfda0=0x7eed20 共 8 处、=0x7eed40 仅 0x5d5b28 一处，链 0x5d79f5→0x5d7a05，0xabfda8 无 c7 写。raw [0x7eed28]=0x5d8730/[0x7eed48]=0x5d8590 与 symbols.json 一致。
+- 子代理：free 1349 卡 A 16 轮/2.47 分 H1，free 1350 卡 B 13 轮/4.23 分 H2，audit 1351 deepseek 21 轮/5.98 分 PARTIAL（抓出 B 体截断与 A2 总数不可复算），均无 OVERTIME。规则 D 主会话复算 ruleD_final.txt 全 PASS（含裸 [esi] 与三 ret 订正）。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。证据 _r293/r293cj/EVIDENCE_R293CJ.md。
+
+
+## 2.431 · R293CK/CL 容器 vptr 写站点触发链与 slot2 双实现裁决
+
+- Q1 H1（静态候选）：对 0xabfda0 的 29 条引用分为立即写 9（0x7eed20 八处、0x7eed40 一处）、edi 寄存器写 8、地址装入 10、真读 2；8 条 reg 写源值由 0x5d5f3d/0x5d79f5/0x5d7a20/0x5d7e58 装 0x7eed20，故 0x7eed20 语义写共 16 处。八个立即写点中，0x5d604d（0x5d609b call）与 0x5d6181（0x5d61cf call）所在函数体直接调用 0x5d89f0，后者在另一 ret 路径 0x5d8a25 call 0x7c8e17，构成容量分配触发候选；其余六处仅见 0x7c978a。对照站点 0x5d5b28（写 0x7eed40）直接调用 0x7c8b3d。订正卡 A 对 0x5d89f0 首 ret 截断（实为 27 条两 ret 0x5d8a1e/0x5d8a37）与 0x7c93e8 首 ret 截断（实为 29 条两 ret、含 0x7c9428 间接释放）。
+- Q2 H1：0x5d8730（vtable 0x7eed20 slot2）与 0x5d8590（vtable 0x7eed40 slot2）为实质不同实现。两者均 73 条、共享前 21 条归一化指令，首分歧 0x5d873c je 对 0x5d859c jne；派生版两 ret、字段集含 +0x10，基类版三 ret、字段集缺 +0x10/+0x14；直接 call 站点分别 0x5d8752/0x5d8799 与 0x5d85b6/0x5d8606，间接 [edx+0xc] 分别 0x5d87be/0x5d8632。+0x10 写 0x5d87cb 前的 0x5d87c9 jge 只是越界钳制，H2 单实现优化差异排除。symbols.json 与 PE 字节确认 0x7eed20=?$DynamicVectorClass@PAVMultiplayerGameMode@@（COL 0x806f28）、0x7eed40=?$VectorClass@PAVMultiplayerGameMode@@（COL 0x806f58）；两函数直接 E8/E9 入边 raw 与 TSV 双法均 0，正控 0x5d86d0 一 caller 0x5d7d08。
+- 子代理：free 1353 卡 A 6 轮/4.08 分 H1，free 1354 卡 B 31 轮/5.42 分 H1（曾 OOM kill 137 后改流式成功），audit 1355 deepseek 10 轮/11.08 分 OVERTIME 且 4000 字截断；规则 D 主会话 lead_recalc 8/8 PASS、ruleD_final 8/8 PASS（审计 REFUTED 全复算采纳）。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。证据 _r293/r293ck/EVIDENCE_R293CK.md。
+
+
+## 2.432 · R294 基类初始化器参数与全局容器构造顺序
+
+- Q1 H1：0x5d89f0 六个静态调用点 0x5d5f62/0x5d6048/0x5d609b/0x5d617c/0x5d61cf/0x5d79f0 均连续 push 同一零寄存器两次，capacity=0、initial count=0 全已知。定义点 0x5d5f35 xor ebx,ebx、0x5d6025 xor edi,edi、0x5d613d xor edi,edi、0x5d75b3 xor ebx,ebx。关键字节 0x5d89f9 3bc2、0x5d8a0e 7424、0x5d8a21 c1e002、0x5d8a24 50、0x5d8a25 e8ed031f00；六个静态调用者均在 0x5d8a0e 跳过分配，非零分支只在 capacity!=0 且 count==0 时存在，不作运行期断言。
+- Q2 H2：0x5d7d08 所在函数 0x5d7ce0..0x5d7e49 只对 0xabfda0 装 ecx、对 0xabfdb0 读比较，对 0xabfda0/0xabfda4/0xabfdb0/0xabfdb4 写数 0，是 rebinding-only。分配与 vptr 安装均在 0x5d86d0：base 0x7eed40 于 0x5d86eb、call 0x7c8e17 于 0x5d8704、derived 0x7eed20 于 0x5d8713，顺序实测 base_before_alloc=True、derived_after_alloc=True；基类对照站点 0x5d5b28 先写 base vptr 后 0x5d5b3f call 0x7c8b3d。
+- 子代理：free 1357 卡 A 21 轮/5.55 分 H1，free 1358 卡 B 29 轮/6.83 分 H2，均无 OVERTIME；主会话 lead_recalc 30/30 PASS。门禁现态 exit 1、2 FAIL（C16 2.348/2.350、C16b 16 节 unpinned），C11 12 个 claims-none 永不 FAIL id 实测；F23/F35 不裁定、不回填。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。证据 _r294/EVIDENCE_R294.md。
+
+
+## 2.433 · R293DB 零容量宿主重置与 allocator 写回
+
+- Q1 H1（措辞订正）：0x5d5f62 宿主 0x5d5f30..0x5d5ff8 与 0x5d79f0 宿主 0x5d7590..0x5d7cc8 都在 call 0x5d89f0 前后经 edi=0x7eed20 写 [0xabfda0]，分别 2 处与 4 处，并配套写 0xabfda4/0xabfdb0/0xabfdb4。0x5d5f67/0x5d5fc0 及 B 宿主写是 CONSTANT_REGISTER 写，不是 c7 immediate store；0x5d604d c705a0fdab0020ed7e00 为 immediate 对照。精确语义名与运行期字段值不可由静态字节证明。
+- Q2 H1：0x5d86d0 27 条；0x5d8704 call 0x7c8e17 后 0x5d870c 894604 把 eax 写回 [esi+4]，0x5d870f 写 +0xd=1，0x5d8713 写 derived 0x7eed20，0x5d8719 写 +0x14=0xa，0x5d8720 写 +0x10=0，allocator 前无 +0x10 写。0x5d8730 在 0x5d87c4 读 +0x10、0x5d87cb 写 +0x10；0x5d8590 无 +0x10/+0x14；0x5d5000..0x5d9000 精确 esi 基址 +0x10 写 12 处、+0x14 写 1 处，跨函数 producer 存在但不扩大到全族归属。
+- 子代理 free 1360 卡 A 12 轮/4.45 分、free 1361 卡 B 14 轮/3.03 分，均无 OVERTIME；audit 1362 回收超时转后台，未采信未回收结论。主会话 lead_recalc 38/38、audit_recalc 43/43 PASS。门禁 exit 1、2 FAIL（C16 2.348/2.350 与 C16b 17 节 unpinned），C11 12 claims-none 永不 FAIL；F23/F35 不裁定不回填。证据 _r293/EVIDENCE_R293DB.md。
+
+## 2.434 · R293DC 七个 MultiplayerGameMode Initializer 虚表与函数体
+- 静态本体两问闭合。Q1 H1：symbols.json 七条 Initializer 条目（基类 0x7eee74，六个子类 0x7eee80/8c/98/a4/b0/bc）vt 两槽与 PE dword 逐条一致，vt-4=COL、COL+12=td、td+8 内联名串，七名逐类匹配，vt 与槽对各 7 无别名；订正 R291B 的 vt-4=CHD 例外仅适用 0x7eed20 DynamicVector 表。
+- Q2：slot0 七体 12 指令/1 次直接 call 结构同构，slot1 六体 20 指令/2 次直接 call 结构同构；严格 8 位十六进制掩码 12 体各异，任意位宽掩码 slot0/slot1 各塌缩为 1 组，组数须连掩码规则引用。七个 slot0 全写基类 vptr 0x7eee74，子类 vptr 安装点不在 12 体内须另证。
+- free 1364 9 轮/3.48 分、1365 11 轮/1.87 分无 OVERTIME；audit 1366 12 轮/5.15 分 A1-A7 全 PASS，R1 由主会话复算确认。主会话 lead_recalc 88/88 PASS。门禁 exit 1、2 FAIL（C16/C16b），C19/C20 重钉 V656 绿；F23/F35 不裁定不回填。

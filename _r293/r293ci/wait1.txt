@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1344,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 15,
+      "elapsed_sec": 139,
+      "elapsed_min": 2.32,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。已按调度卡在 `_r293/r293ci/cardA/` 写入两份产物，未修改任何不变量文件。\n\n**结论：H2** — 在 `0x5d7590..0x5d7cc8` 内，六个 Initializer 子类 vptr 常量（含其字节序列）出现 0 次写入，也没有进入 vptr 安装区 `0x5d7d3c..0x5d7e4a` 的 E8 调用边，slot1 目标由运行时决定。\n\n## 关键证据\n\n| 检查 | 结果 |\n|---|---|\n| A1 四地址字节 | `8954246c`、`8b4c2478`、`8b11`、`ff5204` 全部命中 |\n| A2 函数内 C7 imm32 vptr 写入 | 0；全字节扫描六常量也是 0 |\n| A3 到 vptr 安装函数的 E8 | 0（函数内共 85 个 E8 调用，均不落入该区） |\n| A4 六个 vtable 的 slot1 | 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0，均与 symbols.json 一致；全 `.text` 无直接 E8 调用边 |\n| A5 正控 | `0x5d7d45`→`0x7eeebc`、`0x5d7582`→`0x7eee74` 均被 C7 扫描器检出 |\n| A6 负控 | `0x7eee78`、`0x7fffffff` 写入数均为 0 |\n| 控制 | `controls_pass: true` |\n\n**无法静态恢复的运行时信息**：函数入口 EDX 所指向对象的实际身份/动态类型（即哪个子类 vptr 被安装进 `[esp+0x78]` 对应的对象）。外部证据显示 `0x5d7d45` 在调用者 stub 中写入 `0x7eeebc` 并于 `0x5d7d5a` 以 `EDX=[esp+0xc]` 调用本函数，这解释了 EDX 的一个来源，但按卡片对 H1 的判据（写入必须在本函数内且支配调用点），不足以推翻 H2。\n\n产物：`_r293/r293ci/cardA/EVIDENCE_R293CI_A.md`（274 行）、`_r293/r293ci/cardA/summary.json`（含最终 JSON，`verdict=H2`、`writes.total=0`、`controls_pass=true`）。",
+      "error": null
+    },
+    {
+      "task_id": 1345,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 45,
+      "elapsed_sec": 336,
+      "elapsed_min": 5.6,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "已完成 R293CI Card B 的全部静态取证，产物已写入 `_r293/r293ci/cardB/`，未修改任何 invariant 文件。\n\n## 结论：H1\n\n静态字节**能够**确定对象类型和 +8 slot 语义：\n\n- **全局 0xabfda0 的 vptr 绑定**：`c7 05 a0 fd ab 00 20 ed 7e 00`（`0x5d5af1` 等 10 处）写入 `0x7eed20`，`symbols.json` 解析为 `?$DynamicVectorClass@PAVMultiplayerGameMode@@`；另有 `0x7eed40` → `?$VectorClass@PAVMultiplayerGameMode@@`。\n- **调用点所在函数**（`0x5d70f4..0x5d7ce0`）中 `0x5d79f5 mov edi,0x7eed20` + `0x5d7a05 mov [0xabfda0],edi` 在调用序列前重设该 vtable。\n- **两处调用** `ff5008` / `ff5208` 的基址寄存器来自 `[0xabfda0]`，`ECX=0xabfda0` 作为 this 指针 → `vtable+8` = vfunc 索引 2。\n- **slot-8 目标**：`0x7eed20+8 = 0x005d8730`（DynamicVectorClass）；`0x7eed40+8 = 0x005d8590`（VectorClass）。\n- 六个 Initializer vtable 和 base `0x7eee74` **不在**该路径中，它们属于 `Initializer<T>` 对象，非此容器。\n\n运行时仍需区分的是：调用瞬间 `0xabfda0` 实际装载的是 `0x7eed20` 还是 `0x7eed40`，以及落点是 `0x5d8730` 还是 `0x5d8590`。\n\n## 产物\n\n| 文件 | 内容 |\n|---|---|\n| `_r293/r293ci/cardB/EVIDENCE_R293CI_B.md` | 完整报告（B1–B8、361 行，含最终 JSON 块） |\n| `_r293/r293ci/cardB/summary.json` | 机器可读摘要 |\n| `_r293/r293ci/cardB/r293ci_cardb_probe.py` | 一次性可重算脚本（pefile + capstone disasm_lite；small-window detail） |\n| `_r293/r293ci/cardB/run_stdout.txt` | 本次运行完整 stdout |\n\n关键实测数字：B2 中 `0xabfda0` 有 19 处引用、`0xabfda8` 有 13 处；B5 中 900 个 vtable 有可解析的 +8 slot，其中 99 个存在直接 E8 调用边；B6/B7 控制全部通过。SHA256：`gamemd.exe = 73201cc0…f67476`，`symbols.json = 4446f4f6…f73688`。\n\n```json\n{\n  \"Q2\": \"global 0xabfda0/0xabfda8 element type and +8 slot semantics\",\n  \"verdict\": \"H1\",\n  \"bound_vtable\": \"0x007EED20\",\n  \"bound_class\": \"?$DynamicVectorClass@PAVMultiplayerGameMode@@\",\n  \"slot8_target\": \"0x005D8730\",\n  \"controls_pass\": true\n}\n```",
+      "error": null
+    },
+    {
+      "task_id": 1346,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 13,
+      "elapsed_sec": 155,
+      "elapsed_min": 2.58,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R293CI Card C complete. Deliverables written to `_r293/r293ci/cardC/`:\n\n- `EVIDENCE_R293CI_C.md` (229 lines) — full recomputable evidence with C1–C6 sections, controls, sha256 report, and final JSON block\n- `summary.json` — machine-readable summary with all required keys\n- `tmp/` — sandbox directory (unused; no invariant mutations were needed)\n\n## Key findings\n\n- **Gate current state**: exit 1, exactly 2 FAIL (3.34 s, no timeout), matching the card context — not 5.\n- **C16**: sections `2.348` and `2.350` in `R14_COMMON.md`; pinned floors 13708 / 12676 vs current UTF-8 body bytes 13706 / 12664 — deficits of just 2 and 12 bytes. The gate's mechanical test is `size < floor`; floor-table sha matches its pin, so no tampering FAIL. Both are \"hollowed\" only by being a hair below the 50-percent floor.\n- **C4**: no natural real line can be established from current bodies — **UNDETERMINED**. Missing evidence is the pre-hollowing revision or an authoritative pinned snapshot/diff showing the exact bytes removed; fabricating a line to clear the floor is disallowed.\n- **C16b**: all 13 unpinned ids are `[416..428]` — exactly the R293 additions `2.416..2.428`, each a real `R293*` section with content lines; the gate prints only the first 8.\n- **C11 current**: `ok=0 fail=0 frozen-unverifiable=12 claims-none=19` — the \"C11 5 FAIL\" claim is stale, confirmed by the same gate output.\n- **Controls**: all positive/negative controls pass; all six file sha256 values verified unchanged after the run.\n\nFinal JSON block from the evidence (abridged to the required keys):\n\n```json\n{\n  \"gate_state\": { \"exit_code\": 1, \"timeout\": false, \"elapsed_s\": 3.34, \"fail_count\": 2 },\n  \"c16\": { \"pinned\": {\"348\": 13708, \"350\": 12676},\n           \"current_body_bytes\": {\"348\": 13706, \"350\": 12664},\n           \"hollow\": [[348,13706,13708],[350,12664,12676]],\n           \"natural_real_line\": \"UNDETERMINED\" },\n  \"c16b_ids\": [416,417,418,419,420,421,422,423,424,425,426,427,428],\n  \"c11_current\": {\"ok\": 0, \"fail\": 0, \"frozen_unverifiable\": 12, \"claims_none\": 19},\n  \"controls_pass\": true,\n  \"sha256\": {\n    \"R14_COMMON.md\": \"e77ab5cd84bd3cb7cd44efd85e30356d0e165ec3484be4d4a334da04b76ef8fc\",\n    \"GOAL_THREE_TARGETS_20261018.md\": \"c085060eaaabac4c824703ed762d40c0f66ad39fc844d320b734c825024f7e49\",\n    \"STATUS_BOARD.md\": \"b2b8e033402e1f554634b3be4c151fb28065075f14534c12aa3701e9101e0892\",\n    \"BOARD_ARCHIVE.md\": \"9cb3eea6d23a2e36149021867820ffc7e09a8c02a34b1fa8c024e2ca9c67c8cd\",\n    \"FACT_INDEX_CURRENT.md\": \"20d1fa31ba78b68d328068ca1a438b33c9a1519ee802b285552418a7475c2490\",\n    \"check_disc.py\": \"5bec8916326bc873dec3afdbec02ccc769294ba1585a137691964ca8ff62e153\"\n  }\n}\n```",
+      "error": null
+    }
+  ]
+}

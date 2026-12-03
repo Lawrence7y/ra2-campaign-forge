@@ -1,0 +1,16 @@
+R293CJ Card B: base VectorClass slot2 counterpart and 0xabfda0 write-site comparison
+
+WORKDIR /home/t628/projects/ra2-campaign-forge. Read-only static forensics; never start gamemd.exe or any GUI. Do not modify invariant files. Request 80 turns. Deliver one complete recomputable result in one script invocation, not incremental probing.
+
+QUESTION Q2: The global at 0xabfda0 may hold either 0x7eed20 (DynamicVectorClass<MultiplayerGameMode*>, slot2=0x5d8730) or 0x7eed40 (base VectorClass<MultiplayerGameMode*>, slot2=0x5d8590). Determine whether the two slot2 function bodies are structurally identical or differ, and enumerate all static write sites of these two vptr values to 0xabfda0/0xabfda8. Hypotheses: H1 = the two slot2 bodies are byte-identical or differ only in one branch encoding and share the same field layout; H2 = they are materially different functions. The distinguishing observation is instruction-level diff of the two bodies plus the complete set of c7/mov-store writes of 0x7eed20 and 0x7eed40 to the two globals.
+
+METHOD: write one Python3 script to _r293/r293cj/cardB/forensic.py which prints all evidence in one Bash invocation and writes _r293/r293cj/cardB/EVIDENCE_R293CJ_B.md plus summary.json. Use pefile for VA-to-offset and capstone detail=True only on small windows. Obey the anti-OOM red line: never md.disasm() on the whole 4 MB .text with detail=True; use disasm_lite or <=64KB chunks for full-section scans.
+
+CHECKS (all in one invocation, with positive and negative controls):
+B1: read raw bytes at 0x5d8590 (at least 0xd0) and 0x5d8730 (at least 0xd0), print first 16 bytes of each and decode both from entry through the first ret. Compute a normalized instruction mnemonic+operand stream for each (strip absolute branch targets into relative labels) and report the number of differing instructions and the exact first divergence address if any. Report the ret address and opcode of each.
+B2: enumerate direct E8 call targets in each function window and compare the two target sets. Report each target and whether the sets are equal.
+B3: from raw bytes decode the two field-displacement sets [esi+off] for each body and report whether they are identical. Specifically confirm or refute that 0x5d8590 reads/writes +4,+8,+0xc,+0xd,+0x10 like 0x5d8730.
+B4: linear byte-pattern scan of .text for all c7 05 imm32 encodings writing 0x7eed20 or 0x7eed40 to absolute address 0xabfda0 or 0xabfda8. Report each hit address and bytes. Also scan for mov reg,imm32 followed within 8 instructions by a store to these globals (e.g. 0x5d79f5 bf20ed7e00 then 0x5d7a05 893da0fdab00). Report every such pair with addresses.
+B5: positive control: the known write at 0x5d5af1 c705a0fdab0020ed7e00 must be detected by the B4 scanner. Negative control: fake global 0xabfdfc and fake vptr 0x7eee78 must yield zero such writes.
+B6: from symbols.json report the class names and slot2 values for vtables 0x7eed20 and 0x7eed40, and confirm they equal raw .rdata dwords at +8.
+B7: print sha256 of gamemd.exe and out/reverse/symbols.json. Finish with a JSON block with keys Q2, verdict, bodies_equal, first_divergence, field_offsets_equal, write_sites, controls_pass, sha256. All numbers measured, not estimated.

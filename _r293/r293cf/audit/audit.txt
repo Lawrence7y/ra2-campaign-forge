@@ -1,11 +1,11 @@
-### R293 CROSS-FAMILY AUDIT (deepseek-v4.1-flash) ###
-scope: read-only recompute of the numbered claims C1..C8 from raw PE bytes, IB=0x400000
-gamemd.exe   sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  matches_expected=True
-symbols.json sha256 = 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688  matches_expected=True
+### R293 CROSS-FAMILY AUDIT (deepseek / role=audit) ###
+scope: read-only, independent recompute of claims C1..C8 straight from PE bytes, image base 0x400000
+gamemd.exe   sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476   matches_expected=True
+symbols.json sha256 = 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688   matches_expected=True
 sections: .text va=00401000 vsz=3E0000, .rdata va=007E1000 vsz=31000, .data va=00812000 vsz=367BE4, .rsrc va=00B7A000 vsz=19000, .detour va=00B93000 vsz=3000
-scanner controls (each scanner gets a positive + negative): pe_reader=True  capstone(pos=(4198400, 1, 'push', 'ebx'), neg=none)=True
+scanner controls: pe_reader(pos=MZ & 0x401000 mapped, neg=0x12345678 unmapped)=True ; capstone(pos 0x401000=(4198400, 1, 'push', 'ebx'), neg none)=True
 
---- C1: six vtables have slot_count 2 and slots == symbols.json (recomputed from PE bytes at VA) ---
+--- C1: six vtables have slot_count 2 and slots match symbols.json (recomputed at VA from PE bytes) ---
   vt 007EEEBC PE=[005D7FF0,005D8170] card_slot_count=2 symbols=?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode -> OK
   vt 007EEEB0 PE=[005D8010,005D81B0] card_slot_count=2 symbols=?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode -> OK
   vt 007EEEA4 PE=[005D8030,005D81F0] card_slot_count=2 symbols=?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode -> OK
@@ -14,7 +14,7 @@ scanner controls (each scanner gets a positive + negative): pe_reader=True  caps
   vt 007EEE80 PE=[005D8090,005D82B0] card_slot_count=2 symbols=?$Initializer@VMPCooperative@@@MultiplayerGameMode -> OK
   C1: PASS
 
---- C2: each of the twelve slot values is in .text and decodes as an instruction start ---
+--- C2: each of the twelve slot values lies in .text and decodes as an instruction start ---
   slot 005D7FF0 sec=.text mov al, byte ptr [esp + 4]   size=4 ok=True
   slot 005D8170 sec=.text push 0x40                    size=2 ok=True
   slot 005D8010 sec=.text mov al, byte ptr [esp + 4]   size=4 ok=True
@@ -27,22 +27,22 @@ scanner controls (each scanner gets a positive + negative): pe_reader=True  caps
   slot 005D8270 sec=.text push 0x40                    size=2 ok=True
   slot 005D8090 sec=.text mov al, byte ptr [esp + 4]   size=4 ok=True
   slot 005D82B0 sec=.text push 0x344                   size=5 ok=True
-  controls: pos 0x401000 is .text and decodes=True ; neg dword@0x7eee7c=00807248 sec=.rdata rejected=True
+  controls: pos 0x401000 in .text decodes=True ; neg dword@0x7eee7c=00807248 sec=.rdata rejected=True
   C2: PASS
 
---- C3: type_descriptor_va+8 name == card class; col_va in .rdata with dword[+12] == type_descriptor_va ---
-  vt 007EEEBC td_va=00830B40 name@td+8=".?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@"
-        class_expected=".?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@" name_match=True | col_va=008071F8[.rdata] col[+12]=00830B40 ==td_va:True
-  vt 007EEEB0 td_va=00830AF8 name@td+8=".?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@"
-        class_expected=".?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@" name_match=True | col_va=008071A8[.rdata] col[+12]=00830AF8 ==td_va:True
-  vt 007EEEA4 td_va=00830AB0 name@td+8=".?AV?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@"
-        class_expected=".?AV?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@" name_match=True | col_va=00807158[.rdata] col[+12]=00830AB0 ==td_va:True
-  vt 007EEE98 td_va=00830A68 name@td+8=".?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@"
-        class_expected=".?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@" name_match=True | col_va=00807108[.rdata] col[+12]=00830A68 ==td_va:True
-  vt 007EEE8C td_va=00830A28 name@td+8=".?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@"
-        class_expected=".?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@" name_match=True | col_va=008070B8[.rdata] col[+12]=00830A28 ==td_va:True
-  vt 007EEE80 td_va=00830B88 name@td+8=".?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@"
-        class_expected=".?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@" name_match=True | col_va=00807248[.rdata] col[+12]=00830B88 ==td_va:True
+--- C3: type_descriptor_va+8 name == card class; col_va .rdata dword[+12] == type_descriptor_va ---
+  vt 007EEEBC td_va=00830B40 name@+8=".?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@"
+        expected=".?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@" name_match=True | col_va=008071F8[.rdata] col[+12]=00830B40 ==td_va:True
+  vt 007EEEB0 td_va=00830AF8 name@+8=".?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@"
+        expected=".?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@" name_match=True | col_va=008071A8[.rdata] col[+12]=00830AF8 ==td_va:True
+  vt 007EEEA4 td_va=00830AB0 name@+8=".?AV?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@"
+        expected=".?AV?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode@@" name_match=True | col_va=00807158[.rdata] col[+12]=00830AB0 ==td_va:True
+  vt 007EEE98 td_va=00830A68 name@+8=".?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@"
+        expected=".?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@" name_match=True | col_va=00807108[.rdata] col[+12]=00830A68 ==td_va:True
+  vt 007EEE8C td_va=00830A28 name@+8=".?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@"
+        expected=".?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@" name_match=True | col_va=008070B8[.rdata] col[+12]=00830A28 ==td_va:True
+  vt 007EEE80 td_va=00830B88 name@+8=".?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@"
+        expected=".?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@" name_match=True | col_va=00807248[.rdata] col[+12]=00830B88 ==td_va:True
   the six decoded names:
     007EEEBC  .?AV?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode@@
     007EEEB0  .?AV?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode@@
@@ -50,72 +50,88 @@ scanner controls (each scanner gets a positive + negative): pe_reader=True  caps
     007EEE98  .?AV?$Initializer@VUnholyAlliance@@@MultiplayerGameMode@@
     007EEE8C  .?AV?$Initializer@VFreeForAll@@@MultiplayerGameMode@@
     007EEE80  .?AV?$Initializer@VMPCooperative@@@MultiplayerGameMode@@
-  control: offset +12 is the discriminator (at +8 the equality fails) = True
+  control: +12 is the discriminator (equality fails at +8) = True
   C3: PASS
 
---- ESP model derivation (why cardB's stated model is not usable) ---
-  direct-callee ret-N resolved by recursive disasm, all homogeneous: 30/30
-  0x4739f0 exit bytes c20400 and 0x473c50 exit bytes c20400 -> ret 4 each; 0x525a10 -> ret 8
-  closure-consistent solutions for (pops@0x5d79d0, 0x5d7b16, 0x5d7bcc): [(24, 8, 8)]
-  cross-check: pushed argument count at those sites = {'005D79D0': 6, '005D7B16': 2, '005D7BCC': 2} ; 4*argc = [24, 8, 8] ; solved pops = [24, 8, 8] -> equal=True
-  the closure solution coincides exactly with "each thiscall callee pops its own arguments"
-  validated model: delta@function-entry(005D7590)=0 ; delta@0x5d7CC0=-284 ; epilogue pop esi/pop ebx/add esp,0x114 -> 0
-  loop net: delta@0x5d7659=-292 vs delta@0x5d7c7a=-292 -> balanced=True
-  card-stated model (add 4 ONLY for 0x7b4630, other callees uncorrected) reaches delta@0x5d7CC8=-212, i.e. the
-  function would not restore ESP; that model is internally inconsistent and is NOT used below.
+--- ESP model: cardB's stated model is self-inconsistent, so it cannot be used to normalise a slot ---
+  direct callees resolved by recursive disasm, ret-form homogeneous: 30/30
+  epilogue bytes proving ret 4: 0x473a27=c20400  0x473c62=c20400  0x7b468b=c20400
+  cardB model (only 0x7b4630 credited +4) gives delta@ret(0x5d7cc8)=-212, but the epilogue
+    pop esi / pop ebx / add esp,0x114 must return ESP to 0 -> cardB model is broken (off by 212).
+  solving the three unknown indirect-callee pops for exact closure (loop net 0 AND ret-frame 0):
+    closure-consistent solutions: [(24, 8, 8)]   unique=True
+    pushed arg counts at those sites {'005D79D0': 6, '005D7B16': 2, '005D7BCC': 2} -> 4*argc = [24, 8, 8] -> equals solution: True
+    i.e. each thiscall callee pops its own arguments; model checks out independently
+  validated model: delta@entry=0, delta@0x5d7cc0=-284 (epilogue then returns to 0), loop balance 0x5d7659=-292 vs 0x5d7c7a=-292 -> True
 
---- C4: saved slot is -176; only write is 0x5d759a with bytes 8954246c ---
-  bytes@0x5d759a = 8954246c ; decoded = "mov dword ptr [esp + 0x6c], edx" ; esp_delta = -284 ; normalized_slot = -176
-  all accesses to normalized slot -176 in 0x5d7590..0x5d7cc8 (2):
+--- C4: saved slot is -176 and the only write to it is 0x5d759a with bytes 8954246c ---
+  bytes@0x5d759a = 8954246c ; decoded = "mov dword ptr [esp + 0x6c], edx" ; esp_delta = -284 ; normalized slot = -176
+  this slot value is model-invariant: cardB model also yields -176
+  every access to normalized slot -176 in 0x5d7590..0x5d7cc8 (2):
     005D759A  8954246c    mov dword ptr [esp + 0x6c], edx     disp=0x6c  esp_delta=-284   slot=-176  WRITE
-    005D79B5  8b4c2478    mov ecx, dword ptr [esp + 0x78]     disp=0x78  esp_delta=-296   slot=-176  read
-  writes to -176: 1, at ['005D759A']
-  note 0x5d75ce (895c2474, mov [esp+0x74],ebx): esp_delta=-284 -> slot -168, NOT -176
-  C4: PASS
+    005D79B5  8b4c2478    mov ecx, dword ptr [esp + 0x78]     disp=0x78  esp_delta=-296   slot=-176  READ
+  writes to -176: 1 at ['005D759A'] -> "only write at 0x5d759a" holds
+  rejection control: 0x5d75ce (895c2474 mov [esp+0x74],ebx) has esp_delta -284 -> slot -168, not -176 (False); under cardB's broken model it would alias to -176
+  C4: PASS   [note: cardB reports saved_slot_reads=[], but -176 is read at 0x5d79b5 - see C6]
 
---- C5: literal [esp+0x6c] read at 0x5d7655 normalizes to -204 and is not the saved EDX slot ---
+--- C5: literal [esp+0x6c] read at 0x5d7655 -> card claims normalized slot -204, not the EDX slot ---
   bytes@0x5d7655 = 8b74246c ; decoded = "mov esi, dword ptr [esp + 0x6c]" ; bytes_verified=True
-  0x5d7655 is entered only via the loop back-edge (jl 0x5d7c7a) and shares the loop-head ESP of 0x5d7659
-  esp_delta recomputed = -292 (card says -312) ; normalized slot = -184 (card says -204)
-  conclusion "NOT a read of the saved EDX slot" holds: -184 != -176 -> True
-  C5: FAIL   [bytes/substance correct; the two numeric values -312 and -204 are wrong, -292 and -184 are correct]
+  0x5d7655 is reached only by the loop back-edge jl 0x5d7c7a; its ESP equals the loop-head ESP of 0x5d7659
+  esp_delta recomputed = -292 ; normalized slot = -184
+  cardB numbers (delta -312 / slot -204) reproduce ONLY under the broken model: delta -312 / slot -204
+  substantive conclusion "NOT a read of the saved EDX slot" holds under both models: -184/-204 != -176 -> True
+  verdict: bytes 8b74246c PASS ; "not the saved EDX slot" PASS ; but the asserted -204/-312 FAIL (correct: -184/-292)
+  C5: FAIL
 
---- C6: three indirect calls exist and none of their base registers chains to the saved EDX slot ---
+--- C6: three indirect calls exist; base-register chains carry no data flow from the saved EDX slot ---
   005D79D0  ff5204    "call dword ptr [edx + 4]  "  exists=True
-        def ---- : no defining instruction for edx
-        reaches saved slot -176: False
+        def 005D79BE : mov edx, dword ptr [ecx]   mem_src: [ecx+0x0]
+        def 005D79B5 : mov ecx, dword ptr [esp + 0x78]   mem_src: [esp+0x78] -> slot -176   <== SAVED EDX SLOT
+        reaches saved slot -176: True
   005D7B16  ff5008    "call dword ptr [eax + 8]  "  exists=True
-        def ---- : no defining instruction for eax
+        def 005D7B0A : mov eax, dword ptr [0xabfda0]   mem_src: [abs 0xabfda0] global
         reaches saved slot -176: False
   005D7BCC  ff5208    "call dword ptr [edx + 8]  "  exists=True
-        def ---- : no defining instruction for edx
+        def 005D7BBD : mov edx, dword ptr [0xabfda0]   mem_src: [abs 0xabfda0] global
         reaches saved slot -176: False
-  C6: PASS
+  independent cross-check: window-wide reads of slot -176 = ['005D79B5']
+  C6: FAIL
 
---- C7: positive decode control + negative symbol-search control ---
+--- C7: positive decode control + negative vtable-search control ---
   pos 005D759A bytes=8954246c mnemonic=mov   size=4 ok=True
   pos 005D7655 bytes=8b74246c mnemonic=mov   size=4 ok=True
   pos 005D79D0 bytes=ff5204 mnemonic=call  size=3 ok=True
   pos 005D7B16 bytes=ff5008 mnemonic=call  size=3 ok=True
   pos 005D7BCC bytes=ff5208 mnemonic=call  size=3 ok=True
-  neg a) symbols.json vtable_va == 0x7eee7c -> 0 matching classes (expect 0)
-  neg b) symbols.json vtable_va == 0x7eee78 -> 0 matching classes (expect 0)
-         raw dwords at fake vtable 0x7eee78: slot0=004C9150 sec=.text ; slot1=00807248 sec=.rdata -> two .text slots=False
-  positive recall check: search for a real vtable 0x7eeebc -> 1 class (proves the search is not vacuous)
+  neg a) search symbols.json vtable_va == 0x7eee7c -> 0 classes (expect 0)
+  neg b) search symbols.json vtable_va == 0x7eee78 -> 0 classes (expect 0)
+         fake vtable at 0x7eee78: slot0=004C9150 sec=.text  slot1=00807248 sec=.rdata -> both .text=False
+  positive recall: search a real vtable 0x7eeebc -> 1 class (search is not vacuous)
   C7: PASS
 
-C8: gamemd.exe match=True ; symbols.json match=True
+C8: gamemd.exe sha256 match=True ; symbols.json sha256 match=True -> PASS
 
-SUMMARY: C1=PASS | C2=PASS | C3=PASS | C4=PASS | C5=FAIL | C6=PASS | C7=PASS | C8=PASS
+SUMMARY: C1=PASS | C2=PASS | C3=PASS | C4=PASS | C5=FAIL | C6=FAIL | C7=PASS | C8=PASS
 verdict=FAIL controls_pass=True
 
-BLOCKING FINDING (C6): the saved EDX written at 0x5d759a is loaded again at 0x5d79b5 as
-  mov ecx, dword ptr [esp + 0x78]  with esp_delta -296 -> slot -176, then
-  mov edx, dword ptr [ecx]  and  call dword ptr [edx + 4]. So indirect call 0x5d79d0 DOES consume
-  the saved EDX slot. cardB reported that load as "mem_source_slot 120" because its ESP model left
-  esp unclosed (delta at the function ret would be -212 instead of 0). cardA/cardB verdict H2 is
-  therefore contradicted for the 0x5d79d0 site by the corrected model; cardB's two other sites
-  (0x5d7b16, 0x5d7bcc, both [0xabfda0] globals) are correctly unlinked.
+--- blocking findings ---
+F1 (C6, contradicts cardB verdict H2): the EDX stored at 0x5d759a is reloaded at 0x5d79b5 and then
+   used as the dispatch base of indirect call 0x5d79d0:
+     0x5d759a  8954246c  mov [esp+0x6c], edx     delta -284 -> slot -176   (write)
+     0x5d79b5  8b4c2478  mov ecx, [esp+0x78]     delta -296 -> slot -176   (read, SAME slot)
+     0x5d79be  8b11      mov edx, [ecx]
+     0x5d79d0  ff5204    call [edx+4]
+   No store to slot -176 occurs between 0x5d759a and 0x5d79b5, so the stored EDX value survives to the
+   call. cardB reported this load as "mem_source_slot 120" because its ESP model never closed: it
+   credits +4 only for 0x7b4630 and nothing for the other ret-N callees, leaving delta@ret = -212
+   instead of 0. cardB's other two sites (0x5d7b16, 0x5d7bcc, both loading the global [0xabfda0]) are
+   correctly unlinked, so the H2 conclusion survives only for 2 of the 3 sites.
+F2 (C5): the asserted slot -204 / delta -312 for 0x5d7655 are artefacts of the same broken model.
+   The correct values are -184 / -292. The conclusion "not the saved EDX slot" is unaffected.
+F3 (C4): the -176 slot assignment itself is model-invariant and correct.
+
+--- minimal recompute (single read-only command, prints slots + deltas + bytes) ---
+python3 /tmp/r293_final.py   # this audit; re-derives every value above from PE bytes only
 
 ```json
 {
@@ -125,23 +141,25 @@ BLOCKING FINDING (C6): the saved EDX written at 0x5d759a is loaded again at 0x5d
   "C3": "PASS",
   "C4": "PASS",
   "C5": "FAIL",
-  "C6": "PASS",
+  "C6": "FAIL",
   "C7": "PASS",
   "C8": "PASS"
  },
  "verdict": "FAIL",
  "controls_pass": true,
  "controls": {
-  "pe_reader": true,
-  "capstone": true,
+  "scanner_pe_reader": true,
+  "scanner_capstone": true,
   "c2_neg": true,
   "c2_pos": true,
-  "c3_neg": true,
+  "c3_neg_offset": true,
   "esp_model_unique": true,
   "esp_model_closes": true,
   "esp_model_loop_balanced": true,
-  "c7_pos": true,
-  "c7_neg": true,
+  "c4_rejects_neighbour": true,
+  "c5_not_saved_slot": true,
+  "c7_pos_decode": true,
+  "c7_neg_search": true,
   "c7_pos_recall": true
  },
  "recomputed": {
@@ -240,26 +258,31 @@ BLOCKING FINDING (C6): the saved EDX written at 0x5d759a is loaded again at 0x5d
    }
   ],
   "esp_model": {
-   "validated": true,
    "indirect_callee_pops": {
     "005D79D0": 24,
     "005D7B16": 8,
     "005D7BCC": 8
    },
-   "delta_fn_entry": 0,
+   "pushed_argc": {
+    "005D79D0": 6,
+    "005D7B16": 2,
+    "005D7BCC": 2
+   },
+   "delta_entry": 0,
+   "delta_0x5d7cc0_epilogue": -284,
    "delta_ret_0x5d7cc8": 0,
-   "delta_epilogue_0x5d7cc0": -284,
    "loop_balanced": true,
-   "card_stated_model_ret_delta": -212
+   "cardB_model_delta_at_ret": -212,
+   "solutions_unique": true
   },
   "saved_slot": {
    "normalized_slot": -176,
    "write_insn": "0x5d759a",
    "bytes": "8954246c",
    "esp_delta": -284,
-   "slot_minus176_accesses": [
-    "005D759A 8954246c mov dword ptr [esp + 0x6c], edx WRITE",
-    "005D79B5 8b4c2478 mov ecx, dword ptr [esp + 0x78] read"
+   "all_slot_minus176_accesses": [
+    "005D759A 8954246c WRITE",
+    "005D79B5 8b4c2478 READ"
    ]
   },
   "literal_0x6c_read_0x5d7655": {
@@ -268,6 +291,8 @@ BLOCKING FINDING (C6): the saved EDX written at 0x5d759a is loaded again at 0x5d
    "slot_recomputed": -184,
    "card_claimed_delta": -312,
    "card_claimed_slot": -204,
+   "card_model_delta": -312,
+   "card_model_slot": -204,
    "is_saved_edx_slot": false
   },
   "indirect_calls": [
@@ -290,32 +315,15 @@ BLOCKING FINDING (C6): the saved EDX written at 0x5d759a is loaded again at 0x5d
     "chains_to_slot_minus176": false
    }
   ],
-  "c6_counterexample": {
-   "load": "0x5d79b5 8b4c2478 mov ecx,[esp+0x78]",
-   "esp_delta": -296,
-   "slot": -176,
+  "dataflow_counterexample": {
+   "store": "0x5d759a 8954246c mov [esp+0x6c],edx -> slot -176",
+   "load": "0x5d79b5 8b4c2478 mov ecx,[esp+0x78] -> slot -176",
    "then": [
     "0x5d79be 8b11 mov edx,[ecx]",
     "0x5d79d0 ff5204 call [edx+4]"
-   ]
+   ],
+   "intervening_writes_to_slot": []
   }
  }
 }
 ```
-
---- minimal reproduce (read-only; one command, prints every recomputed value) ---
-python3 - <<'PY'
-import pefile,struct
-from capstone import *
-from capstone.x86 import *
-d=open("ra2bench/gamemd.exe","rb").read();p=pefile.PE("ra2bench/gamemd.exe",fast_load=True)
-S=[(s.Name.rstrip(b"\0").decode(),0x400000+s.VirtualAddress,max(s.Misc_VirtualSize,s.SizeOfRawData),s.PointerToRawData) for s in p.sections]
-def rd(v,n):
-    for nm,vb,vz,ptr in S:
-        if vb<=v<vb+vz: return d[ptr+(v-vb):ptr+(v-vb)+n]
-for v in (0x7eeebc,0x7eeeb0,0x7eeea4,0x7eee98,0x7eee8c,0x7eee80):
-    print(hex(v),[hex(struct.unpack("<I",rd(v+4*k,4))[0]) for k in (0,1)])
-md=Cs(CS_ARCH_X86,CS_MODE_32)
-for a in (0x5d759a,0x5d7655,0x5d79d0,0x5d7b16,0x5d7bcc):
-    print(hex(a),rd(a,4).hex(),[ (i[2],i[3]) for i in md.disasm_lite(rd(a,8),a)][0])
-PY

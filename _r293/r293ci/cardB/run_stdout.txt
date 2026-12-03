@@ -1,0 +1,359 @@
+## B1: call-site decode and last defining instructions
+
+### 0x005D7B16
+- raw bytes: `ff5008`
+  - `0x005D7AAE  891da8fdab00 mov                      ; dword ptr [0xabfda8], ebx`
+  - `0x005D7AB4  c605acfdab0001 mov                      ; byte ptr [0xabfdac], 1`
+  - `0x005D7ABB  881dadfdab00 mov                      ; byte ptr [0xabfdad], bl`
+  - `0x005D7AC1  893da0fdab00 mov                      ; dword ptr [0xabfda0], edi`
+  - `0x005D7AC7  892db4fdab00 mov                      ; dword ptr [0xabfdb4], ebp`
+  - `0x005D7ACD  891db0fdab00 mov                      ; dword ptr [0xabfdb0], ebx`
+  - `0x005D7AD3  e8b21c1f00 call                     ; 0x7c978a`
+  - `0x005D7AD8  83c404   add                      ; esp, 4`
+  - `0x005D7ADB  a1a8fdab00 mov                      ; eax, dword ptr [0xabfda8]`
+  - `0x005D7AE0  8b0db0fdab00 mov                      ; ecx, dword ptr [0xabfdb0]`
+  - `0x005D7AE6  3bc8     cmp                      ; ecx, eax`
+  - `0x005D7AE8  7c37     jl                       ; 0x5d7b21`
+  - `0x005D7AEA  381dadfdab00 cmp                      ; byte ptr [0xabfdad], bl`
+  - `0x005D7AF0  7508     jne                      ; 0x5d7afa`
+  - `0x005D7AF2  3bc3     cmp                      ; eax, ebx`
+  - `0x005D7AF4  0f8520010000 jne                      ; 0x5d7c1a`
+  - `0x005D7AFA  8b0db4fdab00 mov                      ; ecx, dword ptr [0xabfdb4]`
+  - `0x005D7B00  3bcb     cmp                      ; ecx, ebx`
+  - `0x005D7B02  0f8e12010000 jle                      ; 0x5d7c1a`
+  - `0x005D7B08  03c8     add                      ; ecx, eax`
+  - `0x005D7B0A  a1a0fdab00 mov                      ; eax, dword ptr [0xabfda0] <== last def of eax`
+  - `0x005D7B0F  53       push                     ; ebx`
+  - `0x005D7B10  51       push                     ; ecx`
+  - `0x005D7B11  b9a0fdab00 mov                      ; ecx, 0xabfda0`
+  - `0x005D7B16  ff5008   call                     ; dword ptr [eax + 8] <== call`
+  - `0x005D7B19  84c0     test                     ; al, al`
+  - `0x005D7B1B  0f84f9000000 je                       ; 0x5d7c1a`
+- last defining instruction of eax: `0x005D7B0A mov eax, dword ptr [0xabfda0]`
+
+### 0x005D7BCC
+- raw bytes: `ff5208`
+  - `0x005D7B70  c605acfdab0001 mov                      ; byte ptr [0xabfdac], 1`
+  - `0x005D7B77  881dadfdab00 mov                      ; byte ptr [0xabfdad], bl`
+  - `0x005D7B7D  893da0fdab00 mov                      ; dword ptr [0xabfda0], edi`
+  - `0x005D7B83  892db4fdab00 mov                      ; dword ptr [0xabfdb4], ebp`
+  - `0x005D7B89  891db0fdab00 mov                      ; dword ptr [0xabfdb0], ebx`
+  - `0x005D7B8F  e8f61b1f00 call                     ; 0x7c978a`
+  - `0x005D7B94  83c404   add                      ; esp, 4`
+  - `0x005D7B97  a1a8fdab00 mov                      ; eax, dword ptr [0xabfda8]`
+  - `0x005D7B9C  8b0db0fdab00 mov                      ; ecx, dword ptr [0xabfdb0]`
+  - `0x005D7BA2  4e       dec                      ; esi`
+  - `0x005D7BA3  3bc8     cmp                      ; ecx, eax`
+  - `0x005D7BA5  7c2c     jl                       ; 0x5d7bd3`
+  - `0x005D7BA7  381dadfdab00 cmp                      ; byte ptr [0xabfdad], bl`
+  - `0x005D7BAD  7504     jne                      ; 0x5d7bb3`
+  - `0x005D7BAF  3bc3     cmp                      ; eax, ebx`
+  - `0x005D7BB1  7567     jne                      ; 0x5d7c1a`
+  - `0x005D7BB3  8b0db4fdab00 mov                      ; ecx, dword ptr [0xabfdb4]`
+  - `0x005D7BB9  3bcb     cmp                      ; ecx, ebx`
+  - `0x005D7BBB  7e5d     jle                      ; 0x5d7c1a`
+  - `0x005D7BBD  8b15a0fdab00 mov                      ; edx, dword ptr [0xabfda0] <== last def of edx`
+  - `0x005D7BC3  03c8     add                      ; ecx, eax`
+  - `0x005D7BC5  53       push                     ; ebx`
+  - `0x005D7BC6  51       push                     ; ecx`
+  - `0x005D7BC7  b9a0fdab00 mov                      ; ecx, 0xabfda0`
+  - `0x005D7BCC  ff5208   call                     ; dword ptr [edx + 8] <== call`
+  - `0x005D7BCF  84c0     test                     ; al, al`
+  - `0x005D7BD1  7447     je                       ; 0x5d7c1a`
+- last defining instruction of edx: `0x005D7BBD mov edx, dword ptr [0xabfda0]`
+
+Stack-slot note: both base registers are loaded directly from absolute globals; no ESP-relative slot is used for the base at either call.
+
+## B2: .text absolute references to 0xabfda0 / 0xabfda8
+
+### 0x00ABFDA0 : 19 reference(s)
+- `0x005D5AF1  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D59F6..0x005D5B64`
+- `0x005D5B28  c705a0fdab0040ed7e00 mov      dword ptr [0xabfda0], 0x7eed40 ; func 0x005D59F6..0x005D5B64`
+- `0x005D5E45  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D5B64..0x005D6000`
+- `0x005D5EA5  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D5B64..0x005D6000`
+- `0x005D5F01  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D5B64..0x005D6000`
+- `0x005D5F67  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D5B64..0x005D6000`
+- `0x005D5FC0  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D5B64..0x005D6000`
+- `0x005D604D  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D6000..0x005D6130`
+- `0x005D60A0  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D6000..0x005D6130`
+- `0x005D6181  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D6130..0x005D67B0`
+- `0x005D61D4  c705a0fdab0020ed7e00 mov      dword ptr [0xabfda0], 0x7eed20 ; func 0x005D6130..0x005D67B0`
+- `0x005D7A05  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7A56  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7AC1  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7B0A  a1a0fdab00 mov      eax, dword ptr [0xabfda0]      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7B7D  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7BBD  8b15a0fdab00 mov      edx, dword ptr [0xabfda0]      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7E94  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D7CE0..0x005D8A73`
+- `0x005D7EE8  893da0fdab00 mov      dword ptr [0xabfda0], edi      ; func 0x005D7CE0..0x005D8A73`
+
+### 0x00ABFDA8 : 13 reference(s)
+- `0x005D5AE1  a3a8fdab00 mov      dword ptr [0xabfda8], eax      ; func 0x005D59F6..0x005D5B64`
+- `0x005D5B53  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D59F6..0x005D5B64`
+- `0x005D5E32  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D5B64..0x005D6000`
+- `0x005D5E92  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D5B64..0x005D6000`
+- `0x005D5EF1  a3a8fdab00 mov      dword ptr [0xabfda8], eax      ; func 0x005D5B64..0x005D6000`
+- `0x005D5FAD  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D5B64..0x005D6000`
+- `0x005D7A43  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7AAE  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7ADB  a1a8fdab00 mov      eax, dword ptr [0xabfda8]      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7B6A  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7B97  a1a8fdab00 mov      eax, dword ptr [0xabfda8]      ; func 0x005D70F4..0x005D7CE0`
+- `0x005D7E81  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D7CE0..0x005D8A73`
+- `0x005D7ED5  891da8fdab00 mov      dword ptr [0xabfda8], ebx      ; func 0x005D7CE0..0x005D8A73`
+
+## B3: symbol-table and .rdata search
+- symbols.json textual hits for 0x00ABFDA0: 0 []
+- symbols.json textual hits for 0x00ABFDA8: 0 []
+- symbols.json textual hits for 0x00ABFDFC: 0 []
+- symbols.json numeric-near (±0x00000100) hits for 0x00ABFDA0: 0 []
+- symbols.json numeric-near (±0x00000100) hits for 0x00ABFDA8: 0 []
+- .rdata dword value 0x00ABFDA0 hits: 0 []
+- .rdata dword value 0x00ABFDA8 hits: 0 []
+
+## B4: vptr immediate writes in function 0x005D7590..0x005D7CC8
+- `0x005D75E8  c7842484000000fc1a7e00 dword ptr [esp + 0x84], 0x7e1afc         ; imm=0x007E1AFC`
+- `0x005D761D  c7442478f4a57e00 dword ptr [esp + 0x78], 0x7ea5f4         ; imm=0x007EA5F4`
+- `0x005D7C92  c78424b0000000b0167e00 dword ptr [esp + 0xb0], 0x7e16b0         ; imm=0x007E16B0`
+- `0x005D7CB0  c78424b000000068167e00 dword ptr [esp + 0xb0], 0x7e1668         ; imm=0x007E1668`
+- `0x005D5AF1  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D5B28  c705a0fdab0040ed7e00 dword ptr [0xabfda0], 0x7eed40           ; imm=0x007EED40`
+- `0x005D5E45  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D5EA5  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D5F01  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D604D  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D60A0  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D6181  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- `0x005D61D4  c705a0fdab0020ed7e00 dword ptr [0xabfda0], 0x7eed20           ; imm=0x007EED20`
+- total immediate writes scanned: 13
+- writes matching the six Initializer vtables or base 0x7eee74: 0
+
+## B5: vtable +8 slot statistics
+- total vtable entries with a resolvable +8 slot: 900
+- entries whose +8 slot is in .text: 900
+- entries whose +8 slot has a direct E8 call edge in .text: 99
+- first 20:
+  - `?$BlitPlain@E            vtable=0x007F7BDC slot8=0x007BC7A0 in_text=True E8_edge=False`
+  - `?$BlitPlain@G            vtable=0x007F7BC4 slot8=0x007BC840 in_text=True E8_edge=False`
+  - `?$BlitPlainXlat@E        vtable=0x007E5B70 slot8=0x00491460 in_text=True E8_edge=False`
+  - `?$BlitPlainXlat@G        vtable=0x007E5A38 slot8=0x00492530 in_text=True E8_edge=False`
+  - `?$BlitPlainXlatAlpha@G   vtable=0x007E57F8 slot8=0x00493D90 in_text=True E8_edge=False`
+  - `?$BlitPlainXlatZRead@G   vtable=0x007E5990 slot8=0x00492AA0 in_text=True E8_edge=False`
+  - `?$BlitPlainXlatZReadWrite@G vtable=0x007E58A0 slot8=0x004935A0 in_text=True E8_edge=False`
+  - `?$BlitTrans@E            vtable=0x007F7C0C slot8=0x007BC6F0 in_text=True E8_edge=False`
+  - `?$BlitTrans@G            vtable=0x007F7BF4 slot8=0x007BC8F0 in_text=True E8_edge=False`
+  - `?$BlitTransDarken@G      vtable=0x007E59F0 slot8=0x004926E0 in_text=True E8_edge=False`
+  - `?$BlitTransDarkenZRead@G vtable=0x007E5948 slot8=0x00492DB0 in_text=True E8_edge=False`
+  - `?$BlitTransDarkenZReadWrite@G vtable=0x007E5858 slot8=0x004938D0 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25@G    vtable=0x007E59A8 slot8=0x004929B0 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25Alpha@G vtable=0x007E5780 slot8=0x00494430 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25AlphaZRead@G vtable=0x007E5690 slot8=0x00495390 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25AlphaZReadWarp@G vtable=0x007E5648 slot8=0x00495870 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25AlphaZReadWrite@G vtable=0x007E55D0 slot8=0x00496040 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25ZRead@G vtable=0x007E5900 slot8=0x00493110 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25ZReadWarp@G vtable=0x007E58B8 slot8=0x004934A0 in_text=True E8_edge=False`
+  - `?$BlitTransLucent25ZReadWrite@G vtable=0x007E5810 slot8=0x00493C60 in_text=True E8_edge=False`
+
+## B6/B7: controls
+- positive absolute global 0x00A8B238: 33 .text reference(s) ['0x00414AF3', '0x00419764', '0x00419960']
+- positive absolute global 0x0087F7E8: 2 .text reference(s) ['0x0040D1B2', '0x00429331']
+- positive indirect calls: 0x005D7B16=ff5008, 0x005D7BCC=ff5208
+- negative control 0x00ABFDFC: 0 .text references, 0 symbols.json hits
+- controls_pass: True
+
+## B8: verdict
+Static evidence for a type binding:
+1. 0xabfda0 is initialized with the immediate vtable 0x7eed20 (`c7 05 a0 fd ab 00 20 ed 7e 00` at 0x5d5af1 and 9 other sites), and with 0x7eed40 at 0x5d5b28.
+2. symbols.json resolves 0x7eed20 to `?$DynamicVectorClass@PAVMultiplayerGameMode@@` and 0x7eed40 to `?$VectorClass@PAVMultiplayerGameMode@@`, each with 7 virtual functions.
+3. In the enclosing function 0x5d70f4..0x5d7ce0, `0x5d79f5 mov edi, 0x7eed20` followed by `0x5d7a05 mov [0xabfda0], edi` re-establishes that vtable immediately before the call sequence.
+4. At both call sites `EAX`/`EDX` = `[0xabfda0]`, and `ECX = 0xabfda0` is passed as the this-pointer, so `call [eax+8]` / `call [edx+8]` is a virtual call through the DynamicVectorClass<MultiplayerGameMode*> vtable at byte offset +8.
+5. vtable 0x7eed20 dwords at +8 = 0x005d8730; `?$DynamicVectorClass@PAVMultiplayerGameMode@@` vfunc index 2 = 005D8730. This is the named slot-8 target.
+6. The +8 slot is also shared by 0x7eed40 (`?$VectorClass@PAVMultiplayerGameMode@@`, vfunc[2] = 005D8590), so the static type is one of two related container classes; both are MultiplayerGameMode pointer containers.
+7. The six Initializer vtables and base 0x7eee74 were NOT written into 0xabfda0 in this path; they belong to Initializer<T> objects, not the container at this call site.
+
+VERDICT: **H1** — the static bytes DO identify an object type: `?$DynamicVectorClass@PAVMultiplayerGameMode@@` (with `?$VectorClass@PAVMultiplayerGameMode@@` as the alternate binding). The +8 slot is class member virtual function index 2, resolving to 0x005d8730 (DynamicVectorClass) or 0x005d8590 (VectorClass).
+Runtime information that would disambiguate: which vtable (0x7eed20 vs 0x7eed40) is actually loaded in 0xabfda0 at the moment of each call, and whether the call reaches 0x5d8730 or 0x5d8590.
+
+## SHA256
+- gamemd.exe: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+- symbols.json: 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+
+```json
+{
+  "Q2": "global 0xabfda0/0xabfda8 element type and +8 slot semantics",
+  "verdict": "H1",
+  "bound_vtable": "0x007EED20",
+  "bound_class": "?$DynamicVectorClass@PAVMultiplayerGameMode@@",
+  "slot8_target": "0x005D8730",
+  "global_refs": {
+    "0xabfda0": [
+      6118129,
+      6118184,
+      6118981,
+      6119077,
+      6119169,
+      6119271,
+      6119360,
+      6119501,
+      6119584,
+      6119809,
+      6119892,
+      6126085,
+      6126166,
+      6126273,
+      6126346,
+      6126461,
+      6126525,
+      6127252,
+      6127336
+    ],
+    "0xabfda8": [
+      6118113,
+      6118227,
+      6118962,
+      6119058,
+      6119153,
+      6119341,
+      6126147,
+      6126254,
+      6126299,
+      6126442,
+      6126487,
+      6127233,
+      6127317
+    ]
+  },
+  "slot8": {
+    "total_entries": 900,
+    "in_text": 900,
+    "with_direct_e8_edge": 99,
+    "first_20": [
+      {
+        "class": "?$BlitPlain@E",
+        "vtable_va": "0x007F7BDC",
+        "slot_va": "0x007BC7A0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitPlain@G",
+        "vtable_va": "0x007F7BC4",
+        "slot_va": "0x007BC840",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitPlainXlat@E",
+        "vtable_va": "0x007E5B70",
+        "slot_va": "0x00491460",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitPlainXlat@G",
+        "vtable_va": "0x007E5A38",
+        "slot_va": "0x00492530",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitPlainXlatAlpha@G",
+        "vtable_va": "0x007E57F8",
+        "slot_va": "0x00493D90",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitPlainXlatZRead@G",
+        "vtable_va": "0x007E5990",
+        "slot_va": "0x00492AA0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitPlainXlatZReadWrite@G",
+        "vtable_va": "0x007E58A0",
+        "slot_va": "0x004935A0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTrans@E",
+        "vtable_va": "0x007F7C0C",
+        "slot_va": "0x007BC6F0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTrans@G",
+        "vtable_va": "0x007F7BF4",
+        "slot_va": "0x007BC8F0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransDarken@G",
+        "vtable_va": "0x007E59F0",
+        "slot_va": "0x004926E0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransDarkenZRead@G",
+        "vtable_va": "0x007E5948",
+        "slot_va": "0x00492DB0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransDarkenZReadWrite@G",
+        "vtable_va": "0x007E5858",
+        "slot_va": "0x004938D0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25@G",
+        "vtable_va": "0x007E59A8",
+        "slot_va": "0x004929B0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25Alpha@G",
+        "vtable_va": "0x007E5780",
+        "slot_va": "0x00494430",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25AlphaZRead@G",
+        "vtable_va": "0x007E5690",
+        "slot_va": "0x00495390",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25AlphaZReadWarp@G",
+        "vtable_va": "0x007E5648",
+        "slot_va": "0x00495870",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25AlphaZReadWrite@G",
+        "vtable_va": "0x007E55D0",
+        "slot_va": "0x00496040",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25ZRead@G",
+        "vtable_va": "0x007E5900",
+        "slot_va": "0x00493110",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25ZReadWarp@G",
+        "vtable_va": "0x007E58B8",
+        "slot_va": "0x004934A0",
+        "e8_edge": false
+      },
+      {
+        "class": "?$BlitTransLucent25ZReadWrite@G",
+        "vtable_va": "0x007E5810",
+        "slot_va": "0x00493C60",
+        "e8_edge": false
+      }
+    ]
+  },
+  "controls_pass": true,
+  "sha256": {
+    "gamemd.exe": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+    "symbols.json": "4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688"
+  }
+}
+```

@@ -1,0 +1,260 @@
+==============================================================================
+R293 CARD B - STATIC EVIDENCE: ALLOCATOR CALL AND +0x10 PRODUCER
+==============================================================================
+
+T1. FULL BODY OF 0x5d86d0
+------------------------------------------------------------------------------
+0x5d86d0  8b442404         mov    eax, dword ptr [esp + 4]
+0x5d86d4  56               push   esi
+0x5d86d5  8bf1             mov    esi, ecx
+0x5d86d7  85c0             test   eax, eax
+0x5d86d9  c7460400000000   mov    dword ptr [esi + 4], 0
+0x5d86e0  894608           mov    dword ptr [esi + 8], eax
+0x5d86e3  c6460c01         mov    byte ptr [esi + 0xc], 1
+0x5d86e7  c6460d00         mov    byte ptr [esi + 0xd], 0
+0x5d86eb  c70640ed7e00     mov    dword ptr [esi], 0x7eed40
+0x5d86f1  7420             je     0x5d8713
+0x5d86f3  8b4c240c         mov    ecx, dword ptr [esp + 0xc]
+0x5d86f7  85c9             test   ecx, ecx
+0x5d86f9  7405             je     0x5d8700
+0x5d86fb  894e04           mov    dword ptr [esi + 4], ecx
+0x5d86fe  eb13             jmp    0x5d8713
+0x5d8700  c1e002           shl    eax, 2
+0x5d8703  50               push   eax
+0x5d8704  e80e071f00       call   0x7c8e17
+0x5d8709  83c404           add    esp, 4
+0x5d870c  894604           mov    dword ptr [esi + 4], eax
+0x5d870f  c6460d01         mov    byte ptr [esi + 0xd], 1
+0x5d8713  c70620ed7e00     mov    dword ptr [esi], 0x7eed20
+0x5d8719  c746140a000000   mov    dword ptr [esi + 0x14], 0xa
+0x5d8720  c7461000000000   mov    dword ptr [esi + 0x10], 0
+0x5d8727  8bc6             mov    eax, esi
+0x5d8729  5e               pop    esi
+0x5d872a  c20800           ret    8
+Instruction count: 27
+Last instruction: 0x5d872a ret 8
+Positive control known bytes:
+  0x5d86d9 expected=c7460400000000 actual=c7460400000000 PASS
+  0x5d86eb expected=c70640ed7e00 actual=c70640ed7e00 PASS
+  0x5d8704 expected=e80e071f00 actual=e80e071f00 PASS
+  0x5d8713 expected=c70620ed7e00 actual=c70620ed7e00 PASS
+  0x5d8719 expected=c746140a000000 actual=c746140a000000 PASS
+  0x5d8720 expected=c7461000000000 actual=c7461000000000 PASS
+Negative control: store to offset +0x10 before allocator call at 0x5d8704: NONE
+
+T2. DATAFLOW AROUND 0x5d8704 CALL TO 0x7c8e17
+------------------------------------------------------------------------------
+Call instruction: 0x5d8704  e80e071f00       call   0x7c8e17
+Post-call instructions up to next ret:
+  0x5d8709  83c404           add    esp, 4
+  0x5d870c  894604           mov    dword ptr [esi + 4], eax
+  0x5d870f  c6460d01         mov    byte ptr [esi + 0xd], 1
+  0x5d8713  c70620ed7e00     mov    dword ptr [esi], 0x7eed20
+  0x5d8719  c746140a000000   mov    dword ptr [esi + 0x14], 0xa
+  0x5d8720  c7461000000000   mov    dword ptr [esi + 0x10], 0
+  0x5d8727  8bc6             mov    eax, esi
+  0x5d8729  5e               pop    esi
+  0x5d872a  c20800           ret    8
+Explicit uses of eax after call:
+  0x5d870c  explicit use of eax in operand  operand=dword ptr [esi + 4], eax
+  0x5d8727  explicit use of eax in operand  operand=eax, esi
+Note: 0x5d8709 add esp,4 is a stack-pointer adjustment, not an eax use.
+Allocator return write-back: 0x5d870c mov dword ptr [esi + 4], eax -> definite write of eax into object field +4.
+Capacity metadata writes after call:
+  0x5d8719 mov dword ptr [esi + 0x14], 0xa -> capacity field +0x14 = 10
+  0x5d8720 mov dword ptr [esi + 0x10], 0    -> count field +0x10 = 0
+Ordering: derived vptr at 0x5d8713 precedes capacity write at 0x5d8719.
+Ordering: allocator call at 0x5d8704 precedes count write at 0x5d8720.
+
+T3. CORPUS-WIDE DIRECT E8 CALLS TO 0x5d86d0 AND NEGATIVE CONTROL 0x5d8a25
+------------------------------------------------------------------------------
+Direct E8 callers of 0x5d86d0: count=1
+  caller 0x5d7d08  bytes=e8c3090000  call 0x5d86d0 (decoded target=0x5d86d0)
+  8 preceding instructions:
+    0x5d7cf1  84c3             test   bl, al
+    0x5d7cf3  7525             jne    0x5d7d1a
+    0x5d7cf5  8ac8             mov    cl, al
+    0x5d7cf7  6a00             push   0
+    0x5d7cf9  0acb             or     cl, bl
+    0x5d7cfb  6a00             push   0
+    0x5d7cfd  880d70fdab00     mov    byte ptr [0xabfd70], cl
+    0x5d7d03  b9a0fdab00       mov    ecx, 0xabfda0
+Negative control: direct E8 callers of 0x5d8a25 count=0
+T3 control result: PASS
+
+T4. SETTER BODIES AND +0x10 / +0x14 OFFSETS; CROSS-FUNCTION SCAN
+------------------------------------------------------------------------------
+Body of 0x5d8730:
+  0x5d8730  53               push   ebx
+  0x5d8731  55               push   ebp
+  0x5d8732  8b6c240c         mov    ebp, dword ptr [esp + 0xc]
+  0x5d8736  56               push   esi
+  0x5d8737  85ed             test   ebp, ebp
+  0x5d8739  57               push   edi
+  0x5d873a  8bf1             mov    esi, ecx
+  0x5d873c  747c             je     0x5d87ba
+  0x5d873e  8b5c2418         mov    ebx, dword ptr [esp + 0x18]
+  0x5d8742  c6460c00         mov    byte ptr [esi + 0xc], 0
+  0x5d8746  85db             test   ebx, ebx
+  0x5d8748  7514             jne    0x5d875e
+  0x5d874a  8d04ad00000000   lea    eax, [ebp*4]
+  0x5d8751  50               push   eax
+  0x5d8752  e8c0061f00       call   0x7c8e17
+  0x5d8757  83c404           add    esp, 4
+  0x5d875a  8bf8             mov    edi, eax
+  0x5d875c  eb02             jmp    0x5d8760
+  0x5d875e  8bfb             mov    edi, ebx
+  0x5d8760  85ff             test   edi, edi
+  0x5d8762  c6460c01         mov    byte ptr [esi + 0xc], 1
+  0x5d8766  746f             je     0x5d87d7
+  0x5d8768  8b4604           mov    eax, dword ptr [esi + 4]
+  0x5d876b  85c0             test   eax, eax
+  0x5d876d  7439             je     0x5d87a8
+  0x5d876f  8b4e08           mov    ecx, dword ptr [esi + 8]
+  0x5d8772  3be9             cmp    ebp, ecx
+  0x5d8774  7d02             jge    0x5d8778
+  0x5d8776  8bcd             mov    ecx, ebp
+  0x5d8778  33c0             xor    eax, eax
+  0x5d877a  85c9             test   ecx, ecx
+  0x5d877c  7e10             jle    0x5d878e
+  0x5d877e  8b5604           mov    edx, dword ptr [esi + 4]
+  0x5d8781  40               inc    eax
+  0x5d8782  3bc1             cmp    eax, ecx
+  0x5d8784  8b5482fc         mov    edx, dword ptr [edx + eax*4 - 4]
+  0x5d8788  895487fc         mov    dword ptr [edi + eax*4 - 4], edx
+  0x5d878c  7cf0             jl     0x5d877e
+  0x5d878e  8a460d           mov    al, byte ptr [esi + 0xd]
+  0x5d8791  84c0             test   al, al
+  0x5d8793  7413             je     0x5d87a8
+  0x5d8795  8b4604           mov    eax, dword ptr [esi + 4]
+  0x5d8798  50               push   eax
+  0x5d8799  e89f031f00       call   0x7c8b3d
+  0x5d879e  83c404           add    esp, 4
+  0x5d87a1  c7460400000000   mov    dword ptr [esi + 4], 0
+  0x5d87a8  33c0             xor    eax, eax
+  0x5d87aa  897e04           mov    dword ptr [esi + 4], edi
+  0x5d87ad  85db             test   ebx, ebx
+  0x5d87af  0f94c0           sete   al
+  0x5d87b2  896e08           mov    dword ptr [esi + 8], ebp
+  0x5d87b5  88460d           mov    byte ptr [esi + 0xd], al
+  0x5d87b8  eb07             jmp    0x5d87c1
+  0x5d87ba  8b16             mov    edx, dword ptr [esi]
+  0x5d87bc  8bce             mov    ecx, esi
+  0x5d87be  ff520c           call   dword ptr [edx + 0xc]
+  0x5d87c1  8b4608           mov    eax, dword ptr [esi + 8]
+  0x5d87c4  8b4e10           mov    ecx, dword ptr [esi + 0x10]
+  0x5d87c7  3bc1             cmp    eax, ecx
+  0x5d87c9  7d03             jge    0x5d87ce
+  0x5d87cb  894610           mov    dword ptr [esi + 0x10], eax
+  0x5d87ce  5f               pop    edi
+  0x5d87cf  5e               pop    esi
+  0x5d87d0  5d               pop    ebp
+  0x5d87d1  b001             mov    al, 1
+  0x5d87d3  5b               pop    ebx
+  0x5d87d4  c20800           ret    8
+  first-ret instruction count=67
+  all reachable ret instructions (branch-aware walk):
+    0x5d87d4  c20800           ret    8
+    0x5d87dd  c20800           ret    8
+  offset +0x10 / +0x14 read or write instructions in body:
+    0x5d87c4  8b4e10           mov    ecx, dword ptr [esi + 0x10]
+    0x5d87cb  894610           mov    dword ptr [esi + 0x10], eax
+Body of 0x5d8590:
+  0x5d8590  53               push   ebx
+  0x5d8591  55               push   ebp
+  0x5d8592  8b6c240c         mov    ebp, dword ptr [esp + 0xc]
+  0x5d8596  56               push   esi
+  0x5d8597  85ed             test   ebp, ebp
+  0x5d8599  57               push   edi
+  0x5d859a  8bf1             mov    esi, ecx
+  0x5d859c  0f848c000000     je     0x5d862e
+  0x5d85a2  8b5c2418         mov    ebx, dword ptr [esp + 0x18]
+  0x5d85a6  c6460c00         mov    byte ptr [esi + 0xc], 0
+  0x5d85aa  85db             test   ebx, ebx
+  0x5d85ac  7514             jne    0x5d85c2
+  0x5d85ae  8d04ad00000000   lea    eax, [ebp*4]
+  0x5d85b5  50               push   eax
+  0x5d85b6  e85c081f00       call   0x7c8e17
+  0x5d85bb  83c404           add    esp, 4
+  0x5d85be  8bf8             mov    edi, eax
+  0x5d85c0  eb02             jmp    0x5d85c4
+  0x5d85c2  8bfb             mov    edi, ebx
+  0x5d85c4  85ff             test   edi, edi
+  0x5d85c6  c6460c01         mov    byte ptr [esi + 0xc], 1
+  0x5d85ca  7509             jne    0x5d85d5
+  0x5d85cc  5f               pop    edi
+  0x5d85cd  5e               pop    esi
+  0x5d85ce  5d               pop    ebp
+  0x5d85cf  32c0             xor    al, al
+  0x5d85d1  5b               pop    ebx
+  0x5d85d2  c20800           ret    8
+  first-ret instruction count=28
+  all reachable ret instructions (branch-aware walk):
+    0x5d85d2  c20800           ret    8
+    0x5d862b  c20800           ret    8
+    0x5d863b  c20800           ret    8
+  offset +0x10 / +0x14 read or write instructions in body:
+    NONE
+Cross-function scan: writes with base esi or eax to semantic offsets +0x10/+0x14
+Address window: 0x5d5000 to 0x5d9000; stack-based esp/ebp excluded
+Total writes to +0x10 with base esi/eax: 12
+Total writes to +0x14 with base esi/eax: 1
+First 40 +0x10 writes:
+  0x5d5089  895e10           mov    dword ptr [esi + 0x10], ebx
+  0x5d50e9  895e10           mov    dword ptr [esi + 0x10], ebx
+  0x5d536b  894610           mov    dword ptr [esi + 0x10], eax
+  0x5d5685  894610           mov    dword ptr [esi + 0x10], eax
+  0x5d5b76  895e10           mov    dword ptr [esi + 0x10], ebx
+  0x5d66e7  894e10           mov    dword ptr [esi + 0x10], ecx
+  0x5d6739  894e10           mov    dword ptr [esi + 0x10], ecx
+  0x5d80b9  895e10           mov    dword ptr [esi + 0x10], ebx
+  0x5d8119  895e10           mov    dword ptr [esi + 0x10], ebx
+  0x5d850b  894610           mov    dword ptr [esi + 0x10], eax
+  0x5d8720  c7461000000000   mov    dword ptr [esi + 0x10], 0
+  0x5d87cb  894610           mov    dword ptr [esi + 0x10], eax
+First 40 +0x14 writes:
+  0x5d8719  c746140a000000   mov    dword ptr [esi + 0x14], 0xa
+Excluded esp/ebp-based writes to +0x10/+0x14 (count):
+  22
+
+T5. PE BYTE VERIFICATION VIA PEFILE
+------------------------------------------------------------------------------
+0x5d86d0 64-byte PE window: 8b442404568bf185c0c7460400000000894608c6460c01c6460d00c70640ed7e0074208b4c240c85c97405894e04eb13c1e00250e80e071f0083c404894604c6
+  TSV bytes=8b442404 PE bytes=8b442404 MATCH
+0x5d8730 64-byte PE window: 53558b6c240c5685ed578bf1747c8b5c2418c6460c0085db75148d04ad0000000050e8c0061f0083c4048bf8eb028bfb85ffc6460c01746f8b460485c074398b
+  TSV bytes=53 PE bytes=53 MATCH
+0x5d8590 64-byte PE window: 53558b6c240c5685ed578bf10f848c0000008b5c2418c6460c0085db75148d04ad0000000050e85c081f0083c4048bf8eb028bfb85ffc6460c0175095f5e5d32
+  TSV bytes=53 PE bytes=53 MATCH
+0x7c8e17 64-byte PE window: 6a01ff742408e8200600005959c3558bec8b45105356578d78ff8b4d0c0faf7d1403f9894d0c3bcf774b8bd8d1eb74508945108bc38365100175038d43ff0faf
+  TSV bytes=6a01 PE bytes=6a01 MATCH
+
+T6. VERDICTS
+------------------------------------------------------------------------------
+Subquestion 1: allocator call at 0x5d8704 followed by write-back plus metadata?
+  Evidence: 0x5d870c mov dword ptr [esi + 4], eax (eax write-back to object +4).
+  Evidence: 0x5d8719 mov dword ptr [esi + 0x14], 0xa (capacity metadata).
+  Evidence: 0x5d8720 mov dword ptr [esi + 0x10], 0 (count metadata).
+  H1 (allocator-return write-back + capacity metadata): SUPPORTED by static evidence.
+  H2 (pure vptr swap): REFUTED because field writes after call exist beyond vptr store.
+  Verdict: H1. This is not a pure vptr swap.
+Subquestion 2: statically traceable cross-function producer for +0x10 of derived setter 0x5d8730 or base setter 0x5d8590?
+  Inside 0x5d8730 and 0x5d8590, +0x10 appears only as read operands or not at all (see T4).
+  Outside setter bodies, direct writes to +0x10 with base esi/eax exist; see T4 list.
+  Notably 0x5d8720 mov dword ptr [esi + 0x10], 0 in the initializer writes +0x10.
+  H1 (at least one direct static write outside setter bodies): SUPPORTED.
+  H2 (only reads or no traceable producer): REFUTED because a direct producer exists at 0x5d8720.
+  Verdict: H1 with the caveat that only the listed byte-level writes are claimed; no runtime value is asserted.
+
+==============================================================================
+SELF-CHECK
+==============================================================================
+insn.tsv sha256 prefix (16): 3677ef4c1fca8792
+gamemd.exe sha256 prefix (16): 73201cc021497c95
+TSV row count: 1392706
+Output line count: 260
+Backtick count in output: 0
+CR count in output: 0
+T1 known-byte control: PASS
+T3 call-count control: PASS
+T5 PE/TSV byte control: PASS
+Negative control store +0x10 before call: PASS
