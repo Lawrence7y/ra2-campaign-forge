@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1485,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 24,
+      "elapsed_sec": 289,
+      "elapsed_min": 4.82,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "已完成 S295-R18-A，仅写入指定三个产物文件，未触碰 `R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE` 或任何门禁/FACT_INDEX/四件套文件。\n\n## 结论\n\n`CHAIN_VERDICT H1`：扩展至全部 121 个不同 slot value、全部 slot index 0..24 后，发现 **1 条完全合格的三指令链**，位于非零 disp。\n\n合格链：\n\n- call：`0x5d001c`，`ff5208`，`call dword ptr [edx + 8]`\n- base register：`edx`\n- stack slot：`ebp+0x0`\n- table base：`0x7eeb14`\n- slot index：`2`\n- slot value：`0x5d0ec0`\n- store：`0x5cf987`，`c7450014eb7e00`，`mov dword ptr [ebp], 0x7eeb14`\n- load：`0x5d0012`，`8b5500`，`mov edx, dword ptr [ebp]`\n- function window：`0x5cf8d5-0x5d006c`\n\n## 关键计数\n\n- strict COL tables：`23`\n- slot addresses：`161`\n- 不同 slot values：`121`\n- slot address / slot value 交集：`0`\n- table-base immediate stores：`89`\n- disp 0..24 的 register-indirect calls：已全量枚举\n- fully qualified chains：`1`\n- distinct values with chain：`1`\n- checks：`15/15 PASS`\n- cited byte self-check：`6769/6769`，mismatch `0`\n\n## 对照\n\n- 正控实 store `0x5cbd8d c70638e97e00 value=0x7ee938`：PASS\n- 合成三指令链 `c7042438e97e008b0c24ff11`：recovered 1 chain，PASS\n- 负控 fake table `0x7eeb00`：RTTI false、tables 0、stores 0、chains 0，PASS\n\n## 产物\n\n- `_r295/round18/cardA/evidence_a.py`\n  - sha256 `b34ae286000a128bd02f1cc56ccb90196867b94f879398362aa4e7c715b47b3e`\n- `_r295/round18/cardA/result_a.txt`\n  - sha256 `30c50518d6c8d5048e0c9a1b1c1aa8e676a13cd97ca434823cc8d24fdf459015`\n- `_r295/round18/cardA/SUMMARY_A.md`\n  - sha256 `9d8cd31f048c4d3100e21ba9e2d92ffab5d2ef133bc226e14d84db5287a7432f`\n\n未启动 `gamemd.exe`，未使用 whole-text `md.detail=True`，无 orphan processes。",
+      "error": null
+    },
+    {
+      "task_id": 1486,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 13,
+      "elapsed_sec": 121,
+      "elapsed_min": 2.02,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。按调度卡产出了三份文件，未修改任何真实仓库文件。\n\n## 结论：**YES**\n\n将 C16 floor 重钉到实测当前正文字节数是**完整且最小**的修复：\n\n- **基线**：exit 1，恰好 2 条 FAIL（C16 节 348 `13706<13708`、350 `12664<12676`；C16b 48 个未钉节 416..463）\n- **模拟**：exit 0，零 FAIL\n- **正控**：把 348 的 floor 恢复为 13708、sha 重算后，仍 exit 1 且 C16 hollowed FAIL 重现（C16d 无 TAMPERED）——证明新表仍有分辨力，不是\"放松/填 padding\"\n- **负控**：原门禁复跑 exit 1，FAIL 集与基线完全一致\n- **仅改两处控制**：反向还原验证只有 `C16_FLOORS` 字典和 `C16_FLOORS_SHA256` 字面量被改；`GATE_VER=R166`、`FREEZE_SHA256` 字节完全一致\n- **NOTE 集**：基线与模拟各 20 条，仅 2 条 C16 自身 NOTE 不同，其余 18 条逐字节相同——无其他门禁检查变化\n- **真实文件未变**：`R14_COMMON.md`、`check_disc.py` 的字节数/sha256/CR 前后一致\n\n## 关键数据\n\n- 新 floor 表归一化 sha256：`855db998d42e03ac8bf2ffab3ee289c4856b0f7b9da394289cce911fe93e8754`\n- 348：13706 B（原 13708）→ 新 13706；350：12664 B（原 12676）→ 新 12664\n- 新钉 416..463 共 48 节，实测字节数见 SUMMARY 表格\n- `check_disc.py` sha256：`5bec8916326bc873dec3afdbec02ccc769294ba1585a137691964ca8ff62e153`\n\n## 产物\n\n- `_r295/round18/cardB/evidence_b.py`（sha256 `099f2a9765ed...`）\n- `_r295/round18/cardB/result_b.txt`\n- `_r295/round18/cardB/SUMMARY_B.md`\n\n单条 Bash 完成全部取证；临时门禁副本用 `O_EXCL` 唯一名置于原目录并在结束前删除，无残留、无孤儿进程、未启动 gamemd.exe。",
+      "error": null
+    },
+    {
+      "task_id": 1487,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 46,
+      "elapsed_sec": 851,
+      "elapsed_min": 14.18,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 14.18' vs 预算 8.0']",
+      "result": "复核完成，`_r295/round18/audit/AUDIT.md` 已写入（253 行 / 20348 B / sha256 `7dad705ef2ce4c22dda0eb9de1ed3f918420b97b3f4f6a6489f8b26cbe9a67f2`），末行 `AUDIT_VERDICT PARTIAL`。未修改任何托管文件，未启动 gamemd.exe。\n\n## 结论摘要\n\n**Card B — 机械claim成立**\n- 基线 gate 实跑 exit 1，2 条 FAIL，数值全对：348 = 13706/floor 13708，350 = 12664/floor 12676，未钉 48 节 = 416..463\n- 我按 gate 自身算法（`split('\\n')` + join + utf-8）重算：48 个新钉尺寸 **48/48 全对**\n- 新 floor 表 sha256 重算 = `855db998d42e03ac…`，与声称一致；原表规范化和 = 固定的 `73e67ae6…`\n- 我在内存里替换 dict + sha 常量重跑（未落盘任何文件）：baseline exit 1 → simulated exit 0；20 条 NOTE 中仅 2 条不同，且都属 C16；FREEZE_SHA256/GATE_VER 逐字相同\n- 但 B **没查shrinkage成因**——348 少 2 B、350 少 12 B 全部是删除字面 `\\n` 转义，其中两处改动了字节级 claim：`push 0x81c320 \"     Releasing %s\\n\"` → 去掉 `\\n`，`push \"Main_Game\\n\"` → 去掉 `\\n`。重新钉住等于把改过的 claim 固定下来，这是 lead 要裁的，不是算术错误\n\n**Card A — 计数成立，HEADLINE 结论是假阳性**\n- 23 表 / 161 槽地址 / 121 不同值 / 交集 0，我从 `gamemd.exe` 原始字节独立重算，全对；89 个表基址存储也对（88 标准形 + `[eax-8]` 一条）\n- 那条唯一 \"qualified chain\" 的 leg(1)：`0x5cf987 mov dword ptr [ebp], 0x7eeb14`，而 ebp 在 0x5cf8e6 = `mov ebp,ecx`、0x5cf93e = `add ebp,0x54` —— **是 this+0x54 的成员对象字段，不是栈槽**，全窗口无 `mov ebp,esp`\n- 成因：`evidence_a.py:294` 与 `:341` 只按基址寄存器名判栈，不验 ebp 是否帧指针。按卡片自己要求的 stack-slot 语义，答案仍是 **0 链 / H2**\n- 附带两处：`enclosing()` 丢了 round17 的 0xC2/+3、0xC3/+1 处理，窗口起点 0x5cf8d5 落在 `c2 04 00` 这条 ret 内部；调用计数从 4307 变 6677 是 tokenizer 加了十进制位移分支，摘要未说明\n\n9 条 discrepancy 已按文件+行号列出，每条附可复算最小命令（我已逐条实跑验证输出）。",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1489,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 20,
+      "elapsed_sec": 260,
+      "elapsed_min": 4.33,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "## 完成情况\n\n按调度卡 S295-R19-A 执行完毕，仅写入 `_r295/round19/cardA/` 三个产物文件，未触碰任何不变量、门禁或四件套文件，未启动 gamemd.exe，未做全文本 detail 反汇编。\n\n### 核心结论\n\n- **重建严格集**：从 symbols.json 的 RTTI 名称重建出 **23 张** COL 表（vtable 在 `0x7ee800..0x7eec00`，七槽位于 .text，槽地址/值集合不相交）。\n- **存储指令总数：80**；基寄存器直方图 **esi 70 / edi 5 / ecx 2 / ebp 2 / ebx 1**，与 round18 主会话复算完全一致。\n- **分类直方图**：`OTHER_REGISTER_BASE 76`、`THIS_MEMBER 4`、`STACK_FRAME 0`、`UNKNOWN 0`。\n- **两条 ebp 存储均非栈槽**：\n  - `0x5cf987` → 表 `0x7eeb14`，RTTI `DynamicVectorClass<PAVMapSelection@@>`，成员偏移 `this+0x54`（`mov ebp,ecx` + `add ebp,0x54`）。\n  - `0x76c3c1` → 表 `0x7eea54`，RTTI `DynamicVectorClass<PAVMSSfxEntry@@>`，成员偏移 `esi+0x494`（`lea ebp,[esi+0x494]`）。\n  - 两者位于不同函数、表基址不同、RTTI 不同、成员偏移不同（0x54 vs 0x494），**不属于同一构造函数布局**。\n- **OWNER_VERDICT: DISTINCT_OBJECTS**\n- 正控 `0x5cbd8d` 以 esi/表 `0x7ee938` 恢复成功；负控假表 `0x7eeb00` 得 0 表 0 存储；字节自检 251 处引用、0 处不符。\n\n### 产物\n\n| 文件 | sha256 |\n|---|---|\n| `_r295/round19/cardA/evidence_a.py` | `49b334b4128bc4451eb6ffbb32fce1daac083d1a08972043d7891d4ea6d05a5e` |\n| `_r295/round19/cardA/result_a.txt` | `022f4f1e2f0870151784f1a988283ee0b89433bcba3368bdf2c897fc7dc89700` |\n| `_r295/round19/cardA/SUMMARY_A.md` | `565e3f34a2d1e95678c79f70fb7bad7a2080a233669b47e4a9f16bd52056ce73` |\n\n一处方法论说明：卡面将归属分为 `THIS_MEMBER`（来自 ecx/arg）与 `OTHER_REGISTER_BASE`（esi/edi/ebx 从内存加载且无帧）；实测发现绝大多数 esi/edi 存储的建立链是 `mov esi,ecx`（this 指针复制到 esi），我按卡面分类规则仍归为 `OTHER_REGISTER_BASE`，但在 result 中保留了逐条建立链，供主会话按需要重判。",
+      "error": null
+    },
+    {
+      "task_id": 1490,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 18,
+      "elapsed_sec": 143,
+      "elapsed_min": 2.38,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "All deliverables are complete and verified. Here is the final report to the lead.\n\n---\n\n## S295-R19-B 交付报告（executor · hy4flash-free）\n\n### AUDIT_VERDICT: **MISQUOTED_BINARY**\n\n两条被编辑的字节串断言均**与二进制不符**。两条旧断言（带尾部 LF `\\n`）才是正确的；当前 R14_COMMON.md 的散文悄悄丢掉了 LF。把 C16 floor 重钉到缩水后的尺寸**不是**良性的转义清理——那会把一份曲解二进制的文档改动正式化。\n\n### 逐条裁决\n\n| 断言 | VA | 二进制中的 C 字符串 | NUL 前是否有 0x0a | 裁决 |\n|---|---|---|---|---|\n| §348 `push 0x81c320 \"     Releasing %s\\n\"` → `\"     Releasing %s\"` | 0x81c320 | `'     Releasing %s\\n'` | **是**（0x41c331=0x0a，NUL 在 0x41c332） | 旧形式正确；编辑后的形式错误 |\n| §350 `push 0x840bdc \"Main_Game\\n\"` → `\"Main_Game\"` | 0x6be04b push 操作数 → 0x840bdc | `'Main_Game\\n'` | **是**（0x440be5=0x0a，NUL 在 0x440be6） | 旧形式正确；编辑后的形式错误 |\n\n### 关键证据\n\n- **VA 0x81c320** → `.data` → 文件偏移 `0x41c320`：字节 `20 20 20 20 20 52 65 6c 65 61 73 69 6e 67 20 25 73 0a 00`，尾部确有 `0x0a`。\n- **0x6be04b** 反汇编：`push 0x840bdc` → `call 0x4068e0`；字符串 VA 0x840bdc → 偏移 `0x440bdc`：字节 `4d 61 69 6e 5f 47 61 6d 65 0a 00`，尾部确有 `0x0a`。\n- 当前正文（3 处引用）全部丢失 LF；baseline 备份（3 处）全部保有 LF 且与二进制一致。\n- 重算尺寸：§348 13708→**13706**（−2），§350 12676→**12664**（−12），与 literal `\\n` 删除数精确对应（§348 1 处/1 对；§350 4 行/6 对，含行 19987 与 19995 两处 `Main_Game\\n`）。\n- **正反控**：0x81c320 映射入可读 `.data` 且首 8 字节 `20 20 20 20 20 52 65 6c`（PASS）；0xdeadbeef 映射失败（PASS）；binary sha256 匹配。\n- 未启动 gamemd.exe，未做 detail 模式全量反汇编，无遗留进程。\n\n### 给 Lead 的建议\n\n两条断言是文档回归而非良性修正。正确做法是**恢复三处被删的 `\\n`**（使尺寸回到已钉的 floor），而非重钉 C16 floor 到 13706/12664。本卡未做任何编辑、重钉或门禁改动。\n\n### 产物\n\n- `_r295/round19/cardB/evidence_b.py` — 227 行，sha256 `9af224c96a44759d1cf773f6c12c09282af83ea0023494cb924f48475b99b0c2`\n- `_r295/round19/cardB/result_b.txt` — 91 行\n- `_r295/round19/cardB/SUMMARY_B.md` — 92 行",
+      "error": null
+    }
+  ]
+}

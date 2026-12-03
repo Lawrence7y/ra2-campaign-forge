@@ -1,0 +1,91 @@
+=== S295-R19-B EVIDENCE: byte-claim adjudication ===
+binary: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+sha256(expected): 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sha256(actual)  : 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sha256 match: True
+ImageBase: 0x400000
+sections: .text VA[0x401000,0x7e1000) raw[0x1000,0x3e1000) r=True w=False x=True; .rdata VA[0x7e1000,0x812000) raw[0x3e1000,0x412000) r=True w=False x=False; .data VA[0x812000,0xb79be4) raw[0x412000,0x47e000) r=True w=True x=False; .rsrc VA[0xb7a000,0xb93000) raw[0x47e000,0x497000) r=True w=False x=False; .detour VA[0xb93000,0xb96000) raw[0x497000,0x49a000) r=True w=True x=False
+
+=== CONTROLS ===
+POSITIVE VA 0x81c320 -> section .data off 0x41c320 readable=True first8=20 20 20 20 20 52 65 6c ascii=     Rel  PASS=True
+NEGATIVE VA 0xdeadbeef -> ValueError: RVA 0xde6dbeef not in any section  PASS=True
+
+=== (1) RAW BYTES AT VA 0x81c320 (64 bytes) ===
+VA 0x81c320 -> RVA 0x41c320, section .data, file offset 0x41c320 (0x81c320 - IB + 0x412000)
+  off 0x41c320  VA 0x81c320  20 20 20 20 20 52 65 6c 65 61 73 69 6e 67 20 25  |     Releasing %|
+  off 0x41c330  VA 0x81c330  73 0a 00 00 2a 2a 2a 2a 2a 20 53 77 61 70 70 69  |s...***** Swappi|
+  off 0x41c340  VA 0x81c340  6e 67 20 74 6f 20 64 69 73 6b 20 25 64 20 2a 2a  |ng to disk %d **|
+  off 0x41c350  VA 0x81c350  2a 2a 2a 0a 00 00 00 00 44 65 76 69 63 65 49 6f  |***.....DeviceIo|
+first NUL at +18, first LF(0x0a) at +17
+C-string bytes up to NUL: 20 20 20 20 20 52 65 6c 65 61 73 69 6e 67 20 25 73 0a
+C-string ascii: '     Releasing %s\n'
+terminator 4 bytes: 00 00 2a 2a
+trailing 0x0a immediately before NUL? True
+
+=== (2) DISASSEMBLY WINDOW AT VA 0x6be04b (32 bytes, disasm_lite) ===
+VA 0x6be04b -> RVA 0x2be04b, section .text, file offset 0x2be04b
+raw32: 68 dc 0b 84 00 e8 8b 88 d4 ff 83 c4 04 8d 95 8c fe ff ff 8b 4d e4 e8 5a ec dc ff eb 10 8b 55 ec
+  0x6be04b: push     0x840bdc   (bytes 68 dc 0b 84 00)
+  0x6be050: call     0x4068e0   (bytes e8 8b 88 d4 ff)
+  0x6be055: add      esp, 4   (bytes 83 c4 04)
+  0x6be058: lea      edx, [ebp - 0x174]   (bytes 8d 95 8c fe ff ff)
+  0x6be05e: mov      ecx, dword ptr [ebp - 0x1c]   (bytes 8b 4d e4)
+  0x6be061: call     0x48ccc0   (bytes e8 5a ec dc ff)
+  0x6be066: jmp      0x6be078   (bytes eb 10)
+  0x6be068: mov      edx, dword ptr [ebp - 0x14]   (bytes 8b 55 ec)
+push operand at/near site: '0x840bdc'
+referenced string VA from push operand: 0x840bdc
+string VA 0x840bdc -> section .data file offset 0x440bdc
+  off 0x440bdc VA 0x840bdc 4d 61 69 6e 5f 47 61 6d 65 0a 00 00 50 6c 61 79 |Main_Game...Play|
+  off 0x440bec VA 0x840bec 00 00 00 00 46 61 69 6c 65 64 20 74 6f 20 6e 6f |....Failed to no|
+  off 0x440bfc VA 0x840bfc 74 69 66 79 20 6c 61 75 6e 63 68 65 72 0a 00 00 |tify launcher...|
+C-string: 'Main_Game\n'
+C-string bytes: 4d 61 69 6e 5f 47 61 6d 65 0a
+terminator 4 bytes: 00 00 50 6c
+trailing 0x0a immediately before NUL? True
+
+=== (3) SEARCH QUOTED FORMS (current R14_COMMON.md and baseline backup) ===
+-- CURRENT (R14_COMMON.md) --
+ pattern 'Releasing %s' : 1 hit(s)
+   line 19909  section 2.348  '- **释放 7 个全局，顺序固定**：0x884e2c MOVMD（0x47924e）→ 0x87e738 THEME（0x47927e）→ 0x884ddc MULTI（0x4792ae）→ 0x884dd8 MULTIMD（0x4792de）→ 0x884e64 MAPS（0x47930e）→ 0x884e60 MAPSMD（0x47933e）→ 0x884e34 MAIN（0x47936e）。每个形态为 mov eax,[G]; cmp eax,ebp(0); je 跳过; mov eax,[eax+0xc]; push eax; push 0x81c320 "     Releasing %s"; call 0x4068e0; mov ecx,[G]; cmp ecx,ebp; je 跳过; mov edx,[ecx]; push 1; call [edx]; mov [G],0。'
+ pattern 'Main_Game' : 2 hit(s)
+   line 19987  section 2.350  '**D · 0x406d40 定案为音频资源释放器（R281 未取得②结案）.** 体内 40 条，7 个立即数 call 与 2 个虚 call，顺序：先 mov ecx,[0x87e728] + cmp/je + mov edx,1 + call 0x403730（带 1 参数的收尾），再 call 0x404e70 / 0x4081a0 / 0x752340 / 0x752b40 / 0x403fa0 / 0x407780（6 个子系统停用，前两者体内分别读写 0x87e180 / 0x87e28c / 0x87e2a0 与 0x87e81c / 0x87e770 / 0x87e778 / 0x87e7f0 / 0x87e820），随后 4 个全局逐个"判空 → 释放 → 清零"：0x87e724（0x406d7f call 0x401580，非虚）、0x87e734（0x406d94 mov eax,[ecx] + push 1 + 0x406d98 call [eax] 虚）、0x87e738（0x406daa mov edx,[ecx] + push 1 + 0x406dae call [edx] 虚）、0x87e728（0x406dc0 call 0x4033c0，非虚，注意它是第二次读取同一全局，第一次在 0x406d40 用于 0x403730）。收尾 0x406dcb pop esi + 0x406dcc jmp 0x402990（尾调用，不返回本函数）。调用者恰 2 处：0x6be0c6（在 0x6bb9a0 起的主启动 SEH 体内，前置 0x6be04b push 0x840bdc "Main_Game"）与 0x6bec33（在 0x6be176 起的关机体内）。创建侧配对实测在 0x406c00 段：0x406c1a 写 0x87e728（0x402c70 返回值）、0x406cab call 0x5b3c20 构造 AUDIOMD.MIX（0x816280）后 0x406cb0 写 0x87e734、0x406ccf 构造 AUDIO.MIX（0x816274）后 0x406cd4 写 0x87e734（同址二选一，与 R280 的 THEME 段同构）、0x406ce8 call 0x4011c0 以键 "audio"（0x81626c）创建对象后 0x406cef 写 0x87e724。⇒ 四个全局各有唯一创建者与唯一释放者，0x406d40 语义 = 音频/媒体资源整体释放，不是"Init 回调"。'
+   line 19995  section 2.350  '**H · 上游调用链.** 0x52ba60 唯一调用者 0x48cccf（在 0x48c8b0 体内，函数 61 条到 0x48c997 ret，另共享尾 0x48cfcb）：0x48ccd4 xor ebx,ebx + 0x48ccd6 cmp eax,ebx + 0x48ccd8 je 0x48cd91（=0 走 "ExceptionReturnStack/ExceptionReturnAddress" 转储路径）+ 0x48ccde jge 0x48cfc6（>0 正常返回）+ 负值落 0x48cce4 的 TXT_INITGAME_FAILED 转储；0x48cfc6 前后 0x48cdfd 起为 0x4a3c30 / 0x54f720 / 0x6c87f0 / 0x7241a0 / 0x69bab0 / 0x55d360 / 0x55cfd0 / 0x48c8b0（自递归式重入，前置 0x48cfdc cmp [0xa8b238],2 状态门）/ 0x72dfb0 / 0x69bb40，即"初始化后进入主循环"序列。0x48ccc0 的唯一调用者 0x48ce9c 也在这个序列里。0x6be041 / 0x6be061 两处 call 0x48ccc0 均属 0x6bb9a0 体系（见 G③），主启动侧只有 0x6be04b push "Main_Game" 一处差异分支。'
+ pattern '0x81c320' : 1 hit(s)
+   line 19909  section 2.348  '- **释放 7 个全局，顺序固定**：0x884e2c MOVMD（0x47924e）→ 0x87e738 THEME（0x47927e）→ 0x884ddc MULTI（0x4792ae）→ 0x884dd8 MULTIMD（0x4792de）→ 0x884e64 MAPS（0x47930e）→ 0x884e60 MAPSMD（0x47933e）→ 0x884e34 MAIN（0x47936e）。每个形态为 mov eax,[G]; cmp eax,ebp(0); je 跳过; mov eax,[eax+0xc]; push eax; push 0x81c320 "     Releasing %s"; call 0x4068e0; mov ecx,[G]; cmp ecx,ebp; je 跳过; mov edx,[ecx]; push 1; call [edx]; mov [G],0。'
+ pattern '0x6be04b' : 2 hit(s)
+   line 19987  section 2.350  '**D · 0x406d40 定案为音频资源释放器（R281 未取得②结案）.** 体内 40 条，7 个立即数 call 与 2 个虚 call，顺序：先 mov ecx,[0x87e728] + cmp/je + mov edx,1 + call 0x403730（带 1 参数的收尾），再 call 0x404e70 / 0x4081a0 / 0x752340 / 0x752b40 / 0x403fa0 / 0x407780（6 个子系统停用，前两者体内分别读写 0x87e180 / 0x87e28c / 0x87e2a0 与 0x87e81c / 0x87e770 / 0x87e778 / 0x87e7f0 / 0x87e820），随后 4 个全局逐个"判空 → 释放 → 清零"：0x87e724（0x406d7f call 0x401580，非虚）、0x87e734（0x406d94 mov eax,[ecx] + push 1 + 0x406d98 call [eax] 虚）、0x87e738（0x406daa mov edx,[ecx] + push 1 + 0x406dae call [edx] 虚）、0x87e728（0x406dc0 call 0x4033c0，非虚，注意它是第二次读取同一全局，第一次在 0x406d40 用于 0x403730）。收尾 0x406dcb pop esi + 0x406dcc jmp 0x402990（尾调用，不返回本函数）。调用者恰 2 处：0x6be0c6（在 0x6bb9a0 起的主启动 SEH 体内，前置 0x6be04b push 0x840bdc "Main_Game"）与 0x6bec33（在 0x6be176 起的关机体内）。创建侧配对实测在 0x406c00 段：0x406c1a 写 0x87e728（0x402c70 返回值）、0x406cab call 0x5b3c20 构造 AUDIOMD.MIX（0x816280）后 0x406cb0 写 0x87e734、0x406ccf 构造 AUDIO.MIX（0x816274）后 0x406cd4 写 0x87e734（同址二选一，与 R280 的 THEME 段同构）、0x406ce8 call 0x4011c0 以键 "audio"（0x81626c）创建对象后 0x406cef 写 0x87e724。⇒ 四个全局各有唯一创建者与唯一释放者，0x406d40 语义 = 音频/媒体资源整体释放，不是"Init 回调"。'
+   line 19995  section 2.350  '**H · 上游调用链.** 0x52ba60 唯一调用者 0x48cccf（在 0x48c8b0 体内，函数 61 条到 0x48c997 ret，另共享尾 0x48cfcb）：0x48ccd4 xor ebx,ebx + 0x48ccd6 cmp eax,ebx + 0x48ccd8 je 0x48cd91（=0 走 "ExceptionReturnStack/ExceptionReturnAddress" 转储路径）+ 0x48ccde jge 0x48cfc6（>0 正常返回）+ 负值落 0x48cce4 的 TXT_INITGAME_FAILED 转储；0x48cfc6 前后 0x48cdfd 起为 0x4a3c30 / 0x54f720 / 0x6c87f0 / 0x7241a0 / 0x69bab0 / 0x55d360 / 0x55cfd0 / 0x48c8b0（自递归式重入，前置 0x48cfdc cmp [0xa8b238],2 状态门）/ 0x72dfb0 / 0x69bb40，即"初始化后进入主循环"序列。0x48ccc0 的唯一调用者 0x48ce9c 也在这个序列里。0x6be041 / 0x6be061 两处 call 0x48ccc0 均属 0x6bb9a0 体系（见 G③），主启动侧只有 0x6be04b push "Main_Game" 一处差异分支。'
+-- BASELINE (20261203T054914_R14_COMMON_R293AM.bak) --
+ pattern 'Releasing %s' : 1 hit(s)
+   line 19909  section 2.348  '- **释放 7 个全局，顺序固定**：0x884e2c MOVMD（0x47924e）→ 0x87e738 THEME（0x47927e）→ 0x884ddc MULTI（0x4792ae）→ 0x884dd8 MULTIMD（0x4792de）→ 0x884e64 MAPS（0x47930e）→ 0x884e60 MAPSMD（0x47933e）→ 0x884e34 MAIN（0x47936e）。每个形态为 mov eax,[G]; cmp eax,ebp(0); je 跳过; mov eax,[eax+0xc]; push eax; push 0x81c320 "     Releasing %s\\n"; call 0x4068e0; mov ecx,[G]; cmp ecx,ebp; je 跳过; mov edx,[ecx]; push 1; call [edx]; mov [G],0。'
+ pattern 'Main_Game' : 2 hit(s)
+   line 19987  section 2.350  '**D · 0x406d40 定案为音频资源释放器（R281 未取得②结案）.** 体内 40 条，7 个立即数 call 与 2 个虚 call，顺序：先 mov ecx,[0x87e728] + cmp/je + mov edx,1 + call 0x403730（带 1 参数的收尾），再 call 0x404e70 / 0x4081a0 / 0x752340 / 0x752b40 / 0x403fa0 / 0x407780（6 个子系统停用，前两者体内分别读写 0x87e180 / 0x87e28c / 0x87e2a0 与 0x87e81c / 0x87e770 / 0x87e778 / 0x87e7f0 / 0x87e820），随后 4 个全局逐个"判空 → 释放 → 清零"：0x87e724（0x406d7f call 0x401580，非虚）、0x87e734（0x406d94 mov eax,[ecx] + push 1 + 0x406d98 call [eax] 虚）、0x87e738（0x406daa mov edx,[ecx] + push 1 + 0x406dae call [edx] 虚）、0x87e728（0x406dc0 call 0x4033c0，非虚，注意它是第二次读取同一全局，第一次在 0x406d40 用于 0x403730）。收尾 0x406dcb pop esi + 0x406dcc jmp 0x402990（尾调用，不返回本函数）。调用者恰 2 处：0x6be0c6（在 0x6bb9a0 起的主启动 SEH 体内，前置 0x6be04b push 0x840bdc "Main_Game\\n"）与 0x6bec33（在 0x6be176 起的关机体内）。创建侧配对实测在 0x406c00 段：0x406c1a 写 0x87e728（0x402c70 返回值）、0x406cab call 0x5b3c20 构造 AUDIOMD.MIX（0x816280）后 0x406cb0 写 0x87e734、0x406ccf 构造 AUDIO.MIX（0x816274）后 0x406cd4 写 0x87e734（同址二选一，与 R280 的 THEME 段同构）、0x406ce8 call 0x4011c0 以键 "audio"（0x81626c）创建对象后 0x406cef 写 0x87e724。⇒ 四个全局各有唯一创建者与唯一释放者，0x406d40 语义 = 音频/媒体资源整体释放，不是"Init 回调"。'
+   line 19995  section 2.350  '**H · 上游调用链.** 0x52ba60 唯一调用者 0x48cccf（在 0x48c8b0 体内，函数 61 条到 0x48c997 ret，另共享尾 0x48cfcb）：0x48ccd4 xor ebx,ebx + 0x48ccd6 cmp eax,ebx + 0x48ccd8 je 0x48cd91（=0 走 "ExceptionReturnStack/ExceptionReturnAddress" 转储路径）+ 0x48ccde jge 0x48cfc6（>0 正常返回）+ 负值落 0x48cce4 的 TXT_INITGAME_FAILED 转储；0x48cfc6 前后 0x48cdfd 起为 0x4a3c30 / 0x54f720 / 0x6c87f0 / 0x7241a0 / 0x69bab0 / 0x55d360 / 0x55cfd0 / 0x48c8b0（自递归式重入，前置 0x48cfdc cmp [0xa8b238],2 状态门）/ 0x72dfb0 / 0x69bb40，即"初始化后进入主循环"序列。0x48ccc0 的唯一调用者 0x48ce9c 也在这个序列里。0x6be041 / 0x6be061 两处 call 0x48ccc0 均属 0x6bb9a0 体系（见 G③），主启动侧只有 0x6be04b push "Main_Game\\n" 一处差异分支。'
+ pattern '0x81c320' : 1 hit(s)
+   line 19909  section 2.348  '- **释放 7 个全局，顺序固定**：0x884e2c MOVMD（0x47924e）→ 0x87e738 THEME（0x47927e）→ 0x884ddc MULTI（0x4792ae）→ 0x884dd8 MULTIMD（0x4792de）→ 0x884e64 MAPS（0x47930e）→ 0x884e60 MAPSMD（0x47933e）→ 0x884e34 MAIN（0x47936e）。每个形态为 mov eax,[G]; cmp eax,ebp(0); je 跳过; mov eax,[eax+0xc]; push eax; push 0x81c320 "     Releasing %s\\n"; call 0x4068e0; mov ecx,[G]; cmp ecx,ebp; je 跳过; mov edx,[ecx]; push 1; call [edx]; mov [G],0。'
+ pattern '0x6be04b' : 2 hit(s)
+   line 19987  section 2.350  '**D · 0x406d40 定案为音频资源释放器（R281 未取得②结案）.** 体内 40 条，7 个立即数 call 与 2 个虚 call，顺序：先 mov ecx,[0x87e728] + cmp/je + mov edx,1 + call 0x403730（带 1 参数的收尾），再 call 0x404e70 / 0x4081a0 / 0x752340 / 0x752b40 / 0x403fa0 / 0x407780（6 个子系统停用，前两者体内分别读写 0x87e180 / 0x87e28c / 0x87e2a0 与 0x87e81c / 0x87e770 / 0x87e778 / 0x87e7f0 / 0x87e820），随后 4 个全局逐个"判空 → 释放 → 清零"：0x87e724（0x406d7f call 0x401580，非虚）、0x87e734（0x406d94 mov eax,[ecx] + push 1 + 0x406d98 call [eax] 虚）、0x87e738（0x406daa mov edx,[ecx] + push 1 + 0x406dae call [edx] 虚）、0x87e728（0x406dc0 call 0x4033c0，非虚，注意它是第二次读取同一全局，第一次在 0x406d40 用于 0x403730）。收尾 0x406dcb pop esi + 0x406dcc jmp 0x402990（尾调用，不返回本函数）。调用者恰 2 处：0x6be0c6（在 0x6bb9a0 起的主启动 SEH 体内，前置 0x6be04b push 0x840bdc "Main_Game\\n"）与 0x6bec33（在 0x6be176 起的关机体内）。创建侧配对实测在 0x406c00 段：0x406c1a 写 0x87e728（0x402c70 返回值）、0x406cab call 0x5b3c20 构造 AUDIOMD.MIX（0x816280）后 0x406cb0 写 0x87e734、0x406ccf 构造 AUDIO.MIX（0x816274）后 0x406cd4 写 0x87e734（同址二选一，与 R280 的 THEME 段同构）、0x406ce8 call 0x4011c0 以键 "audio"（0x81626c）创建对象后 0x406cef 写 0x87e724。⇒ 四个全局各有唯一创建者与唯一释放者，0x406d40 语义 = 音频/媒体资源整体释放，不是"Init 回调"。'
+   line 19995  section 2.350  '**H · 上游调用链.** 0x52ba60 唯一调用者 0x48cccf（在 0x48c8b0 体内，函数 61 条到 0x48c997 ret，另共享尾 0x48cfcb）：0x48ccd4 xor ebx,ebx + 0x48ccd6 cmp eax,ebx + 0x48ccd8 je 0x48cd91（=0 走 "ExceptionReturnStack/ExceptionReturnAddress" 转储路径）+ 0x48ccde jge 0x48cfc6（>0 正常返回）+ 负值落 0x48cce4 的 TXT_INITGAME_FAILED 转储；0x48cfc6 前后 0x48cdfd 起为 0x4a3c30 / 0x54f720 / 0x6c87f0 / 0x7241a0 / 0x69bab0 / 0x55d360 / 0x55cfd0 / 0x48c8b0（自递归式重入，前置 0x48cfdc cmp [0xa8b238],2 状态门）/ 0x72dfb0 / 0x69bb40，即"初始化后进入主循环"序列。0x48ccc0 的唯一调用者 0x48ce9c 也在这个序列里。0x6be041 / 0x6be061 两处 call 0x48ccc0 均属 0x6bb9a0 体系（见 G③），主启动侧只有 0x6be04b push "Main_Game\\n" 一处差异分支。'
+
+=== (4) RECOMPUTED BODY BYTE SIZES (independent of C16_FLOORS) ===
+ section 348: gate-exact CURRENT=13706 BASELINE=13708 delta=-2
+ section 350: gate-exact CURRENT=12664 BASELINE=12676 delta=-12
+ (C16 floors claimed by audit: 348 floor=13708, 350 floor=12676;
+  audit measured 348=13706 (-2), 350=12664 (-12) -- both reproduced above)
+
+=== (5) LITERAL BACKSLASH-n ESCAPE-PAIR DELETIONS (line-by-line diff) ===
+ section 348: 1 deletion line(s), 1 literal \n pair(s) removed
+   baseline line 19909 (current line 19909): -1 \n : '- **释放 7 个全局，顺序固定**：0x884e2c MOVMD（0x47924e）→ 0x87e738 THEME（0x47927e）→ 0x884ddc MULTI（0x4792ae）→ 0x884dd8 MULTIMD（0x4792de）→ 0x884e64 MAPS（0x47930e）→ 0x884e60 MAPSMD（0x47933e）→ 0x884e34 MAIN（0x47936e）。每个形态为 mov eax,[G];'
+ section 350: 4 deletion line(s), 6 literal \n pair(s) removed
+   baseline line 19983 (current line 19983): -3 \n : '**B · Init Game 真实边界（R281 上界截断订正）.** 0x52ba60 前一条 0x52ba5a..0x52ba5f 为 6 个 0x90（真正入口），首条 b8 30 2f 00 00 mov eax,0x2f30 后 e8 call 0x7ca650 栈探测，随即 push 0x826180 "Init Game\\n"。体内 1166 条指令，ret 9 处：52bab5 / 52baf9 / 52bb94 / '
+   baseline line 19985 (current line 19985): -1 \n : '**C · 日志桩（本轮最重要的口径订正）.** 0x4068e0 与 0x4a4ac0 的首字节均为 c3（实测前 16 字节 c3909090…），即本镜像所有"打印"调用都是空操作：call 0x4068e0 全镜像 1672 站、call 0x4a4ac0 33 站（全镜像 call 共 68253 站，两桩占 2.50%）。后果：① 任何"按字符串推断流程"的推理在本镜像里只能用于定位分支语义（字符串是立即数参数，仍在指令流中'
+   baseline line 19987 (current line 19987): -1 \n : '**D · 0x406d40 定案为音频资源释放器（R281 未取得②结案）.** 体内 40 条，7 个立即数 call 与 2 个虚 call，顺序：先 mov ecx,[0x87e728] + cmp/je + mov edx,1 + call 0x403730（带 1 参数的收尾），再 call 0x404e70 / 0x4081a0 / 0x752340 / 0x752b40 / 0x403fa0 / 0x407780（6 个'
+   baseline line 19995 (current line 19995): -1 \n : '**H · 上游调用链.** 0x52ba60 唯一调用者 0x48cccf（在 0x48c8b0 体内，函数 61 条到 0x48c997 ret，另共享尾 0x48cfcb）：0x48ccd4 xor ebx,ebx + 0x48ccd6 cmp eax,ebx + 0x48ccd8 je 0x48cd91（=0 走 "ExceptionReturnStack/ExceptionReturnAddress" 转储路径）+ 0x48c'
+
+=== (6) CLAIM VERDICTS ===
+ section 348 / VA 0x81c320: string '     Releasing %s\n', trailing 0x0a before NUL = True -> OLD (with trailing LF) MATCHES BINARY
+ section 350 / VA 0x6be04b push: string 'Main_Game\n', trailing 0x0a before NUL = True -> OLD (with trailing LF) MATCHES BINARY
+AUDIT_VERDICT: MISQUOTED_BINARY
+controls: positive=True negative=True
+script_sha256: 9af224c96a44759d1cf773f6c12c09282af83ea0023494cb924f48475b99b0c2

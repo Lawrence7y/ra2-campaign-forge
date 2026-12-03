@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1491,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 21,
+      "elapsed_sec": 115,
+      "elapsed_min": 1.92,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "审计完成。产物：`_r295/round19/audit/AUDIT.md`（99 行，sha256 `2c5860c2…64ae9e1a`）。\n\n## 结论：V1–V12 全 PASS，`AUDIT_FINAL: MISQUOTED_BINARY`\n\n**V1/V2/V12 身份核验**\n- 二进制 sha、TSV sha + 1392706 行、`check_disc.py` sha `5bec8916…` 全部精确匹配。\n- `R14_COMMON.md` CR=1081、LF=20911，mtime 21:55:27 早于所有 round19 执行（21:58–22:03），无执行者触碰托管文件。\n\n**V3/V4/V6 字节与结构**\n- 两处 ebp 存储原始字节精确命中 `c7450014eb7e00` / `c7450054ea7e00`。\n- 2048 B 宽窗扫描：两窗口内**零** `mov ebp,esp` / `lea ebp,[esp…]`。链路 `0x5cf8e6 mov ebp,ecx`→`0x5cf93e add ebp,0x54`；`0x76c33f lea ebp,[esi+0x464]`→`0x76c3b2 lea ebp,[esi+0x494]`。\n- 严格谓词（7 槽入 .text + COL 可解析 + 地址/值集不相交）重建出**正好 23 表**、121 个不同槽值，假表 `0x7eeb00` 得 0。\n\n**V5/V7 语料复算**\n- 独立 TSV 单遍：80 存储，esi70/edi5/ecx2/ebp2/ebx1，完全一致。\n- 76+4=80 算术自洽。\n\n**V8–V11 字符串与节尺寸**\n- `0x81c320` → `'     Releasing %s\\n'`，NUL 前 `0x0a`；`0x840bdc` → `'Main_Game\\n'`；`0x6be04b` 确为 `push 0x840bdc` + `call 0x4068e0`。\n- 门禁精确复算：§348 13708→13706（−2），§350 12676→12664（−12）；转义对 §348 1→0、§350 6→0，**Δ 与转义删除量逐字节相等**。\n\n## 三点需要 lead 复算时注意\n\n1. **RTTI 名称归一化**：卡 A 用短名 `?$DynamicVectorClass@PAVMapSelection@@`，原始 MSVC 名为 `.?AV?$DynamicVectorClass@PAVMapSelection@@@@`。同一类，仅去掉了 `.?AV` 前缀与尾部 `@@`。不要按字符串不相等判错。\n2. **V7 命名口径偏松**：70 个 esi 存储实为 `mov esi,ecx` 派生，却计入 OTHER_REGISTER_BASE。直方图与 76/4 划分都可复算，只是标签宽松。若台账要记「this 派生存储」，真值是 **74**（70 esi + 2 ecx + 2 ebp），而非 4。\n3. **本审计的边界**：我只对两个 ebp 窗口做了帧建立扫描；80 条存储的全量窗口扫描未重跑，那部分依赖卡 A 自身扫描（lead 的 20/20 已独立覆盖）。\n\n## 建议\n\n缩水完全由 6 对 `\\n` 转义删除（2+12 字节）解释，且正好把三处引号内字符串改成与二进制不符。把 C16_FLOORS 重钉到 13706/12664 等于固化一次文档回归。正确动作是恢复 §348 行 19909 与 §350 行 19983/19985/19987/19995 的 `\\n`，尺寸自然回到已钉的 13708/12676，无需改 floor。\n\n未启动 gamemd.exe，未写任何托管文件。",
+      "error": null
+    }
+  ]
+}
