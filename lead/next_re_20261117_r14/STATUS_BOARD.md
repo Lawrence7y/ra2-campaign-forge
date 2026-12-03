@@ -1,46 +1,3 @@
-## R293CK/CL (2026-12-03) · 容器 vptr 写点触发链与 slot2 双实现
-
-- Q1 H1：0xabfda0 引用 29 = 立即写 9（7eed20 八/7eed40 一）+ reg 写 8（源均 7eed20，语义写 16）+ 地址装 10 + 真读 2。八立即写点中 0x5d604d/0x5d6181 经 0x5d89f0（0x5d609b/0x5d61cf）到 0x5d8a25 call 0x7c8e17，判静态容量分配候选；订正 0x5d89f0 与 0x7c93e8 首 ret 截断。
-- Q2 H1：0x5d8730/0x5d8590 各 73 条、首 21 归一化指令同、首分歧 je/jne，派生版两 ret 含 +0x10、基类版三 ret 缺 +0x10/+0x14，属两独立实现；PE 与 symbols 证实 0x7eed20/0x7eed40 分属 DynamicVector/Vector，直接入边 0，H2 排除。
-- free 1353 6 轮、1354 31 轮（曾 OOM 137 改流式）、audit 1355 10 轮 OVERTIME 输出 4000 字截断；规则 D 主会话 8+8 PASS，无 OVERTIME 误采信。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。
-- 证据：_r293/r293ck/EVIDENCE_R293CK.md。
-
-## R294 · 初始化器参数与全局容器构造顺序
-- Q1 H1：0x5d89f0 六调用点 capacity/count 全零，0x5d8a25 分配分支无具体静态供给；Q2 H2：0x5d7d08 对 0xabfda0/4/b0/b4 零写，仅装 ecx 与读 0xabfdb0，为 rebinding-only。
-- 关键顺序 0x5d86eb base 0x7eed40 → 0x5d8704 call 0x7c8e17 → 0x5d8713 derived 0x7eed20；基类对照 0x5d5b28 先 vptr 后 0x5d5b3d free。
-- free 1357 21 轮/5.55 分、1358 29 轮/6.83 分无 OVERTIME；主会话 lead_recalc 30/30 PASS。门禁 exit 1、2 FAIL；C11 12 claims-none 永不 FAIL；F23/F35 不裁定不回填。
-- 证据 _r294/EVIDENCE_R294.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
-## R293DB · 零容量宿主重置与 allocator 写回
-- Q1 H1（订正）：0x5d5f62/0x5d79f0 宿主经 edi=0x7eed20 写 [0xabfda0] 分别 2/4 处并写 0xabfda4/b0/b4；是 CONSTANT_REGISTER 写，非 immediate store，精确语义名不可证。
-- Q2 H1：0x5d86d0 27 条，0x5d8704 call 0x7c8e17 后 0x5d870c eax 写回 [esi+4]，再写 derived vptr、+0x14=10、+0x10=0；0x5d8730 0x5d87cb 写 +0x10，0x5d8590 无 +0x10/+0x14，精确窗口 +0x10 写 12 处、+0x14 写 1 处。
-- free 1360 12 轮/4.45 分、1361 14 轮/3.03 分无 OVERTIME；audit 1362 回收超时转后台未采信；主会话 lead_recalc 38/38、audit_recalc 43/43。门禁 exit 1、2 FAIL，C11 12 claims-none；F23/F35 不裁定不回填。
-- 证据 _r293/EVIDENCE_R293DB.md。未启动游戏，无取证孤儿，CR 1081/337/137/0/2952 全绿。
-
-## R293DC · Initializer 七虚表与函数体同构
-- Q1 H1：七个 Initializer 虚表（0x7eee74/80/8c/98/a4/b0/bc）vt 两槽与 PE dword 逐条一致，vt-4=COL、COL+12=td、td+8 内联名串七名匹配，vt 与槽对各 7 无别名；订正 vt-4=CHD 例外仅限 0x7eed20。
-- Q2：slot0 七体 12 指令结构同构、slot1 六体 20 指令结构同构；严格 8 位掩码 12 组、任意位宽 1+1 组；七 slot0 全写基类 vptr 0x7eee74，子类 vptr 安装点另证。
-- free 1364 9 轮/3.48 分、1365 11 轮/1.87 分、audit 1366 12 轮/5.15 分均无 OVERTIME；主会话 lead_recalc 88/88 PASS。F01 升 V656，门禁 C19/C20 绿、exit 1、2 FAIL（C16/C16b），C11 12 claims-none；F23/F35 不裁定不回填。
-- 证据 _r293/r293dc/EVIDENCE_R293DC.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
-
-## 第 293 轮 · R293DD 派生 vptr 静态写站点
-- 问题：六个派生 vt 的写入点是否在静态流中、是否在六个 slot1 callee 内。H1/H2 由 exact-immediate 全语料扫描 + PE 字节 + 函数体边界区分。
-- 交付：六个派生 vt 各 1 处唯一 store（0x5d7e1c/0x5d7df0/0x5d7dc4/0x5d7d98/0x5d7d6c/0x5d7d45），PE 字节一致，ret 括号 (0x5d7cd6,0x5d7e49]；六个 callee 内派生 vt 命中 0，MPCooperative 首 ret 经 tail jmp 至 0x5c163c。栈槽 store 与对象 vptr 安装严格区分。
-- free 1368 5 轮、1369 28 轮无 OVERTIME；audit 1370 17 轮 OVERTIME、A1-A6 全 PASS 且提语义边界；主会话 73/73 PASS。F01 升 V657 并补钉旧 7 条 EVID 路径，facts_floors 581/471 绿；check_disc exit 1、2 FAIL（C16/C16b），C19/C20 绿。
-- 证据 _r293/r293dd/EVIDENCE_R293DD.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
-
-## 第 294 轮 · R294DE 注册函数外部调用者与标签串
-- Q1 H1：0x5d7ce0 为真实入口，0x52caf6 call 0x5d7ce0 唯一外部直接入边，PE 字节 e8e5b10a00；correction: 0x5d7cd6 是 ret，card A 原目标与正控取错已由审计与主会话复算订正。
-- Q2 H1：五串 Cooperative/FreeForAll/Unholy/Siege/ManBattle 关联五张派生 vt 的 RTTI 名，0x7eeebc 无 push；td+8 签名 0x56413f2e、td+0=0x7f9594，是卡面口径误植而非数据反例。
-- free 1372 11 轮/4.92 分、1373 15 轮/2.0 分、audit 1374 5 轮/2.13 分均无 OVERTIME；主会话 lead/followup/caller 与 audit 10/11（1 项脚本正则假 FAIL）复算。FACT_INDEX V658 尝试回退 V657，G2/G3f 绿；check_disc exit 1、2 FAIL（C16/C16b）现态。
-- 证据 _r294/EVIDENCE_R294.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
-## 第 295 轮 · R295LEAD Game Init 宿主定性 + Initializer 六分支同构
-- 开局问题：0x52caf6 的 call 0x5d7ce0 是模式表注册总入口还是一次性初始化钩子；0x5d7ce0 六条 vptr 分支是否同构。判据：宿主字符串/入边/全局写形态，六分支 push 标签与三-call 实参。
-- A 卡 #1376 hy4flash-free/exec 31/80 轮：H2；宿主 0x52c9c4..0x52cb4c 101 指令、末 ret 0x52cb4c，Init Commands/Game Init Completed 两串，call/jmp 入边 0/0/1（0x5d7ce0 唯一来自 0x52caf6），mode 数组 8 次迭代；0x52c963 jne 回边 ⇒ 措辞限定零 call/jmp 入边。
-- B 卡 #1377 hy4flash-free/exec 21/80 轮：H1；六 store 0x7eeebc/b0/a4/98/8c/80 与六 push 标签 Battle..Cooperative 一一对应，卡面 0x7eeebc 无标签系口径误植；0x7b4630 41 条构造薄壳、0x7b46f0 11 条析构薄壳，反控 20+20 PASS。
-- 审计 #1378 deepseek/audit 35/50 轮 [OVERTIME 10.7 分]：A 5/5 PASS、B 2 REFUTED 均卡面锚点错；三项提醒（jne 回边、逆序注册、产物重写快照）主会话复算采纳。主会话 45 PASS/1 卡面假 FAIL，insn.tsv 3677ef4c、gamemd.exe 73201cc0。
-- 门禁 exit 1、2 FAIL（C16 348/350、C16b 22，新增 2.437 结构性递增），C19/C20 绿、FACT_INDEX V657 三路一致未回退。四件套 2.437/§1490/TT/看板 295 轮；备份 wx 独占 + 旧 sha/CR 断言。证据 _r295/r295lead/EVIDENCE_R295LEAD.md。
-- 下轮待办：静态本体继续——① 沿 mode 数组 8 次迭代逐项定名并追 0x5d7ce0 六分支逆序注册语义（仅静态字节/insn.tsv）；② 对 0x7c8e17 分配器与 0x7c8b3d 释放器做函数体/调用者界面对照；③ 次优先门禁 C16 两节找自然真实行、C11 十二永不 FAIL id 现态复测；④ 台账 F24/F29 正文精度跨家族审计，F23/F35 grade 裁定。运行期对象身份/分配器返回值留 win-main；禁止元审计待办。
-
 ## 第 296 轮 · R296LEAD Initializer slot1 工厂差异 + MPModesMD.ini 注册器
 - 开局问题：六 Initializer 子类 slot1 是否各自字段写入；共享 0x5d7590 是否按传入对象 vptr 分派。判据：函数体写入/tail-jmp、间接 call 前 vptr 来源、全局引用与静态入边。
 - A 卡 #1380 hy4flash-free/exec 5/80 轮：六 slot1 各 22 指令、零 mov 写、零 jmp、零重叠；差异为分配 0x40×5/0x344×1 与六个互异构造函数；卡面 H2 系空集机械标签，tail-jmp 机制证伪。
@@ -257,3 +214,49 @@
 - 严格窗口基线 2832、1681/1039/22/2/9/26/53/0、136 立即数、0xabed14×2、窗口内 push 0x7c8d20 为零；top-12 值零 vtable 相等、零构造器 vptr 写，ALLOC_SIZE_PROVENANCE UNMAPPED。
 - 审计订正 0x7cf7ac 存 eax 得 0 而非 1、0x7cf7bd 为 14 指令；主会话 lead 46/46 PASS、433 地址 PE 零失配，无 gamemd 启动、无整段 detail、无孤儿。开局看板 265 行已归档最早两段到 251 行，本条后 257 行。门禁 exit 与 FACT_INDEX 未改。证据 _r299/EVIDENCE_R299_STATIC.md。
 - 下轮待办：静态追 0x7cf6ed 清理体与 0x7cf7e8 释放链的 16 描述符生命周期、0x87c584 阈值读写点，以及 0xb78b8c/0xb78b90 两全局的消费者；次优先门禁 C16/C16b 自然真实行、C11 十二永不 FAIL id 与 C20 realpath/inode，台账 F24/F29 精度审计与 F23/F35 裁定，coverage.tsv/function_atlas.tsv 不可读禁止预估；运行期身份留 win-main，禁止元审计待办。
+
+## R300 · 静态本体：表生命周期游标与共享描述符 walk
+- 开局两问：0xb78b8c/0xb78b90/0x87c584 是否属同一表生命周期；0x7cf6ed 与 0x7cf7e8 是否共享 0x14 walk。判据为读写同函数边界、0x87c584 界值数据流、两体 0x14 步长与 +0xc/+0x10 字段。
+- 结论：b78b8c/90 属表生命周期游标（0x7cf77f init、0x7cf7e8 free，ret 0x7cfb12），87c584 为独立 0x3f8 界值索引；0x7cf6ed 全表清理与 0x7cf7e8 单释放共享 0x14 walk 与 HeapFree，SHARED_DESCRIPTOR_WALK。
+- free #1513 29轮806秒 OVERTIME、#1514 24轮246秒无 OVERTIME；audit #1515 51轮 OVERTIME error_max_turns，主会话 63/63 PASS。lead 35/35 PASS，cited PE 零失配。无 gamemd 启动、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r300/EVIDENCE_R300_STATIC.md。
+
+## R301 · 静态本体：0x7cfb13 有界索引调用面与双游标字段流
+- 静态主攻闭合三调用者 0x7c9484/0x7d0fb6/0x7d33ab，cmp [0x87c584] 紧邻入栈索引，全部 PROVEN_BOUNDED；伪目标 0x7cfb14 零命中。
+- 0x7cfb13 first ret 0x7cfe1b；0xb78b8c 在 0x7cfb63 读、0x7cfc08 写回，0xb78b90 在 0x7cfdf5 比较、0x7cfe08 清零；双游标 H1 成立，H2 被反驳。容量 16*0x14=0x140。
+- free #1517/#1518 申请80轮、wait 超时未回收轮次；audit #1519 37轮274秒10/10 PASS；lead 33/33 PASS（含 A 卡 stale 哈希刷新）。门禁/FACT_INDEX 未动，无 gamemd 启动、无整段 detail、无孤儿。证据 _r301/EVIDENCE_R301.md。
+
+## R302 · 静态本体：0x87c584 写入面订正与 dispatcher 尾部分支
+
+- 两问：0x87c584 两处写入点是否共享 0x3f8 受限 setter；0x7cfdf5 尾分支是回环或提前退出、0x7cfe1c 是否构造新描述符。H2/H1 分别成立。
+- 0x7cf76c 3df8030000 / 0x7cf771 7603 / 0x7cf778 a384c58700 是唯一受限写入链；0x7d0f45 与 0x7cf768 是函数入口，0x7d0f9a 3b3584c58700 / 0x7d0fa0 7742 属另一函数比较分支。0x7cfdfb 7512 目标 0x7cfe0f，越过 0x7cfe08 清零至 0x7cfe1b ret；0x7cfe1c 读 count/base、写 +0xc/+0/+4、自增 count，NEW_DESCRIPTOR_BUILD。
+- free #1521/#1522 与 audit #1523 已派，轮次待回收；lead 25/25 PASS；无 gamemd 启动、无整段 detail、无取证孤儿，门禁/FACT_INDEX 未改。开局看板 269 行，先归档最早两段，追加后不超过 300 行。证据 _r302/EVIDENCE_R302.md。
+- 审计 #1523 收口：AUDIT_FINAL PARTIAL 9 PASS / 2 FAIL / 1 UNSUPPORTED；规则 D 主会话 11/11 PASS。B4 为报告自报占位哈希，B5 为 0x7cfe7e 应为 0x7cfe80 的结构地址笔误，核心 H2/H1 判词不变。
+- 轮次回收：free #1521 25轮290秒、#1522 9轮139秒（均80申请，无 OVERTIME）；audit #1523 28轮410秒（50上限，无 OVERTIME）。审计最终产物 sha ff1e9bc1/1132340c，结论与规则 D 复算不变。
+## R303 · 静态本体：setter 真实边界订正、描述符写而不读与审计超限
+
+- 两问：0x7cf768 setter 与 0x7d0f45 比较器是否共享调用者；0x7cfe1c 描述符是否在同函数消费字段 0/4/0xc。H2/H2 成立。
+- 0x7cf775 c3 是 jbe 跳过的提前退出 ret，setter 真实结尾 0x7cf77e；订正后 0 条直接 call 指向 setter，3 条指向比较器（0x7c9745/0x7daaba/0x7daae2），shared 0。
+- 描述符窗口 53 条指令，字段 0x0/0x4/0xc 各 1 写 0 次写后读；0x7cfec8 mov eax,esi 交出。全局 0xb78b94=16、0xb78b98=13，窗口外再入 call 在 0x7cfbdf。
+- free #1525 24轮271秒、#1526 31轮221秒（申请80，无 OVERTIME）；audit #1527 56/50轮536秒 [OVERTIME] truncated，AUDIT_FINAL PARTIAL 14/15，A2-range 标签 FAIL 由主会话 PE 复算订正。
+- lead 22/22 PASS；规则 D 复算 34/34 PASS；无 gamemd 启动、无整段 detail、无取证孤儿；门禁/FACT_INDEX 未改。开局 265 行，归档最早两段，追加后 266 行。证据 _r303/EVIDENCE_R303.md。
+## R304 · 静态本体：setter/getter 分离、比较器 guard 独立与唯一构造器入口
+
+- 待答：0x7cf768 如何进入、0x7d0f45 三调用者是否共享 0x3f8 guard；0x7cfbdf 再入 0x7cfe1c 的条件。H2/H2。
+- A：0x7cf762/0x7cf767 是 getter（c3 ret），0x7cf768 是 ret 后的独立 setter 入口，0x7cf77f 是另一分配函数，R303 fall-through 解释被证伪；0 条直接 call 指向 setter，3 条指向比较器且三调用者无 0x3f8/[0x87c584] guard。审计回退 cardA false fall-through 行。
+- B：0x7cfbdf 是 0x7cfe1c 唯一直接 call，由 cmp ebx,eax + jne 0x7cfbed gate，eax 源自 0xb78b8c 游标；不推断运行期值。
+- free #1529 16轮/#1530 9轮、audit #1531 19轮 15/15 PASS；lead 24/24、规则 D 25/25 PASS。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r304/EVIDENCE_R304.md。
+## 第 305 轮 · R305 静态本体：setter 间接进入普查 + 描述符 gate 数据流
+- 待答：0x7cf768 是否经间接调用从描述符表进入；0x7cfbdb 的 ebx 来源与 0x7cfbb4/0x7cfbd0 的 [ebx+8] 含义。H2/H1。
+- A：全 TSV 含 0x7cf768 立即数装入/存储 0 行、同体间接分派 0 关联、回调表存储 0；精确立即数路径整类排除，算术地址留待。
+- B：ebx 由 0xb78b98 经 edx（0x7cfb8f/0x7cfbc7）与 0xb78b8c 经 eax（0x7cfb63/68）派生，0x14 步长；两处 cmp [ebx+8],0 过滤同一描述符 +8 字段，非零才进入 gate 与 0x7cfbdf 唯一 call。
+- PE 锚点 0x7cf767=c3、0x7cf768=8b442404、0x7cfbdb=3bd8、0x7cfbdd=750e、0x7cfbdf=e838020000；call census 0x7cf768=0、0x7d0f45=3、0x7cfe1c=1。
+- free #1533/#1534（申请80）、audit #1535（申请50）已派，实际轮次待 wait 回收；主会话 20/20 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。开局看板 260 行，归档最早两段，追加后行数 <=300。证据 _r305/EVIDENCE_R305.md。
+- 元数据订正：free #1533 10轮363秒、#1534 25轮229秒（申请80，无 OVERTIME）；audit #1535 申请50未回收最终状态，产物 9 PASS/A4 INF/B4 FAIL，B4 由主会话全 ebx 切片复算反驳，rule-D 13/13 PASS。
+
+R305 审计终版订正：#1535 自订正 B4 由 FAIL 为 PASS/H1，global_terminators 0x7cfb1e:edx,[0xb78b98]，与主会话 rule-D 13/13 PASS 一致，B4 不再作为 finding。
+## 第 306 轮 · R306 静态本体：0x87c584 访问普查 + 0xb78b8c/0xb78b90 游标配对
+- 待答：0x87c584 是否单写单读？0xb78b8c/0xb78b90 是否在 0x7cfb13 函数内配对？H2/H1（限定口径）。
+- A：全 TSV 五处精确引用，一写 0x7cf778、四读 0x7c9473/0x7cf762/0x7d0f9a/0x7d339b，getter/setter 零直接 E8 调用；额外三读者为 cmp 比较链。
+- B：0xb78b8c 四引用、0xb78b90 二十一引用；(0x7cfb12,0x7cfe1b] 内 0x7cfb63 读起点、0x7cfdf5 比较边界，0x7cfb03 参数写在上一函数。
+- PE 锚点 0x7cf762=a184c58700、0x7cf778=a384c58700、0x7cfb03=a3908bb700、0x7cfb63=a18c8bb700、0x7cfdf5=3b1d908bb700；负控 0x87c585/0xb78b8d 零命中。
+- free #1537 19轮253秒、#1538 1轮778秒（OVERTIME），audit #1539 51轮 error_max_turns（OVERTIME）；主会话 14/14、规则 D 25/25 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。开局看板 256 行无需归档，追加后 <=300。证据 _r306/EVIDENCE_R306.md。

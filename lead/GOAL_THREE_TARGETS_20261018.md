@@ -52696,3 +52696,42 @@ R298 静态主攻：0x7c93e8 是 20 指令 47 字节游戏自有释放例程，�
 ## §1520 R299 静态本体：游戏堆描述符表与分配大小表达式归属
 
 R299 静态主攻：0xb78b94/0xb78b98/0xb78b9c 定为 0x14 字节描述符表后端，0x7cf6b1 经 HeapCreate 建堆、0x7cf77f 经 HeapAlloc 分配 0x140=16 个描述符，0x7cf7bd 以 count*0x14 步长与 +0xc 句柄字段扫描、跨度上界 0x100000，0x7cf7e8 以 +0xc/+0x10 字段与 0x44/0xc4 位图消费；审计订正 0x7cf7ac 存 eax 得 0 而非立即数 1，0x7cf7bd 是 14 指令而非 11。0x7c8e17 的 1681 个精确立即数调用者中前 12 个大小值与 954 个 vtable 地址零相等、构造器 vptr 写零命中，ALLOC_SIZE_PROVENANCE UNMAPPED，不主张类归属或运行期身份。free #1509 26轮218秒、#1510 48轮476秒无 OVERTIME，audit #1511 40轮686秒带 OVERTIME 且 AUDIT_FINAL PARTIAL，两处订正经主会话复算采纳；lead 46/46 PASS，433 地址零失配。证据 _r299/EVIDENCE_R299_STATIC.md。
+
+## §1521 R300 静态本体：表生命周期游标与 0x14 描述符 walk
+- 0xb78b8c/0xb78b90 定为游戏堆描述符表生命周期游标，读写同在 0x7cf77f 初始化体与 0x7cf7e8 释放体（ret 0x7cfb12），0x87c584 为独立 0x3f8 上界索引而非 16 容量。
+- 0x7cf6ed 全表清理与 0x7cf7e8 单描述符释放共享 0x14 步长、+0xc/+0x10 字段与 HeapFree；仅 0x7cf6ed 到 HeapDestroy。
+- 免费卡 #1513/#1514、审计 #1515，主会话 35/35 与 63/63 PASS。证据 _r300/EVIDENCE_R300_STATIC.md。
+
+## §1522 R301 静态本体：有界索引调用面与双游标字段流
+- 0x7cfb13 仅三处精确直接调用：0x7c9484/0x7d0fb6/0x7d33ab，三处均在 30 指令前窗含 cmp reg,[0x87c584] 并压入该索引，分类 PROVEN_BOUNDED；伪目标 0x7cfb14 零命中。
+- dispatcher 0x7cfb13（0x7cfe1b first ret）内 0x7cfb63 读 0xb78b8c 作 walk 起点、0x7cfc08 写回，0x7cfdf5 比较 0xb78b90、0x7cfe08 清零；0xb78b8c scratch-only 的 H2 被直接反驳，成对游标 H1 成立，运行期值不推断。
+- 0x7cf77f 写基址到 0xb78b98/0xb78b8c；0x7cf7e8 释放体 0x7cfaf8/0x7cfb03 配对写回；16*0x14=0x140 与 HeapAlloc 一致。
+- 免费执行卡 #1517/#1518 各申请 80 轮，wait 超时未回收实际轮次；审计 #1519 37 轮/274 秒 10/10 PASS；主会话最终复算 33/33 PASS。证据 _r301/EVIDENCE_R301.md。
+
+## §1523 R302 静态本体：0x87c584 写入面订正与 0x7cfe1c 新描述符构造
+
+- 问题 A：0x7cf768/0x7d0f45 两处是否为同一类 0x3f8 受限写入点。判据：cmp eax,0x3f8 与 jbe 后写 [0x87c584]，对照第二函数内首 ret 前有无写或立即数比较。H2 确认：0x7cf76c 3df8030000、0x7cf771 7603、0x7cf778 a384c58700 是唯一受限 setter；0x7d0f45 是入口，函数内 0x7d0f9a 3b3584c58700 仅比较读、0x7d0fa0 7742 分支，首 ret 0x7d107c 前无写。两处卡面地址订正为函数入口。
+- 问题 B：0x7cfdf5 后分支与 0x7cfe1c 体性质。判据：jcc 精确目标与回边、字段来源与 count 自增。H1 确认：0x7cfdfb 7512 目标 0x7cfe0f，越过 0x7cfe08 清零并在 0x7cfe1b ret，属提前退出；0x7cfe1c 体 a1948bb700 读 count、0x7cfe5f 8b0d988bb700 读 base、0x7cfe9a/0x7cfeb7/0x7cfeb9 写字段、0x7cfebc ff05948bb700 自增 count、0x7cfec8 8bc6 返回 esi，判 NEW_DESCRIPTOR_BUILD。
+- 主会话 lead_recompute 25/25 PASS；语料 sha3677ef4c、二进制 sha73201cc0；free #1521/#1522 与 audit #1523 已派；审计按规则 D 复算。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r302/EVIDENCE_R302.md。
+## §1524 R303 静态本体：setter 真实边界订正与描述符写而不读
+
+- 问题 A：0x7cf768 setter 与 0x7d0f45 比较器是否共享调用者。H2：0 条直接 call 指向 setter 真实范围 0x7cf768-0x7cf77e，3 条指向比较器（0x7c9745/0x7daaba/0x7daae2），shared 0。审计 A2-range 订正：0x7cf775 c3 是 jbe 跳过的提前退出 ret，真实末尾 0x7cf77e 且 0x7cf778 存储位于其后；PE 复算确认，H2 判词不变。
+- 问题 B：0x7cfe1c 描述符体字段消费。H2：窗口 53 条指令，字段 0x0/0x4/0xc 各 1 写 0 次写后读，0x7cfec8 mov eax,esi 交出指针；全局 0xb78b94=16、0xb78b98=13，窗口外再入 call 在 0x7cfbdf，不推断运行期身份。
+- free #1525 24轮、#1526 31轮，audit #1527 56/50 轮 [OVERTIME] 且 AUDIT_FINAL PARTIAL 14/15；lead 22/22 PASS、规则 D 34/34 PASS。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r303/EVIDENCE_R303.md。
+## §1525 R304 静态本体：setter/getter 分离、比较器 guard 独立与唯一构造器入口
+
+- 问题 A：0x7cf768 setter 进入方式与 0x7d0f45 三调用者 guard。H2：0x7cf762 a184c58700 与 0x7cf767 c3 是独立 getter；0x7cf768 8b442404 是 ret 后的独立 setter 入口，0x7cf77f 是另一分配函数，R303 内联叶子 fall-through 解释被证伪。0 条直接 call 指向 0x7cf768，3 条指向 0x7d0f45（0x7c9745/0x7daaba/0x7daae2），三调用者 60 指令窗无 0x3f8/[0x87c584] cmp/test。审计回退 cardA 的 false fall-through 行，H2 不变。
+- 问题 B：0x7cfbdf 对 0x7cfe1c 的再入。H2：全 TSV 唯一直接 call 在 0x7cfbdf（e838020000），由 0x7cfbdb 3bd8 + 0x7cfbdd 750e jne 0x7cfbed gate；40 指令窗无 b78b8c/90/94/98/9c 引用，80 指令窗在 0x7cfb19/1e/63 读出 b78b94/98/8c，eax 源自 0xb78b8c 但不推断运行期值。
+- free #1529 16轮、#1530 9轮，audit #1531 19轮 15/15 PASS 无 OVERTIME；lead 24/24 PASS、规则 D 25/25 PASS。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r304/EVIDENCE_R304.md。
+
+## §1526
+
+R305 ledger entry. Static main attack closed two R304 open items. Setter at 0x7cf768: zero direct E8 calls, zero immediate register loads of 0x7cf768, zero descriptor-table callback stores of that immediate, zero same-body indirect dispatch associations; H2, no statically discoverable exact-immediate entry. Descriptor gate: ebx sourced from 0xb78b98 base via edx and 0xb78b8c cursor via eax, 0x14 stride, field +8 nonzero filter at 0x7cfbb4 and 0x7cfbd0 before cmp ebx,eax at 0x7cfbdb and sole call at 0x7cfbdf; H1. Free executors #1533 and #1534 under hy4flash-free with 80 requested; audit #1535 deepseek read-only with 50 requested; turn counts to be recorded once wait returns. Lead 20/20 PASS. No gate, FACT_INDEX, or invariant change. Evidence _r305/EVIDENCE_R305.md.
+
+R305 metadata correction: free executors #1533 10 turns/363s and #1534 25 turns/229s (80 requested, no OVERTIME); audit #1535 (50 requested) did not return final wait status, produced audit_out.txt with 9 PASS/A4 INF/B4 FAIL, and B4 was refuted by lead rule-D 13/13 PASS using the full ebx backward slice to [0xb78b98]. Lead recompute 20/20 plus rule-D 13/13.
+
+R305 audit final correction: auditor #1535 self-corrected B4 from FAIL to PASS/H1 with global_terminators 0x7cfb1e:edx,[0xb78b98], matching lead rule-D 13/13 PASS. Final audit_out.txt sha256 9ef03e6b151f4d085ad56abdaf03edefa4e0334fe7a557893e8f3fd25a63ebfa; B4 no longer a finding.
+
+## §1527
+
+R306 ledger entry. Static main attack closed two R305 open items under exact-token census. Global 0x87c584: 5 references, one writer at 0x7cf778 and four readers at 0x7c9473/0x7cf762/0x7d0f9a/0x7d339b, so the one-writer one-reader hypothesis is refuted; getter/setter direct E8 callers remain zero. Globals 0xb78b8c/0xb78b90: 4 and 21 references; the 0x7cfb13 function interval (0x7cfb12,0x7cfe1b] holds the start read at 0x7cfb63 and the exit compare at 0x7cfdf5, H1 under scoped wording, while the 0x7cfb03 snapshot write lies in the preceding function. Free executors #1537 19 turns/253s and #1538 1 turn/778s with OVERTIME; auditor #1539 51 turns error_max_turns with OVERTIME, output landed with 42 PASS/3 FAIL under strict framing. Lead recompute 14/14 PASS and rule-D 25/25 PASS corrected B3/B_verdict to scoped H1. Corpus TSV 3677ef4c, PE 73201cc0. No gate, FACT_INDEX, or invariant change. Evidence _r306/EVIDENCE_R306.md.
