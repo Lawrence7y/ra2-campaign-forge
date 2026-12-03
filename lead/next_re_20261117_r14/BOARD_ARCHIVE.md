@@ -13724,3 +13724,49 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 - 未取得：调用方对象类型/new size、运行期虚调用落点、0x5c9420/0x5c9443 所属函数、第4参数 C++ 类型与运行期值。
 
 
+## R291J（2026-12-02）· Megawealth 构造/析构三件套闭合 + 两处窗口越界订正
+- 问题与判据：承 R291I，0x5c9420/0x5c9443 是否属构造/析构三件套。0x5c9443 在 call 0x5d5d20 + delete 标志 + ret 4 函数体、0x5c9420 写虚表后 jmp 0x5d5d20、slot0=0x5c9440 三判据字节全中，H1 成立。
+- 字节：0x5c9403 call 0x5d5b60 → 0x5c9408 装 0x7ee5f4 → ret 0x18；0x5c9420 mov [ecx],0x7ee5f4 → jmp 0x5d5d20（位移实算）；0x5c9440 函数体 12 条，0x5c9461 c2 04 00 ret 4，0x5c9456 call operator delete。
+- 引用闭包：slot0 JSON/PE 一致、三路直接 call 0；0x5d5d20 共 13 引用（6 jmp + 7 call）全复算；错位地址引用全 0。cardB 前五槽独立检验支持 slot0 唯一虚析构、六 Initializer 对照不重审。
+- 审计订正：task 1146 deepseek 26 轮 [OVERTIME 10.42min vs 8min]，38 PASS/4 FAIL/3 UNDETERMINED；cardA 41 条函数体与 cardB slot1/2 ret 4 均为定长窗口越界，主会话 9/9 复算订正。0x5c9420 语义降级为静态推断，不写运行时事实。
+- 子代理：卡 1144/1145 hy4flash-free/exec 实跑 17/16 轮，交付 cardA 313 行 8/8 自测、cardB 274 行；主会话 lead_recalc.py 26/26 PASS。证据 _r291/r291j/EVIDENCE_R291J.md。
+- 未取得：调用方类型/new size、运行期虚调用落点、第4参数类型、其余 12 引用站点类族归属。
+
+## R291K（2026-12-02）· 52 槽 census 逐字闭合 + 0x5c9420 静态不可达定性
+- 问题与判据：52 槽终止符口径是否逐槽等于 JSON、0x5c9420 静态可达否；52 PE dword 全等、slot1/2 各 2 条、slot0 唯一 call 0x5d5d20、四路引用全 0 且对照 0x5d5d20=13。双 H1。
+- census：52/52 逐字相等、唯一 52、错位 0x7ee5f5 全不等；slot0=12 条 ret 4、slot1/2=2、slot3=2、slot35=5；call 0x5d5d20 仅 slot0；入口重叠 0（尾部共享 ret 为别名）；slot1 定长 43 条 vs 终止符 2 条差 41；988 类 vfuncs 13204 条，50/52 VA 共享，独占 0x5c9440/0x5c9430。
+- stub：0x5c9420 四路引用全 0、错位全 0；审计三通道（任意对齐 E8/E9、0F 8x、thunk 入口 dword）主会话复算亦全 0。c701f4e57e00e9 jmp 0x5d5d20 位移实算；0x5c9411 ret 0x18 后 12 nop。静态不可达不等于运行时不可达，禁止升格为运行时事实。
+- 子代理：卡 1148/1149 hy4flash-free/exec 实跑 25/22 轮，交付 cardA 288/172 行 20/20、cardB 375/244 行 24/24；卡 1150 deepseek/audit 15 轮 audit.txt 163 行 12/12 PASS；主会话 lead_recalc.py 42/42 PASS，无 OVERTIME。
+- 口径注记：naive_consecutive_order_overlap 9（卡/审计）vs 12（主会话 body-end 口径），vtable 槽序非地址单调，仅诊断不影响判定。
+- 未取得：动态可达性须 win-main；构造 0x5c93e0 调用方/new size；0x5d5d20 其余 12 站点类族分组；次优先门禁与台账项。
+
+
+## R291L（2026-12-02）· 0x5d5d20 十三站类族闭合（六对 + 一向量循环）+ 0x5c93e0 静态调用方不可恢复
+- 问题与判据：13 站是否六 Initializer 加 Megawealth 成对、0x5c93e0 静态调用方与尺寸可否恢复；逐站虚表安装加形态分类、四通道零命中。结论 H0 与 H1。
+- 六对：MultiplayerBattle 0x7ee184 0x5c0e16/0x5c0fe9；FreeForAll 0x7ee424 0x5c5d26/0x5c5e49；MultiplayerManBattle 0x7ee50c 0x5c6196/0x5c61a9；Megawealth 0x7ee5f4 0x5c9426/0x5c9449；MultiplayerSiege 0x7ee6fc 0x5ca676/0x5cabd9；UnholyAlliance 0x7ee814 0x5cb3e6/0x5cb549。每对 jmp stub 加标量虚析构。
+- 第 13 站 0x5c179a 在函数 0x5c163f 至 0x5c17a2 向量循环，邻近 0x7ee3b0/0x7e4db8/0x7ee390 属 VectorClass 三族，call 前写 [edi+0x58],0x7ee390，非 Initializer 对。错位反控全 0。
+- 0x5c93e0 四通道全零、错位全零、敏感性对照成立；函数体 20 条唯一 call 0x5d5b60、装 0x7ee5f4、ret 0x18、无分配尺寸。静态不可恢复，须 win-main，禁止升格。
+- 子代理：卡 1151 task 1152 hy4 实跑 12 轮、卡 1152 task 1153 hy4 实跑 6 轮、卡 1153 task 1154 deepseek 审计卡 1154 未交付、主会话 12/12 替代；主会话 lead_recalc.py 29/29 PASS。
+- 未取得：运行期对象分配点、第 4 参数 C++ 类型、0x5c179a 向量元素类型、动态条目须 win-main；次优先门禁与台账业务项。
+
+## R291M（2026-12-02）· 第 13 站惯用法唯一性 + 三虚表 VectorClass 族归属
+- 两问：0x5c179a 是否可复用 VectorClass 析构惯用法、0x7ee390/0x7ee3b0/0x7e4db8 是否同族；判据为前置安装形态加循环归属、JSON 类加 PE 槽逐字比对。结论 H0 与 H1。
+- 七直接 call 中六标量虚析构用 mov [esi],IMM 紧邻安装，唯一 0x5c179a 在前 37 字节 0x5c1775 写 mov [edi+0x58],0x7ee390，位于 MPCooperative 析构循环 0x5c163f 至 0x5c17a2 出口后，无标量析构尾。错位反控 0。
+- 三虚表分别属 VectorClass of PAUNodeNameType、CoopCampaignClass、H，各 7 槽 PE 全等、RTTI 一致、无目标槽命中；404 VectorClass 类、395 个 7 槽。同族虚表但不同调用点惯用法。
+- 子代理：卡 1157 task 1160 hy4 实跑 31 轮 22/28（FAIL 为 H0 自检否证）、卡 1158 task 1161 hy4 实跑 8 轮 32/32、卡 1159 task 1162 deepseek/audit 130 行 8 PASS/3 FAIL；审计 FAIL 经主会话复算成立并订正，主会话 48/48 PASS。
+- 未取得：运行期对象分配点、容器来源与元素数量、三虚表运行期实例、0x5c93e0 动态落点须 win-main；次优先门禁与台账业务项。
+
+
+## R291N（2026-12-02）· 0x5d5d20 七站点类族映射 + 共享析构尾代码定性
+- 两问：七直接 call 是否七函数七虚表七类一一对应、0x5d5d20 是否隐藏虚槽或共享尾代码；判据为 ret 边界安装加三通道零命中。结论 H1 与 H0。
+- 七站点 0x5c0fe9/0x5c5e49/0x5c61a9/0x5c9449/0x5cabd9/0x5cb549/0x5c179a 分别映射六个 MultiplayerGameMode 派生类与 VectorClass of CoopCampaignClass，七函数七虚表七类全异每类一 call；另六 jmp。反控八错位全 0。
+- 13204 vfunc、954 PE 虚表槽、七类三层 RTTI 基类链均无 005D5D20；函数体 55 指令、3 间接 call、首装 0x7eed60 后遍历元素调虚析构，为共享尾代码。0x7eed60 措辞纠正为 vtable_va 一项而非 vfunc。
+- 子代理：卡 task 1161 hy4 实跑 6 轮 24/24 H1、task 1162 hy4 实跑 11 轮 22/22 H0、task 1163 deepseek 审计 13.28 分 OVERTIME 11 PASS/1 FAIL；唯一 FAIL cardB.py 反引号已备份修复。主会话 22/22 PASS。
+- 未取得：运行期对象分配点、工厂链、VectorClass 元素实例、六 jmp stub 上下文须 win-main；次优先门禁与台账业务项。
+
+## R291O（2026-12-02）· 共享析构尾字段归属 + 三安装路径
+- 两问：0x5d5d20 遍历何对象集合、三处 0x7eed60 安装是否同链；判据为字段字节、虚表 JSON/PE、函数边界与安装后签名。
+- 字段：+0xc/+0x18 为 vector-like 指针数组与计数，逐元素调 slot0；+8 子对象调 slot3 后重装 0x7eee54=VectorClass<MultiplayerTeam *>；+0x38 属 CCINIClass，0x7e1af4 JSON 精确命名，安装 0x5d5c23/0x5d6826。
+- 三路径：0x7eed60 安装 0x5d5be1/0x5d5d29/0x5d7f26，三函数签名两两不同；0x5d5d20 13 引用 7 call/6 jmp；共享上游静态不可判。
+- 订正：cardA C5/+8 计数与 cardB 0x7edf60 负控误报经审计与主会话复算订正；cardA.py 反引号已备份修复。卡 task 1165/1166/1167 实跑 14/25/28 轮，两执行卡与审计卡均 OVERTIME；主会话 42/42 PASS。证据 _r291/r291o/EVIDENCE_R291O.md。
+- 未取得：元素类型/运行期实例、分配点/new size、动态落点须 win-main；次优先门禁与台账业务项。

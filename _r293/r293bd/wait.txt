@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1325,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 6,
+      "elapsed_sec": 422,
+      "elapsed_min": 7.03,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R293BD Card A 已完成，产物写入 `_r293/r293bd/cardA/`，只修改了分工内的两个文件。\n\n## 结论\n\n**verdict: `CONCRETE_CALL_SITE`**\n\n存在唯一一个精确的 E8 直接调用落在 `0x5bda40`：\n\n- 调用点：`0x40d195`\n- 原始字节：`e8a6081b00`，rel32 `= 0x1b08a6`（十进制 1771686）\n- 目标计算：`0x40d195 + 5 + 0x1b08a6 = 0x5bda40`\n- 该结果同时由 insn.tsv 解码与 `.text` 原始字节模式扫描独立确认（各 1 处）\n\n`this` 参数来源明确：**caller-provided static global**，不是堆分配对象：\n\n```text\n0040d190  b9e8f78700  mov ecx, 0x87f7e8\n0040d195  e8a6081b00  call 0x5bda40\n```\n\n- `0x87f7e8` 位于 `.data`\n- 40 条指令窗口内无 `0x7c8e17` 分配器调用\n- 调用后 25 条指令内 `0x40d1b2` 向同一全局写入 `0x7e1964`：\n  `c705e8f7870064197e00 mov dword ptr [0x87f7e8], 0x7e1964`\n\n## 关键计数\n\n| 项目 | 结果 |\n|---|---|\n| `0x5bda40` 直接 E8 调用 | 1 |\n| `0x5bda40` E9 跳转 | 0 |\n| 间接候选 | 3（仅记录，未主张构造点） |\n| `.rdata` 对齐 dword `0x5bda40` / `0x5bda4a` / `0x7e1964` | 0 / 0 / 0 |\n| 自检通过 / 失败 | 12 / 0 |\n\n正负对照全部通过：`0x5bda4a` 原始字节与指令均为 `mov [esi], 0x7e1964`；`0x5bda80` 有 12 个 E8 调用，`0x5bda41` 为 0，未把纯字节模式匹配计为调用。\n\n## 产物\n\n- `cardA.txt`：149 行，sha256 `dae57738c83be1c636763e485805d9889bdb41be3b7c184707d13cb99326f868`\n- `summary.json`：28 行，sha256 `90927b214e1a469fdd2b7f1f86cacac95b8db9b86e58f84ad4fc71e1e7b7fa80`\n\n两个文件均无反引号。",
+      "error": null
+    },
+    {
+      "task_id": 1326,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 1,
+      "elapsed_sec": 754,
+      "elapsed_min": 12.57,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 12.57' vs 预算 8.0']",
+      "result": "后台任务 `b6yfiss0a` 是最初那条扫描命令的残留进程（在对整个项目目录递归 glob 定位 `insn.tsv` 时卡住），已被超时终止。它早已被后续命令取代，Card B 的产物与结论不受影响，无需重跑。",
+      "error": null
+    }
+  ]
+}

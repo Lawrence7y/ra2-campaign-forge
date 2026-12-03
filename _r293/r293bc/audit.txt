@@ -1,0 +1,208 @@
+R293BC AUDIT - deepseek family - readonly cross-family verification
+Workdir: /home/t628/projects/ra2-campaign-forge
+Scope: read-only. No gamemd.exe started. No writes except this file. No edits to R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE.
+Tools: python3 + pefile (capstone not needed; imm32 sites decoded by hand from raw bytes).
+
+PREFLIGHT - baseline sha256 (all MATCH, so findings are comparable)
+  ra2bench/gamemd.exe       73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  MATCH
+  _r281_lead/insn.tsv       3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  MATCH
+  out/reverse/symbols.json  4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688  MATCH
+  PE: ImageBase 0x400000; .text VA [0x401000,0x7e038d); sections .text/.rdata/.data/.rsrc/.detour
+
+--------------------------------------------------------------------------------
+C1 - RTTI identity of vftable 0x7e1964 : PASS (as stated)
+--------------------------------------------------------------------------------
+Independently rebuilt COL model (no reuse of prior scripts). COL accepted when: dword+0 is 0, dword+12 is a
+TypeDescriptor inside .rdata/.data whose +8 begins .?AV, dword+16 ClassHierarchyDescriptor inside .rdata/.data
+with dword+8 in 1..64. offset(+4) deliberately NOT required to be 0 - see control below.
+
+  COL population found ................. 1212 (card context said 1216; 4 fewer, see note)
+  vftables found by reverse map (ptr at p, COL at p+4, slot0 in .text) ... 1212
+  COLs whose pVFTable == 0x7e1964 ....... 1   (COL VA 0x7fab38)
+  COL 0x7fab38: sig=0x0 offset=0x0 cdOffset=0x0 TypeDescriptor=0x816c90 ClassDescriptor=0x7fab28
+                name literal = .?AVMouseClass@@ (16 bytes, terminator at 0x816ca0)
+  COL pointer store site: dword at 0x7e1960 = 0x7fab38   (exactly 1 dword equal to 0x7fab38 in .rdata
+                and 0 in .data; no other store of that pointer anywhere in the image)
+  raw count of the imm32 bytes 64 19 7e 00 over the whole file = 4 (.text = 4, other 4 sections = 0)
+  Sibling vftable 0x7e195c: COL pointer at 0x7e1958 = 0x7fa9b8, COL 0x7fa9b8 TypeDescriptor = 0x816c90,
+                same literal .?AVMouseClass@@, ClassDescriptor 0x7fab28. So yes, 0x7e195c also names MouseClass.
+
+CONTROL (why offset must not be forced to 0): strengthening the test to offset==0 drops the COL count to 952 and
+makes the pVFTable==0x7e1964 lookup return 0 hits, because 0x7fab38 carries offset 0x0 while sibling 0x7fa9b8
+carries offset 0x5518. A base-class COL legitimately has nonzero offset, so the strict variant is wrong. A naive
+parity-based scan (whole 4-byte grid only) misses 0x7fab38 and 0x7fa9b8 for the same reason.
+Negative control: value 0x7e1968 occurs 0 times as a pVFTable in the COL population; no spurious identity.
+
+Discrepancy with symbols.json (claim correct):
+  MouseClass.vtable_va = 0x7E1964, vfunc_count = 55, type_descriptor_va = 0x816C90  -> match
+  MouseClass.col_va    = 0x7FA9B8  -> this is the COL of sibling vftable 0x7e195c, NOT of 0x7e1964.
+  Independently found COL for 0x7e1964 is 0x7fab38. The two COLs differ (offset 0x0 vs 0x5518).
+  Corroboration for the pairing: the constructor writes [esi+0x5518]=0x7e195c (bytes at 0x5bda68), which agrees
+  with COL 0x7fa9b8 carrying offset 0x5518 for the 0x7e195c vftable. The 0x7fa9b8 attribution in symbols.json is
+  therefore self-consistent for 0x7e195c and misattributed if read as the COL of 0x7e1964.
+
+Note on 1212 vs 1216: the difference is a population-definition effect (COL structural test + CHD base-count
+bound), not a contradiction - the identity of 0x7fab38 and the uniqueness of the 0x7e1964 match do not depend on it.
+Narrower defensible wording for the count: "under the structural COL test used here, 1212 COLs exist and exactly
+one of them has pVFTable == 0x7e1964".
+C1 = PASS
+
+--------------------------------------------------------------------------------
+C2 - Table shape 0x7e1964..0x7e1a3c : PASS
+--------------------------------------------------------------------------------
+  55 dwords at 0x7e1964 + 4*i for i in 0..54 (0x7e1964..0x7e1a3c, 0xdc bytes):
+    consecutive in-.text prefix ......... 55 of 55 (all in [0x401000,0x7e038d])
+    min slot 0x40d230, max slot 0x6d1800 -> all interior, none on .text edges
+    slot 0x48 at 0x7e19ac = 0x5bda80  (claimed 0x5bda80)  MATCH
+    slot 0x60 at 0x7e19c4 = 0x565bc0  (claimed 0x565bc0)  MATCH
+    stop dword at 0x7e1a40 = 0x7faba0, outside .text (0x7faba0 is in .rdata)  MATCH
+    dwords just past the stop: 0x40d850, 0x40d5a0, 0x40d720 are back inside .text, so the table boundary is
+    sharp at slot 55 - a vftable followed by another table, not a coincidental run.
+  Cross-check: symbols.json MouseClass.vfuncs has 55 entries and the list is equal element-by-element to the 55
+    measured dwords (first 0x4f4240, last 0x6d04f0). Two independent sources agree on count and contents.
+  Negative control: starting one dword early at 0x7e1960 the in-.text run is 0 (0x7fab38 is a COL pointer in
+    .rdata), and starting at 0x7e1968 gives 54 - the 55-slot run is unique to 0x7e1964.
+C2 = PASS
+
+--------------------------------------------------------------------------------
+C3 - Constructor writes of imm32 0x7e1964 : PASS
+--------------------------------------------------------------------------------
+  raw .text byte pattern 64 19 7e 00 occurrences = 4 (claim: exactly 4)  MATCH
+  .rdata = 0, .data = 0, .rsrc = 0, .detour = 0 (no false positives outside code)
+  All four are valid C7 /0 imm32 stores (ModRM reg field = 0 in all four), decoded from raw bytes:
+    0x40d1b2  C7 05 e8f78700 64197e00        mov dword [0x87f7e8], 0x7e1964     global
+    0x40d295  C7 03 64197e00                 mov dword [ebx], 0x7e1964          this = ebx
+    0x5bda4a  C7 06 64197e00                 mov dword [esi], 0x7e1964          this = esi
+    0x5be0ad  C7 45 00 64197e00              mov dword [ebp+0x0], 0x7e1964      this = ebp
+  Addresses and destinations match the claim exactly, including the [ebp] form written with disp8 0x00.
+
+  0x5bda62 bytes = 89 86 68 55 00 00  = mov [esi+0x5568], eax            MATCH (claim bytes exact)
+  0x5bda68 bytes = c7 86 18 55 00 00 5c 19 7e 00 = mov dword [esi+0x5518], 0x7e195c   MATCH (claim bytes exact, 10 bytes)
+  0x5bda4a..0x5bda72 sequence: [esi]=0x7e1964, [esi+0x5568]=eax, [esi+0x5518]=0x7e195c, then 8b c6 5e c3 (mov eax,esi; pop esi; ret)
+  Largest observed displacement on this = 0x5568 (dword) so object lower bound >= 0x556c. Claim is already worded as
+  an inference from the largest observed displacement and explicitly refuses "compiler-verified size". That wording
+  is correct and I confirm it must not be upgraded: a constructor may write only part of an object, and the
+  allocation site (not the ctor) would be needed for a real size.
+
+  Overstatement check on 0x5be0ad: the claim in the four-piece file says the post-store chain bytes at 0x5be0b4 are
+  8b55008bcdff5260. Measured: dword store 0x5be0ad is c7450064197e00, then 0x5be0b4 = c7 85 18 55 00 00 5c 19
+  (a second store, [ebp+0x5518]=0x7e195c). The byte string 8b55 00 8b cd ff 52 60 occurs in this function at
+  0x5be130 (call [edx+0x60] at 0x5be135), i.e. 0x83 bytes later, not at 0x5be0b4. The claim text as handed to me
+  for this audit does NOT include that chain-bytes assertion, so C3 as scoped is clean; but if the four-piece entry
+  states "writes then call [edx+0x60] chain at 0x5be0b4", that offset is WRONG and should read 0x5be130/0x5be135.
+  I did not edit it (read-only role). Flagged for the lead.
+C3 = PASS
+
+--------------------------------------------------------------------------------
+C4 - insn.tsv indirect calls via [reg+0x48/0x58/0x60/0x70] : PASS
+--------------------------------------------------------------------------------
+  Streaming parse of _r281_lead/insn.tsv (1,392,706 lines, columns: va / bytes / mnemonic / operands).
+  call instructions total 94,776; indirect "call dword ptr [...]" 22,731.
+  Measured vs claimed:
+    [reg + 0x48] = 929   (claim 929)
+    [reg + 0x58] = 79    (claim 79)
+    [reg + 0x60] = 234   (claim 234)
+    [reg + 0x70] = 100   (claim 100)
+    TOTAL        = 1342  (claim 1342)
+  Parser is selective, not count-everything: other disp8 offsets are counted separately (0xc=1525, 0x10=1325,
+  0x84=1130, 0x2c=1109, 0x18=367, 0x20=358 ...), summing to the remainder of the 22,731. So the four offsets are
+  exact and no near-miss offset is silently merged in.
+  Scope note on what this does NOT show, measured: of the four vptr store sites, the containing function of
+  0x5bda4a is [0x5bda35,0x5bda75) and contains 0 indirect calls of these four forms; 0x5bdf68..0x5be6bf (ctor of
+  0x5be0ad) contains one each of [reg+0x58]/[reg+0x60]/[reg+0x70] and zero [reg+0x48]. So the 1342 sites are not
+  concentrated where the vptr is installed.
+  Limitation confirmed: these are static call sites. They prove the slot offsets are widely used, not that any
+  particular object's runtime vptr equals 0x7e1964. Narrower defensible wording: "1342 static indirect call sites
+  read vtable slots 0x48/0x58/0x60/0x70 from some object register; slot 0x48 yields 0x5bda80 only for objects
+  whose vptr is 0x7e1964, which static call-site existence does not establish."
+C4 = PASS
+
+--------------------------------------------------------------------------------
+C5 - Four-piece append state : PASS (all stated invariants hold; one item unprovable, see below)
+--------------------------------------------------------------------------------
+  File                                              CR     LF     lines   bytes
+  lead/next_re_20261117_r14/R14_COMMON.md          1081  20644  20644   3319238
+  lead/GOAL_THREE_TARGETS_20261018.md               337  52444  52444   6253898
+  lead/LEAD_LOCK                                    137  12601  12601   2439623
+  lead/next_re_20261117_r14/STATUS_BOARD.md           0    258    258     38948
+  lead/next_re_20261117_r14/BOARD_ARCHIVE.md        2952  13742  13742   2552416
+
+  claimed -> measured:
+    COMMON CR=1081 .................. 1081  PASS
+    GOAL CR=337 ..................... 337   PASS
+    LEAD_LOCK CR=137 ................ 137   PASS
+    STATUS_BOARD CR=0, lines<=300 ... 0, 258 lines  PASS
+    BOARD_ARCHIVE CR=2952 ........... 2952  PASS
+    COMMON contains section 2.422 ... exactly 1 occurrence of "## 2.422"; it is also the LAST 2.x section
+                                      (356 numbered 2.x sections, last = 2.422)  PASS
+    GOAL contains section 1475 ...... exactly 1 occurrence of "## 1475"; last numbered section overall
+                                      (827 numbered sections, last = 1475)  PASS
+    LEAD_LOCK contains R293AZ/BA/BB . 1 occurrence (line 12601, entry TR)  PASS
+
+  Cross-document consistency of the R293AZ/BA/BB content (same round, four files):
+    COMMON 2.422 : 1234 chars, restates 1342 / 929 / 79 / 234 and slots 0x48=0x5bda80, 0x60=0x565bc0,
+                   stop 0x7faba0; token coverage 12/12 against the audited number set
+    GOAL 1475    : 531 chars, covers RTTI chain, 1216-COL context, 4 write points, 0x5568/0x5518; missing from it:
+                   0x5bda80, 0x565bc0, 0x7faba0, 0x556c (it is a summary entry, not the numeric ledger - acceptable)
+    LEAD_LOCK TR : 579 chars, missing only 0x7faba0
+    STATUS_BOARD R293AZ : 599 chars, missing 0x5bda80, 0x565bc0, 0x7faba0
+    No contradiction found between the four entries; the numeric detail lives in COMMON and is the superset.
+
+  Archiving invariants (recomputed independently, no reliance on the write script):
+    STATUS_BOARD h2 sections = 42, ids R291L..R293AZ; BOARD_ARCHIVE h2 sections = 473, ids R14..R291K
+    round-id overlap BOARD vs ARCHIVE = 0  -> no entry is duplicated across the live board and the archive
+    ARCHIVE newest id R291K is strictly older than BOARD oldest id R291L  -> archive boundary intact
+    BOARD is 258 lines, still under the 300-line trigger, so "no archiving needed at 253 lines" is consistent with
+    the current state; no section was lost or double-stored.
+    Append hygiene: ARCHIVE last CR at byte 277434 of 2552416, i.e. a 2274982-byte CR-free tail. Recent appends are
+    LF-only, so the CR=2952 count is stable and was not disturbed by the most recent round.
+
+  ONE ITEM NOT PROVABLE FROM THIS WORKSPACE: the write script asserted on the ARCHIVE sha because archiving was not
+  needed. No baseline ARCHIVE sha256 is supplied in the card or the repo tree I was allowed to read, and I do not
+  write to control files, so I cannot certify "ARCHIVE content is byte-identical to before the round". What I can and
+  do certify is the full invariant set above (CR counts, id disjointness, ordering, line budgets), which is the
+  property those assertions exist to protect. Stated as a gap, not as a pass on that specific sub-item.
+C5 = PASS (invariants) / sub-item "ARCHIVE sha identity" UNVERIFIED - no baseline available
+
+--------------------------------------------------------------------------------
+TOTAL: 5/5 claims PASS as stated (0 FAIL). One flagged overstatement outside the audited scope
+--------------------------------------------------------------------------------
+C1 PASS   C2 PASS   C3 PASS   C4 PASS   C5 PASS (with one unverifiable sub-item noted)
+Defects found, none of which invalidate a claim as worded:
+  1. symbols.json MouseClass.col_va = 0x7fa9b8 is NOT the COL of vtable 0x7e1964; the true COL is 0x7fab38.
+     The claim already states this; anyone reading symbols.json alone would be misled.
+  2. The four-piece GOAL/LEAD_LOCK wording that the 0x5be0ad ctor reaches call [edx+0x60] via bytes
+     8b55008bcdff5260 at 0x5be0b4 is offset-wrong: 0x5be0b4 holds c785185500005c19 (second vptr-family store),
+     and 8b55008bcdff5260 sits at 0x5be130 with ff5260 at 0x5be135. Not part of the five audited claims.
+  3. "1216 COLs" vs measured 1212 under the structural test used here - population-definition sensitivity only.
+  4. Object bound >= 0x556c and the runtime-vptr step are inference, correctly hedged in the claims; keep them hedged.
+
+MINIMAL RECOMPUTABLE COMMANDS (all executed, real outputs shown)
+  imm32 literal count in whole image (expect 4):
+    python3 -c "d=open('ra2bench/gamemd.exe','rb').read();print(d.count(bytes.fromhex('64197e00')))"
+  -> 4
+  Alignment-independent check that 0x7e1964 is never a stored pointer in data (expect 0):
+    python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();D=lambda v:struct.unpack('<i',d[v-0x400000:v-0x400000+4])[0];print(sum(1 for s,e in ((0x7e1000,0x811074),(0x812000,0x87e000)) for i in range(0,e-s-3,4) if D(s+i)==0x7e1964))"
+  -> 0
+  Table shape, COL links and slot count in one shot (expect 0x7fab38 0x5bda80 0x565bc0 0x7faba0 0x816c90 0x0 0x5518 55):
+    python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();w=lambda v:struct.unpack('<i',d[v-0x400000:v-0x400000+4])[0];print(hex(w(0x7e1960)),hex(w(0x7e19ac)),hex(w(0x7e19c4)),hex(w(0x7e1a40)),hex(w(0x7fab44)),hex(w(0x7fab3c)),hex(w(0x7fa9bc)),sum(1 for i in range(55) if 0x401000<=w(0x7e1964+4*i)<=0x7e038d))"
+  -> 0x7fab38 0x5bda80 0x565bc0 0x7faba0 0x816c90 0x0 0x5518 55
+  Four C7 store encodings plus the two constructor byte strings:
+    python3 -c "d=open('ra2bench/gamemd.exe','rb').read();f=lambda v,n:d[v-0x400000:v-0x400000+n].hex();print(f(0x40d1b2,8),f(0x40d295,6),f(0x5bda4a,6),f(0x5be0ad,8),f(0x5bda62,6),f(0x5bda68,10))"
+  -> c705e8f787006419 c70364197e00 c70664197e00 c7450064197e00c7 898668550000 c786185500005c197e00
+  Indirect call counts by slot offset (expect 48=929 58=79 60=234 70=100):
+    for o in 48 58 60 70; do printf '%s=' $o; awk -F'	' -v o=$o '$3=="call" && $4 ~ ("\[[a-z]+ \+ 0x" o "\]$")' _r281_lead/insn.tsv | wc -l; done
+  -> 48=929 58=79 60=234 70=100
+  CR counts of the five control files (expect [1081,337,137,0,2952]):
+    python3 -c "print([open(f,'rb').read().count(13) for f in ('lead/next_re_20261117_r14/R14_COMMON.md','lead/GOAL_THREE_TARGETS_20261018.md','lead/LEAD_LOCK','lead/next_re_20261117_r14/STATUS_BOARD.md','lead/next_re_20261117_r14/BOARD_ARCHIVE.md')])"
+  -> [1081, 337, 137, 0, 2952]
+  Section markers presence and board line count (expect 1 1 1 258):
+    python3 -c "import re;c=open('lead/next_re_20261117_r14/R14_COMMON.md',encoding='utf8').read();g=open('lead/GOAL_THREE_TARGETS_20261018.md',encoding='utf8').read();l=open('lead/LEAD_LOCK',encoding='utf8').read();b=open('lead/next_re_20261117_r14/STATUS_BOARD.md',encoding='utf8').read();print(len(re.findall(r'^## 2[.]422 ',c,re.M)),len(re.findall(r'^## .1475 ',g,re.M)),l.count('R293AZ/BA/BB'),b.count(chr(10)))"
+  -> 1 1 1 258
+
+Self-correction disclosure: my first pass reported C1 and C3 as FAIL. Both were defects in my own probe - a COL test
+that forced offset==0 (rejects base-class COLs, zeroing the hit set) and two byte-string comparisons read at the
+wrong length/offset. Corrected in the numbers above; the claims themselves were sound. Recorded here so the lead
+does not treat the earlier FAIL as evidence.
+
+VERDICT: 5/5 PASS - the R293AZ/BA/BB identity (one COL 0x7fab38 for vftable 0x7e1964, TD .?AVMouseClass@@), table shape (55 slots, 0x48/0x60/stop exact), 4 C7 write sites, 1342 static call sites and all four-piece invariants reproduce exactly; remaining object-size and runtime-vptr steps stay correctly hedged as inference.

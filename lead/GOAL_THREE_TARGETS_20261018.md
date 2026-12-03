@@ -66,7 +66,7 @@
 
 ## 飞书通知（2026-10-20 07:5x 用户令）
 
-- 通道：lark-cli 1.0.87（`C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2\node_modules\@larksuite\cli\bin\lark-cli.exe`）
+- 通道：lark-cli 1.0.87（`C:\Users\Administrator\.workbuddy\binariesode\versions\22.22.2ode_modules\@larksuite\cli\bin\lark-cli.exe`）
 - 身份：bot ready/verified（appName=飞书 CLI智能体）；用户授权凭证已过期（只影响用户身份类操作，不影响 bot DM）
 - 收件人：祁烨 `ou_1953508edfa668acbb4afaae16620d0e`
 - 发送模板：`<cli> im +messages-send --user-id ou_1953508edfa668acbb4afaae16620d0e --as bot --text "<回执>"`
@@ -5760,7 +5760,7 @@ W1 给出并在我的复核中被确认：
 
 =`SidebarClass::v[16] → PowerClass::v[16] → RadarClass::v[16] (0x653100) → 0x653446 → 0x6579E0`
 的**雷达/侧边栏影片显示状态机**（每帧 HUD 绘制链内），带音频（EVA/Vox）辅助调用与场景挂起副作用。
-三条调试串实读为 `"Radar: Movie done.\n"` / `"Radar: Next movie.\n"` / `"Radar: Movie full redrawn\n"`。
+三条调试串实读为 `"Radar: Movie done."` / `"Radar: Next movie."` / `"Radar: Movie full redrawn"`。
 **W1 明确否定「简报链」**（不读 `ScenarioClass::Brief/Briefing` 字段），
 并把任务书原提示「动作 10 / 117 同族」收窄为「**117 直接同链，10 是并行全屏影片族**」。
 
@@ -10262,7 +10262,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §621 · 渲染呈现通道：旧结论「必须注入」被否证（两条非注入通道成立）（2026-11-14）
 
-- **性质**：W86（GLM-5.3-Flash，离线只读）＋ Lead 逐条独立复核后签发（`lead\next_re_20261112_r03\REVIEW\LEAD_VERIFY_W86.md`）。运行轮次 `NEXT_RE_20261112_R03`。条目标号 `§621-1…4`。
+- **性质**：W86（GLM-5.3-Flash，离线只读）＋ Lead 逐条独立复核后签发（`leadext_re_20261112_r03\REVIEW\LEAD_VERIFY_W86.md`）。运行轮次 `NEXT_RE_20261112_R03`。条目标号 `§621-1…4`。
 - **§621-1 [已证] 两条非注入通道均「可立即真机验」**：
   - **② cnc-ddraw 限帧状态全局（主成果）**：`maxfps` → `.data 0x100594E8` → `interval [0x1005F128]` → 门闸 `sub_10006AE0`（`timeGetTime` 对比 `[0x1005F120]`=上一帧放行时刻，不足则 `Sleep` 补差）；**`[0x1005F120]` 每帧写入，共 3 个写入点**（三条 renderer 路径各一）。进程外 `OpenProcess(QUERY_INFORMATION|VM_READ)` + RPM 轮询即得**逐帧时间戳序列**。
   - **① ETW**：`Microsoft-Windows-D3D9`（GUID `783aca0a-790e-4d7f-8451-aa850511c6b9`，10 事件，**EventID 1/2 = Task "Present" Start/Stop = 提交层原生打点**）与 `Microsoft-Windows-DxgKrnl`（`802ec45a-1e99-4b83-9920-87c98277ba9d`，712 事件，keyword `Present=0x8000000`，184/469 内核提交层，1068 `FrameQpcDisplayTime`/505 `CompletionTimeStamp` 显示层）。`wpr/logman/tracerpt` 在机，`xperf` 缺。
@@ -10281,7 +10281,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §622 · 第三徽章「不改 exe」判决：唯一可行路径是经 `ddraw.dll` 运行时改模板（本轮不落地）（2026-11-14）
 
-- **性质**：W87（`call-agy` / `agy` `gemini-4-hydrogen-high`，effort=high，`conversation_id=7a4bcd26-6671-4465-b06c-0bf4c716c3eb`，`elapsed=827.6 s`，`status=SUCCESS`，离线只读）＋ Lead 逐字节复核后签发（`lead\next_re_20261112_r03\REVIEW\LEAD_VERIFY_W87.md`）。条目标号 `§622-1…5`。
+- **性质**：W87（`call-agy` / `agy` `gemini-4-hydrogen-high`，effort=high，`conversation_id=7a4bcd26-6671-4465-b06c-0bf4c716c3eb`，`elapsed=827.6 s`，`status=SUCCESS`，离线只读）＋ Lead 逐字节复核后签发（`leadext_re_20261112_r03\REVIEW\LEAD_VERIFY_W87.md`）。条目标号 `§622-1…5`。
 - **§622-1 [已证] R1（运行时改对话框模板，经 `ddraw.dll`）= 可保持 `gamemd.exe` 哈希**：`RT_DIALOG 148` 经 **`CreateDialogIndirectParamA`** 创建 —— `0x0052DF48: BA 00 EC 52 00`（`mov edx,0x52EC00`=lpDialogFunc）、`0x0052DF4D: B9 94 00 00 00`（`mov ecx,0x94`=资源 148）、`0x006226CB: FF 15 50 14 7E 00`（`call dword ptr [0x007E1450]`）。**三处均经 Lead 逐字节复核 MATCH**。`gamemd.exe` **不自检 `ddraw.dll`**（`VERSION.dll` 三 API 仅在 `0x74FE12..0x74FE99` 查询自身 `[0xb732f0]`）。
 - **§622-2 [已证] R2（改用 `BUTTON`）= 不可行，且这是本轮最有价值的新引擎事实**：
   - `0x52EC00` 的四条命中路径（`WM_NCHITTEST 0x52ED60`、`WM_LBUTTONDOWN 0x52EEFA`、`WM_LBUTTONUP 0x52F1CF`、基类 `0x622CCB`）全部以 `uFlags=1`（`CWP_SKIPINVISIBLE`，**不设 `CWP_SKIPTRANSPARENT`**）调 `ChildWindowFromPointEx`+`GetDlgCtrlID`，**无类/样式过滤**。
@@ -10295,7 +10295,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §623 · A 线加压试点：加压臂不可达 + 一条可复现的引擎崩溃签名（2026-11-14）
 
-- **性质**：W85（GLM-5.3-Flash，**真机 12 趟**，沙箱副本）＋ Lead 逐项独立复算后签发（`lead\next_re_20261112_r03\REVIEW\LEAD_VERIFY_W85.md`）。运行轮次 `NEXT_RE_20261112_R03`。条目标号 `§623-1…5`。
+- **性质**：W85（GLM-5.3-Flash，**真机 12 趟**，沙箱副本）＋ Lead 逐项独立复算后签发（`leadext_re_20261112_r03\REVIEW\LEAD_VERIFY_W85.md`）。运行轮次 `NEXT_RE_20261112_R03`。条目标号 `§623-1…5`。
 - **§623-1 [已证·负结果，接受为交付] "更重战斗"按任务书规模不可实例化**：**8 个含交战配置全部失效**（400/600/800/1500 units × 敌 house 1–3 × TESLA 12/0 × 玩家 MTank 300/100/0 × NACNST 有/无），失效点均在 `0xA8ED50` 首非零后 **2.5–9 s**（引擎内部错误对话框或 AV `0xC0000005`）；**同图同布局同对象数（1522 对象）全 Guard 静态对照 300.15 s 全绿、`0xA8ED50` 全程 0**。⇒ 预注册主比较（≥240 s 加压窗）**无数据**；结论为「本轮仍未造出压力」＋上界证据。**不得**写成"已证明战斗不抬 CPU"。
 - **§623-2 [已证] 静态对照臂定量（Lead 双通道独立复算，逐位一致）**：
   | 量 | 值 |
@@ -10323,7 +10323,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §623-ERR · 勘误：§623 的"交战致崩"因果归因作废（2026-11-14）
 
-- **性质**：W89（`call-agy` / `agy` `gemini-4-hydrogen-high`，`conversation_id=c794ba40-5b96-41b9-ab3c-e327d6389e4f`，`elapsed=1152.6 s`，`status=SUCCESS`，离线只读）对抗性复核 ＋ Lead 逐条独立核验后签发（`lead\next_re_20261112_r04\REVIEW\LEAD_VERIFY_W89.md`）。**本条是对 §623 的正式勘误，引用 §623 时必须连带引用本条。** 条目标号 `§623-ERR-1…4`。
+- **性质**：W89（`call-agy` / `agy` `gemini-4-hydrogen-high`，`conversation_id=c794ba40-5b96-41b9-ab3c-e327d6389e4f`，`elapsed=1152.6 s`，`status=SUCCESS`，离线只读）对抗性复核 ＋ Lead 逐条独立核验后签发（`leadext_re_20261112_r04\REVIEW\LEAD_VERIFY_W89.md`）。**本条是对 §623 的正式勘误，引用 §623 时必须连带引用本条。** 条目标号 `§623-ERR-1…4`。
 - **§623-ERR-1 [已证·推翻] "静态全 Guard 对照 300 s 全绿"不能作为"已排除非交战因素"的证据**：Lead 逐拍复算 `0x0087E8E0`（寻路代际戳候选）—— 对照臂 **全程恒 `0xFFFFFFFF`、0 次变化**；加压臂在 `A8ED50` 首非零**之前**已变化 **322–383 次**（P4 895→5585、P3 551→5416、dose400 466→1861、dose1500 2372→3396）。⇒ 该对照**同时关掉了**移动/寻路、毁伤拆链、乘员生兵三条路径。**"不动不崩" ≠ "交战才崩"。**
 - **§623-ERR-2 [已证·推翻] `0xA8ED50` 不是"开火时刻"锚**：它是 `DynamicVectorClass<BulletClass*>` 的 `+0x10` Count（`Add 0x4664AB` / `Remove 0x466630`，**不每帧清零**），`BulletClass::Update` 另有 `+0x90`/`+0x154/+0x158` 门控 ⇒ 只是遍历上界。实测交战窗内**反复跌回 0**（P3/P4 峰值仅 0–4）。⇒ **凡"开火后 X 秒"的措辞全部作废**；改用机械锚：`A8ED50` 首非零样本 idx、`X87E8E0` 首次变化 idx。
 - **§623-ERR-3 [已证·推翻] 崩溃点归属**：`0x0051C2D3` 位于 **`0x0051BF90`**，而该入口在全镜像**只出现一次** —— `.rdata 0x007EB204` = `0x007EB058 + 0x1AC` 槽（W89 由 RTTI 定为 **`InfantryClass::IsCellOccupied`**；Lead 核了"槽值 = 0x0051BF90"与"成员函数形态 `83 EC 24 53 55 8B E9 BB 00 01 00 00`"）。崩溃形态是**遍历 `CellClass+0xE4` 对象链表**时对某节点取虚表。⇒ §623-3 的"弹药/特效/目标链空 this"静态推断**作废**；"具体哪个节点为空"仍 `[未证]`（原件丢失）。另：转述栈中的 `0x42A595` 在镜像里**不是** `IsCellOccupied` 的调用帧（`0x0042A590` 是 `call 0x4cac40`，其后为 `fadd`），印证转述栈本身有误差。
@@ -10350,7 +10350,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §625 · 崩溃边界定谳：`NAPOWR` 底座重叠；A 线首个「可持续交战」正向 CPU 数字（+85.7%）（2026-11-14）
 
-- **性质**：W88（GLM-5.3-Flash，**真机 16 趟**，沙箱）＋ Lead 逐臂独立复算后签发（`lead\next_re_20261112_r04\REVIEW\LEAD_VERIFY_W88.md`）。条目标号 `§625-1…6`。本轮方法论见 §624（先派对抗复核再动手）。
+- **性质**：W88（GLM-5.3-Flash，**真机 16 趟**，沙箱）＋ Lead 逐臂独立复算后签发（`leadext_re_20261112_r04\REVIEW\LEAD_VERIFY_W88.md`）。条目标号 `§625-1…6`。本轮方法论见 §624（先派对抗复核再动手）。
 - **§625-1 [已证] 崩溃边界 = `NAPOWR` 底座重叠（col 步长 2，相邻重叠 10 格）**
   | 臂 | 唯一改动 | k/N |
   |---|---|---|
@@ -10412,7 +10412,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §626 · 目标①定稿：更重交战 CPU 消耗率 N=3 配对 1.75–1.86（约 +75%～+86%），渲染通道首挂真机（2026-11-14）
 
-- **性质**：W90（GLM-5.3-Flash，**真机 4 趟全绿**）＋ Lead 逐趟独立复算后签发（`lead\next_re_20261112_r05\REVIEW\LEAD_VERIFY_W90.md`）。条目标号 `§626-1…5`。这是对 §625-3 **单对（N=1）**的补强。
+- **性质**：W90（GLM-5.3-Flash，**真机 4 趟全绿**）＋ Lead 逐趟独立复算后签发（`leadext_re_20261112_r05\REVIEW\LEAD_VERIFY_W90.md`）。条目标号 `§626-1…5`。这是对 §625-3 **单对（N=1）**的补强。
 - **§626-1 [已证·定稿] 三对配对（同图/同布局/同对象数，唯一差别 = 敌 1200 单位 Hunt vs Guard）**
   | 配对 | 交战臂 CPU% | 对照臂 CPU% | 比值 | 初估抬升 |
   |---|---:|---:|---:|---:|
@@ -10435,7 +10435,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §627 · 归因收窄：「活动 vs 静止」而非「交战 vs 非交战」；地图尺寸不可跨比（2026-11-14）
 
-- **性质**：W91（GLM-5.3-Flash，真机 3 趟，P1/P2 作废、P3 有效）＋ Lead 自写相位切分独立复算后签发（`lead\next_re_20261112_r06\REVIEW\LEAD_VERIFY_W91.md`）。条目标号 `§627-1…5`。**本条是对 §626 的归因收窄，引用 §626 时必须连带。**
+- **性质**：W91（GLM-5.3-Flash，真机 3 趟，P1/P2 作废、P3 有效）＋ Lead 自写相位切分独立复算后签发（`leadext_re_20261112_r06\REVIEW\LEAD_VERIFY_W91.md`）。条目标号 `§627-1…5`。**本条是对 §626 的归因收窄，引用 §626 时必须连带。**
 - **§627-1 [已证] 趟内两相位（200×200、对象数 = C6 的 1522、玩家 300 MTNK Guard + 基建于右下角、敌 3 house×400 MTNK 全 Hunt 于左上对角、直线接敌 ≈230 格）**
   | 相位 | 机械锚 | CPU 消耗率 | 墙钟 | 样本 |
   |---|---|---:|---:|---:|
@@ -10480,7 +10480,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §629 · 崩溃签名分诊：7 条签名、≥3 个独立机制、`+0x2C = WhatAmI()` 实证（2026-11-14）
 
-- **性质**：W92（GLM 离线）＋ Lead 实读原件复核后签发（`lead\next_re_20261112_r06\REVIEW\LEAD_VERIFY_W92.md`）。条目标号 `§629-1…4`。**本条修正 §625-2 与 §627-5 的合并假设。**
+- **性质**：W92（GLM 离线）＋ Lead 实读原件复核后签发（`leadext_re_20261112_r06\REVIEW\LEAD_VERIFY_W92.md`）。条目标号 `§629-1…4`。**本条修正 §625-2 与 §627-5 的合并假设。**
 - **§629-1 [已证] 签名表（6 个独立现场 + 1 条转述）**
   | # | 现场 | EIP | Access | 坏值类型 |
   |---|---|---|---|---|
@@ -10500,7 +10500,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §630 · 异族审计（DeepSeek）结果：§626 站得住（区间改写）、§625 被钉穿、`+0x2C` 与 Foundation 之争登记（2026-11-14）
 
-- **性质**：W95（**`work/cn:deepseek-v4.1-flash`，异族**，离线）＋ Lead 逐条裁定后签发（`lead\next_re_20261112_r06\REVIEW\LEAD_VERIFY_W95.md`）。**本会话首次使用 DeepSeek 做审计。**条目标号 `§630-1…5`。
+- **性质**：W95（**`work/cn:deepseek-v4.1-flash`，异族**，离线）＋ Lead 逐条裁定后签发（`leadext_re_20261112_r06\REVIEW\LEAD_VERIFY_W95.md`）。**本会话首次使用 DeepSeek 做审计。**条目标号 `§630-1…5`。
 - **§630-1 [已证·§626 收窄三条]**
   1. **"N=3 配对"名不符实**：实为「1 对 150 s + 2 对 155 s，跨 W88/W90 两轮」。统一裁到 150 s 重算 ⇒ **1.7734 / 1.8336 / 1.8572** ⇒ **区间改为 `1.77–1.86`**（原写 1.746–1.86，低端因 155 s 窗被低估）。
   2. **噪声倍数 = 5.0×**（用**交战臂自身极差** 2.6 pp 作分母；Lead 先前用的"对照臂极差 0.34 pp"是错的分母）。效应/噪声仍 ≫1，但远弱于先前误称的 37×。
@@ -10513,7 +10513,7 @@ frames  ratio_p50   (按帧数分箱)
   3. **工具的重叠断言是空检查**：断言用的底座是 **2×2**，2×2 下两臂都 0 格重叠 ⇒ `assert overlap_cells(step3) is None` **永远为真**；"10 格"是**手算、从未被工具验过**。且 `Foundation` 全项目只有"**≈**3×2"（带波浪号、无出处）。**整改项。**
 - **§630-4 [已证·k/N 证据力]** 若真实失效率仍 1/3：0/3 的概率 = **29.6 %**、0/4 = **19.8 %** ⇒ **0/3 与 1/3 完全相容**。要谈"消除"需 **≥8 趟（勉强）/ 12 趟（站得住）**。⇒ **§625-1 从"边界已定谳"降级为「本样本量下失效率降为 0，不能称定谳」**。
 - **§630-5 [已证·记录缺口]** 度量链本身干净（`win_tid` 每趟唯一、`win_foreground` 100 %、`win_cpu_ms` 0 回退、6.04 ms 节拍、0 读失败）；**但 17 趟 ndjson 只有 24 个字段、没有任何对象/步兵计数字段**（`B0CE88` median 恒 0、max 6）⇒ **乘员增量在现有工具链上不可能被测出**。属工具设计缺口。
-  - **下一张真机卡第一项（W95 建议，Lead 采纳）**：1 趟 ~3 分钟，在 C6 上加 `[MTNK]\r\nSpeed=1\r\n`（走现成 `apply_crewed_override` 通路），只读 `A8ED50` 首非零 idx —— 若仍在 52–170 帧 ⇒ **覆写通路是死的**，§625 的"Crewed=no 无效"当场作废（非因子无效，是改动未生效）；若后移到数千帧 ⇒ 通路成立。Lead 加：同时读 `X87E8E0` 首变 idx + t=30 s 截图看坦克是否明显变慢。
+  - **下一张真机卡第一项（W95 建议，Lead 采纳）**：1 趟 ~3 分钟，在 C6 上加 `[MTNK]\rSpeed=1\r`（走现成 `apply_crewed_override` 通路），只读 `A8ED50` 首非零 idx —— 若仍在 52–170 帧 ⇒ **覆写通路是死的**，§625 的"Crewed=no 无效"当场作废（非因子无效，是改动未生效）；若后移到数千帧 ⇒ 通路成立。Lead 加：同时读 `X87E8E0` 首变 idx + t=30 s 截图看坦克是否明显变慢。
 
 ---
 
@@ -10531,7 +10531,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §631 · 批量矩阵运行器落地：一张真机卡 = 一份矩阵 + 一份汇总（2026-11-14）
 
-- **性质**：W94（GLM 离线，**未启动游戏**）＋ Lead 实跑复核（dry-run + 两套真实数据 19 趟）后签发（`lead\next_re_20261112_r06\REVIEW\LEAD_VERIFY_W94.md`）。条目标号 `§631-1…4`。
+- **性质**：W94（GLM 离线，**未启动游戏**）＋ Lead 实跑复核（dry-run + 两套真实数据 19 趟）后签发（`leadext_re_20261112_r06\REVIEW\LEAD_VERIFY_W94.md`）。条目标号 `§631-1…4`。
 - **§631-1 [已证] 运行器 `batch_runner.py` 可用**（Lead 实跑 `--dry-run examples\matrix_demo.json`）：`cells=4 trips=6 order=shuffle seed=1234`，且**主动警告 `c2`≡`c3` 为重复臂**。矩阵语义：`repeats` / `shuffle+seed`（确定性，两次顺序逐位一致）/ `stop_on`（按格累计）。每趟保留全部纪律：**锁双写（try/finally，崩溃也写）→ 残留门禁 → install → trip 子进程 → TRIP_RESULT 回读**；trip 目录 **fail-closed 防复用**；趟后残留 gamemd ⇒ **整矩阵停机留痕，不做一揽子 taskkill**。
   - `--resume`：完整趟跳过、不完整趟整体挪 `out/aborted/` 重跑；**不做断点续采、不做半截数据恢复**（避免污染均值）——取舍正确。
 - **§631-2 [已证·Lead 修补的缺陷（重要）]** `batch_analyze.py` 的 trip 发现正则写死 `^trip_(.+)_r(\d+)$`，只认 `trip_<cell>_r<k>`；而**历史卡 W85/W88/W90 的目录全是 `trip_<label>`**（`trip_C6_c` / `trip_C1` / `trip_CTRL_C6`…）⇒ 对 W90 真实 `out_root` 得 **`trips: 0`**。
@@ -10553,7 +10553,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §632 · 裁决：`TESLA` = 1×1（`artmd.ini` 已提取并验证）；撤回两条推论、整改一个空检查（2026-11-14）
 
-- **性质**：W97（**DeepSeek 异族**，离线）＋ Lead 亲自读 `artmd.ini` 逐项复验后签发（`lead\next_re_20261112_r07\REVIEW\LEAD_VERIFY_W97.md`）。**本条裁决 §630-3-2 的一处争议并撤回两条推论。**条目标号 `§632-1…6`。
+- **性质**：W97（**DeepSeek 异族**，离线）＋ Lead 亲自读 `artmd.ini` 逐项复验后签发（`leadext_re_20261112_r07\REVIEW\LEAD_VERIFY_W97.md`）。**本条裁决 §630-3-2 的一处争议并撤回两条推论。**条目标号 `§632-1…6`。
 - **§632-1 [已证] `Foundation` 定案**（artmd 文件 `sha256 E1F03783…BA31`，336,535 B；首行 `; ART.INI`；`Foundation=`×580、`BuildCat=`×0 ⇒ 确系 art 库）：
   | 建筑 | art 节 | Foundation |
   |---|---|---|
@@ -10581,7 +10581,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §633 · 批量运行器端到端成立 + 覆写通路生效；但「移动 vs 交战」未分离成功（Lead 自身两处失误）（2026-11-14）
 
-- **性质**：W96（GLM 真机矩阵 5 趟全绿）＋ Lead 逐趟独立复算后签发（`lead\next_re_20261112_r07\REVIEW\LEAD_VERIFY_W96.md`）。条目标号 `§633-1…5`。
+- **性质**：W96（GLM 真机矩阵 5 趟全绿）＋ Lead 逐趟独立复算后签发（`leadext_re_20261112_r07\REVIEW\LEAD_VERIFY_W96.md`）。条目标号 `§633-1…5`。
 - **§633-1 [已证] 批量矩阵运行器端到端成立**：迷你 1 格 1 趟全链正常（`build→install→trip→TRIP_RESULT 回读→锁归还→残留 0`）；主矩阵 4/4 全绿；D2/D4/截逐趟还原/`finalize ok=true`（sandbox+real 双 `identical_tree`、4 锚点 identical）。
   - 就地修复 W94 副本 2 个真实 bug：① `w94_trip.py` 的 `_trip_suffix` 未定义（**每趟必然 NameError**）；② m4 克隆段 `Size=3` 污染 verify 的 Size 解析（**build 阶段即被拦下，未浪费真机**）。⇒ 证明"先跑迷你验证"的安排正确。
 - **§633-2 [已证] map-INI 覆写通路在引擎里生效**：`[MTNK] Speed=1` 使 `A8ED50` 首非零从 `idx 132 / 0.80 s` 后移到 **`idx 2566 / 15.53 s`（≈19×）**；t=30 s 截图双证（m1 已压境开火、m3 敌军踪影全无）。m4（只改玩家侧）idx 112 ≈ m1 ✓。
@@ -10599,7 +10599,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §634 · 定谳：`§626` 的 +75~86 % 拆开 = 交战/毁伤 ≈ 68.9 %、行军/寻路 ≈ 31.1 %（2026-11-14）
 
-- **性质**：W98（GLM 真机 6 趟，**独占机器**）＋ Lead 逐趟独立复算后签发（`lead\next_re_20261112_r08\REVIEW\LEAD_VERIFY_W98.md`）。**本条回答 R06 目标①。**条目标号 `§634-1…6`。
+- **性质**：W98（GLM 真机 6 趟，**独占机器**）＋ Lead 逐趟独立复算后签发（`leadext_re_20261112_r08\REVIEW\LEAD_VERIFY_W98.md`）。**本条回答 R06 目标①。**条目标号 `§634-1…6`。
 - **§634-1 [已证] 三点几何（同图同对象数，只改两军距离；每格 2 趟，150 s）**
   | 格 | 两趟 rate % | 均值 | 极差 |
   |---|---|---:|---:|
@@ -10621,7 +10621,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §635 · 异族审计 W102：§634 中心数字撤销、ABBA 观测器协议判死（2026-11-14）
 
-- **性质**：W102（**`work/cn:deepseek-v4.1-flash`，异族，离线**）＋ Lead 逐条独立复算后签发（`lead\next_re_20261112_r09\REVIEW\LEAD_VERIFY_W102.md`；Lead 复算脚本 `_lead_verify_w102.py` / 输出 `_lead_verify_w102_out.txt`）。**本条撤销 §634 的四个表述并判死自己写的 ABBA 协议。**条目标号 `§635-1…6`。
+- **性质**：W102（**`work/cn:deepseek-v4.1-flash`，异族，离线**）＋ Lead 逐条独立复算后签发（`leadext_re_20261112_r09\REVIEW\LEAD_VERIFY_W102.md`；Lead 复算脚本 `_lead_verify_w102.py` / 输出 `_lead_verify_w102_out.txt`）。**本条撤销 §634 的四个表述并判死自己写的 ABBA 协议。**条目标号 `§635-1…6`。
 - **§635-1 [已证] Lead 独立复算：§634 的算术没错，错在解释与口径**
   | 口径 | R(idle) | R(near) | R(far) | 交战 pp | 行军 pp | 交战份额 |
   |---|---:|---:|---:|---:|---:|---:|
@@ -10661,7 +10661,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §636 · 崩溃族函数与虚表普查（Lead 亲验，2026-11-14）
 
-- **性质**：Lead 亲自用 capstone 从 `gamemd.exe` 原始字节重算，**不引用任何既有转述**。脚本 `lead\next_re_20261112_r09\_lead_verify_47C5.py` / `_lead_vtable_census.py` / `_lead_caller_census.py`，输出同名 `_lead_*_out.txt`。汇总件 `lead\next_re_20261112_r09\LEAD_FINDINGS_R09.md`。条目标号 `§636-1…5`。
+- **性质**：Lead 亲自用 capstone 从 `gamemd.exe` 原始字节重算，**不引用任何既有转述**。脚本 `leadext_re_20261112_r09\_lead_verify_47C5.py` / `_lead_vtable_census.py` / `_lead_caller_census.py`，输出同名 `_lead_*_out.txt`。汇总件 `leadext_re_20261112_r09\LEAD_FINDINGS_R09.md`。条目标号 `§636-1…5`。
 - **§636-1 [已证] 崩溃族三处实现与其语义**
   | 地址 | 形态 | 语义 |
   |---|---|---|
@@ -10694,7 +10694,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §637 · 定谳：引擎文件名哈希规则（5/5 复现）+ `ARTMD.INI` 落点 + `§632-6` 关闭（2026-11-14）
 
-- **性质**：W101（GLM 离线，**在 85 % 进度处失败但收尾消息与证据完整**）＋ **Lead 亲算复核**后签发（`lead\next_re_20261112_r09\REVIEW\LEAD_SALVAGE_W99_W100_W101.md` §1；Leade 复算脚本 `_lead_verify_engine_hash.py` / 输出 `_lead_verify_engine_hash_out.txt`）。**本条关闭 §632-6 的 `[未证]`，并勘误 Lead 自己的一条结论。**条目标号 `§637-1…5`。
+- **性质**：W101（GLM 离线，**在 85 % 进度处失败但收尾消息与证据完整**）＋ **Lead 亲算复核**后签发（`leadext_re_20261112_r09\REVIEW\LEAD_SALVAGE_W99_W100_W101.md` §1；Leade 复算脚本 `_lead_verify_engine_hash.py` / 输出 `_lead_verify_engine_hash_out.txt`）。**本条关闭 §632-6 的 `[未证]`，并勘误 Lead 自己的一条结论。**条目标号 `§637-1…5`。
 - **§637-1 [已证·Lead 亲算] 引擎哈希规则**
   > `h(name) = crc32( 完整 4 字节块前缀 + 残留 k 字节 + [k] + 残留首字节 × (3−k) )`，其中 `k = len(name) % 4`（`k = 0` 时退化为普通 `crc32`）。
 
@@ -10739,7 +10739,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §638 · 逻辑拍间隔：排序与 CPU 消耗率**相反**，卡顿是相位局部事件（2026-11-14）
 
-- **性质**：Lead 亲算，复用 W98 已采数据（**零新真机趟**）。脚本 `lead\next_re_20261112_r09\_lead_tick_intervals.py` / `_lead_tick_artifact_check.py`，输出同名 `_out.txt`；汇总 `LEAD_FINDINGS_R09.md` L7。条目标号 `§638-1…4`。
+- **性质**：Lead 亲算，复用 W98 已采数据（**零新真机趟**）。脚本 `leadext_re_20261112_r09\_lead_tick_intervals.py` / `_lead_tick_artifact_check.py`，输出同名 `_out.txt`；汇总 `LEAD_FINDINGS_R09.md` L7。条目标号 `§638-1…4`。
 - **§638-1 [已证·口径边界]** `frame` 字段 = `*(DWORD*)0x00A8ED84` = **32 ms 固定节拍逻辑拍计数器**（`w94_trip.py:81` 自述 `FPS = 31.25  # frame = *(DWORD*)0x00A8ED84, 32 ms timer`），**不是渲染帧、不是显示帧时长、不是 FPS**（W86 的 ddraw 限帧通道也只测"限帧放行间隔"）。
   - ⇒ 本条只能证明「**仿真逻辑拍被拖慢/饿死**」，**不能**主张"画面卡"。**在拿到独立画面参照之前，「显示帧时长」仍是 `[未证]`。**
 - **§638-2 [已证] 排序翻转（本轮最重要的判读翻转）**
@@ -10788,7 +10788,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §640 · 定谳：**「引擎忘记摘链」被推翻**；cell 链维护是标准头插+删除；`CellClass` 访问路径为两级间接（2026-11-14）
 
-- **性质**：W104（**DeepSeek**，小卡，判读 W100 的 13 份证据）＋ W105（**GLM-5.3-Flash**，小卡，修正 W99 方法缺陷重做普查）＋ **Lead 亲自反汇编复核**后签发（`lead\next_re_20261112_r09\REVIEW\LEAD_VERIFY_W104_W105.md`）。**本条证伪 Lead 自己在派 W99 时定的 UAF 强假设，并确立 `CellClass` 的访问结构。**条目标号 `§640-1…6`。
+- **性质**：W104（**DeepSeek**，小卡，判读 W100 的 13 份证据）＋ W105（**GLM-5.3-Flash**，小卡，修正 W99 方法缺陷重做普查）＋ **Lead 亲自反汇编复核**后签发（`leadext_re_20261112_r09\REVIEW\LEAD_VERIFY_W104_W105.md`）。**本条证伪 Lead 自己在派 W99 时定的 UAF 强假设，并确立 `CellClass` 的访问结构。**条目标号 `§640-1…6`。
 - **§640-1 [已证] `CellClass` 访问路径：不存在单一静态基址，两级间接，表项可为 NULL**
   | 事实 | 值 | 证据 |
   |---|---|---|
@@ -10843,7 +10843,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §642 · 工具链升级与**授权边界变更**：Ghidra 实测可用；用户授权 x64dbg ⇒ 放开调试器附加（2026-11-14）
 
-- **性质**：用户本轮指令「先不要开发，先找几个好用的逆向工具、反汇编工具」＋ 用户明示选择「只装第一档 + 再加 x64dbg」。Lead 亲测并落盘 `lead\next_re_20261112_r09\TOOLCHAIN_R09.md`。条目标号 `§642-1…4`。
+- **性质**：用户本轮指令「先不要开发，先找几个好用的逆向工具、反汇编工具」＋ 用户明示选择「只装第一档 + 再加 x64dbg」。Lead 亲测并落盘 `leadext_re_20261112_r09\TOOLCHAIN_R09.md`。条目标号 `§642-1…4`。
 - **§642-1 [已证] Ghidra 12.1.4 已装且实测可用**（`D:\ghidra\ghidra_12.1.4_PUBLIC`；需 JDK 21，`launch.properties` 已设 `JAVA_HOME_OVERRIDE=D:\jdk21\jdk-21.0.12.1+1`）
   - 导入 `gamemd.exe` exit=0，自动套用自带 win32 符号库，解析 16 个导入库。
   - **全量分析 3.4 分钟，识别 8,948 个函数**。
@@ -10882,7 +10882,7 @@ frames  ratio_p50   (按帧数分箱)
 - **§643-2 [用户令] 授权使用新装工具对 RA2 逆向**：Ghidra 12.1.4 / Detect It Easy / PresentMon / x32dbg / Resource Hacker（详见 `§642`）。
 - **§643-3 [用户令] 子代理与 harness 全部授权**：Lead 可继续并行派发 subagent 与 harness 任务。
   - **仍然不变的红线**：禁写 `ra2youli\` 任何文件、禁 `WriteProcessMemory`、禁改 `.detour`、禁改主台账、禁 taskkill 非本卡进程、**软件断点（int3 写内存）仍须逐次确认**（见 §642-4）。
-- **§643-4 [本轮设置] 崩溃自动取证通道已开**：`HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\gamemd.exe` → `DumpFolder=D:\Project\ra2-campaign-forge\lead\next_re_20261112_r10\crashdumps`，`DumpType=2`（全内存），`DumpCount=30`。⇒ 崩溃时 Windows 自动落 minidump，**无需附加调试器**即可拿到故障时刻的内存镜像。该注册表项可逆（删键即恢复）。
+- **§643-4 [本轮设置] 崩溃自动取证通道已开**：`HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\gamemd.exe` → `DumpFolder=D:\Project\ra2-campaign-forge\leadext_re_20261112_r10\crashdumps`，`DumpType=2`（全内存），`DumpCount=30`。⇒ 崩溃时 Windows 自动落 minidump，**无需附加调试器**即可拿到故障时刻的内存镜像。该注册表项可逆（删键即恢复）。
 ---
 
 ## §644 · 勘误三条：cell 链遍历族实为 **23 个函数 / 188 个调用点**（不是 3 个 / 149）；0x24 归属搞混；W108 否定结论经 Lead 独立复核成立（2026-11-14）
@@ -10932,7 +10932,7 @@ frames  ratio_p50   (按帧数分箱)
 ## §645 · WER LocalDumps 通道未验证通过，崩溃取证主路径改为只读哨兵（2026-11-14）
 
 - **§645-1 [已证·负结果] WER LocalDumps 两次替身测试均未落 dump**
-  - 配置：`HKLM\...\LocalDumps\gamemd.exe` → `DumpFolder=lead\next_re_20261112_r10\crashdumps`，`DumpType=2`（全内存），`DumpCount=30`。
+  - 配置：`HKLM\...\LocalDumps\gamemd.exe` → `DumpFolder=leadext_re_20261112_r10\crashdumps`，`DumpType=2`（全内存），`DumpCount=30`。
   - 测试 1（.NET 访问违例，`powershell.exe` 子进程）：进程崩了（WER 事件记 `System.AccessViolationException` 故障存储段），**dump 目录为空**。
   - 测试 2（`python.exe` + `ctypes.memset(0,65,16)`）：进程 exit **1**（Python 层拦下，未形成原生 AV）⇒ 测试无效。
   - ⇒ **[未证] WER 通道能否对 gamemd.exe 生效。** 且引擎**自带异常处理器**（所以才有 `except.txt`），可能根本不把 AV 交给 WER ⇒ 该通道**不作为主路径**。
@@ -10944,7 +10944,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §646 · 重大更正：**镜像确有 MSVC RTTI**（推翻 §629-2）；vtable→类名全表 + WhatAmI 类 ID 阶梯已解出；ID 6 = BuildingClass（2026-11-14）
 
-- **性质**：W106（GLM，W106_classid6）报称镜像有 RTTI，Lead **亲验并建全表**（脚本 lead\next_re_20261112_r10\_lead_rtti_map.py，输出 _lead_rtti_map_out.txt / _lead_rtti_map.json）。**本条推翻已签发的 §629-2，并解出此前 [未证] 的类 ID 阶梯（L2-3）。**条目标号 `§646-1…5`。
+- **性质**：W106（GLM，W106_classid6）报称镜像有 RTTI，Lead **亲验并建全表**（脚本 leadext_re_20261112_r10\_lead_rtti_map.py，输出 _lead_rtti_map_out.txt / _lead_rtti_map.json）。**本条推翻已签发的 §629-2，并解出此前 [未证] 的类 ID 阶梯（L2-3）。**条目标号 `§646-1…5`。
 - **§646-1 [已证·推翻 §629-2] 镜像有 MSVC RTTI**
   - .data 段内 `.?AV<Class>@@` 类型描述符 **962** 个；`.text` / `.rdata` / `.rsrc` / `.detour` 段内 **均为 0**。
   - ⇒ §629-2 原话「镜像**无 RTTI**（`.?AV` / `COL` 全部 0 命中）」**错误**。`[推断]` W92 当初很可能只搜了 `.rdata`，而全部类型描述符在 `.data`。
@@ -11010,7 +11010,7 @@ frames  ratio_p50   (按帧数分箱)
 
 - **§647-1 [已证] 首次拿到引擎自产 `except.txt`，已抢救固化**
   - 来源 `out\sandbox_game\except.txt`，**26,741 B**，mtime `2026-11-14T21:54:32`，`sha256=7A5088CA546C06D9924B1F0CBCF71729BDE95CB033320F3F17E5680C313AD787`。
-  - 固化副本：`lead\next_re_20261112_r10\W110_crash\out\except_r3_20261114T215432.txt`（**必须先复制出来**：`sandbox_game` 每次 trip 重建会覆盖）。
+  - 固化副本：`leadext_re_20261112_r10\W110_crash\out\except_r3_20261114T215432.txt`（**必须先复制出来**：`sandbox_game` 每次 trip 重建会覆盖）。
   - 头四行：`EXCEPTION_ACCESS_VIOLATION` / `Access address:00000000 was read from.` / `Eip:00000000` / `Release Build: 25 by gsmallwoo - 10/30/2001 - 17:31:36`。
   - 关键寄存器：`Eax:10FDCA08 Ebx:00000005 Ecx:153ADEE0 Edx:00F9D0A0 Esi:153ADEE0 Edi:00000024`，`Esp:00F9D058`。
   - `Bytes at CS:EIP (00000000) : ?? ?? …` ⇒ Eip=0 不可读，是**取指失败**，不是数据读失败。
@@ -11662,7 +11662,7 @@ frames  ratio_p50   (按帧数分箱)
 
 - **§662-1 [已证·纠错] §653-2 的"magpie 子代理没有文件工具"是错的**
   - `w113-unlink`（magpie + GLM，正是被我判定"挂死作废"的那张）**最终完成并落盘**：
-    `lead\next_re_20261112_r10\W113_unlink\UNLINK_CALLERS.md`、`census.py`、`census_result.json`。
+    `leadext_re_20261112_r10\W113_unlink\UNLINK_CALLERS.md`、`census.py`、`census_result.json`。
   - ⇒ **magpie 子代理确实有文件读写工具**。§653-2 的推断作废。
   - ⇒ 那 4 张卡失败的真正原因仍未定（可能是我第二批卡里写了"你没有任何工具，不要试图读文件"造成自我限制，也可能是超时）。`[未证]`
   - 教训：**"子代理失败"不能直接归因为"没有工具"**；要看它是否落了盘、有没有收尾消息、以及我在 prompt 里给了什么指令。
@@ -11939,7 +11939,7 @@ frames  ratio_p50   (按帧数分箱)
 ## §669 · **真机首战成功**：4×4 建筑 16 格共享一个链头且 next 非零（不变式被破坏）；摘链后 14/16 格留下陈旧头；且 `0x10FDCA08` 是**活着的 BuildingClass 对象**（改写 §647 的解读）（2026-11-15 00:30）
 
 - **§669-1 [已证] 探针与发现（pid=32072，gamemd 启动后 +32 s 进图）**
-  - 工具：`lead\next_re_20261112_r10\W120_slots\w120_slots.py`（只读，`--self-test` 4/4 GREEN）。
+  - 工具：`leadext_re_20261112_r10\W120_slots\w120_slots.py`（只读，`--self-test` 4/4 GREEN）。
   - 首次尝试在 `[0x87F924]` 刚非零时立刻扫描，得 **0 个** BuildingClass 链头 —— 原因是**时机太早**（地图已载入但建筑尚未 spawn）。改为每 2 s 轮询 `--discover` 直到出现后，+32 s 命中。
   - 关键：**这一条要记住——"格表可读"不等于"任务已加载完"，必须等建筑出现。**
   - 发现（`chain=A`，`, cells=N` 为共享同一链头的格数）：
@@ -12183,7 +12183,7 @@ frames  ratio_p50   (按帧数分箱)
 - **§674-3 [已证·定论] 符号边界恢复必须改为 CFG 遍历，不再自研启发式**
   - 同一障碍已连续阻塞三次：§665-3（`back_decode` 181/181 失败）、§666-2（正向解码只验 5/36）、§674-1（本轮三次尝试全败）。
   - 共同根因：**本镜像无调试符号、填充不规则、函数可含多个早退块**，任何"局部启发式求边界"的做法都会失败。
-  - ⇒ **正确做法是完整控制流遍历**：从已知入口出发，跟随 `jcc` 双向、`jmp` 限窗、跳转表展开（`jmp [reg*4+imm]` 读表），遇 `ret` 收口。**W113 卡 `census.py` 已经实现了这套能力，并做过自检**（`lead\next_re_20261112_r10\W113_unlink\census.py`）。
+  - ⇒ **正确做法是完整控制流遍历**：从已知入口出发，跟随 `jcc` 双向、`jmp` 限窗、跳转表展开（`jmp [reg*4+imm]` 读表），遇 `ret` 收口。**W113 卡 `census.py` 已经实现了这套能力，并做过自检**（`leadext_re_20261112_r10\W113_unlink\census.py`）。
   - ⇒ **下一轮的第一件事：复用/移植 `census.py` 的 CFG 遍历器**，而不是继续写新的边界猜测。这是本轮最有价值的产出——它终止了一条已经浪费三次的路线。
 
 - **§674-4 [已证·本轮唯一可靠产出] `+0x520` 写点清单（13 处）仍然有效**
@@ -12808,7 +12808,7 @@ frames  ratio_p50   (按帧数分箱)
 ## §688 · **重大性质改判**：②「主崩溃」的重叠是**我们自己的测试地图生成器故意构造的**，不是常规玩法可达状态（2026-11-15 05:35）
 
 - **§688-1 [已证] 重叠的来源就是我们自己的构建脚本**
-  - `lead\next_re_20261112_r10\W110_crash\work\tools\w94_build.py`：
+  - `leadext_re_20261112_r10\W110_crash\work\tools\w94_build.py`：
     ```python
     NAPOWR_CELLS_STEP2 = [(56,46),(56,48),(56,50),(56,52),(56,54),(56,56)]
     NAPOWR_CELLS_STEP3 = [(56,46),(56,49),(56,52),(56,55),(56,58),(56,61)]
@@ -13756,7 +13756,7 @@ frames  ratio_p50   (按帧数分箱)
   - ⇒ 该数组位于一个"静态不被引用"的数据带里，很可能是某个更大结构体内嵌的成员，或由 `0x6Cxxxx` 簇通过寄存器基址访问。`[未证]`
 
 - **§711-2 [已证·本轮交付] 交接文档已生成**
-  - 路径：`lead\next_re_20261112_r10\SESSION_HANDOVER_R10.md`（10,189 字节）。
+  - 路径：`leadext_re_20261112_r10\SESSION_HANDOVER_R10.md`（10,189 字节）。
   - 内容结构：
     1. 锚点与段布局（含"段头是 RVA，绝对 VA = RVA+0x400000"的提醒）；
     2. **② 主崩溃**：机制、触发条件、4/4 对照实验、可达性、三档修复方案（推荐 A）；
@@ -13962,7 +13962,7 @@ frames  ratio_p50   (按帧数分箱)
   - 缩放玩家单位会改变**战斗结局**（少单位更易败），可能影响 `min_valid_sec` 窗口 —— 需在矩阵里适当放宽 `min_valid_sec` 或只取"仍在交战"的时段。
   - `[未证]` `PLAYER_UNIT_GRID` 的精确容量；`[未证]` 缩放后 AI 行为是否稳定。
 
-- **§715-6 [过程记录]** 本轮我在用 PowerShell 字符串拼接写补丁时把 `\r\n` 写成了**字面量**，导致语法错误；随后用行重建又破坏了缩进。**已从备份完整恢复并改用 Python 打补丁**，两次都做了 `py_compile` 验证。教训：**改代码用 Python 的字符拼接（`\n` 真实换行），不要在 PowerShell 里手拼转义序列。**
+- **§715-6 [过程记录]** 本轮我在用 PowerShell 字符串拼接写补丁时把 `\r` 写成了**字面量**，导致语法错误；随后用行重建又破坏了缩进。**已从备份完整恢复并改用 Python 打补丁**，两次都做了 `py_compile` 验证。教训：**改代码用 Python 的字符拼接（`` 真实换行），不要在 PowerShell 里手拼转义序列。**
 ## §716 · 受控 N 实验**已就绪**：`unit_scale` 全链路打通（build + runner），矩阵已建（2026-11-15 14:35）
 
 - **§716-1 [已证] `batch_runner.py` 的键传递已打通（两处都要改）**
@@ -14800,9 +14800,9 @@ frames  ratio_p50   (按帧数分箱)
   1. `ra2youli\ra2md.mix`（204,527,696 B）→ `MixFile.entries` **25 条**；
   2. 其中 `id=0xFBE0D09D size=4,819,480` = **LOCALMD.MIX**（与 §637 记录一致）→ 提取到 `W124_ini\LOCALMD.MIX`；
   3. `LOCALMD.MIX` → **187 条**内部条目；
-  4. 按 §637 已知大小 **336,535** 命中 `id=0x5B47D8D5` → **ARTMD.INI**，开头 `; ART.INI\r\n; This control file provides ...`；
-  5. 按内容签名（同时含 `[General]` 与 `[Warheads]`）命中 `id=0x8218F9F4 size=742,958` → **RULESMD.INI**，开头 `; RULE*.INI\r\n; *** Red Alert 2: Yuri's Revenge Rul...`。
-  - ⇒ **两个 INI 均已落盘**：`lead\next_re_20261112_r10\W124_ini\{RULESMD.INI, ARTMD.INI, LOCALMD.MIX}`。
+  4. 按 §637 已知大小 **336,535** 命中 `id=0x5B47D8D5` → **ARTMD.INI**，开头 `; ART.INI\r; This control file provides ...`；
+  5. 按内容签名（同时含 `[General]` 与 `[Warheads]`）命中 `id=0x8218F9F4 size=742,958` → **RULESMD.INI**，开头 `; RULE*.INI\r; *** Red Alert 2: Yuri's Revenge Rul...`。
+  - ⇒ **两个 INI 均已落盘**：`leadext_re_20261112_r10\W124_ini\{RULESMD.INI, ARTMD.INI, LOCALMD.MIX}`。
   - ⇒ §637 关于 `ra2md.mix → LOCALMD.MIX → ARTMD.INI(0x5B47D8D5)` 的记录**再次得到独立验证**（本次用 mixlib 直接读出）。
 
 - **§736-2 [已证] 提取方法要点（供复用）**
@@ -14885,9 +14885,9 @@ frames  ratio_p50   (按帧数分箱)
   - `w94_build.py` 的机制：`apply_map_override(pkg, INI_TEXT, tag)` —— 把一段 INI 追加到**构建出的地图**里。
   - 先例：
     ```python
-    CREWED_OVERRIDE        = "[NAPOWR]\r\nCrewed=no\r\n"
-    SPEED_ALL_MTNK_OVERRIDE= "[MTNK]\r\nSpeed=1\r\n"
-    PLAYER_SLOW_CLONE_OVERRIDE = "[HTNK]\r\nUIName=...\r\n..."
+    CREWED_OVERRIDE        = "[NAPOWR]\rCrewed=no\r"
+    SPEED_ALL_MTNK_OVERRIDE= "[MTNK]\rSpeed=1\r"
+    PLAYER_SLOW_CLONE_OVERRIDE = "[HTNK]\rUIName=...\r..."
     ```
   - **关键**：台账原文注明 —— "**whether the engine ADOPTS the override is exactly what m3/m4 measure live**"，且 **"W96 proved the speed knob design-invalid"**。
   - ⇒ **通过地图内嵌 INI 去改 rules 键（如 `[MTNK] Speed=1`）实测未能改变引擎行为。**
@@ -15488,7 +15488,7 @@ frames  ratio_p50   (按帧数分箱)
 - **§752-1 [已证] `expandmd01.mix` 已含 `RULESMD.INI` 条目**
   - `sandbox_game\expandmd01.mix`（4,813,968 B）共 **33 条**，其中
     `id=0x8218F9F4 size=743,215 offset=2,219,824` = **`RULESMD.INI`**。
-  - 另有 `id=0xB4E00D21 size=465,788` 内容以 `[General]\r\nSpyMoneyStealPercent=0.05\r\nCampaignMone...` 开头 ⇒ 表明该 MIX 是一个**MOD 数据包**。
+  - 另有 `id=0xB4E00D21 size=465,788` 内容以 `[General]\rSpyMoneyStealPercent=0.05\rCampaignMone...` 开头 ⇒ 表明该 MIX 是一个**MOD 数据包**。
   - ⇒ 加载顺序（§740-2）为 `RA2MD.MIX → EXPANDMD01.MIX` ⇒ **`expandmd01.mix` 内的 `RULESMD.INI` 才是引擎实际使用的那份**。
   - ⇒ **在此之前我分析的 `LOCALMD.MIX → RULESMD.INI`（742,958 B）不是最终生效版本**（两者差 257 字节）。
 
@@ -15547,8 +15547,8 @@ frames  ratio_p50   (按帧数分箱)
 - **§753-3 [已证·关键] 条目内容自带覆盖说明**
   - 该 `RULESMD.INI` 开头 120 字节：
     ```
-    ; RULE*.INI\r\n
-    ; *** Red Alert 2: Yuri's Revenge Rules ***\r\n
+    ; RULE*.INI\r
+    ; *** Red Alert 2: Yuri's Revenge Rules ***\r
     ; If placed in game directory, it will override built in value...
     ```
   - ⇒ **文件文档明确声明："放到游戏目录即可覆盖内置值"**。
@@ -15613,7 +15613,7 @@ frames  ratio_p50   (按帧数分箱)
 
 - **§754-5 [已证·下轮正确做法]**
   - 用**与 §708 完全相同的参数**（活跃场次、`hunt=true`、默认 `unit_scale=1.0`）跑探针趟；
-  - `RULEMD9.INI` 只放 `[MTNK]\r\nStrength=99999\r\n`；
+  - `RULEMD9.INI` 只放 `[MTNK]\rStrength=99999\r`；
   - 单位一出现即扫字段（预期 3–5 s 内可见实例）；
   - 读 `offs(99999)` 与 `offs(300)`：
     | 观测 | 结论 |
@@ -15775,7 +15775,7 @@ frames  ratio_p50   (按帧数分箱)
     same id set: True
     identical=32  differing=1
       DIFF id=0x8218F9F4  743215 -> 743254  (delta +39)
-    目标条目尾部: ...[105mm]\r\nROF=600\r\n[105mmE]\r\nROF=600\r\n
+    目标条目尾部: ...[105mm]\rROF=600\r[105mmE]\rROF=600\r
     ```
   - ⇒ **结构层面完全正确**：33 条、id 集相同、32 条字节一致、只有目标按预期 +39 字节。
 
@@ -15855,7 +15855,7 @@ frames  ratio_p50   (按帧数分箱)
     same id set: True
     identical=32  differing=1
        DIFF 0x8218F9F4 743215 -> 743254
-    target tail: ...[105mm]\r\nROF=600\r\n[105mmE]\r\nROF=600\r\n
+    target tail: ...[105mm]\rROF=600\r[105mmE]\rROF=600\r
     ```
   - ⇒ **结构验证全部通过，物理布局已保持。**
 
@@ -15953,9 +15953,9 @@ frames  ratio_p50   (按帧数分箱)
   4. 其它未知校验（如 CRC）。
 
 - **§762-6 [已证·下一步（明确、便宜）]**
-  - 把追加内容改为**40 字节**（末尾加 1 个 `\r\n` 或空格），使插入长度为 4 的倍数：
+  - 把追加内容改为**40 字节**（末尾加 1 个 `\r` 或空格），使插入长度为 4 的倍数：
     ```ini
-    \r\n[105mm]\r\nROF=600\r\n[105mmE]\r\nROF=600\r\n\r\n
+    \r[105mm]\rROF=600\r[105mmE]\rROF=600\r\r
     ```
   - 其余步骤不变（含 `size_field = maxend + 9`）。
   - ⇒ **这是基于"原档 offset 全 4 对齐"这一已证事实的合理推断**，成本仅一次重打包 + 一趟真机。
@@ -16228,7 +16228,7 @@ frames  ratio_p50   (按帧数分箱)
 ## §769 · 交付可复用工具 `w125_mixedit.py`：加密头 MIX 的**等长度安全编辑器**（目标 ③）（2026-11-16 06:05）
 
 - **§769-1 [已证] 工具路径与用法**
-  - `lead\next_re_20261112_r10\W125_mixtool\w125_mixedit.py`
+  - `leadext_re_20261112_r10\W125_mixtool\w125_mixedit.py`
   - 命令：
     ```
     python w125_mixedit.py <mix> --list
@@ -16247,7 +16247,7 @@ frames  ratio_p50   (按帧数分箱)
   | 测试 | 结果 |
   |---|---|
   | `--list` | 列出 33 条（id/offset/size/4 对齐），并校验 `size_field == maxend+9` **True** |
-  | `--show --find` | 正确定位锚点：`context: ...; anti-armor weapon\r\n[105mm]\r\nDamage=65\r\nROF=60\r\nRange=5...` |
+  | `--show --find` | 正确定位锚点：`context: ...; anti-armor weapon\r[105mm]\rDamage=65\rROF=60\rRange=5...` |
   | dry-run 等长度替换 | `file size unchanged: True`；`entries differing: ['0x8218f9f4'] (expect exactly one)`；未写入 |
   | 不同长度替换 | **被拒绝**，原档未被修改（sha256 `0C0A64E7…` 不变） |
 
@@ -16477,7 +16477,7 @@ frames  ratio_p50   (按帧数分箱)
 - **§775-4 [已证·本会话最终交付物清单]**
   | 交付物 | 路径 | 内容 |
   |---|---|---|
-  | 交接文档（v2） | `lead\next_re_20261112_r10\SESSION_HANDOVER_R10.md` | 25,046 B；②③ 结论 + ① 成分模型 v2 + 方法纪律（14 类失败） |
+  | 交接文档（v2） | `leadext_re_20261112_r10\SESSION_HANDOVER_R10.md` | 25,046 B；②③ 结论 + ① 成分模型 v2 + 方法纪律（14 类失败） |
   | MIX 等长度编辑器 | `...\W125_mixtool\w125_mixedit.py` | 五道护栏、dry-run 默认、自动备份、读回校验 |
   | 台账正本 | `lead\GOAL_THREE_TARGETS_20261018.md` | §635–§775，含全部证据与撤回记录 |
   | 原始测量数据 | `...\W123_measure\*.tsv` | 可用真实时间戳随时重算 |
@@ -18965,7 +18965,7 @@ frames  ratio_p50   (按帧数分箱)
        且节点 `ESI` 落在 `0x15B4DEE0–0x15CADEE0`、**低 16 位恒为 `DEE0`**。
 
 - **§829-1 [已证·普查范围与方法]** `W127_reach\crash_log_census2.py` + `dedupe_and_s1.py` + `eip0_analysis.py`：
-  扫 `ra2youli\`、`lead\next_re_20261112_r10\`、`lead\next_re_20261112_r02\` 下全部 `except*.txt`（102 个），
+  扫 `ra2youli\`、`leadext_re_20261112_r10\`、`leadext_re_20261112_r02\` 下全部 `except*.txt`（102 个），
   按 **sha1 去重**（同一份文件被 harness 复制进各 trip 的 `baseline_except\`，故文件数 ≠ 事件数）。
 
 - **§829-2 [已证·三种签名]**
@@ -20775,7 +20775,7 @@ frames  ratio_p50   (按帧数分箱)
     图谱不是"凑出来的 988"，二进制里也确实只有这 988 个类型；**双向都没有多余项**。
   - ⇒ 也说明 §846/§848 那次"1,305 → 1,214 虚表"的清洗没有误删类型（若误删，差集不会为 0）。
 
-- **§859-8 [已证·产物]** `lead\next_re_20261112_r10\W132_arrays\`
+- **§859-8 [已证·产物]** `leadext_re_20261112_r10\W132_arrays\`
   | 文件 | 内容 |
   |---|---|
   | **`W132_ARRAYS.md`** | 本轮报告（含完整推导、反汇编证据、诚实账） |
@@ -20830,7 +20830,7 @@ frames  ratio_p50   (按帧数分箱)
   差 **2**。可能是 2 个导入符号没有建立对应函数条目（例如只有 ordinal、或名为 `X` 之类的异常项）。
   这不影响 §860-3 的结论（差额 370 已按函数口径精确对上），但**未逐条核对**是哪 2 个符号。
 
-- **§860-6 [已证·产物]** `lead\next_re_20261112_r10\W134_live\`
+- **§860-6 [已证·产物]** `leadext_re_20261112_r10\W134_live\`
   | 文件 | 内容 |
   |---|---|
   | `GapProbe.java` | 差额归因（管理器总数 / 枚举数 / 外部函数 / 按空间分布 / 判决） |
@@ -21026,7 +21026,7 @@ frames  ratio_p50   (按帧数分箱)
      图谱仍是 12,916 行。**是否合并需要单独决定**（合并会改变所有下游统计的分母）。
   4. 未覆盖残余 834,210 − 281,623 = **552,587 字节**仍无解释，其中包含 21 个 4–64 KB 的大 run。
 
-- **§864-6 [已证·产物]** `lead\next_re_20261112_r10\W135_ds\T4_textcov\`
+- **§864-6 [已证·产物]** `leadext_re_20261112_r10\W135_ds\T4_textcov\`
   | 文件 | 内容 |
   |---|---|
   | `new_functions.tsv` | **5,875 行**：`entry, size, evidence, first_bytes` |
@@ -21210,7 +21210,7 @@ frames  ratio_p50   (按帧数分箱)
   3. 这 12 个 `AbstractClass*` 数组各自的**用途**完全未知（哪个存子弹、哪个存待删、哪个存建筑……）。
   4. 数组清单**尚未合并进 `instance_arrays.tsv`**，也**未更新任何下游统计**。
 
-- **§867-6 [已证·产物]** `lead\next_re_20261112_r10\W135_ds\T1_all_vector_globals\`
+- **§867-6 [已证·产物]** `leadext_re_20261112_r10\W135_ds\T1_all_vector_globals\`
   | 文件 | 内容 |
   |---|---|
   | **`vector_globals.tsv`** | 142 行 × 11 列（element/base/items/count/vftable/col/td/mangled/has_dynamic_store/has_base_store/n_stores） |
@@ -21294,7 +21294,7 @@ frames  ratio_p50   (按帧数分箱)
      （例如待删除队列）—— 本轮没有证据支持，也**没有证据排除**。
   3. §868-2 的"47 个调用者里只有 3 个内联 push"**我未独立复算**（只复算了 §868-1 那条）。
 
-- **§868-8 [已证·产物]** `lead\next_re_20261112_r10\W135_ds\T2_refute\`
+- **§868-8 [已证·产物]** `leadext_re_20261112_r10\W135_ds\T2_refute\`
   `t2_refute.py`、`verdicts.tsv`、`counter_evidence.txt`（946 行）、`report.md`。
 
 ## §869 · **`0x006DD8B0` 的逐帧循环清单：实际 **21 条回边 / 20 个不同循环**，子代理只报了 1 个 —— 我重做并给出权威表**（2026-11-15 15:45）
@@ -22256,7 +22256,7 @@ frames  ratio_p50   (按帧数分箱)
      与 `Sleep(1000)` 的时间节流对齐。
   7. 本轮**未使用真机**（虽已获授权），因为纯静态已能闭合链条；真机可用于验证 §881-5/§881-7-4。
 
-- **§881-8 [已证·产物]** `lead\next_re_20261112_r10\W134_live\w134b_reach_frame.py` + `reach.log`
+- **§881-8 [已证·产物]** `leadext_re_20261112_r10\W134_live\w134b_reach_frame.py` + `reach.log`
   （可复跑：BFS 深度、迭代器清单、不可达清单、主循环调用者）。
 
 ## §882 · **【排除最大嫌疑】SYNC 转储（`0x64DEA0` 11 KB / `0x6516F0`）由命令行开关门控，正常游戏完全不执行 —— 且顺手拿到完整命令行开关表**（2026-11-15 20:05）
@@ -22413,7 +22413,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §884 · **首次真机实测（用户已授权）：确认 3 条静态结论 + 发现 3 个真机专属事实；但**未能进局** —— 合成输入对该游戏无效**（2026-11-15 21:40）
 
-> 工具：`lead\next_re_20261112_r10\W136_live2\`（`w136_poll.py` 内存轮询、
+> 工具：`leadext_re_20261112_r10\W136_live2\`（`w136_poll.py` 内存轮询、
 > `w136b_eipsample.py` EIP 采样、`probe_wow64_ctx.py` API 判定、`w137_nav.py` 导航尝试）。
 > 全部只读，除合成鼠标输入外未向目标写任何数据。**沙盒事后完全干净**（哈希/`expandmd01.mix`/`except.txt` 均未变，无残留进程）。
 
@@ -22648,7 +22648,7 @@ frames  ratio_p50   (按帧数分箱)
 ## §887 · **【真机·首次进局】主菜单一次点击后进入 `[2]0LoadBench_U0800.yrm` 遭遇战；顺带活体验证 9 个实例数组的布局与「`AbstractClass::Array` 完整性」**（2026-11-16）
 
 > 用户本轮明示授权「只读 + 合成输入」。全程只读内存 + 一次鼠标点击；零注入、零 attach、零写目标进程。
-> 详细报告：`lead\next_re_20261116_r11\W154_live\W154_LIVE.md`。脚本 7 个，证据 4 份，全部可复跑。
+> 详细报告：`leadext_re_20261116_r11\W154_live\W154_LIVE.md`。脚本 7 个，证据 4 份，全部可复跑。
 
 - **§887-1 [已证·首次进局]** 启动后菜单期 `mode=0`、`frame=0`、可见 Win32 `Button` 数 **0**（稳定约 40 s）；
   一次点击后 **`mode 0→5`**，随后 60 s 内 `frame` 4494→6360（**31.13 帧/s**）。
@@ -22699,7 +22699,7 @@ frames  ratio_p50   (按帧数分箱)
 ## §888 · **【推翻已发布数字】① 的 `r=0.921` 不是全语料相关（池化实测 0.137）；2:1 台阶是采样口径造成的假象；但"子弹越多越慢"这个机制由**趟内配对**独立坐实（19/19 正，中位 +40.4 ms）**（2026-11-16）
 
 > W153 独立复核（DeepSeek-V4.1-Flash，只读 `run.ndjson`，不碰活进程）+ **Lead 亲验**（自写实现，独立于 W153 脚本）。
-> 证据：`lead\next_re_20261116_r11\W153_audit\AUDIT.md`、`W154_live\EVIDENCE\verify_w153.log`、`W154_live\verify_w153.py`。
+> 证据：`leadext_re_20261116_r11\W153_audit\AUDIT.md`、`W154_live\EVIDENCE\verify_w153.log`、`W154_live\verify_w153.py`。
 
 - **§888-1 [已证·Lead 亲验] 池化相关远低于已发布值**：128 趟 `run.ndjson` → 116 趟可用、1,220 个 10 s 窗，
   **pooled `r(子弹数, ms/帧) = 0.1372`**；W153 用另一套筛选得 **0.07**。两者同向同量级。
@@ -22733,7 +22733,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §889 · **W151（子弹成本）交付与其"每 tick 派发点"的复核：容器地址/mode 修正可用；但 `0x55B8F0` 是立即数中间、`FF 5x 5C` 命中含假阳性 ⇒ 派发链仍 `[未证]`**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r11\W151_bulletcost\BULLET_COST.md`（DeepSeek-V4.1-Flash，静态）。
+> 卡：`leadext_re_20261116_r11\W151_bulletcost\BULLET_COST.md`（DeepSeek-V4.1-Flash，静态）。
 > Lead 用独立方法（capstone + pefile + 逐字节扫描）复核了它的**地址级**结论，结果三正两负。
 
 - **§889-1 [已证·已复核] 容器基址**：`0xA8ED40`（vptr）/ Items `0xA8ED44` / Capacity `0xA8ED48` /
@@ -22764,7 +22764,7 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §890 · **W152（②-b 成因 B）判决：静态不可判 —— 但排除 3 条、并找到"调过摘链 ≠ 摘过链"的第二形态**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r11\W152_causeb\CAUSE_B.md`（DeepSeek-V4.1-Flash，静态，未用 Ghidra）。
+> 卡：`leadext_re_20261116_r11\W152_causeb\CAUSE_B.md`（DeepSeek-V4.1-Flash，静态，未用 Ghidra）。
 > **Lead 未逐条复核**（本轮预算用于 §887/§888/§889 的复核）；以下按其自身证据登记，凡我未验者标 `[转引]`。
 
 - **§890-1 [转引·判决] 成因 B = 静态不可判**。问题等价于"是否存在释放 `BuildingClass` 而不先以 mode 0 调槽 73 的站点"，
@@ -22803,8 +22803,8 @@ frames  ratio_p50   (按帧数分箱)
 
 ## §891 · **W155（每 tick 数组派发点）：`0x55B8F0` 是指令边界、确为 11 路 AI 派发阶梯，但在本镜像里【零静态引用】；真正在每帧路径上的 `0x55AFB0` 遍历的是【非对象数组】⇒「每 tick 遍历对象数组调 AI」这层代码仍未被定位**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r12\W155_dispatch\DISPATCH_SITE.md`（magpie-anthropic / `work/cn:hy4flash-free`，静态）。
-> Lead 用自建工具链 `lead\next_re_20261116_r12\_lead_audit\` **独立复算**了它的 12 条 LEAD_AUDIT 项，**12/12 全部通过**。
+> 卡：`leadext_re_20261116_r12\W155_dispatch\DISPATCH_SITE.md`（magpie-anthropic / `work/cn:hy4flash-free`，静态）。
+> Lead 用自建工具链 `leadext_re_20261116_r12\_lead_audit\` **独立复算**了它的 12 条 LEAD_AUDIT 项，**12/12 全部通过**。
 
 ### §891-1 【推翻 §889-3】`0x55B8F0` **是指令边界**；§889 的"立即数中间"结论是错的
 
@@ -22907,7 +22907,7 @@ W156 复核 HeapFree 时，其"字节通道"与"Ghidra 通道"**都只找到 3 �
 
 ## §892 · **W156（②-b 成因 B）：注销原语已钉死（`0x45AE10` DVC::Delete + `0x43BCF0` destroying-dtor）；判决仍"静态不可判"但理由升级为原理性；同时【推翻】其"HeapFree 3 处"——真值 4 处（台账 §654-1 是对的）**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r12\W156_free\FREE_PRIMITIVE.md`（magpie-anthropic / `work/cn:hy4flash-free`，静态 + Ghidra）。
+> 卡：`leadext_re_20261116_r12\W156_free\FREE_PRIMITIVE.md`（magpie-anthropic / `work/cn:hy4flash-free`，静态 + Ghidra）。
 > Lead 用 `_lead_audit\audit_w156.py` 独立复算其 3 条 LEAD_AUDIT：**2 条通过、1 条被推翻**。
 
 ### §892-1 [已证·复核通过] 注销 + 释放原语三件套
@@ -23009,7 +23009,7 @@ Lead 独立全节扫描（`mov`/`add`/`sub`/`inc`/`dec`/`or`/`and`/`xor` 到绝�
 
 ## §893 · **Lead 独立复算 ① 的证据链：分桶表与"趟内配对 19/19 正、中位 +40.38 ms"被完整复现；并修正了 ① 的数据口径（语料有【两套 schema】，混用会静默丢掉 130/137 个文件）**（2026-11-16）
 
-> 本节的数字**全部由 Lead 自己写的脚本**产出：`lead\next_re_20261116_r12\_lead_audit\recompute_bullets.py`
+> 本节的数字**全部由 Lead 自己写的脚本**产出：`leadext_re_20261116_r12\_lead_audit\recompute_bullets.py`
 > （流式读，不复用 W158/W153 任何代码）。原始输出：`_lead_audit\FULL_recompute.txt`。
 > 目的有二：① 给 W158 的交付准备独立对照基线；② 在真机门禁前把静态可复现的东西钉死。
 
@@ -23067,7 +23067,7 @@ Lead 独立全节扫描（`mov`/`add`/`sub`/`inc`/`dec`/`or`/`and`/`xor` 到绝�
 
 ## §894 · **W157 判决坐实：`0x67D300` 是 COM/OLE 存档序列化器、被 `mode==0` + 一次性标志挡在每帧之外 ⇒ §882-5/§873 的「每帧主要候选」必须撤掉；但 `0x55AFB0` 不受此门控（Lead 补充定位）**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r12\W157_67d300\RULING_67D300.md`（magpie-anthropic / `work/cn:hy4flash-free`，静态 + Ghidra）。
+> 卡：`leadext_re_20261116_r12\W157_67d300\RULING_67D300.md`（magpie-anthropic / `work/cn:hy4flash-free`，静态 + Ghidra）。
 > Lead 用 `_lead_audit\audit_w157.py` 独立复算其 3 条 LEAD_AUDIT：**3/3 通过**，并补查了一条它没查的事。
 
 ### §894-1 [已证·复核通过] `0x67D300` 的三个硬指标
@@ -23139,7 +23139,7 @@ W157 发现 W151 的 `fn_67cef0_bulletloop.log` 把 `0x67CC30`（Ghidra `contain
 
 ## §895 · **W158 交付：① 的证据链基线落地；Lead 独立复算 4/5 项逐位一致、第 5 项是口径差而非错误。重大口径更正：`t_monotonic` 量化 15.625 ms 且 13 个文件完全没有该字段 ⇒ 必须改用 `t_perf_ns`**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r12\W158_baseline\PERF_BASELINE_V2.md`（708 行，magpie-anthropic / `work/cn:deepseek-v4.1-flash`，effort=high，纯数据）。
+> 卡：`leadext_re_20261116_r12\W158_baseline\PERF_BASELINE_V2.md`（708 行，magpie-anthropic / `work/cn:deepseek-v4.1-flash`，effort=high，纯数据）。
 > Lead 用 `_lead_audit\audit_w158.py` 独立复算其 A-1/A-3/A-4/A-6/A-7。
 
 ### §895-1 抽验结果：5 项里 **4 项逐位一致**
@@ -23201,7 +23201,7 @@ W157 发现 W151 的 `fn_67cef0_bulletloop.log` 把 `0x67CC30`（Ghidra `contain
 ## §896 · **W159 真机（用户当轮明示授权）：`0x55B8F0` 那段 11 路 AI 派发阶梯在【818 万次局内 EIP 采样中 0 命中】而正对照命中 87 次 ⇒ 它不是每帧派发点；并修正 `mode=5 ≠ 局内`**（2026-11-16）
 
 > 用户授权原文（ask_user_question）：**"授权全部：启动 + 只读内存 + 合成输入"**。
-> 执行者：Lead 亲执。交付：`lead\next_re_20261116_r12\W159_live\W159_LIVE.md`。
+> 执行者：Lead 亲执。交付：`leadext_re_20261116_r12\W159_live\W159_LIVE.md`。
 > 卫生：`gamemd.exe`/`ddraw.dll` SHA-256 **未变**、`expandmd01.mix` 未变、**`except.txt` 长度+mtime 均未变（零新崩溃）**、
 > 无残留进程；**唯一被写文件 = `ra2youli\RA2MD.INI`**（游戏自身持久化 `[Skirmish]`，与 R11 同）。
 
@@ -23411,7 +23411,7 @@ W157 判定它在"`mode==0` 且首次"写档时被置 1。本局启动确实经�
 
 ## §898 · **W161（0.65 ms/发 归因）：它不是真实的每发 CPU 成本（更新代码静态上界比它小 3.6×–1083×），也不是干净上界（量化使高端真值反而是 1.19–1.90 ms/发）⇒ 只能当"不可分辨的帧台阶聚合量"；并首次钉死绘制派发点 `0x6D8DB0`（视口裁剪后调槽 `0x104`）**（2026-11-16，R12 第 2 轮）
 
-> 卡：`lead\next_re_20261116_r12\W161_bulletcost\BULLET_COST_ATTRIB.md`（magpie-anthropic / `work/cn:hy4flash-free`，纯 capstone，无 Ghidra）。
+> 卡：`leadext_re_20261116_r12\W161_bulletcost\BULLET_COST_ATTRIB.md`（magpie-anthropic / `work/cn:hy4flash-free`，纯 capstone，无 Ghidra）。
 > Lead 用 `_lead_audit\audit_w161.py` 独立复算其 3 条 LEAD_AUDIT：**3/3 通过**（1 处口径差已定位）。
 
 ### §898-1 抽验结果
@@ -23513,7 +23513,7 @@ W157 判定它在"`mode==0` 且首次"写档时被置 1。本局启动确实经�
 
 ## §899 · **W160（AI 派发定位）：独立复核 §897 全部成立；8 个站点身份重做（`0x55B610`=LogicClass 的 `ObjectClass*`、`0x55B63E`=AnimClass 且【在 mode∈{0,5} 时被跳过】）；三种"漏掉形态"全部否证**（2026-11-16）
 
-> 卡：`lead\next_re_20261116_r12\W160_aidispatch\AI_DISPATCH.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
+> 卡：`leadext_re_20261116_r12\W160_aidispatch\AI_DISPATCH.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
 > Lead 用 `_lead_audit\audit_w160.py` 独立复算其 LEAD_AUDIT：**A1–A5 全 PASS**；A6 由 Lead 补做并**确认其结论**。
 
 ### §899-1 抽验结果（6 项字节 + 站点计数 + 门控）
@@ -23702,7 +23702,7 @@ Lead 独占分析（`_lead_audit\EVIDENCE_bulletai_calls.txt` / `EVIDENCE_bullet
 
 ## §901 · **W163（脏矩形机制）：结构全证——容器布局、`0x6D2790` 的 O(k²) 合并、子弹→脏矩形的深度 3 路径都成立；但【Lead 用数据排除】这条链不是 ① 的中介（趟级 r(b_max, dr_max) = −0.089，脏矩形峰值最高的趟子弹全是 0）**（2026-11-16，R12 第 3 轮）
 
-> 卡：`lead\next_re_20261116_r12\W163_dirtyrect\DIRTYRECT.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
+> 卡：`leadext_re_20261116_r12\W163_dirtyrect\DIRTYRECT.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
 > Lead 用 `_lead_audit\audit_w163.py` 独立复算其 3 条 LEAD_AUDIT：**3/3 全 PASS**，并补做了一项数据判决。
 
 ### §901-1 抽验结果
@@ -23950,7 +23950,7 @@ Lead 自检（`_lead_audit\robustness_903.py` → `EVIDENCE_robustness_903.txt`�
 
 ## §904 · **W164（移动/寻路成本）：移动门控已用字节钉死（`[loco+0x54]==-1` 或 `[loco+0x5F]==0` ⇒ 跳过寻路）；每帧更新槽是 `+0x40` 而非 `+0x5C`；Lead 补算指出数量级其实**偏向 N=1500** 而非"两不可判"**（2026-11-16，R12 第 4 轮）
 
-> 卡：`lead\next_re_20261116_r12\W164_locomotion\LOCOMOTION_COST.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
+> 卡：`leadext_re_20261116_r12\W164_locomotion\LOCOMOTION_COST.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
 > Lead 用 `_lead_audit\audit_w164.py` 独立复算其 3 条 LEAD_AUDIT：**A1/A2 逐字节 PASS，A3 PASS**，并对 A3 的两处表述做了补正。
 
 ### §904-1 抽验结果
@@ -24083,7 +24083,7 @@ if byte[loco + 0x5F] == 0 → 未移动 ⇒ 跳过寻路（不是"移动中"）
 ## §906 · **W165 真机（第 5 轮授权）：探针可用性确立，首次拿到运行时 `objects / lc_count / with_loco / has_target / moving` 五个读数；但标准遭遇战地图的对象规模太小（35 对象 / 7 移动），无法检验「成本 ∝ 移动中对象数」**（2026-11-16）
 
 > 用户本轮明示授权："只读内存 + 合成输入（不改游戏文件）"。
-> 交付：`lead\next_re_20261116_r12\W165_live\`（`w165_probe.py`、`EVIDENCE\`）。
+> 交付：`leadext_re_20261116_r12\W165_live\`（`w165_probe.py`、`EVIDENCE\`）。
 > 卫生：`gamemd.exe`/`ddraw.dll` SHA-256 未变、`expandmd01.mix` 未变、`except.txt` 未变（零新崩溃）。
 
 ### §906-1 [已证] 探针可用，全部字段都有有效读数
@@ -24158,7 +24158,7 @@ if byte[loco + 0x5F] == 0 → 未移动 ⇒ 跳过寻路（不是"移动中"）
 ## §907 · **【① 的答案】真机同场景实测：`cpu/帧` 与「**移动中对象数**」强正相关（r=+0.76），与「总对象数」**负**相关（r=−0.55）；每移动对象成本 **0.284±0.029 ms（CV=0.101）** ⇒ 成本主因是"移动中的对象"，不是子弹、也不是对象总数**（2026-11-16，R12 第 5 轮，W165 真机）
 
 > 用户本轮明示授权："只读内存 + 合成输入（不改游戏文件）"。
-> 交付：`lead\next_re_20261116_r12\W165_live\`（`w165_probe.py` / `w165_probe2.py` / `drag_move.py`、`EVIDENCE\`）。
+> 交付：`leadext_re_20261116_r12\W165_live\`（`w165_probe.py` / `w165_probe2.py` / `drag_move.py`、`EVIDENCE\`）。
 > 卫生：`gamemd.exe`/`ddraw.dll` SHA-256 未变、`expandmd01.mix` 未变、`except.txt` 未变（零新崩溃）。
 
 ### §907-1 方法（全部只读）
@@ -24374,7 +24374,7 @@ if byte[loco + 0x5F] == 0 → 未移动 ⇒ 跳过寻路（不是"移动中"）
 > 外加 `frame`/`mode` 两个既有判别量。**未注入输入**（进局用的点击是既有 W165 流程的一部分，
 > 但本轮授权文字为"只读两个 dword"，故如实登记：进局用了 3 次既有坐标点击，
 > 除此之外未做任何其他合成输入）。
-> 交付：`lead\next_re_20261116_r12\W167_live\`。
+> 交付：`leadext_re_20261116_r12\W167_live\`。
 
 ### §909-1 [已证] 读数
 
@@ -24525,7 +24525,7 @@ if byte[loco + 0x5F] == 0 → 未移动 ⇒ 跳过寻路（不是"移动中"）
 
 ### §910-6 W168 独立复核结果（Lead 抽验：**全部通过**，含一处我自己的取窗 bug）
 
-> 卡：`lead\next_re_20261116_r12\W168_iniwildcard\INI_MERGE.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
+> 卡：`leadext_re_20261116_r12\W168_iniwildcard\INI_MERGE.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
 > Lead 用独立脚本复核其 3 条 LEAD_AUDIT。
 
 | 项 | W168 | Lead 复核 | 判定 |
@@ -25041,7 +25041,7 @@ Lead 亲做（`_lead_audit\EVIDENCE_70D4A0.txt`、`EVIDENCE_7014A0_identity.txt`
 - P3 寄存器：`0x43F188 mov ebp,[esp+0xBC]`（mode）→ **`0x43F241 xor ebp,ebp`**（被覆写为循环计数）。
 - ⇒ **[已证] mode 0 = Limbo（摘链）、mode 1/3 = Unlimbo（挂链）、mode 2 两者都不碰。§914 的结论成立。**
 
-### §915-2 R13 卡包已建立（`lead\next_re_20261116_r13\`）
+### §915-2 R13 卡包已建立（`leadext_re_20261116_r13\`）
 
 | 文件 | 内容 |
 |---|---|
@@ -25067,7 +25067,7 @@ Lead 亲做（`_lead_audit\EVIDENCE_70D4A0.txt`、`EVIDENCE_7014A0_identity.txt`
 
 ### §915-5 W170 交付与抽验：**`[+0x81]` = "已 Limbo"标志（极性已证）；`0x7014A0` = `TechnoClass::SetOwner`（不是我猜的"重定位"）；mode 2 零 grid 操作**
 
-> 卡：`lead\next_re_20261116_r13\W170_mode2\MODE2_AND_0x81.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
+> 卡：`leadext_re_20261116_r13\W170_mode2\MODE2_AND_0x81.md`（magpie-anthropic / `work/cn:hy4flash-free`，capstone + Ghidra）。
 > Lead 用独立脚本复核其 3 条 LEAD_AUDIT：**全部 PASS**。
 
 | 项 | W170 | Lead 复算 | 判定 |
@@ -25115,7 +25115,7 @@ Lead 亲做（`_lead_audit\EVIDENCE_70D4A0.txt`、`EVIDENCE_7014A0_identity.txt`
 
 ## §916 · **【推翻我自己 §909-3 的结论】`FootClass::AI` 的帧节流只跳过 60 条指令（应答/声音块），**locomotion 每帧都跑** ⇒ 「单次 4.54 ms」作废，0.284 ms 就是"每移动对象每帧"**（2026-11-16，R12 第 14 轮，W171 发现 + Lead 字节复验）
 
-> 卡：`lead\next_re_20261116_r13\W171_cost_breakdown\COST_BREAKDOWN.md`
+> 卡：`leadext_re_20261116_r13\W171_cost_breakdown\COST_BREAKDOWN.md`
 > （magpie-anthropic / `work/cn:deepseek-v4.1-flash`, effort=high，纯 capstone）。
 > Lead 用独立脚本复算其 3 条 LEAD_AUDIT：**3/3 全部 PASS**，并复验其 2 处 DISAGREE：**均成立**。
 
@@ -25210,7 +25210,7 @@ R12 第 14 轮我推翻了 §909-3（3 轮前刚"钉死"的数），而 W171 又
 ## §917 · **【① 的最终答案】真机 EIP 分桶：CPU 大头在**图像解码/绘制**，不在游戏逻辑——三个小函数占 78.7%（RLE 解码 22.3% + 调色板转换 34.8% + 尺寸换算 21.6%）；A\* 与整条寻路链 **0 命中**（2026-11-16，R12 第 15 轮，W172 真机）
 
 > 用户本轮明示授权："启动 + 只读内存 + 合成输入"。
-> 交付：`lead\next_re_20261116_r13\W172_live\`（`w172_probe.py`、`dump_eip.py`、`EVIDENCE\`）。
+> 交付：`leadext_re_20261116_r13\W172_live\`（`w172_probe.py`、`dump_eip.py`、`EVIDENCE\`）。
 > 卫生：`gamemd.exe`/`ddraw.dll` SHA-256 未变、`expandmd01.mix` 未变、`except.txt` 长度+mtime 均未变（零新崩溃）。
 
 ### §917-1 方法
@@ -25624,7 +25624,7 @@ slot 65 (+0x104) 入口
 
 ### §921-1 交付物
 
-- **`lead\next_re_20261116_r13\TECHNICAL_REPORT.md`**（19,983 B，9 章）
+- **`leadext_re_20261116_r13\TECHNICAL_REPORT.md`**（19,983 B，9 章）
   - §0 一页结论（给决策用）
   - §1 ① 多单位卡顿（因果链 / 真机 CPU 分布 / 21.6% 的 O(n) 缺陷 / 三条纠正 / 6 项整改排序）
   - §2 ②-a 崩溃守卫
@@ -26373,7 +26373,7 @@ vftable 初始化 **0 处**。⇒ 这两个静态容器的 vftable 不是通过�
 > 卡号 W176｜目标 `ra2youli\gamemd.exe` SHA256 `73201CC0…F67476`｜ImageBase `0x400000`｜`.text` = `[0x401000, 0x7E038D)` 共 4,060,045 B。
 > 审计裁决：**PASS**（`W176_place81\_audit\VERDICT.md`）：三条核心结论经审计 A/B/C 三通道独立复算完全一致，无应降级项。
 > 正文仅收录审计 PASS 的三条核心结论及其附加限定条件；未闭合/仅静态的项见文末「本节未决」。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `W176_place81\...` 给出。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `W176_place81\...` 给出。
 
 ### 一、`[+0x81]` 全读写穷举 [已证]
 
@@ -26519,7 +26519,7 @@ vftable 初始化 **0 处**。⇒ 这两个静态容器的 vftable 不是通过�
 ## §931 · [0x8871E0] = RulesClass（非多态）：+0x1808=RadApplicationDelay、+0x172C=CrateRadius，两个全局开关的写者清点（2026-11-17，R14 第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）【更正 §916-2、§924-2】
 
 > 卡 W175｜执行 work/cn:hy4flash-free，审计 work/cn:deepseek-v4.1-flash（异族独立复算，全程自写脚本 `W175_global8871\_audit\a1..a10`，未 import/复制 `work\`）。
-> 审计裁决 **PARTIAL**：五条核心结论独立复算全部一致、保持 [已证]；卡面 P1 推翻成立、P2 按「字段身份推翻 / 用法保留」分写；另落实 D5 一个子项降级与 `+0x172C` getter 订正。正文只写 PARTIAL 后仍成立的部分，未闭合项见 §931-9。证据路径相对 `lead\next_re_20261117_r14\`。
+> 审计裁决 **PARTIAL**：五条核心结论独立复算全部一致、保持 [已证]；卡面 P1 推翻成立、P2 按「字段身份推翻 / 用法保留」分写；另落实 D5 一个子项降级与 `+0x172C` getter 订正。正文只写 PARTIAL 后仍成立的部分，未闭合项见 §931-9。证据路径相对 `leadext_re_20261117_r14\`。
 
 ### §931-1 [已证] 类身份：`[0x8871E0]` = RulesClass，**非多态**（无 vftable / 无 RTTI）
 
@@ -26623,7 +26623,7 @@ W175 卡 `W175_global8871\coverage_delta.tsv`：**20 行**（1 表头行 + 19 �
 
 > 卡号 C04｜目标 `ra2youli\gamemd.exe`（ImageBase 0x400000，SHA-256 73201CC0…F67476，只读）｜片：`function_atlas.tsv` 逻辑行 3877–5168（1292 函数），入口 **0x004F1840–0x0054A28E**（实测 span 363,086 B）。
 > 审计裁决 **PARTIAL**（`C04_census\_audit\VERDICT.md` §7）：三个核心数字经不依赖 atlas 的独立通道复算 3/3 一致、数据可信；报告层有分级虚高与表述失真，须改后合入。本节为台账节起草，**不写台账（append 由 Lead 独占）**，5 项必改已在 §932-3…§932-7 逐项落实。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C04_census\...` 给出；每条结论带分级。未闭合项进 §932-9，覆盖增量见文末。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C04_census\...` 给出；每条结论带分级。未闭合项进 §932-9，覆盖增量见文末。
 > **grep 台账确认（写作规则要求）**：已检索 `GOAL_THREE_TARGETS_20261018.md` 与 `R14_COMMON.md` §1 作废索引——本片 0x4Fxxxx–0x54xxxx 无被作废旧节；本卡 [已证] 名 `0x51BF90`（IsCellOccupied，§10329/§623-ERR-3）、`0x51BAB0`（InfantryClass::AI，§24026）此前已有 [已证] 且本卡未据以推翻结论（DISAGREE D-4）。故**标题不加【更正 §xxx】、文末不列作废索引增补**。证据：`C04_census\DISAGREE.md` D-4、台账 `GOAL_THREE_TARGETS_20261018.md:10329,24026`、`R14_COMMON.md` §1。
 
 ### §932-1 [已证] 三个核心数字（审计独立复算 3/3 一致）
@@ -26734,7 +26734,7 @@ W175 卡 `W175_global8871\coverage_delta.tsv`：**20 行**（1 表头行 + 19 �
 
 ## §933 · ②-a 剩余缺口：30 处 0x724730 直接调用无 NULL 判据，其中 26 处有可达 NULL 路径；0x6CD8CD 可达（2026-11-17，R14 第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡 W178｜执行 work/cn:hy4flash-free，审计 work/cn:deepseek-v4.1-flash（审计员 a-w178 与执行员异族，未 import/copy `work\` 任何代码）。审计裁决 **PASS**：无必改项、无结论需降级，三核心数字（30 / 30-30-0 / 26）全部独立复现，30 行 `site_table` 逐列 30/30 一致；唯一须更正是卡面「虚调用」措辞（见 §933-4 与文末「作废索引增补」）。证据路径相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
+> 卡 W178｜执行 work/cn:hy4flash-free，审计 work/cn:deepseek-v4.1-flash（审计员 a-w178 与执行员异族，未 import/copy `work\` 任何代码）。审计裁决 **PASS**：无必改项、无结论需降级，三核心数字（30 / 30-30-0 / 26）全部独立复现，30 行 `site_table` 逐列 30/30 一致；唯一须更正是卡面「虚调用」措辞（见 §933-4 与文末「作废索引增补」）。证据路径相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
 
 ### §933-1 [已证] 30 处 `call 0x724730`：全为 `E8 rel32` 直接 thiscall；指令边界、this 来源与 0/30 零判据（含等价形式全 0）
 
@@ -26810,7 +26810,7 @@ W178 卡 `W178_guards\coverage_delta.tsv`：**31 行，全部为数据行（无�
 
 > 裁决：**PARTIAL**（`C03_census/_audit/VERDICT.md` §7）。三个数字全部可复现，但须按审计更正后并入；本卡不产寄存器/thiscall/门控/栈参数语义断言（纪律 4/5/6 无从违反）。
 > 角色：书记员台账节起草；本节为草稿，台账由 Lead 独占 append，书记员不写台账。
-> 证据路径基准：`lead\next_re_20261117_r14\`。分级用 [已证] / [静态推断] / [未证] 三档。
+> 证据路径基准：`leadext_re_20261117_r14\`。分级用 [已证] / [静态推断] / [未证] 三档。
 > 输入：`C03_census/PROGRESS.md`、`C03_census/UNKNOWNS.md`、`C03_census/DISAGREE.md`、`C03_census/_audit/VERDICT.md`。
 
 ### 0 · 三个核心数字（审计更正后写入值）
@@ -26915,7 +26915,7 @@ W178 卡 `W178_guards\coverage_delta.tsv`：**31 行，全部为数据行（无�
 > 审计裁决：**PARTIAL**（`C01_census\_audit\VERDICT.md` §二/§四/§六）；C01 已按裁决退回补齐并完成（核心数字改前 `1292/102/2` → 改后 `1292/96/7~9`），见 `C01_census\FIX_REPORT.md`。正文所载均为**补齐后值**，并如实标注审计原值与必改项。
 > 工具：Python 3.12.10 / capstone 5.0.7（`skipdata=True`）/ pefile 2024.8.26；未用 Ghidra。
 > 分级（R13 §6-9）：`[已证]` = KB22 虚表槽定名 / YRpp 具名（非 `sub_XXXXXX` 占位）/ KB 具名方法（非裸类名）；`[静态推断]` = RTTI 虚表归属 / 字符串或导入 API 关键字 / 已知邻接传播 / YRpp 占位名；`[未证]` = 无上述证据、仅地址段弱先验。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C01_census\...` 给出。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C01_census\...` 给出。
 
 ### 一、覆盖基线的三个核心数字（补齐后）
 
@@ -27004,16 +27004,16 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 
 ## §936 · R14 事实底座 R14_COMMON.md 建立并通过忠实性审计（作废索引 28 条、并入 §923–§928 已证事实 26 条、纪律 19 条零差异）（2026-11-17，R14 第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 W179｜主交付 `lead\next_re_20261117_r14\R14_COMMON.md`（**321 行**）｜本卡为**文档卡**，不产 `coverage_delta.tsv`。
+> 卡号 W179｜主交付 `leadext_re_20261117_r14\R14_COMMON.md`（**321 行**）｜本卡为**文档卡**，不产 `coverage_delta.tsv`。
 > 审计裁决：**PASS**（`_audit\W179\VERDICT.md` §5）——4/4 核心数字一致、无来源节号断言 0 违规、必改项 0。审计 a-w179 独立复算（自写脚本、全程只读受审文件）。执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash。
 > 分级（R13 §6-9）：`[已证]` = 可复算、审计已核对；`[静态推断]` = 有信号但未独立证；`[未证]` = 无独立证据。本节结论除"本节未决"中另标者外均为 `[已证]`（审计 PASS 复算）。
-> 证据路径均相对 `lead\next_re_20261117_r14\`（主交付 `R14_COMMON.md`、简报 `_drafts\W179_report.md`、审计 `_audit\W179\VERDICT.md`）；台账节号指 `lead\GOAL_THREE_TARGETS_20261018.md`。
+> 证据路径均相对 `leadext_re_20261117_r14\`（主交付 `R14_COMMON.md`、简报 `_drafts\W179_report.md`、审计 `_audit\W179\VERDICT.md`）；台账节号指 `lead\GOAL_THREE_TARGETS_20261018.md`。
 
 ### §936-1 [已证] 四个核心数字（审计 4/4 一致，PASS）
 
 | 指标 | 执行员值（简报） | 审计复核值 | 分级 | 证据 |
 |---|---|---|---|---|
-| `R14_COMMON.md` 行数 | 321（R13 = 262） | **321**（计数口径：LF=321、`splitlines`=321；朴素 `split('\n')`=322 因单个结尾换行，**无 CRLF**；R13 同口径 262） | [已证] | `_audit\W179\VERDICT.md` §1；`_drafts\W179_report.md` L8；`R14_COMMON.md` |
+| `R14_COMMON.md` 行数 | 321（R13 = 262） | **321**（计数口径：LF=321、`splitlines`=321；朴素 `split('')`=322 因单个结尾换行，**无 CRLF**；R13 同口径 262） | [已证] | `_audit\W179\VERDICT.md` §1；`_drafts\W179_report.md` L8；`R14_COMMON.md` |
 | 作废索引总条数 | 28 = 主表 24 + 标题级警示 4（R13 为 24 = 20 + 4） | **28 = 24 + 4**；R13 **20 + 4 = 24**；新增 **4**；沿用 20 条行三列**逐字零差异**（无夹带改动） | [已证] | `_audit\W179\VERDICT.md` §1；`_drafts\W179_report.md` L9-10 |
 | 并入 §923–§928 已证事实 | 26（5/3/7/4/7） | **26**（§4.3=5 / §4.4=3 / §4.5=7 / §4.6=4 / §4.7=7；**26/26 行均带台账节号**） | [已证] | `_audit\W179\VERDICT.md` §1；`_drafts\W179_report.md` L11 |
 | §6 纪律清单 | 19 条、45 行零差异 | **19 条**；§6 物理行 45 = 45；去空行/分隔线后 41 行**逐行完全相同**，逐条差异 **0** | [已证] | `_audit\W179\VERDICT.md` §1；`_drafts\W179_report.md` L12 |
@@ -27074,7 +27074,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 C05｜切片 `function_atlas.tsv` 数据行 **5169–6460**（1292 函数），入口范围 **0x0054A290 – 0x005CBD1F**｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，SHA-256 `73201CC0…F67476`）｜只读，未改游戏文件、未写台账、未 git commit。
 > 审计裁决：**PARTIAL**（`C05_census\_audit\VERDICT.md` §7）——三数中「函数数 / 洞计数」由不依赖 atlas entry+size 的字节通道独立复现、数据可信；high 与真入口数有实差，报告层有虚高与不实表述。执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash。
 > 分级（R14_COMMON §6-9）：`[已证]` = YRpp `JMP_THIS`/`INI_READ` 或 re_atlas/kb 明确具名地址名；`[静态推断]` = RTTI 虚表类唯一映射某 Sxx（core）/ 源文件模块归属；`[未证]` = 字符串关键词 / 导入 API / 已知名邻居投票 / 零证据兜底。本节所载审计更正值均经审计独立复算，除另标外为 `[已证]`。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C05_census\...` 给出；台账节号指 `lead\GOAL_THREE_TARGETS_20261018.md`。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C05_census\...` 给出；台账节号指 `lead\GOAL_THREE_TARGETS_20261018.md`。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
 
 ### 一、三个核心数字（用审计更正后的值）
 
@@ -27201,7 +27201,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 C06｜切片 `function_atlas.tsv` 逻辑行 **6461–7752**（1292 函数），入口范围 **0x005CBD20 – 0x00640A3C**（据 `C06_census\PROGRESS.md` 头注核实；Lead 指派占位中的 `0x5CBD1F` 实为前片 C05 末字节，本片自 `0x5CBD20` 起，见 `C06_census\UNKNOWNS.md` §5）｜目标 `ra2youli\gamemd.exe`，SHA-256 `73201CC0…F67476`｜ImageBase `0x400000`｜只读，未改游戏文件、未写台账、未 git commit、未用 Ghidra。
 > 审计裁决：**PARTIAL**（`C06_census\_audit\VERDICT.md` §六）——核心数字除「疑似真入口」外全部成立，必改 5 项；正文写入值按审计更正，并如实标注执行员原值与更正量。
 > 分级（R13 §6-9，同 §936 口径）：`[已证]` = 可复算、审计已核对；`[静态推断]` = 有信号但未独立证；`[未证]` = 无独立证据。本节核心数字除「本节未决」中另标者外均 `[已证]`。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C06_census\...` 给出（审计证据为 `C06_census\_audit\VERDICT.md` 及其 §三所引 `_audit\jmp32_sample.tsv`、`_audit\jmp32_holes.json`）。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C06_census\...` 给出（审计证据为 `C06_census\_audit\VERDICT.md` 及其 §三所引 `_audit\jmp32_sample.tsv`、`_audit\jmp32_holes.json`）。
 
 ### 一、核心数字对账：算术 / 严格 / 审计更正三档
 
@@ -27310,7 +27310,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 W173｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（已核对）｜依据 R13_COMMON §4.2/§6/§7（R14_COMMON.md 不存在）；工具 capstone 5.0.7 `skipdata=True`（.text 1,394,120 指令 / 66 skipped bytes，归属用函数区间包含）｜只读，未改游戏文件、未写台账、未 git commit。
 > 审计裁决：**PARTIAL**（`W173_layer_add\_audit\VERDICT.md` §「裁决：PARTIAL」）——否定性结论与 142/161/172 全部成立、可升为卡的核心结论；对象字段数须改、1b 地址须改、结论 9 须推翻、约 30 条覆盖行须降级。执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash。
 > 分级（R13 §6-9）：`[已证]` = 可复算、审计独立复现；`[静态推断]` = 有信号但未独立证（含被降级项）；`[未证]` = 无独立证据。本节更正值除另标者外均为 `[已证]`（审计 PARTIAL 复算闭合）。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `W173_layer_add\...` 给出；台账节号指 `lead\GOAL_THREE_TARGETS_20261018.md`。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `W173_layer_add\...` 给出；台账节号指 `lead\GOAL_THREE_TARGETS_20261018.md`。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
 
 ### 一、三个核心数字（前两条一致，第三条不一致）
 
@@ -27408,7 +27408,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 S01-V1｜目标 `ra2youli\gamemd.exe`（SHA256 `73201CC0…F67476` / ddraw `85E0F7D5…83B03A9`，ImageBase `0x400000`）｜只读，未改游戏文件、未写台账、未 git commit。
 > 审计裁决：**PARTIAL**（`S01-V1\_audit\VERDICT.md` 末「裁决：PARTIAL」）——帧率、卫生门禁、主循环边界等核心数字成立，但执行员「出现 3 / 未出现 2」口径不成立；必改 5 项已全部写入正文，并保留执行员原值以便对读。
 > 分级（R13 §6-9，同 §938 口径）：`[已证]` = 可复算、审计已核对；`[静态推断]` = 有信号但未独立证；`[未证]` = 无独立证据，或采样密度不足以支撑该判定。本节核心数字除「本节未决」另标者外均 `[已证]`。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S01-V1\...` 给出（审计证据为 `S01-V1\_audit\VERDICT.md` 及 `_audit\recheck.py`、`_audit\recheck_out.txt`）。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S01-V1\...` 给出（审计证据为 `S01-V1\_audit\VERDICT.md` 及 `_audit\recheck.py`、`_audit\recheck_out.txt`）。
 
 ### 一、可写入的 [已证] 结论（4 条）
 
@@ -27506,7 +27506,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 C07｜片 `function_atlas.tsv` 逻辑行 **7753–9044**（1292 函数），入口范围 **0x00640A40 – 0x006BF750**｜目标 `ra2youli\gamemd.exe`，SHA-256 `73201CC0…F67476`、ImageBase `0x400000`｜通道 capstone 5.0.7 `skipdata=True`（全 .text 1,394,120 条）+ pefile 2024.8.26 + `audit_lib.sweep_calls`，未用 Ghidra｜只读，未改游戏文件、未写台账、未 git commit。
 > 审计裁决：**PARTIAL**（`C07_census\_audit\VERDICT.md` 末「裁决：PARTIAL」）——三数字全部成立、可引用；VERDICT 6 项必改（①–⑥）+ Lead 自纠 1 项（⑦，见 §八）全部写入正文，执行员原值保留以便对读。
 > 分级（R13 §6-9，同 §938/§939 口径）：`[已证]` = 可复算、审计独立复现；`[静态推断]` = 有信号但未独立证；`[未证]` = 无独立证据或口径不足。本节核心数字除「本节未决」另标者外均 `[已证]`（审计 PARTIAL 复算闭合）。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C07_census\...` 给出（审计证据为 `C07_census\_audit\VERDICT.md` 及其所引 `_audit\a*.json`）。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C07_census\...` 给出（审计证据为 `C07_census\_audit\VERDICT.md` 及其所引 `_audit\a*.json`）。本文件为 `_drafts` 草稿，未写台账（Lead 独占 append）。
 
 ### 一、核心数字对账：三数字全部一致，可标 [已证]
 
@@ -27629,7 +27629,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 C09｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`，ImageBase `0x400000`，只读｜片 `function_atlas.tsv` 逻辑行 10337–11628（1292 函数），入口区间 `0x00719F30–0x007734F9`。
 > 审计裁决：**PARTIAL**（`C09_census\_audit\VERDICT.md` §八「裁决：PARTIAL」）——核心数字（除 high 外）成立可直接引用；四项必改已全部写入正文，并保留执行员原值以便对读。
 > 分级（R14_COMMON §6-9，同 `C09_census\PROGRESS.md`「分级定义」）：`[已证]` = YRpp `JMP_THIS`/`INI_READ` 或 re_atlas/kb 明确具名地址名（剔除 `noinit_t`/模板后缀/裸词）；`[静态推断]` = RTTI 虚表类唯一映射到某 Sxx；`[未证]` = 字符串关键词 / 导入 API / 已知名邻居投票 / 零证据兜底。本节的**审计更正值与复核事实除另标者外均 `[已证]`**（审计独立复算闭合）；未闭合项一律进 §八「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C09_census\...` 给出（审计证据为 `C09_census\_audit\VERDICT.md` 及其 `a1..a6.out.txt` / `vt_direct_entries.tsv`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件；未 git commit/push。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C09_census\...` 给出（审计证据为 `C09_census\_audit\VERDICT.md` 及其 `a1..a6.out.txt` / `vt_direct_entries.tsv`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件；未 git commit/push。
 
 ### 一、核心数字对账（写入值 = 审计更正后值）
 
@@ -27754,7 +27754,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 
 > 卡号 S16-K1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`，只读｜审计裁决：**PARTIAL**（`S16-K1\_audit\VERDICT.md` §9）。
 > 分级（同 `S16-K1\LAYOUT.md` 页首）：`[已证]` = 本卡字节 + 读写双支撑、审计独立复算闭合；`[静态推断]` = 字节实证但语义/频度靠上下文推理；`[未证]` = 仅写点 / 无读点或语义不明。除另标者外，本节写入值为审计复算后值；未闭合项一律进 §八「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S16-K1\...` 给出（审计证据为 `S16-K1\_audit\VERDICT.md`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S16-K1\...` 给出（审计证据为 `S16-K1\_audit\VERDICT.md`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件。
 
 ### 一、核心结论写入值（审计复算后）
 
@@ -27866,7 +27866,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 > 卡号 C10｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，SHA-256 `73201CC0…F67476`，只读）｜片 `function_atlas.tsv` 逻辑行 11629–12916（`data[11628:12916]`，**1288** 函数），入口 `0x773500–0x7E038D`（镜像尾段）。证据：`C10_census\PROGRESS.md` 页首、`C10_census\_audit\VERDICT.md` §6。
 > 审计裁决：**PARTIAL**（`C10_census\_audit\VERDICT.md` §8「裁决：PARTIAL」）——五个核心数字 4 一致 / 1 不一致（疑似真入口）；四项必改全部写入正文（§二–§五），执行员原值保留对读；**P0 收口判定「不可以视为完成」单列 §五（本节最重要结论）**。
 > 分级（R14_COMMON §6-9，同 `C10_census\PROGRESS.md`「分级定义」）：`[已证]` = YRpp `JMP_THIS`/re_atlas-kb 具名地址（剔除 `noinit_t`/`Unsorted::sub_`/`CRT::int`）；`[静态推断]` = RTTI 虚表类唯一映射 Sxx(core)/模块；`[未证]` = 字符串 / 导入 API / 邻居投票 / 零证据兜底。本节的**审计更正值与复核事实除另标者外均 `[已证]`**（审计独立复算闭合）；未闭合项一律进 §七「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `C10_census\...` 给出（审计证据为 `C10_census\_audit\VERDICT.md` 及其 `a1_pe.py … a9_high_sample.tsv`；`§942` 指 `_drafts\§942.md`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件；未 git commit/push。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `C10_census\...` 给出（审计证据为 `C10_census\_audit\VERDICT.md` 及其 `a1_pe.py … a9_high_sample.tsv`；`§942` 指 `_drafts\§942.md`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件；未 git commit/push。
 
 ### 一、五个核心数字对账（4 一致 / 1 不一致）
 
@@ -27980,7 +27980,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 
 > 卡号 W174｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，SHA-256 `73201CC0…F67476`，4,825,360 B，只读）｜审计裁决：**PARTIAL**（`W174_dirty80\_audit\VERDICT.md` §4「裁决：PARTIAL」）——写点数 179 ✓；函数数 83 ✗；TeamClass 111 的方向 ✓、数字 ✗、强度 ✗；ObjectClass 52 偏高；五项必改（§二–§六）全部写入正文。
 > 分级：`[已证]` = 审计独立复算硬证据（RTTI 链 / 逐字节 / 唯一 `this` 定值）闭合；`[静态推断]` = 段内 + 字段布局 + YRpp 地址簇等上下文推理；`[未证]` = 无 RTTI / 唯一基址证据、仅写点存在；`[单源 kb + 语义旁证]` = 仅 YRpp 一处记载 + 定时器/IsSuspended 语义旁证，**不得写 `[已证]`**。写入值除另标者外取审计更正后值；未闭合项一律进 §九「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `W174_dirty80\...` 给出（审计证据为 `W174_dirty80\_audit\VERDICT.md` 及其自写复算脚本）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件；未改 EVIDENCE 原始产物。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `W174_dirty80\...` 给出（审计证据为 `W174_dirty80\_audit\VERDICT.md` 及其自写复算脚本）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `ra2youli\` 下任何文件；未改 EVIDENCE 原始产物。
 
 ### 一、核心数字对账（写入值取审计更正后）
 
@@ -28100,7 +28100,7 @@ B2 通道独立复核审计给出的 5 个孤儿，**全部成立**：`0x4093C0`
 
 > 卡号 S17-F1｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，SHA-256 `73201CC0…F67476`，4,825,360 B，只读）｜审计裁决：**PARTIAL**（`S17-F1\_audit\VERDICT.md` §6「裁决：PARTIAL」）。审计自验与执行员同文件；审计通道 CH-A＝自写 PE 头解析（手工 DOS/COFF/Optional/节表/导入表）+ capstone 5.0.7 `skipdata=True`，全程不读 atlas；CH-B＝纯字节扫。全 `.text` 解出 1,394,186 条（含 66 条 `.byte`，真指令 1,394,120），与项目基线一致。
 > 分级：`[已证]`＝审计独立复算（双通道字节/反汇编一致、逐条对上、唯一引用）闭合；`[静态推断]`＝单通道或仅结构/逻辑闭合、无频次证据；`[未证]`＝否定性命题未穷举等价形式、或证据门槛不达标。写入值除另标者外取审计更正后值；未闭合项一律进 §八「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S17-F1\...` 给出（审计证据为 `S17-F1\_audit\VERDICT.md` 及其自写复算脚本 `a1..a13`、`a10_class_map.tsv`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `S17-F1\EVIDENCE\` 原始产物 / `S17-F1\_audit\` 产物。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S17-F1\...` 给出（审计证据为 `S17-F1\_audit\VERDICT.md` 及其自写复算脚本 `a1..a13`、`a10_class_map.tsv`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `S17-F1\EVIDENCE\` 原始产物 / `S17-F1\_audit\` 产物。
 
 ### 一、可写入的 [已证] 结论（6 条逐条对账）
 
@@ -28228,7 +28228,7 @@ C7 05 <obj><vt>  静态初始化  ←  vtable[−1]（COL）  ←  COL  →  TD�
 
 > 卡号 S13-F1｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，SHA-256 `73201CC0…F67476`，只读）｜审计裁决：**PARTIAL**（`S13-F1\_audit\VERDICT.md` §7「裁决：PARTIAL」）。审计独立复算（未 import/复制 `work/` 任何代码；自解 PE 头 5 节、capstone 5.0.7 `skipdata=True`、RTTI `COL→TypeDescriptor`、递归下降+跳转表展开定边界、全 `.text` 原始字节扫 E8/立即数，全程不依赖 `function_atlas.tsv`）与执行员 **8/8 一致**；独立定界 **1214 表 / 14,044 槽**，与基线完全一致（坑 1 未复发）。
 > 分级：`[已证]`＝逐字节反汇编 + 多通道/RTTI 实测闭合；`[静态推断]`＝仅读点/单站点/结构性推理，或仅字段名层面闭合；`[未证]`＝否定性命题未穷举等价形式，或命名/语义未锚。写入值除另标者外取审计更正后值；未闭合项一律进 §九「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S13-F1\...` 给出（审计证据为 `S13-F1\_audit\VERDICT.md`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `S13-F1\EVIDENCE\` 原始产物 / `S13-F1\_audit\` 产物。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S13-F1\...` 给出（审计证据为 `S13-F1\_audit\VERDICT.md`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `S13-F1\EVIDENCE\` 原始产物 / `S13-F1\_audit\` 产物。
 
 ### 一、8 跳闭合（逐跳原始字节；审计 8/8 一致）
 
@@ -28350,7 +28350,7 @@ C7 05 <obj><vt>  静态初始化  ←  vtable[−1]（COL）  ←  COL  →  TD�
 > 卡号 S18-F1｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，SHA-256 `73201CC0…F67476`，4,825,360 B，只读静态）｜审计裁决：**PARTIAL**（`S18-F1\_audit\VERDICT.md` §7「裁决：PARTIAL」：**5 项必改 + 4 项应降级**，其 §1–§6 为复算与抽查）。
 > 通道：① 自写 PE 解析 + capstone 5.0.7 `skipdata=True`（不依赖 `function_atlas.tsv`）；② Ghidra 12.1.4 SLEIGH `-noanalysis`——经审计定性为**真异源解码器、但仅定点旁证**（见 §三）；审计另用自写递归下降定界 + 全镜像 RTTI 索引（962 TD / 1214 COL / 1212 vtable）。
 > 分级：`[已证]`＝字节/反汇编/RTTI 实测闭合或引擎自身数据表直读；`[静态推断]`＝单通道或仅命名/结构层面闭合；`[未证]`＝需真机。写入值除另标者外取审计更正后值；未闭合项一律进 §九「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S18-F1\...` 给出（审计证据为 `S18-F1\_audit\VERDICT.md` 及其自写复算脚本 `a1..a12`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `S18-F1\EVIDENCE\` 原始产物 / `S18-F1\_audit\` 产物。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S18-F1\...` 给出（审计证据为 `S18-F1\_audit\VERDICT.md` 及其自写复算脚本 `a1..a12`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `gamemd.exe` / `S18-F1\EVIDENCE\` 原始产物 / `S18-F1\_audit\` 产物。
 
 ### 一、可写入的 [已证] 结论（5 条逐条对账）
 
@@ -28456,7 +28456,7 @@ C7 05 <obj><vt>  静态初始化  ←  vtable[−1]（COL）  ←  COL  →  TD�
 > 卡号 W177｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（未改）｜审计裁决：**PARTIAL**（`W177_live_place\_audit\VERDICT.md` §7「裁决：PARTIAL」：保留 O1/O2 反相不变式、O6 否证、G0/G1/G2、卫生四项、UNKNOWNS 诚实度；6 项必改 + 3 项降级）。
 > **本节性质：一张「真机卡实质失败」的记录。** 写作原则：如实、不美化，把**失败原因**与**唯一实收获**分开写。本卡的 ②-b「建造重叠 10 格」运行时检验**从未真正发生**——33 次受监控点击**成功 0 次**、**0 次归因**，无一次请求抵达 `0x43F180` can-place 路径，故**对 ②-b 的价值为 0**（`W177_live_place\_audit\VERDICT.md` §5）。
 > 分级：`[已证]`＝真机实测或审计独立重算闭合；`[静态推断]`＝静态强证据但真机归属未验；`[未证]`＝无可判定样本，需重新真机采样。写入值除另标者外取审计更正后值；未闭合项一律进 §六「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `W177_live_place\...` / `W176_place81\...` 给出（审计证据为 `W177_live_place\_audit\VERDICT.md` 及其独立复算脚本 `recheck.py` / `diff_check.py`，输出 `recheck_out.txt`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\` 原始产物、`_audit\` 产物或 `ra2youli\` 文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `W177_live_place\...` / `W176_place81\...` 给出（审计证据为 `W177_live_place\_audit\VERDICT.md` 及其独立复算脚本 `recheck.py` / `diff_check.py`，输出 `recheck_out.txt`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\` 原始产物、`_audit\` 产物或 `ra2youli\` 文件。
 
 ---
 
@@ -28601,7 +28601,7 @@ C7 05 <obj><vt>  静态初始化  ←  vtable[−1]（COL）  ←  COL  →  TD�
 > 卡号 S09-F1｜目标 `gamemd.exe` SHA-256 `73201CC0…F67476`、ImageBase `0x400000`（`S09-F1\FLOW.md` 表头）｜审计裁决：**PARTIAL**（`S09-F1\_audit\VERDICT.md` §7「裁决 PARTIAL」：5 项必改 + 4 项应降级 + 2 项可升级；其 §1–§6 为独立复算与纪律抽查）。
 > **本节核心结构：先拆解「12 跳主链」（§一），再写两条经审计独立坐实的 `[已证]` 硬结论（§二）。** 执行员的「12 跳」计数不成立（自证计数、且与其自身节点表相差 1），但侧栏表与选中集两条结论成立——本节把「破」与「立」分开陈述，不因前者否定后者，也不因后者美化前者。
 > 分级：`[已证]`＝审计或执行员经实测/独立重算闭合；`[静态推断]`＝静态强证据但未经独立通道或归属未验；`[未证]`＝无证据闭合，进 §六「本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S09-F1\...` / `S18-F1\...` / `_drafts\§948.md` 给出（审计证据为 `S09-F1\_audit\VERDICT.md` 及其独立脚本 `a00..a12*.py` / 输出 `a*_out.txt`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`_audit\`、`coverage_delta.tsv` 等原始产物。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S09-F1\...` / `S18-F1\...` / `_drafts\§948.md` 给出（审计证据为 `S09-F1\_audit\VERDICT.md` 及其独立脚本 `a00..a12*.py` / 输出 `a*_out.txt`）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`_audit\`、`coverage_delta.tsv` 等原始产物。
 
 ---
 
@@ -28751,7 +28751,7 @@ C7 05 <obj><vt>  静态初始化  ←  vtable[−1]（COL）  ←  COL  →  TD�
 > 卡号 S12-Q2｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读，未改）｜ImageBase `0x400000`｜工具：Python 3.12 + capstone 5.0.7（`skipdata=True`）+ pefile。
 > 本节分级口径（待审计前）：`[已证]`＝执行员声称且证据形态够硬（双通道一致 / 独立复现 / RTTI 原始解析 / 逐条反汇编闭合），**待审计复核**；`[静态推断]`＝静态强证据但未经独立双通道闭合、或语义仅部分确证；`[未证]`＝无可判定样本，进「七、本节未决」。
 > 背景必读：台账 §949（W177 真机失败、`PROBE_TABLE` L7/L21/L22/L23/L24/L25/L36 连带失效，见 `lead\GOAL_THREE_TARGETS_20261018.md` §949 / `_drafts\§949.md`）、§946（静态 vtable 初始化链 `静态初始化→vtable[−1] COL→TD→类名`，见 `_drafts\§946.md`）、§939（W173，否定性结论须查等价形式，见 `_drafts\§939.md`）。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S12-Q2\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\` 原始产物或 `ra2youli\` 文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S12-Q2\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\` 原始产物或 `ra2youli\` 文件。
 
 ---
 
@@ -28872,7 +28872,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`COVERAGE\_audit\VERDICT.md` §七）。PARTIAL 的三项必改（① 行数 12,923→12,921 并同步 README/PANEL；② 未覆盖 478→476；③ PANEL 交叉验证段改「同源」）**已在最终文件中落地**；本节记录的是落地后的最终态，不是裁决前的自报态。四项「应降级/更正」亦已处理（`006CDE44` 迁出、`00535E50` 补齐可核 evidence_path、`006CD8CD` kind 改正）。
 > 卡号 M1｜目标 `ra2youli\gamemd.exe`（ImageBase `0x400000`，只读，未改）｜执行 work/cn:hy4flash-free｜审计 work/cn:deepseek-v4.1-flash。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 TSV / README / PANEL / `_audit` 原始产物。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 TSV / README / PANEL / `_audit` 原始产物。
 > 分级口径：`[已证]`＝本节直接实测文件行数/分布，或审计独立复算逐行 0 差异；`[静态推断]`＝沿用来源卡原分级（如 `00535E50`）；`[未证]`／「未裁决」＝输入中未闭合项，进「六、本节未决」。
 
 ---
@@ -29019,7 +29019,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S11-K1\_audit\VERDICT.md` §八）。四个核心数字审计 **4/4 一致**；但 PARTIAL 的三项必改（M1 `0x6C6400` 全面改口、M2 Jumpjet `CreateInstance` 地址、M3 槽号）与一项表述降级（M4 双通道→单通道）在本节如实写入。本节记录的是审计裁决后的口径，不是执行员自报态。
 > 卡号 S11-K1｜目标 `ra2youli\gamemd.exe`（SHA 73201CC0…F67476，ImageBase `0x400000`，只读，未改）｜执行 work/cn:hy4flash-free｜审计 work/cn:deepseek-v4.1-flash（审计自写 `aud_pe.py` 手解 PE + capstone `skipdata=True`，未 import/复制 `work\` 任何代码，全程不读 `function_atlas.tsv` 的 entry+size）。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `LAYOUT.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `LAYOUT.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物。
 > 分级口径：`[已证]`＝审计独立复算轴（RTTI CHD 基类链穷举 / `TClassFactory<T>` 实例计数 / 被调函数 `ret N` 参数形状 / `E8` 指令边界复核）或二进制字节直接实测；`[静态推断]`＝仅 YRpp 文档顺序或结构自洽、无独立调用点锚；`[未证]`／未闭合＝输入中未决项，进「七、本节未决」。**注意**：执行员自称的「A/B 双通道收敛」已不成立（见第五节），本节 `[已证]` 的底气来自审计独立轴，而非该表述。
 
 ---
@@ -29159,7 +29159,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`P0_GATE\_audit\VERDICT.md` §五/§七）。审计判「出口闸有条件满足」的**四项必改 ①②③④ 已全部落实**（见第三节），476 条 FUNC 判定经审计完全独立复算**全部维持、无一改判**（`VERDICT.md` §七「应重判清单：无」）。本节记录的是审计裁决 + 四项落实后的最终态：出口闸 (a)(b) 两条同时成立 ⇒ **P0 入口集合闭合**。不是执行员自报态。
 > 卡号 P0-GATE-FIX｜目标 `ra2youli\gamemd.exe`（SHA-256 `73201CC0…FCF67476`，本人复算一致；ImageBase `0x400000`，只读未改）｜执行 work/cn:hy4flash-free｜审计 work/cn:deepseek-v4.1-flash（审计自写脚本手解 PE，`.text=[00401000,007E038D)`、`.rdata=[007E1000,00811074)`，capstone `skipdata=True`；**未 import / 未复制** `P0_GATE\work\`、`P0_CLOSE\` 任何代码；未读 `vtables_v2.json` / `vt_tables.tsv` 作定界依据）。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `P0_GATE\` / `COVERAGE\` / `P0_CLOSE\` TSV、README、PANEL、`_audit\` 原始产物。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `P0_GATE\` / `COVERAGE\` / `P0_CLOSE\` TSV、README、PANEL、`_audit\` 原始产物。
 > 分级口径：`[已证]`＝审计独立复算轴或二进制字节直接实测（槽值、前驱形态、集合交集、行数/grade 分布、PE 段归属）；`[静态推断]`＝语义原则（vftable 槽值即函数入口、B 轨 c4b 语义 bucket）；`[未证]`／未裁决＝输入中未闭合项，进「七、本节未决」。**注意**：A3 表界仅重述同源输入、不作独立第二通道（违坑 5）；「N/N 通过」写作前必须先测基线（违纪律 17），见第三节 ③。
 
 ---
@@ -29339,7 +29339,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S14-F1\_audit\VERDICT.md` §八）。三个核心数字审计 3/3 一致（体边界/入口/`0xA0`）；但 PARTIAL 的两项**必改**（「11 步」计数不得作 `[已证]`、基线数 `94` 作废）与三项**降级/补注**（派发对象类收窄、死调用者显式写出、`0x4F8E28` 改注前置算）在本节如实写入。本节记录的是审计裁决后的口径，不是执行员自报态。
 > 卡号 S14-F1｜目标 `ra2youli\gamemd.exe`（`.text` sha256 `c0368a17…`，与 `.ra2opt\orig`、`ra2bench` 逐字节相同；ImageBase `0x400000`，只读未改）｜执行 work/cn:hy4flash-free（通道 A＝capstone 5.0.7 `skipdata=True` 手解 PE 且**不读** `function_atlas.tsv` 定界；通道 B＝原始字节模式扫描 + 边界校验，无反汇编器）｜审计 work/cn:deepseek-v4.1-flash（审计自写脚本，两通道独立；未 import `S14-F1\work\`）。证据：`S14-F1\_audit\VERDICT.md` 前言、`S14-F1\FLOW.md` 前言。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `S14-F1\FLOW.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物，未改 `ra2youli\`。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `S14-F1\FLOW.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物，未改 `ra2youli\`。
 > 分级口径：`[已证]`＝审计独立复算成立（两通道地址/机器码一致且有读写点、RTTI 定类、epilogue/终止符 raw 字节自证）；`[静态推断]`＝分区/分段成立但筛法不明、或缺每帧运行时计数、或对象类不可静态确定；`[未证]`／未闭合＝输入中未决项，进「八、本节未决」。**注意**：执行员 `PROGRESS.md` 把 11 步全列 `[已证]` 的分级**不成立**（见第三节），本节权威口径以审计为准。证据：`S14-F1\_audit\VERDICT.md` §一/§六/§八、`S14-F1\FLOW.md` 前言。
 
 ---
@@ -29496,7 +29496,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`P0_RESIDUAL\_audit\VERDICT.md` §8）。五数字（候选 2,972／去重 2,491／FUNC 1,096／NOT_FUNC 1,395／UNDECIDABLE 0）审计独立复算**全部通过**，偏离方向是**低估而非虚高**，故未判 FAIL；但审计在分母口径、c4b 鉴别力、通道独立性、结案项四处给出**必改**，本节按审计裁决后的口径书写，不是执行员自报态。证据：`P0_RESIDUAL\_audit\VERDICT.md` §1/§5/§8。
 > 卡号 P0-RESIDUAL｜目标 `ra2youli\gamemd.exe`（SHA-256 `73201CC0…F67476`，只读未改）｜ImageBase `0x400000`，`.text=[00401000,007E038D)`｜capstone 5.0.7 `skipdata=True`｜执行 work/cn:hy4flash-free（五通道重建）｜审计 work/cn:deepseek-v4.1-flash（审计自写脚本 `a0_common.py` + `a1..a13`，未 import/复制 `work\`/`P0_CLOSE\`/`P0_GATE\` 代码，仅读 `work\sample_c4b.py:31-37` 取判据**规格**）。证据：`P0_RESIDUAL\RESIDUAL_SUMMARY.md` 页首、`P0_RESIDUAL\PROGRESS.md`「环境自校」、`P0_RESIDUAL\_audit\VERDICT.md` 前言。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `P0_RESIDUAL\` 原始产物（含 `EVIDENCE\`/`work\`/`_audit\`），未改 `ra2youli\`/`COVERAGE\`/`P0_CLOSE\`/`P0_GATE\`。**本节不并入 `coverage.tsv`**（`1,096` FUNC 清单的并入时机待 Lead 决定，见第七节）。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `P0_RESIDUAL\` 原始产物（含 `EVIDENCE\`/`work\`/`_audit\`），未改 `ra2youli\`/`COVERAGE\`/`P0_CLOSE\`/`P0_GATE\`。**本节不并入 `coverage.tsv`**（`1,096` FUNC 清单的并入时机待 Lead 决定，见第七节）。
 > 分级口径：`[已证]`＝审计独立复算成立（集合恒等、逐字节一致）；`[静态推断]`＝依赖混合模型/形态判据/静态四证，缺运行期确认；`[未证]`／未闭合＝输入中未决项，进「第六节 本节未决」。**注意**：执行员 `PROGRESS.md`/`RESIDUAL_SUMMARY.md` 把「14,493 是严格分母」「3.5x 富集」「五通道互不依赖」当作已报结论的口径**不成立**（见第三、四节），本节权威口径以审计为准。证据：`P0_RESIDUAL\_audit\VERDICT.md` §3/§4/§5/§8。
 
 ---
@@ -29620,7 +29620,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S03-K1\_audit\VERDICT.md` §7）。三个核心数字（CCFile=`0x6C` / MixFile=`0x28` / MIX 索引 12 B）审计独立复算 **3/3 一致**；PARTIAL 的必改集中在**哈希算法结论**（「标准 CRC-32」表述错误、漏尾部改写）与**字段表三处**（`+0x19` 证伪、`+0x18` 写点更正、CCFile 偏移 31 vs 12）。本节记录的是审计裁决后的口径，不是执行员自报态。
 > 卡号 S03-K1｜目标 `ra2youli\gamemd.exe`（SHA256 `73201CC0…CF67476`，ImageBase `0x400000`，只读未改）｜执行 work/cn:hy4flash-free（通道 A＝capstone `skipdata=True` + pefile + RTTI/字节扫描；通道 B＝Ghidra SLEIGH 独立反汇编，E08）｜审计 work/cn:deepseek-v4.1-flash（审计自写脚本 `a00_pe.py` 手工解 PE + `alib.py` + `a02_mix.py`/`a03_extract.py`/`a05_tokens.py`/`a06_hashtest.py`/`a07_alloc.py`/`a08_vtable.py`/`a09_fieldscan.py`/`a10_cross.py`/`a11_padproof.py`，**未读** `work\`、**未用** `function_atlas.tsv`，一次线性解码 .text 1,394,120 条）。证据：`S03-K1\_audit\VERDICT.md` 前言/§7。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `S03-K1\LAYOUT.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物，未改 `ra2youli\`。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `S03-K1\LAYOUT.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物，未改 `ra2youli\`。
 > 分级口径：`[已证]`＝审计独立复算成立（三核心数字一致、哈希 8/8 实测、SHA-1 逐字节相等、字段双点支撑）或执行员自报经审计判正确；`[静态推断]`＝字节实证但语义靠上下文；`[未证]`／未闭合＝输入中未决项，进「第五节 本节未决」。**注意**：执行员 `LAYOUT.md` §4 / `PROGRESS.md` 结论 5 / `DISAGREE.md` D5 把「哈希＝标准 CRC-32／`zlib.crc32(name.upper())` 等价」当作已报结论的口径**不成立**（见第二节），`+0x19` 标 `[已证]` 亦不成立（见第三节）；本节权威口径以审计为准。证据：`S03-K1\_audit\VERDICT.md` §2/§5/§6/§7。
 
 ---
@@ -29747,7 +29747,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S06-K1\_audit\VERDICT.md` 第 47 行「裁决：PARTIAL」）。六个核心数字中 **4 项完全一致**（`MapClass 字段数=17`、`CellClass GetSize=0x148`、`越界写=0`、`0x485020 调用者=20`），**1 项结论对但附属数字错**（`MapClass 无 GetSize` ✓／槽数 `179→30` ✗），**1 项字段数错**（`CellClass 61→63`）；PARTIAL 的必改集中在字段表与定界、负结果「问错类」质疑的澄清、MapCoords 结案。本节记录的是审计裁决后的权威口径，不是执行员自报态。
 > 卡号 S06-K1｜目标 `ra2bench\gamemd.exe`（SHA-256 `73201CC0…F67476`，ImageBase `0x400000`，只读未改）｜执行 work/cn:hy4flash-free（capstone 5.0.7 `skipdata=True` + pefile + RTTI/字节扫描；复跑脚本 `S06-K1\work\`）｜审计 work/cn:deepseek-v4.1-flash（审计自写脚本 `pe_raw.py a1_rtti_vtable.py a3_chd.py a4_vt_scan.py a5_extent_ctor.py a6_cell.py a9_map.py a10_callers.py a11_global.py a13_final.py`，**未 import `work\`**，SHA-256 自算一致）。证据：`S06-K1\_audit\VERDICT.md` 前言/裁决表。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `S06-K1\LAYOUT.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物，未改 `ra2bench\`。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改输入侧任何 `S06-K1\LAYOUT.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `coverage_delta.tsv` / `_audit\` 原始产物，未改 `ra2bench\`。
 > 分级口径：`[已证]`＝审计独立复算成立，或执行员自报经审计判正确；`[静态推断]`＝字节实证但语义/归属靠上下文，或结论成立但支撑缺一类；`[未证]`／未闭合＝输入中未决项，进「第五节 本节未决」。**注意**：执行员 `LAYOUT.md` 的「字段=61」「179 槽」「0x1174 整体 size」「方法族 vt30..vt59」等口径已被审计推翻或降级（见第三、四节）；本节权威口径以审计为准。
 
 ---
@@ -29868,7 +29868,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`W177-C\_audit\VERDICT.md` §8「裁决：PARTIAL」；4 项必改、4 项应降级、7 项成立可入账）。本节记录审计裁决后的权威口径，**不是执行员自报态**；凡执行稿 `[已证]` 被审计推翻或降级者，一律按审计更正后写入。
 > 卡号 W177-C｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读未改）｜ImageBase `0x400000`｜执行 work/cn:hy4flash-free（真机只读内存 + 合成输入，脚本 `W177-C\work\` 可复跑）｜审计 work/cn:deepseek-v4.1-flash（**独立重算**：自写 `W177-C\_audit\recompute.py`，未 import / 未复制 `work\` 代码，输出 `W177-C\_audit\recompute_out.txt`；并用 PNG 原始像素独立复核截图）。
 > 分级口径：`[已证]`＝真机实测或审计独立重算闭合；`[静态推断]`＝静态／回溯推断但真机归属或前提未闭合；`[未证]`＝无可判定样本或单源无原始支撑。未闭合项一律进「六、本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `W177-C\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `W177-C\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
 
 ---
 
@@ -30008,7 +30008,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`C08_census\_audit\VERDICT.md` §七「裁决：PARTIAL」）。四项必改（① high 408→417；② 撤回「三通道独立」；③ 补报 77 个虚表直指入口并注明 1292 为下限、TClassFactory 实为 5 槽；④「四法同构」收窄为「slot0 同构」）**全部写入本正文**；本节记录的是**审计更正后的权威口径**，不是执行员自报态。
 > 卡号 C08｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读未改）｜片 `function_atlas.tsv` 逻辑行 9045–10336（1292 函数），入口 `0x006BF750–0x00719F29`｜执行 work/cn:hy4flash-free｜审计 work/cn:deepseek-v4.1-flash（**独立复算**：手工解 PE32、自写 COL→TD→vftable 游程、capstone 5.0.7 `skipdata=True`；另用一条**完全不解码**的原始字节 E8/E9/EB 通道独立确认 41/41；未 import、未复制 `work\` 任何代码）。
 > 分级口径：`[已证]` = 审计独立复算闭合 / 原始字节实测；`[静态推断]` = 沿用执行稿分级；`[未证]`／未裁决 = 输入中未闭合项，进「五、本节未决」，不作本节写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `C08_census\` 下任何 TSV / README / `work\` / `_audit\` 原始产物；未写 `COVERAGE\coverage.tsv`（只登记增量与待并入项）；未改 `ra2youli\`。
+> 证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `C08_census\` 下任何 TSV / README / `work\` / `_audit\` 原始产物；未写 `COVERAGE\coverage.tsv`（只登记增量与待并入项）；未改 `ra2youli\`。
 
 ---
 
@@ -30125,7 +30125,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
   - **9 个 `noinit_t` 待升**：`0x6CAF90` / `0x6CE5B0` / `0x6E4DE0` / `0x6E7E80` / `0x6E8A90` / `0x6F06E0` / `0x6F2B40` / `0x710AF0` / `0x718000`（low→high，high 408→417）。`[已证]`（审计实证）证据：`C08_census\_audit\VERDICT.md` §三。
   - **1 个容器待降**：`0x717B70`（`T_TypeList_PBVParticleSystemTypeClass__::slot0`，high→med，严格 high 416）。`[已证]`（降级裁定）证据：`C08_census\_audit\VERDICT.md` §二、§七。
   - **77 个虚表直指入口待并入 coverage**（71 个 TClassFactory slot4 + 6 个其他；本片真实函数数下限抬至 ≥1369）。`[已证]`（入口存在）／`[未证]`（并入动作未落实）证据：`C08_census\_audit\VERDICT.md` §五、§七-必改③；`C08_census\_audit\a6_vtdirect.json`。
-- 证据路径口径：本节所有路径相对 `lead\next_re_20261117_r14\`；**未写 `COVERAGE\coverage.tsv`**（由 Lead 合并卡按节 append），**未写台账**。
+- 证据路径口径：本节所有路径相对 `leadext_re_20261117_r14\`；**未写 `COVERAGE\coverage.tsv`**（由 Lead 合并卡按节 append），**未写台账**。
 
 
 ---
@@ -30135,7 +30135,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S12-Q2\_audit\VERDICT.md` §46「裁决：PARTIAL」；必改 5、应降级/加注 2、成立可入账若干）。本节是 §951 的**补审节**：§951 核心数字全部成立，但**入账先于审计**，且**有两处标签/措辞错误必须更正**（第四节）。凡执行稿 `[已证]` 被审计推翻或降级者，一律按本节更正后口径写入。`[已证]` 在本节一律指「审计独立复算闭合」（审计自写 `S12-Q2\_audit\binlib.py` + `a1·a2b·a3·a4·a5·a6b·a6d·a7_*.py`，输出 `out_*.txt`，**未 import / 未复制 `work\` 代码**；卫生自查 SHA-256 `73201CC0…F67476` ✓ / 4,825,360 B ✓ / gamemd 进程 0 ✓ / 未 attach）。证据：`S12-Q2\_audit\VERDICT.md` 前言、§46。
 > 卡号 S12-Q2｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读，未改）｜ImageBase `0x400000`｜执行 work/cn:hy4flash-free、审计 work/cn:deepseek-v4.1-flash。
 > 分级口径：`[已证]`＝审计独立复算闭合；`[静态推断]`＝静态强证据未闭合；`[未证]`＝无可判定样本。未闭合项一律进「六、本节未决」，不作本节写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `S12-Q2\...` / `W177-C\...` / `_drafts\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `S12-Q2\...` / `W177-C\...` / `_drafts\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
 
 ---
 
@@ -30232,7 +30232,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S08-K1\_audit\VERDICT.md`:3「**裁决：PARTIAL**」，硬错 4、应降级 5）。本节记录的是**审计更正后的权威口径**，不是执行员自报态；执行稿 `[已证]` 被审计推翻或降级者，一律按本节改述后引用。证据：`S08-K1\_audit\VERDICT.md`:47-50。
 > 卡号 S08-K1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读未改）｜ImageBase `0x400000`｜执行 work/cn:hy4flash-free、审计 work/cn:deepseek-v4.1-flash（**独立复算**：审计自写 `_audit\a01..a11_*.py`，通道 B 手工解 PE 头 + capstone `skipdata` 全 `.text` 扫，**不读 `function_atlas.tsv`、不 import `work\`**；清单与全量输出见 `_audit\E_audit_log.txt`）。证据：`S08-K1\_audit\VERDICT.md`:2。
 > 分级口径：`[已证]`＝字节 + 读写/调用双支撑、且经审计独立复算闭合；`[静态推断]`＝字节实证但语义靠上下文；`[未证]`＝未闭合项，进「七、本节未决」，不作本节写入结论。证据：`S08-K1\LAYOUT.md`:5、`S08-K1\_audit\VERDICT.md`:50。
-> 证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
 
 ---
 
@@ -30319,7 +30319,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 ### 七、本节未决（未闭合项，非本节写入结论）
 
-> 以下均 `[未证]`／未裁决，进本节未决，不作写入结论；本节不写台账、不改原始产物。证据路径相对 `lead\next_re_20261117_r14\`。
+> 以下均 `[未证]`／未裁决，进本节未决，不作写入结论；本节不写台账、不改原始产物。证据路径相对 `leadext_re_20261117_r14\`。
 
 1. `[未证]` **真正的「每帧迷雾更新」路径在哪**：`0x508F60` 已降级为 SpySat 开关翻转器，常规迷雾更新应挂 `0x6D8700` ＋事件驱动揭示族（`RevealArea2 0x5678E0` / `ReshroudCell 0x487690` / `CellClass::Draw 0x4801F0`），但**哪一条是严格「每帧」驱动**在输入中未闭合。证据：`S08-K1\_audit\VERDICT.md`:36（§4）、:49（应降级⑤）。
 2. `[未证]` **`0xB45BA8` 的 18 位标志集语义**：五类搜索已定位其为 `cmp edx,0x12` 清位循环 + `or al,0x40` 的 18 位标志集、**非** `0x8000` B 位图，但其**逐位语义未闭合**。证据：`S08-K1\_audit\VERDICT.md`:27（§2）；`S08-K1\_audit\E_audit_log.txt`:36-44。
@@ -30329,7 +30329,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 ### 八、作废索引增补
 
-> 本节对执行稿（`LAYOUT.md`/`PROGRESS.md`/`DISAGREE.md`/`coverage_delta.tsv` 行）及派卡表述的作废/更正；台账由 Lead 独占 append，本节**不写台账**、不改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物。每条带分级 + 证据路径（相对 `lead\next_re_20261117_r14\`）。
+> 本节对执行稿（`LAYOUT.md`/`PROGRESS.md`/`DISAGREE.md`/`coverage_delta.tsv` 行）及派卡表述的作废/更正；台账由 Lead 独占 append，本节**不写台账**、不改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物。每条带分级 + 证据路径（相对 `leadext_re_20261117_r14\`）。
 
 | 旧表述 / 旧值（作废） | 更正为 | 分级 | 证据路径 |
 |---|---|---|---|
@@ -30347,7 +30347,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 
 - **`S08-K1\coverage_delta.tsv`：共 19 行（表头 1 + 数据 18）**，本节逐行核实（数据行 entry：`00586360`/`005864A0`/`005865E0`/`00487950`/`006D8700`/`004A9890`/`005678E0`/`00487690`/`00508F60`/`004F8440`/`004801F0`/`0047EFE0`/`00655C50`/`00656EC0`/`00657CE0`/`00653100`/`00652960`/`0050B6F0`）。证据：`S08-K1\coverage_delta.tsv`。
 - 其中 `00508F60` 行仍记旧口径「每帧迷雾状态更新入口」，**按第八节作废索引增补更正**，但本节**不改该文件**；`005865E0` 行的调用点数 25 须与函数数 21 区分（第六节）。证据：`S08-K1\coverage_delta.tsv`:10、:4；`S08-K1\_audit\VERDICT.md`:18、:40。
-- 证据路径口径：本节所有路径相对 `lead\next_re_20261117_r14\`；**未写台账**，未改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物与 `ra2youli\` 文件。
+- 证据路径口径：本节所有路径相对 `leadext_re_20261117_r14\`；**未写台账**，未改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物与 `ra2youli\` 文件。
 
 ---
 
@@ -30361,7 +30361,7 @@ RTTI 裸解析链（只认 vtable→COL→TD 的 TypeDescriptor 名，不用地�
 > **审计状态：** **待审计**（本卡尚未经异族审计，审计将随后派发；标题中「审计：待派」即此义）。本节是**执行员交付稿的书记员台账节草稿**，不是审计裁决口径；下文 `[已证]` **仅指执行员有逐行枚举／字节级证据的项**，**不代表已过审**。审计回收后若有推翻或降级，一律按审计报告改述后引用。证据（交付态）：`N_FIX\PROGRESS.md`:45-48、`N_FIX\BASELINE.md`:49-53。
 > 卡号 N-FIX｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`，ImageBase `0x400000`，只读未改｜执行 work/cn:hy4flash-free，**审计待派**。
 > 分级口径（沿用执行稿，`N_FIX\PROGRESS.md`:45-48）：`[已证]` ＝ 238 文件逐行枚举／脚本可复跑的计数与双向核对（300 / 99 / 95 / 106、C08=9 与 C09=15 回收核对、816 基线分桶）；`[静态推断]` ＝ 由已证计数推出的判据特异性结论、同码折叠判定、错名 vs 降级区分；`[未证]` ＝ 未闭合项，进「七、本节未决」，不作本节写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，输入为 `N_FIX\`（`NOINIT_CENSUS.tsv` 99 行、`BASELINE.md`、`IMPACT_BY_CARD.md`、`SUMMARY.md`、`PROGRESS.md` 48 行、`EVIDENCE\` 4 文件、`work\` 12 脚本）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `N_FIX\` 输入侧原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件，未 commit。证据：`N_FIX\PROGRESS.md`:4、:55-57。
+> 证据路径均相对 `leadext_re_20261117_r14\`，输入为 `N_FIX\`（`NOINIT_CENSUS.tsv` 99 行、`BASELINE.md`、`IMPACT_BY_CARD.md`、`SUMMARY.md`、`PROGRESS.md` 48 行、`EVIDENCE\` 4 文件、`work\` 12 脚本）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `N_FIX\` 输入侧原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件，未 commit。证据：`N_FIX\PROGRESS.md`:4、:55-57。
 
 ---
 
@@ -30455,7 +30455,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 六、逐片影响
 
-逐条明细取自 `N_FIX\IMPACT_BY_CARD.md`，交叉 `N_FIX\NOINIT_CENSUS.tsv`（addr / 现名 / 应为 / 分级 / YRpp 证据行均在该文件，路径相对 `lead\next_re_20261117_r14\`）。**本轮新增 high 增量 +34 = C04 +7 / C05 +6 / C06 +8 / C07 +13**。`[已证]`（计数）证据：`N_FIX\IMPACT_BY_CARD.md`:13-16、:21；`N_FIX\PROGRESS.md`:17。
+逐条明细取自 `N_FIX\IMPACT_BY_CARD.md`，交叉 `N_FIX\NOINIT_CENSUS.tsv`（addr / 现名 / 应为 / 分级 / YRpp 证据行均在该文件，路径相对 `leadext_re_20261117_r14\`）。**本轮新增 high 增量 +34 = C04 +7 / C05 +6 / C06 +8 / C07 +13**。`[已证]`（计数）证据：`N_FIX\IMPACT_BY_CARD.md`:13-16、:21；`N_FIX\PROGRESS.md`:17。
 
 #### C04 — 误剔 7（9 实例含 0x52ACE0/0x5447C0 各双实例）/ 本轮 +7 / 修正后 high 776→783
 
@@ -30532,7 +30532,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 七、本节未决（输入中未闭合项，非本节写入结论）
 
-> 以下为输入中未闭合项，不作本节写入结论；本节**未写台账**、未改 `coverage_delta.tsv`。证据路径相对 `lead\next_re_20261117_r14\`。
+> 以下为输入中未闭合项，不作本节写入结论；本节**未写台账**、未改 `coverage_delta.tsv`。证据路径相对 `leadext_re_20261117_r14\`。
 
 1. **待审计** —— 本卡审计尚未派发／回收；全部 `[已证]` 均为执行员逐行枚举结果，未经异族独立复算，回收后须按报告改述。证据：`N_FIX\PROGRESS.md`:1-4；本节前言。
 2. `[未证]` **34 处待提升的执行** —— C04+7 / C05+6 / C06+8 / C07+13 的 low→high 落点由 **M 卡统一执行**（第九节）；本节只交清单。证据：`N_FIX\SUMMARY.md`:27-35、`N_FIX\PROGRESS.md`:17。
@@ -30544,7 +30544,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 八、作废索引增补
 
-> 本节不写台账（台账由 Lead 独占 append），不改 `N_FIX\` 原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件。凡此前文档／派卡以下列旧值为前提的表述，自本节起作废。每条带分级 + 证据路径（相对 `lead\next_re_20261117_r14\`）。
+> 本节不写台账（台账由 Lead 独占 append），不改 `N_FIX\` 原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件。凡此前文档／派卡以下列旧值为前提的表述，自本节起作废。每条带分级 + 证据路径（相对 `leadext_re_20261117_r14\`）。
 
 | 旧表述 / 旧值（作废） | 更正为 | 分级 | 证据路径 |
 |---|---|---|---|
@@ -30560,7 +30560,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 - **本卡不改任何 `coverage_delta.tsv`**（只交清单）：未改任何卡 tsv、`COVERAGE\`、`ra2youli\` 文件，未写台账，未 commit。`[已证]`（交付态）证据：`N_FIX\PROGRESS.md`:4、:56-57。
 - **34 处待提升将由 M 卡统一执行**：C04 +7 / C05 +6 / C06 +8 / C07 +13，low→high 的落点在本节第六节逐条交出，并入动作在 M 卡落实。`[已证]`（增量计数）证据：`N_FIX\SUMMARY.md`:15、:27-35、`N_FIX\PROGRESS.md`:17、`N_FIX\IMPACT_BY_CARD.md`:13-16、:21。
 - C08（+9）/ C09（+15）已分别由 §960 / §942 入账，本卡不重复计入（第六节末）。证据：`N_FIX\IMPACT_BY_CARD.md`:17-18、:21。
-- 证据路径口径：本节所有路径相对 `lead\next_re_20261117_r14\`；**未写台账**，未改 `N_FIX\` 输入侧原始产物与 `coverage_delta.tsv`。
+- 证据路径口径：本节所有路径相对 `leadext_re_20261117_r14\`；**未写台账**，未改 `N_FIX\` 输入侧原始产物与 `coverage_delta.tsv`。
 
 ---
 
@@ -30573,7 +30573,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 > **审计状态：** **审计后正式版（裁决 = PARTIAL）**。审计员 a-nfix 已独立复算并出 `VERDICT.md`（43 行，裁决 PARTIAL，列 5 项必改）；本节按裁决逐条改述，**取代 `_drafts\§963.md` 的「待审计」状态**。凡 §963 中标 `[已证]` 而审计推翻/降级者，一律以本节为准。`[已证]` 在本节指**经审计独立重建/字节级复核成立**（非仅执行员逐行枚举）；未闭合项进「八、本节未决」，不作写入结论。证据：`N_FIX\_audit\VERDICT.md`:1-2、:40-43。
 > 卡号 N-FIX｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（审计已复算＝目标），ImageBase `0x400000`，只读未改｜执行 work/cn:hy4flash-free，审计 work/cn:deepseek-v4.1-flash。证据：`N_FIX\_audit\VERDICT.md`:2。
-> 证据路径均相对 `lead\next_re_20261117_r14\`；审计证据在 `N_FIX\_audit\`（`VERDICT.md` + `scan_independent.json` + `audit2..7.json`，脚本 `scan_independent.py` / `audit2_pe_cards.py` / `audit3_conf.py` / `audit4_rtti.py` / `audit5_identity.py` / `audit6_folds.py` / `audit7_fold_owner.py`，未 import／复制 `N_FIX\work\`）；执行交付证据在 `N_FIX\`（`NOINIT_CENSUS.tsv` 99 行、`BASELINE.md`、`IMPACT_BY_CARD.md`、`SUMMARY.md`、`PROGRESS.md`、`EVIDENCE\`、`work\`）。证据：`N_FIX\_audit\VERDICT.md`:43。
+> 证据路径均相对 `leadext_re_20261117_r14\`；审计证据在 `N_FIX\_audit\`（`VERDICT.md` + `scan_independent.json` + `audit2..7.json`，脚本 `scan_independent.py` / `audit2_pe_cards.py` / `audit3_conf.py` / `audit4_rtti.py` / `audit5_identity.py` / `audit6_folds.py` / `audit7_fold_owner.py`，未 import／复制 `N_FIX\work\`）；执行交付证据在 `N_FIX\`（`NOINIT_CENSUS.tsv` 99 行、`BASELINE.md`、`IMPACT_BY_CARD.md`、`SUMMARY.md`、`PROGRESS.md`、`EVIDENCE\`、`work\`）。证据：`N_FIX\_audit\VERDICT.md`:43。
 > **写域声明**：本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `N_FIX\` 输入侧原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件，未 commit。
 
 ---
@@ -30675,7 +30675,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 八、本节未决（输入中未闭合项，非本节写入结论）
 
-> 以下为审计后仍未闭合项，**不作本节写入结论**；本节**未写台账**、未改 `coverage_delta.tsv`。证据路径相对 `lead\next_re_20261117_r14\`。
+> 以下为审计后仍未闭合项，**不作本节写入结论**；本节**未写台账**、未改 `coverage_delta.tsv`。证据路径相对 `leadext_re_20261117_r14\`。
 
 1. `[未证]` **4 对折叠每对的第二行名字待核** —— `0x40E320`-Node、`0x52ACE0`-List、`0x5447C0`-TagTypeClass、`0x71E6A0`-TActionClass 按字节应属另一类，不得标 `[已证]`；计数不受影响（各仍 1 唯一地址）。证据：`N_FIX\_audit\VERDICT.md`:14、:42。
 2. `[未证]` **C01 无 trace、4,755 不可复算** —— 4,755 为纸面更正基线，C01 的 96 无 trace 支撑，整链 4,727 / 4,755 不能仅由证据文件复算（4,727 与 C10 审计互证为可复算口径）。证据：`N_FIX\_audit\VERDICT.md`:26、:28、:41。
@@ -30689,13 +30689,13 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 - **本卡不改任何 `coverage_delta.tsv`**（只交清单）：未改任何卡 tsv、`COVERAGE\`、`ra2youli\` 文件，未写台账，未 commit。`[已证]`（交付态）证据：`N_FIX\PROGRESS.md`:4、:57；本节写域声明。
 - **34 处待提升由 M 卡统一执行**：C04 +7 / C05 +6 / C06 +8 / C07 +13 的 low/med→high 落点按第一节与各片 `classification_trace.tsv` 逐地址交出，并入动作在 M 卡落实。`[已证]`（增量计数）证据：`N_FIX\_audit\VERDICT.md`:10、:22；`N_FIX\SUMMARY.md`:27-35；`N_FIX\IMPACT_BY_CARD.md`:13-16、:21。
 - C08（+9）/ C09（+15）已分别由 §960 / §942 入账，本卡不重复计入。`[已证]` 证据：`N_FIX\_audit\VERDICT.md`:22；`N_FIX\IMPACT_BY_CARD.md`:17-18。
-- 证据路径口径：本节所有路径相对 `lead\next_re_20261117_r14\`；**未写台账**，未改 `N_FIX\` 输入侧原始产物与 `coverage_delta.tsv`。
+- 证据路径口径：本节所有路径相对 `leadext_re_20261117_r14\`；**未写台账**，未改 `N_FIX\` 输入侧原始产物与 `coverage_delta.tsv`。
 
 ---
 
 ### 十、作废索引增补（文末）
 
-> 本节不写台账（台账由 Lead 独占 append），不改 `N_FIX\` 原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件。凡此前文档／派卡以下列旧值为前提的表述，自本节起作废。每条带分级 + 证据路径（相对 `lead\next_re_20261117_r14\`）。
+> 本节不写台账（台账由 Lead 独占 append），不改 `N_FIX\` 原始产物、任何卡 tsv、`COVERAGE\coverage_delta.tsv` 或 `ra2youli\` 文件。凡此前文档／派卡以下列旧值为前提的表述，自本节起作废。每条带分级 + 证据路径（相对 `leadext_re_20261117_r14\`）。
 
 | 旧表述 / 旧值（作废） | 更正为 | 分级 | 证据路径 |
 |---|---|---|---|
@@ -30716,7 +30716,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S10-K1\_audit\VERDICT.md`:33「## 8 · 裁决：**PARTIAL**」；必改 3 项见 :34、应降级 4 项见 :35、成立可留见 :36）。本节记录的是**审计更正后的权威口径**，不是执行员自报态；执行稿 `[已证]` 被审计推翻或降级者，一律按本节改述后引用。证据：`S10-K1\_audit\VERDICT.md`:3-12、:33-36。
 > 卡号 S10-K1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读未改）｜ImageBase `0x400000`｜执行 work/cn:hy4flash-free、审计 work/cn:deepseek-v4.1-flash（**独立复算**：审计未 import／复制 `S10-K1\work\`，自写 PE 头解析（无 pefile）+ capstone `skipdata=True`，不依赖 `function_atlas.tsv` entry+size；atlas 仅末段交叉核对；脚本 `S10-K1\_audit\a*.py`）。证据：`S10-K1\_audit\VERDICT.md`:2、:37。
 > 分级口径：`[已证]`＝字节 + 读写/调用双支撑、且经审计独立复算闭合；`[静态推断]`＝字节实证但语义靠上下文／整链未经独立闭合；`[未证]`＝未闭合项，进「八、本节未决」，不作本节写入结论。证据：`S10-K1\LAYOUT.md`:4、`S10-K1\_audit\VERDICT.md`:22-23。
-> 证据路径均相对 `lead\next_re_20261117_r14\`。输入为 `S10-K1\`（`LAYOUT.md` 103 行、`PROGRESS.md` 46 行、`UNKNOWNS.md` 15 行、`DISAGREE.md` 14 行、`coverage_delta.tsv` 37 行、`EVIDENCE\` 23 份、`work\` 23 脚本、`_audit\` 16 文件含 `VERDICT.md` 37 行）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件，未 commit。证据：`S10-K1\PROGRESS.md`:3、:42-46。
+> 证据路径均相对 `leadext_re_20261117_r14\`。输入为 `S10-K1\`（`LAYOUT.md` 103 行、`PROGRESS.md` 46 行、`UNKNOWNS.md` 15 行、`DISAGREE.md` 14 行、`coverage_delta.tsv` 37 行、`EVIDENCE\` 23 份、`work\` 23 脚本、`_audit\` 16 文件含 `VERDICT.md` 37 行）。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件，未 commit。证据：`S10-K1\PROGRESS.md`:3、:42-46。
 
 ---
 
@@ -30814,7 +30814,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 八、本节未决（输入中未闭合项，非本节写入结论）
 
-> 以下为输入中未闭合项，不作本节写入结论；本节**未写台账**、未改 `coverage_delta.tsv`。证据路径相对 `lead\next_re_20261117_r14\`。
+> 以下为输入中未闭合项，不作本节写入结论；本节**未写台账**、未改 `coverage_delta.tsv`。证据路径相对 `leadext_re_20261117_r14\`。
 
 1. `[静态推断]` **整链每帧待真机** —— 「派发入口每帧」与「Mission 体按 `+0xD0` 节流」均 `[已证]`，但「FootClass::AI → TechnoClass::AI → MissionClass::AI 整链每帧」未经独立闭合，`[this+0x90]==0` 绕过路径存在；须真机确认遍历节奏。证据：`S10-K1\_audit\VERDICT.md`:23、:35；`S10-K1\LAYOUT.md`:97-103。
 2. `[未证]` **`MissionClass` 3 项单边字段** —— `+0xB8`（6 写 / 0 读）、`+0xCC`（2 写 / 0 读）、`+0x6C`（0 写 / 1 读）的读者／写点未闭合，进未决（即第二节「3 项单边」），待真机读字节变化时机或按类 layout 反查。证据：`S10-K1\_audit\VERDICT.md`:26；`S10-K1\UNKNOWNS.md`:5-6。
@@ -30824,7 +30824,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 九、作废索引增补
 
-> 本节对执行稿（`LAYOUT.md` / `PROGRESS.md` / `DISAGREE.md` / `coverage_delta.tsv` 行）及派卡表述的作废／更正；台账由 Lead 独占 append，本节**不写台账**，不改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物。每条带分级 + 证据路径（相对 `lead\next_re_20261117_r14\`）。
+> 本节对执行稿（`LAYOUT.md` / `PROGRESS.md` / `DISAGREE.md` / `coverage_delta.tsv` 行）及派卡表述的作废／更正；台账由 Lead 独占 append，本节**不写台账**，不改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物。每条带分级 + 证据路径（相对 `leadext_re_20261117_r14\`）。
 
 | 旧表述 / 旧值（作废） | 更正为 | 分级 | 证据路径 |
 |---|---|---|---|
@@ -30841,7 +30841,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 - **`S10-K1\coverage_delta.tsv`：共 37 行（表头 1 + 数据 36）**，本节逐行核实。证据：`S10-K1\coverage_delta.tsv`:1-37。
 - 其中 `414b9e` 行仍记旧口径「`QueueAttackMission` … Guard→Attack switch site」，**按第九节作废索引增补更正**（实为 Aircraft `Hunt→Attack`）；但本节**不改该文件**。证据：`S10-K1\coverage_delta.tsv`:37；`S10-K1\_audit\VERDICT.md`:32。
-- 本节**只写 `_drafts\§965.md`**：未写台账，未改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物或 `ra2youli\` 文件，未 commit。证据路径均相对 `lead\next_re_20261117_r14\`。
+- 本节**只写 `_drafts\§965.md`**：未写台账，未改 `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物或 `ra2youli\` 文件，未 commit。证据路径均相对 `leadext_re_20261117_r14\`。
 
 ---
 
@@ -30854,7 +30854,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`COVERAGE\_audit\VERDICT.md`:46「## 七 · 裁决：**PARTIAL**」；必改 4 项见 :47，应降级清单见 :48）。本节记录的是**审计修正后的最终形态**（M1 五次并表 + 审计修正后），不是执行员自报态；执行稿被审计推翻或降级者，一律按本节口径引用。证据：`COVERAGE\_audit\VERDICT.md`:3-13、:46-48；`COVERAGE\coverage_README.md`:55-61；`COVERAGE\PANEL.md`:1-8。
 > 卡目录 `COVERAGE\`（9 文件：`coverage.tsv` 14,493 行、`coverage_outside_atlas.tsv` 476 行全 `merged=Y`、`probe_and_data_entries.tsv` 112、`CONFLICTS.tsv` 156、`PENDING_CORRECTIONS.tsv` 79、`UNSOURCED_PROVED.tsv` 41、`PANEL.md`、`coverage_README.md`、`coverage_unresolved.md`）+ `_audit\VERDICT.md`（48 行）。目标 `ra2youli\gamemd.exe`（只读未改）；审计与执行异族独立复算，脚本全自写于 `_audit\`，未 import／复制 `COVERAGE\` 或任何卡 `work\` 代码。证据：`COVERAGE\_audit\VERDICT.md`:2。
-> 分级口径：`[已证]`＝字节级／集合恒等且经审计独立复算闭合；`[静态推断]`＝字节实证但语义靠上下文或经混合模型／否定判据；`[未证]`＝无来源断言或未闭合项，进「第七节 本节未决」。证据：`COVERAGE\_audit\VERDICT.md`:15-18、:25。本节证据路径均相对 `lead\next_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `COVERAGE\` 任何输入产物、`ra2youli\` 或 `R14_CARDS.md`，未 commit。
+> 分级口径：`[已证]`＝字节级／集合恒等且经审计独立复算闭合；`[静态推断]`＝字节实证但语义靠上下文或经混合模型／否定判据；`[未证]`＝无来源断言或未闭合项，进「第七节 本节未决」。证据：`COVERAGE\_audit\VERDICT.md`:15-18、:25。本节证据路径均相对 `leadext_re_20261117_r14\`。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `COVERAGE\` 任何输入产物、`ra2youli\` 或 `R14_CARDS.md`，未 commit。
 
 ---
 
@@ -30961,7 +30961,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 七、本节未决（输入中未闭合项，非本节写入结论）
 
-> 以下为输入中未闭合项，不作本节写入结论；本节**未写台账**，未改 `COVERAGE\` 输入产物。证据路径相对 `lead\next_re_20261117_r14\`。
+> 以下为输入中未闭合项，不作本节写入结论；本节**未写台账**，未改 `COVERAGE\` 输入产物。证据路径相对 `leadext_re_20261117_r14\`。
 
 1. `[静态推断]` **剩余缺口 ≈222 待逐地址枚举** —— 区间 222–820 为混合模型估计，约 222 个入口尚未逐地址进入任何 TSV；需另立卡裁定，不得用 `coverage_unresolved.md` 冒充覆盖清单。证据：`COVERAGE\coverage_unresolved.md`:6、:13-15；`COVERAGE\_audit\VERDICT.md`:38-40。
 2. `[未证]` **`CONFLICTS.tsv` 156 条未裁决** —— 同 grade 但 subsystem/name 不一致者只登记不裁决，保留先出现者标 `conflict=1`（本次 476 并表 0 新增冲突）。证据：`COVERAGE\coverage_README.md`:10-11；`COVERAGE\CONFLICTS.tsv`。
@@ -30977,13 +30977,13 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 - **grade 分布** `[已证]`：**`[已证]` 1,022 / `[静态推断]` 6,238 / `[未证]` 7,233**（合计 14,493）。证据：`COVERAGE\_audit\VERDICT.md`:13；`COVERAGE\PANEL.md`:60；`COVERAGE\coverage_README.md`:58。
 - **三分母** `[已证]`／`[静态推断]`：atlas 下界 **12,916** ／ 当前 **14,493** ／ 估计真实 **14,715（14,500–15,300）**；剩余未裁定 **≈222（222–820，估计非枚举）**。证据：`COVERAGE\PANEL.md`:14-19；`_drafts\§956.md`。
-- **本节只写 `_drafts\§966.md`**：未写台账，未改 `COVERAGE\` 输入产物或 `ra2youli\` 文件，未 commit。证据路径均相对 `lead\next_re_20261117_r14\`。
+- **本节只写 `_drafts\§966.md`**：未写台账，未改 `COVERAGE\` 输入产物或 `ra2youli\` 文件，未 commit。证据路径均相对 `leadext_re_20261117_r14\`。
 
 ---
 
 ### 九、作废索引增补
 
-> 本节对输入侧旧口径及派卡表述的作废／更正；台账由 Lead 独占 append，本节**不写台账**，不改 `COVERAGE\` 输入产物。每条带分级 + 证据路径（相对 `lead\next_re_20261117_r14\`）。
+> 本节对输入侧旧口径及派卡表述的作废／更正；台账由 Lead 独占 append，本节**不写台账**，不改 `COVERAGE\` 输入产物。每条带分级 + 证据路径（相对 `leadext_re_20261117_r14\`）。
 
 | 旧表述 / 旧值（作废） | 更正为 | 分级 | 证据路径 |
 |---|---|---|---|
@@ -31006,7 +31006,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`W177-B\_audit\VERDICT.md` §6「裁决：PARTIAL」；6 项必改、3 项应降级、7 项成立可入账）。本节记录**审计裁决 + 补审复核后的权威口径**，不是执行员自报态；凡执行稿 `[已证]` 被审计推翻或降级者，一律按审计更正后写入。
 > 卡号 W177-B｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读未改）｜ImageBase `0x400000`｜执行 work/cn:hy4flash-free（真机只读内存 + 合成输入，脚本 `W177-B\work\` 可复跑）｜审计 work/cn:deepseek-v4.1-flash（**独立重算**：自写 `W177-B\_audit\audit_w177b.py`、`audit_supp.py`，输出 `audit_output.txt`、`audit_supp_output.txt`，PNG 原始像素自算 sha256 截图裁切 `_audit\crops\`，**未 import `work\`**；未启动游戏、未 attach、未合成输入）。
 > 分级口径：`[已证]`＝真机实测或审计独立重算闭合；`[静态推断]`＝静态／回溯推断但真机归属或前提未闭合；`[未证]`＝无可判定样本或单源无原始支撑。未闭合项一律进「七、本节未决」，不作写入结论。
-> 证据路径均相对 `lead\next_re_20261117_r14\`，以 `W177-B\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
+> 证据路径均相对 `leadext_re_20261117_r14\`，以 `W177-B\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `EVIDENCE\`、`work\`、`_audit\`、`coverage_delta.tsv` 原始产物或 `ra2youli\` 文件。
 > 补审实测核验（书记员本次独立只读复核，均与原输入一致）：`EVIDENCE\` **118 文件（json 29 / png 87 / txt 2，无子目录）**；`s2_baseline3.json` 68274 B、`p01.json` 156708 B / `p02.json` 156930 B（≈156 KB）、`credit_probe.json` 5725 B（`0x30c=8800`、`0x1dc=10000`、`0x1ec=257`）；`blitz.json` attempt0 `10000→9989→9824` / limbo `0x15e6e7d8`；`final_place.json` 19 轮、额度全 `10000`、`success` 未置位；`0x15effce0` 在 29 个 json 中 **0 次命中**；`v3check`/`snaps` 目录中不存在；`work\` 实际 19 个 `.py`。
 
 ---
@@ -31146,7 +31146,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 > **审计状态：已派、已回收，裁决 = PARTIAL**（`S19-F1\_audit\VERDICT.md` §8「裁决：PARTIAL」，全文 51 行）。四个核心声称中：`VocClass` 大小 `0x148` ✓（但「24 字段」不可独立证成 + 2 行偏移错）、`PlayGlobal 116 调用点` ✓（但「66 调用者函数」是伪桶）、VQA机理全证实但「阻塞主循环」**降级**、D1 口径诚实 ✓ / D2 方向对但**字段名错** / D3 **真更正** ✓。本节记录**审计裁决后的权威口径**，不是执行员自报态；凡执行稿 `[已证]` 被审计推翻或降级者，一律按审计更正后写入。
 > 卡号 S19-F1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（亲测一致，停机核验 ✓，只读未改）｜ImageBase `0x400000`｜执行 work/cn:hy4flash-free（capstone 5.0.7 线性 sweep `skipdata=True`：1,394,120 真指令 + 66 跳过字节；脚本 `S19-F1\work\` 可复跑）｜审计 work/cn:deepseek-v4.1-flash（**独立重算**：自写 PE 解析 `a_pe.py` + `audit_{b_calls,b2_fns,b3_sets,a_vqa,a2_threads,c_voc,e_final}.py`，**未 import `work\`**，通道 A 不用 atlas entry+size；另设通道 A′ 纯字节 `E8 rel32` 扫描、通道 B 由 `ghidra_xref_full.txt` 重解 110 站点集）。证据：`S19-F1\_audit\VERDICT.md` 前言 / §2–§8。
 > 分级口径：`[已证]`＝真机/审计独立重算闭合；`[静态推断]`＝静态／回溯推断但归属或前提未闭合，或否定命题未查等价形式；`[已证]`（降级裁定）＝降级这一动作本身有审计裁定支撑。未闭合项一律进「七、本节未决」，不作写入结论。**注意**：执行稿「`high`（子系统归属置信度）」与「`[已证]`（证据等级）」是两量纲，本卡明确声明并遵守 ✓；`coverage_delta.tsv` 的 `high`/`medium` 是前者，不等于 `[已证]`。
-> 本节证据路径均相对 `lead\next_re_20261117_r14\`，以 `S19-F1\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `S19-F1\FLOW.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物，未改 `ra2youli\`。
+> 本节证据路径均相对 `leadext_re_20261117_r14\`，以 `S19-F1\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append）；未改 `S19-F1\FLOW.md` / `PROGRESS.md` / `UNKNOWNS.md` / `DISAGREE.md` / `EVIDENCE\` / `work\` / `_audit\` / `coverage_delta.tsv` 原始产物，未改 `ra2youli\`。
 
 ---
 
@@ -31288,7 +31288,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 > **审计状态：裁决 = PARTIAL**（`S20-K1\_audit\VERDICT.md` §裁决，全文 38 行）。复现一致部分保持 `[已证]`；三处必改按审计**更正后**写入，执行员的错误版本不进本节。审计目标 SHA-256 `73201CC0…F67476` / 4,825,360 B / ImageBase `0x400000` 自算复核一致；审计只读、未 import `work\`。
 > 卡号 S20-K1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / 4,825,360 B / ImageBase `0x400000`｜执行 work/cn:hy4flash-free（Python 3.12.10 + capstone 5.0.7 `skipdata=True` + pefile 2024.8.26；脚本 `S20-K1\work\`，原始输出 `S20-K1\EVIDENCE\` 未截断）｜审计 work/cn:deepseek-v4.1-flash（自写 PE 解析 + `a1,a3,a4,a5,a6,a8,a9,a11` 独立重算，原始输出 `S20-K1\_audit\out_*.txt` 未截断）。
-> 分级口径：`[已证]`＝字节级（RTTI / imm32 / 读写指令 / 指令边界，经审计独立复算）；`[静态推断]`＝有部分字节证据但语义需推；`[未证]`＝无证据。证据路径均相对 `lead\next_re_20261117_r14\`，以 `S20-K1\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append），未改 `COVERAGE\`、`S20-K1\` 原始产物、游戏文件，未 git commit。
+> 分级口径：`[已证]`＝字节级（RTTI / imm32 / 读写指令 / 指令边界，经审计独立复算）；`[静态推断]`＝有部分字节证据但语义需推；`[未证]`＝无证据。证据路径均相对 `leadext_re_20261117_r14\`，以 `S20-K1\...` 给出。本文件为 `_drafts` 草稿，**未写台账**（台账由 Lead 独占 append），未改 `COVERAGE\`、`S20-K1\` 原始产物、游戏文件，未 git commit。
 
 ---
 
@@ -31589,7 +31589,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 > **审计状态：裁决 = PARTIAL**（`S12-K2\_audit\VERDICT.md` §裁决，全文 40 行）。复现一致部分保持原级；PARTIAL 成立项按审计**更正后**写入，执行员错误版本（FactoryClass「不闭合」、8 返回点/8 xor、两个 WhatAmI 扫描、dword `+0x80`=905）一律不进本节。目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` 自验一致；审计全部数字由自写脚本从原始字节复算，未 import `S12-K2\work\`。
 > 卡号 S12-K2（②-b 建造重叠的静态支撑卡）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / ImageBase `0x400000`｜执行 work/cn:hy4flash-free（Python 3.12.10 + capstone 5.0.7 `skipdata=True` + pefile 2024.8.26；脚本 `S12-K2\work\`，原始输出 `S12-K2\EVIDENCE\` 未截断）｜审计 work/cn:deepseek-v4.1-flash（自写 PE 解析 + `mylib,absint,sweep_text,a1..g1` 独立重算，原始输出 `S12-K2\_audit\*.txt` 未截断）。
-> 分级口径（只用三级）：`[已证]`＝字节级（读写指令 / imm / 指令边界 / 抽象解释）或审计独立复算一致；`[静态推断]`＝有部分字节证据但语义需推；`[未证]`＝无证据。证据路径均相对 `lead\next_re_20261117_r14\`，以 `S12-K2\...` 给出。本文件为 `_drafts` 草稿，**未写台账**，未改 `COVERAGE\`、`S12-K2\` 原始产物、游戏文件，未 git commit。
+> 分级口径（只用三级）：`[已证]`＝字节级（读写指令 / imm / 指令边界 / 抽象解释）或审计独立复算一致；`[静态推断]`＝有部分字节证据但语义需推；`[未证]`＝无证据。证据路径均相对 `leadext_re_20261117_r14\`，以 `S12-K2\...` 给出。本文件为 `_drafts` 草稿，**未写台账**，未改 `COVERAGE\`、`S12-K2\` 原始产物、游戏文件，未 git commit。
 
 ---
 
@@ -31899,7 +31899,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 ---
 ## §975 · S09 类布局与虚表字节级取证：988/1,214/14,044 与 Tactical GetSize=0xE18 双向闭合经审计逐字节坐实；11% 归因改为「族条件+分配点双证」、UI 主类尺寸按「WWMouseClass=0x98 可闭合 / 其余 11 类单例基子对象无独立尺寸」分级的审计更正后入账（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 S09-K1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / ImageBase `0x400000`｜审计裁决 **PARTIAL**（`S09-K1\_audit\VERDICT.md`，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径相对 `lead\next_re_20261117_r14\`。
+> 卡号 S09-K1｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / ImageBase `0x400000`｜审计裁决 **PARTIAL**（`S09-K1\_audit\VERDICT.md`，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径相对 `leadext_re_20261117_r14\`。
 > 写域仅 `_drafts\§975.md`；不改台账、不改 `COVERAGE\`、不改游戏文件、不 git commit。执行员的错误版本不进本节。
 
 ---
@@ -31995,7 +31995,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 ### 作废登记核对
 
-> 本节更正的是**执行员本卡（S09-K1）的归因与数字**，非旧台账节。已用 `Select-String` 查台账（`lead\GOAL_THREE_TARGETS_20261018.md` 与 `lead\next_re_20261117_r14\R14_COMMON.md` §1）：未发现「槽 12 位置常见 / WWMouseClass GetSize 不可定 / 21 主类 / ~40 CommandClass 子类」类已入账旧表述（台账内 `11%` 命中均属其它语境的 `+0x2C` 命中率，非本卡归因）。⇒ 标题**不加** `【更正 §xxx】`、不新增作废索引登记。`[已证]`（核对） — `S09-K1\_audit\VERDICT.md` §裁决。
+> 本节更正的是**执行员本卡（S09-K1）的归因与数字**，非旧台账节。已用 `Select-String` 查台账（`lead\GOAL_THREE_TARGETS_20261018.md` 与 `leadext_re_20261117_r14\R14_COMMON.md` §1）：未发现「槽 12 位置常见 / WWMouseClass GetSize 不可定 / 21 主类 / ~40 CommandClass 子类」类已入账旧表述（台账内 `11%` 命中均属其它语境的 `+0x2C` 命中率，非本卡归因）。⇒ 标题**不加** `【更正 §xxx】`、不新增作废索引登记。`[已证]`（核对） — `S09-K1\_audit\VERDICT.md` §裁决。
 
 
 ---
@@ -32085,7 +32085,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 ---
 ## §977 · L 口径 92.22% 表面达标 / S 口径 54.44% 不达标，proved 46/90=51.11% 真跨 50%，4 条 [已证] 假前提已派 S16-K3 重做（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 S16-K2（`lead\next_re_20261117_r14\S16-K2\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / ImageBase `0x400000`（只读）｜审计裁决 **PARTIAL**（`S16-K2\_audit\VERDICT.md`，最高优先级，21 行已逐行核对）。
+> 卡号 S16-K2（`leadext_re_20261117_r14\S16-K2\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / ImageBase `0x400000`（只读）｜审计裁决 **PARTIAL**（`S16-K2\_audit\VERDICT.md`，最高优先级，21 行已逐行核对）。
 > **⚠ 口径红线（Lead 口径裁定 R14-R14）**：面板报 L，DoD 达标判 S —— S16 在 L 口径 83/90=92.22% **表面达标**，在 S 口径 49/90=54.44% **不达标** ⇒ **S16 不达标**。本节标题与正文一律不写"S16 双线达标"；named 口径已由 Lead 定，本节不自裁。
 > 数字冲突一律以 `S16-K2\_audit\VERDICT.md` 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。写域仅 `_drafts\§977.md`；不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
 > 作废登记：`Select-String` 查 `lead\GOAL_THREE_TARGETS_20261018.md`（436 节、最大 §976）与 `_drafts\*.md`：`S16` 命中仅 §943（S16-K1 布局，非 DoD 第 1 条）与 census 片计数；`S16 达标|跨阈|跨过|双线`、`83/90`、`46/90`、`92.22`、`51.11`、`S16-K2` 均 **0 命中**；`0x410320`/`AbstractClass::Save` 仅命中 §976 的 S17 KB22 待裁约定（不同子系统且该节明示"待裁、不裁决"，与本节不冲突）⇒ **查不到被本节推翻的旧表述，不加【更正 §xxx】**。[已证] 证据：本次只读 `Select-String`。
@@ -32395,7 +32395,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 > **本节的历史地位**：本轮**第一个审计 PASS 的卡**（此前全部 PARTIAL），且**定量改写了项目的槽契约惯例**。裁决 `PASS`：3 项措辞/命名必改、不改任何数值（`_audit/VERDICT.md:32`）。
 > 目标 `gamemd.exe` SHA-256 `73201CC0…FCF67476`（自算一致）、ImageBase `0x400000`、只读字节通道。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\S11-K2\`；分级仅用 `[已证]`/`[静态推断]`/`[未证]` 三级。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\S11-K2\`；分级仅用 `[已证]`/`[静态推断]`/`[未证]` 三级。
 
 ### 一、核心结论一览（全部数值经审计独立复现）
 
@@ -32533,7 +32533,7 @@ JMP_THIS(0x6CAF90);                                 // ← 真地址在这行
 
 > 审计状态：**PARTIAL**（`S16-K3\_audit\VERDICT.md`）。数值全部复现；两处补正（`v[5]` 真值 44 类、`DISAGREE D2` 由"否证"改"部分成立"）已按审计写入。
 
-> 卡号 S16-K3（`lead\next_re_20261117_r14\S16-K3`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读）｜Python 3.12.10 + capstone 5.0.7 `skipdata=True` + pefile 2024.8.26；复跑见 `work\`，原始输出见 `EVIDENCE\E01..E04`，审计脚本见 `_audit\a1..a11`。分级只用 [已证]/[静态推断]/[未证]；本节只写 `_drafts\§980.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
+> 卡号 S16-K3（`leadext_re_20261117_r14\S16-K3`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读）｜Python 3.12.10 + capstone 5.0.7 `skipdata=True` + pefile 2024.8.26；复跑见 `work\`，原始输出见 `EVIDENCE\E01..E04`，审计脚本见 `_audit\a1..a11`。分级只用 [已证]/[静态推断]/[未证]；本节只写 `_drafts\§980.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
 
 ### 一、成立项总表（三级分级 + 证据路径）
 
@@ -32678,7 +32678,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 > 卡号 S15-K2（`next_re_20261117_r14\S15-K2\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476` / ImageBase `0x400000`（只读，审计已复算一致）｜审计裁决 **PASS**（`S15-K2\_audit\VERDICT.md`，最高优先级，已逐行复核）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
 > **本节历史地位**：本轮**第二个经审计确认 proved 达标的子系统**（首个为 S17，见 §976），也是**第二个审计 PASS 的卡**（首个为 S11-K2，见 §981）。S17 审计 PARTIAL，本节全项成立。
 > **names 双口径**：S15 全表实测 **0 条 `Class::sub_XXXXXXXX`** ⇒ named 的 L 口径（非空且非 `sub_` 起头）与 S 口径（再排除 `Class::sub_`）**数值恒同**（107→137）；非人为制造差异，而是无占位可排（`_audit/VERDICT.md:7,15`；`DISAGREE.md` D2）。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\S15-K2\`；写域仅 `_drafts\§982.md`，不改台账 / `COVERAGE\` / KB / 游戏文件，不 git commit。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\S15-K2\`；写域仅 `_drafts\§982.md`，不改台账 / `COVERAGE\` / KB / 游戏文件，不 git commit。
 
 ### 一、核心结论一览（全部数值经审计独立复现）
 
@@ -32790,9 +32790,9 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §983 · 【更正 §974】②-b 第 5 次真机：`0x47C620` 只比较 WhatAmI {6,0x24,2}（15/1 一次未比较，字节层 `[已证]`）；跨类共格链实测存在（Unit+2×Inf 的 lenA=3）；但"显绿⇒放行"不成立、−2y 为误诊（非线性 kx=0.917/ky=0.467）、成功 0/5 —— 审计 PARTIAL（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 W177-E（`lead\next_re_20261117_r14\W177-E\`）；审计裁决 **PARTIAL**（`W177-E\_audit\VERDICT.md`，40 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
+> 卡号 W177-E（`leadext_re_20261117_r14\W177-E\`）；审计裁决 **PARTIAL**（`W177-E\_audit\VERDICT.md`，40 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
 > **本节定位**：负结果 + 被审计纠错卡。执行员数据可复算、拒绝收口 ②-b（诚实工作）；但**四处承重结论被审计推翻**。台账必须写清「证实 / 证伪 / 仍未验证」三分，**不得只写结论不写证伪**。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\`；写域仅 `_drafts\§983.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\`；写域仅 `_drafts\§983.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
 
 ### 一、成立项（字节 + 落盘，经审计复算一致）
 
@@ -32907,9 +32907,9 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §984 · ②-b 第 6 次真机：仿射标定系数 6/6 复现但「4 点过定」为假（仅 3 点落盘、第 4 点为三点解预测值，自由度 0；且三点近共线 0.25 格）；失败真因是目标格不在相机可见域（cx 72–86 在任何 cy 都无屏幕像素），非凸包外；「x=0 触发滚屏」无证据 —— 审计 PARTIAL（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 W177-F（`lead\next_re_20261117_r14\W177-F\`）；审计裁决 **PARTIAL**（`W177-F\_audit\VERDICT.md`，40 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
+> 卡号 W177-F（`leadext_re_20261117_r14\W177-F\`）；审计裁决 **PARTIAL**（`W177-F\_audit\VERDICT.md`，40 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
 > **本节定位**：**标定方法本身有价值，但「过定」是假的、失败归因被推翻**。台账须同时写清「做对了什么」（标定模型、4 段采样、distinct-frames 自检、诚实记录）与「被推翻什么」（过定、凸包外归因、x=0 滚屏归因）。不得只写结论不写证伪。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\`；写域仅 `_drafts\§984.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。EVIDENCE 实 76 文件（65 png / 5 jsonl / 6 json），文档未声明计数 ⇒ 无可核对（W177-E「报 92 实 67」未重演）[已证]（`W177-F\_audit\VERDICT.md:33`；`a4_checks.out.txt` E2）。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\`；写域仅 `_drafts\§984.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。EVIDENCE 实 76 文件（65 png / 5 jsonl / 6 json），文档未声明计数 ⇒ 无可核对（W177-E「报 92 实 67」未重演）[已证]（`W177-F\_audit\VERDICT.md:33`；`a4_checks.out.txt` E2）。
 
 ### 一、成立项（数据真 / 算术真 / 采样·卫生达标，经审计复算一致）
 
@@ -33017,9 +33017,9 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §985 · ②-b 第 7 次真机：找到「光标→格」通道 `dword[0x88095C]`（packed CellStruct X:lo16/Y:hi16；全镜像 1 个写点 `0x4FB3BC`、`0x6DBEB2` 直接喂 `GetCellAt 0x5657A0`）判 [已证]；但地基 = hover 格 +(0..2,+1..+2)，脚本 `ay=ty` 少偏 1 行即可解释目标格未覆盖 —— 审计 PARTIAL（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 W177-G（`lead\next_re_20261117_r14\W177-G\`）；审计裁决 **PARTIAL**（`W177-G\_audit\VERDICT.md`，35 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
+> 卡号 W177-G（`leadext_re_20261117_r14\W177-G\`）；审计裁决 **PARTIAL**（`W177-G\_audit\VERDICT.md`，35 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
 > **本节定位**：本轮最重要成果是全项目可复用的「光标→格」通道经独立字节核验**坐实**；同时审计挖出**决定性硬伤**（地基相对 hover 格的 Y 偏移），它正好解释前两轮为何落不上。台账须同时写清「成立什么」与「六处污染」，不得只抄执行员自报的「26/26」。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\`；写域仅 `_drafts\§985.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。本节更正的是执行员本卡结论，默认不加 `【更正 §xxx】`（见 §九）。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\`；写域仅 `_drafts\§985.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。本节更正的是执行员本卡结论，默认不加 `【更正 §xxx】`（见 §九）。
 
 ### 一、成立总表（逐行复算 / 独立字节核验一致）
 
@@ -33128,7 +33128,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 | # | 更正对象 | 处理 | 证据 |
 |---|---|---|---|
 | A | 执行员**本卡结论**（「26/26」、每帧写、26/26 循环判据、`offset_off1.json` 凭据、`t1a_k10_scan` 证据路径、步兵「持续漂移」、`mode=5` 判据）及卡内 `HOVER_CELL §5` J 表 | 更正对象是执行员本卡文件，**不是台账旧节 ⇒ 默认不加 `【更正 §xxx】`**（`HOVER_CELL.md` 是卡内文件不是台账节） | `VERDICT.md:9,11,13,14,16,33`；`W177-G\PROGRESS.md`、`HOVER_CELL.md` |
-| B | `Select-String` 台账 `lead\GOAL_THREE_TARGETS_20261018.md` 查 `886FA0` 附近 `2 写` | 命中仅 **§924**（L25808/L25823「`0x886FA0`（140 读 / 2 写：0x40DA2C、0x4A8987）」）——该表述是**裁剪路径读引用范围**，且 `STATUS_BOARD.md:489-499` 明确「各 2 写」（R14_COMMON §4.4，非台账节）与实测「各 1 写」为**范围差、两说并列、不自行裁决、不得单引其一** ⇒ 非「被推翻旧表述」，本节**不加** `【更正 §924】` | `lead\GOAL_THREE_TARGETS_20261018.md`（Select-String 结果）；`lead\next_re_20261117_r14\STATUS_BOARD.md:489-499`；`VERDICT.md:15` |
+| B | `Select-String` 台账 `lead\GOAL_THREE_TARGETS_20261018.md` 查 `886FA0` 附近 `2 写` | 命中仅 **§924**（L25808/L25823「`0x886FA0`（140 读 / 2 写：0x40DA2C、0x4A8987）」）——该表述是**裁剪路径读引用范围**，且 `STATUS_BOARD.md:489-499` 明确「各 2 写」（R14_COMMON §4.4，非台账节）与实测「各 1 写」为**范围差、两说并列、不自行裁决、不得单引其一** ⇒ 非「被推翻旧表述」，本节**不加** `【更正 §924】` | `lead\GOAL_THREE_TARGETS_20261018.md`（Select-String 结果）；`leadext_re_20261117_r14\STATUS_BOARD.md:489-499`；`VERDICT.md:15` |
 
 ### 十、未解决项（只从 `W177-G\UNKNOWNS.md` 挑）
 
@@ -33158,9 +33158,9 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §986 · 【更正 台账 §924 / R14_COMMON §5】②-b 第 8 次真机：T1 闭环 E→(0,0) 成立（相机 9.36 万读点恒 (0,0)，已按地基偏移 (+1,+2) 修正 anchor）；T2 失败真因是侧栏图标点落 tile 左边界（余量 0–3 px）且完全未做像素分析；局内坐标实为 物理/1.875 且铺满全屏（§5「只画左上 800×600」仅菜单成立）—— 审计 PARTIAL（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 W177-H（`lead\next_re_20261117_r14\W177-H\`）；审计裁决 **PARTIAL**（`W177-H\_audit\VERDICT.md`，34 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
+> 卡号 W177-H（`leadext_re_20261117_r14\W177-H\`）；审计裁决 **PARTIAL**（`W177-H\_audit\VERDICT.md`，34 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
 > **两大价值**：① T1 闭环成立 `[已证]`——前 3 轮真机都栽在坐标，这轮第一次解决；② 发现一条影响全项目的文档级错误——`R14_COMMON §5`「只画左上 800×600」**仅菜单成立**（局内坐标 = 物理/1.875 且铺满全屏）。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\`；写域仅 `_drafts\§986.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\`；写域仅 `_drafts\§986.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
 > **标题带 `【更正 …】` 的唯一理由**：本节更正 `R14_COMMON §5` 的 800×600 表述（文档级，局内不成立）；不含 §924 裁剪结论的推翻（见 §九）。
 
 ### 一、成立总表（逐行复算 / 独立字节核验）
@@ -33303,7 +33303,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 > **本节历史地位**：本轮**第三个审计 PASS 的卡**（前两个：§981 S11-K2、§982 S15-K2），且**第一次把 Mission 的虚槽结构钉到地址级**（157 槽的 `.rdata` 自证边界 + 32 mission→28 槽的 `disp` 反推）。裁决 **PASS**（`_audit\VERDICT.md:27-28`，全文 28 行、最高优先级，已逐行核对）；全部成立项与准确数字以 VERDICT 为准。
 > 目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（只读未改）；审计自写脚本 `_audit\a1..a12`，**未 import/复制** `work\`，未改台账/COVERAGE，未 commit/reset（`_audit\VERDICT.md:3`）。基线六次实证全复现（`B8 imm32 C3`=666、后随 ret=837、`ret 0xC` 指令级 1651、16B 对齐起点 36.6%、`.text` 指令 1,394,186），详见 `_audit\VERDICT.md:4`。
-> 证据路径除注明外相对 `lead\next_re_20261117_r14\S10-K2\`；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
+> 证据路径除注明外相对 `leadext_re_20261117_r14\S10-K2\`；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。
 
 ### 一、核心结论一览（全部数值经审计独立复现）
 
@@ -33432,7 +33432,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §988 · ②-b 第 9 次真机：下单三层判据首次全绿（L1 credits 10000→9400 / L2 limbo NAPOWR / L3 tile 像素 0.6384 vs 无 ghost 基线 0.0008，区分度 800×）；落格被放置期校验闸拒绝（红格几何拟合为 (113,63) 步兵格，误差 1.58 px）；「UI 层拒绝」为层性错标 ⇒ ②-b 定性＝静态允许[已证]/运行时未兑现[已证]/拒绝闸未定位[未证] —— 审计 PARTIAL（2026-11-17，R14 续跑第 1 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 W177-I（`lead\next_re_20261117_r14\W177-I\`）；审计裁决 **PARTIAL**（`W177-I\_audit\VERDICT.md`，33 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `lead\next_re_20261117_r14\`。
+> 卡号 W177-I（`leadext_re_20261117_r14\W177-I\`）；审计裁决 **PARTIAL**（`W177-I\_audit\VERDICT.md`，33 行，最高优先级，已逐行核对原文与准确数字）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `leadext_re_20261117_r14\`。
 > **本节两大价值**：① **下单三层判据首次全绿**（前几轮全卡在下单，本卡 L1∧L2∧L3 三条独立复算全成立）且 **L3 首次具备无 ghost 基线**，区分度 800×，故本次颜色判据是特异的；② **把 ②-b 定性钉死**，并**更正一个会误导下一卡的层性错标**（「UI 层拒绝」→ 放置路径校验闸）。
 > 写域仅 `_drafts\§988.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
 
@@ -33557,7 +33557,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §989 · S18 网络：帧 CRC `0x64DAB0` = ROL1+ADD 循环累加校验和（非 CRC32/Adler/Fletcher）、对象 CRC `0x4A1C10` = CRC-32/ISO-HDLC（反射 poly `0xEDB88320`，表 `0x81F7B4` 256/256 复现、其余变体各 1/256）；atlas_n 实为 659；proved 修正为 56 —— 审计 PARTIAL（2026-11-18，R14 续跑第 2 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 S18-K2（`lead\next_re_20261117_r14\S18-K2\`）；审计裁决 **PARTIAL**（`_audit\VERDICT.md`，39 行，最高优先级，已逐行核对原文）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `lead\next_re_20261117_r14\`。本节写域仅 `_drafts\§989.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。`Select-String '^## §\d+'` 实测台账当前最大节号 **§988**，故写 §989。
+> 卡号 S18-K2（`leadext_re_20261117_r14\S18-K2\`）；审计裁决 **PARTIAL**（`_audit\VERDICT.md`，39 行，最高优先级，已逐行核对原文）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `leadext_re_20261117_r14\`。本节写域仅 `_drafts\§989.md`，不改台账 / `COVERAGE\` / 游戏文件，不 git commit。`Select-String '^## §\d+'` 实测台账当前最大节号 **§988**，故写 §989。
 > **本节核心价值**：两套校验算法被精确识别出**变体**——帧 CRC 是 ROL1+ADD 循环累加校验和（不是 CRC32 / Adler-32 / Fletcher），对象 CRC 是 CRC-32/ISO-HDLC（表 256/256 逐项复现 ⇒ 变体排除）；并钉死 `atlas_n=659`、proved 合入后为 **56**。
 > **作废登记检索**：已用 `Select-String` 查台账 `lead\GOAL_THREE_TARGETS_20261018.md`，未查到 S18 的旧 proved 值入账节（§976 的 53 属 S17；§948 记 S18 事件但未记 proved 数），故本节**不加** `【更正 §xxx】`。
 
@@ -33676,7 +33676,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §990 · 🏆 S17 补名后达 DoD 第 1 条：`00431B80`=BufferIOFileClass::~BufferIOFileClass 判 [已证]（五条字节证据全复算成立：vt[-1] 同 COL、slot0 61/64 字节全等仅 2 处 rel32、教科书 scalar deleting dtor）⇒ named_S 92/102=90.20%、proved 54/102=52.94%（保守底 50.98% 仍达标）—— 审计 PASS（2026-11-18，R14 续跑第 2 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 S17-K3（`lead\next_re_20261117_r14\S17-K3\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC021497C9567742F718BF1DC78C22E9AE16C7E7365354B65F3FCF67476` / ImageBase `0x400000` / 4,825,360 B，只读（审计全量复算一致）｜审计裁决 **PASS**（`S17-K3\_audit\VERDICT.md`，40 行，最高优先级，已逐行读原文）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `lead\next_re_20261117_r14\`。
+> 卡号 S17-K3（`leadext_re_20261117_r14\S17-K3\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC021497C9567742F718BF1DC78C22E9AE16C7E7365354B65F3FCF67476` / ImageBase `0x400000` / 4,825,360 B，只读（审计全量复算一致）｜审计裁决 **PASS**（`S17-K3\_audit\VERDICT.md`，40 行，最高优先级，已逐行读原文）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `leadext_re_20261117_r14\`。
 > **本节历史意义**：S17 存档成为本轮**第一个达 DoD 第 1 条（named_S ≥ 90% 且 proved ≥ 50%）的子系统**（此前盘上 0 个）——且是**补名后**真正达标，不是 §976 那种口径差造成的"达标"。
 > 写域仅 `_drafts\§990.md`；不改台账 / `COVERAGE\` / 游戏文件，不 git commit。`Select-String '^## §\d+'` 实测台账当前数值最大节号 **§988**（§989 正由另一书记员起草），故按指派写 **§990**。
 
@@ -33780,7 +33780,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §992 · S15 补出 2 个真名（006E2A10 TActionClass::DeleteTrigger / 006E2AA0 ForceTrigger，YRpp+字节双通道）⇒ named_S 139/158=87.97% 仍差 4 不达标；proved 97/158=61.39% 达标；审计确认「L1 的 12 个 handler 是 HasOccured 体内标签 12/12」⇒ Lead 派卡提示错误 —— 审计 PARTIAL（2026-11-18，R14 续跑第 2 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 书记员卡 CLERK-S15K3；被审卡 S15-K3（`lead\next_re_20261117_r14\S15-K3\`）。写域仅 `_drafts\§992.md`；不改台账 / `COVERAGE\` / 游戏文件，不 git commit。**审计裁决 PARTIAL**（`S15-K3\_audit\VERDICT.md`，33 行，最高优先级，已逐行读）；数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `lead\next_re_20261117_r14\`。§991 由另一书记员起草，本节未读其草稿。
+> 书记员卡 CLERK-S15K3；被审卡 S15-K3（`leadext_re_20261117_r14\S15-K3\`）。写域仅 `_drafts\§992.md`；不改台账 / `COVERAGE\` / 游戏文件，不 git commit。**审计裁决 PARTIAL**（`S15-K3\_audit\VERDICT.md`，33 行，最高优先级，已逐行读）；数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `leadext_re_20261117_r14\`。§991 由另一书记员起草，本节未读其草稿。
 
 ### 一、核心数字总表（L/S 两口径按 R14-R14：面板报 L、DoD 判 S）
 
@@ -33796,11 +33796,11 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 | entry | 真名 | YRpp 精确地址（通道 A） | 字节自证（通道 B，VERDICT 独立复算） | 级别 / 证据 |
 |---|---|---|---|---|
-| `006E2A10` | `TActionClass::DeleteTrigger` | `TActionClass.h:176 ACTION_FUNC(DeleteTrigger, 0x6E2A10)`（真 `JMP_THIS` 目标，非注释） | `[this+0x50]>0` → 遍历 `[A8EAEC]`/`[A8EAF8]` → `cmp [trig+0x24]` → `call 726720`(Destroy) → `ret 0x10`；前驱 `C2 10 00 90`（真入口边界） | [已证] VERDICT 行 8；`S15-K3\EVIDENCE\naming_evidence.md`:12-33 |
-| `006E2AA0` | `TActionClass::ForceTrigger` | `TActionClass.h:178 ACTION_FUNC(ForceTrigger, 0x6E2AA0)` | 同骨架，命中 → `call 7265C0`(FireActions)；前驱 nop；`ret 0x10` | [已证] VERDICT 行 9；`S15-K3\EVIDENCE\naming_evidence.md`:35-55 |
+| `006E2A10` | `TActionClass::DeleteTrigger` | `TActionClass.h:176 ACTION_FUNC(DeleteTrigger, 0x6E2A10)`（真 `JMP_THIS` 目标，非注释） | `[this+0x50]>0` → 遍历 `[A8EAEC]`/`[A8EAF8]` → `cmp [trig+0x24]` → `call 726720`(Destroy) → `ret 0x10`；前驱 `C2 10 00 90`（真入口边界） | [已证] VERDICT 行 8；`S15-K3\EVIDENCEaming_evidence.md`:12-33 |
+| `006E2AA0` | `TActionClass::ForceTrigger` | `TActionClass.h:178 ACTION_FUNC(ForceTrigger, 0x6E2AA0)` | 同骨架，命中 → `call 7265C0`(FireActions)；前驱 nop；`ret 0x10` | [已证] VERDICT 行 9；`S15-K3\EVIDENCEaming_evidence.md`:35-55 |
 
 - **地址映射全树复核** `[已证]`：YRpp 全树 238 文件仅 `006E2A10`/`006E2AA0` 两地址有字面量命中，与卡面声称完全一致；其余 19 条未具名行 0 命中。证据：`S15-K3\EVIDENCE\yrpp_addr_matches.txt`:10-15；`S15-K3\_audit\a11_yrppfix.out.txt`:4-10。
-- **版本正确 + 鉴别力（双通道非注释）** `[已证]`：正对照 `006E2AF0`（已证 EnableTrigger）同用 `[A8EAEC]/[A8EAF8]` + 同一 `[this+0x50]`；负对照 `006E2A50`（DeleteTag）改用 `[B0E724/730]` + `[this+0x4C]` ⇒ "触发器表"读法具鉴别力，非套模板。证据：VERDICT 行 10；`S15-K3\EVIDENCE\naming_evidence.md`:9-10。
+- **版本正确 + 鉴别力（双通道非注释）** `[已证]`：正对照 `006E2AF0`（已证 EnableTrigger）同用 `[A8EAEC]/[A8EAF8]` + 同一 `[this+0x50]`；负对照 `006E2A50`（DeleteTag）改用 `[B0E724/730]` + `[this+0x4C]` ⇒ "触发器表"读法具鉴别力，非套模板。证据：VERDICT 行 10；`S15-K3\EVIDENCEaming_evidence.md`:9-10。
 - **升级依据** `[已证]`：两条原 `[未证]`，凭本卡字节级读写指令 + `ret 0x10` 指令边界 + 被调 `TriggerClass::Destroy/FireActions` 为 coverage 已证项，满足升级硬规矩①；非复用 S15-K2 结论。证据：`S15-K3\DISAGREE.md`:17-20；VERDICT 行 8-9。
 
 ### 三、L1 的 12 个 handler 不可定名（单列；Lead 提示错误）
@@ -33911,7 +33911,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 | 现实物事实 | 与镜像的对应 | 分级 | 证据路径 |
 |---|---|---|---|
 | 本仓 `ra2youli\except.txt` **26,272 B / 2026-11-13 06:29:17**（本节只读复核一致） | 与卡面对齐；SHA/mtime 全项目卫生基线未变 | `[已证]` | `ra2youli\except.txt`；`VERDICT.md`:2,30；`LAYOUT.md` §3 |
-| **首行 = `.data:0x821AF8` 逐字节拷贝**（含 `\r\r\n` 怪癖） | 首行字节实读 `45 72 72 6F 72 20 63 6F 64 65 3A 20 45 58 43 45 50 54 49 4F 4E 5F 41 43 43 45 53 53 5F 56 49 4F 4C 41 54 49 4F 4E 0D 0D 0A`=`"Error code: EXCEPTION_ACCESS_VIOLATION\r\r\n"`；静态推断被现实文件**独立验证** | `[已证]` | `ra2youli\except.txt`（本节只读首字节）；`VERDICT.md`:30 |
+| **首行 = `.data:0x821AF8` 逐字节拷贝**（含 `\r\r` 怪癖） | 首行字节实读 `45 72 72 6F 72 20 63 6F 64 65 3A 20 45 58 43 45 50 54 49 4F 4E 5F 41 43 43 45 53 53 5F 56 49 4F 4C 41 54 49 4F 4E 0D 0D 0A`=`"Error code: EXCEPTION_ACCESS_VIOLATION\r\r"`；静态推断被现实文件**独立验证** | `[已证]` | `ra2youli\except.txt`（本节只读首字节）；`VERDICT.md`:30 |
 | `Bytes at CS:EIP (00724737)` **32 B 与镜像 `0x724737` 字节全等**（`8B 85 50 02 00 00…`，即 `[ebp+0x250]`、`ebp=0`） | 崩溃日志中 EIP 现场与镜像同址同字节 | `[已证]` | `VERDICT.md`:30 |
 | `Stack dump` / `%08X: %08X` / `DATA_PTR` / `EFlags:` 引用点**全在 `0x4C85E0` 体内**（`0x4C8DCA/DE4/8E67/8C6E/8E58`） | 取证函数体与转储文本逐项对位 | `[已证]` | `VERDICT.md`:30 |
 | `CREATE_ALWAYS` + 单次 `WriteFile(lstrlenA(buf))` ⇒ **不 append、无文件头** | 26,272 B = 单份转储（1047 行 CRLF 求和精确相等）**自洽** | `[已证]` | `VERDICT.md`:30；`T4_chain_disasm.txt`:73-88 |
@@ -34007,7 +34007,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §991 · S06 地图：CellClass 双支撑经审计回扫修正为 **35/63**（保守下界 25，非执行员报的 19/63；其 6 个真双支撑在自家 TSV 里被漏、且扫描 sz>0x2000 跳函数）；滚动原点「各 2 写」结案（a-W177-G 的「各 1 写」是 A3 moffs 伪影）；矿石经济链 4/5 跳成立 —— 审计 PARTIAL（2026-11-18，R14 续跑第 2 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 卡号 S06-K3（`lead\next_re_20261117_r14\S06-K3\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC021497C9567742F718BF1DC78C22E9AE16C7E7365354B65F3FCF67476` / 4,825,360 B，只读｜审计裁决 **PARTIAL**（`S06-K3\_audit\VERDICT.md`，34 行，最高优先级，已逐行读原文）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `lead\next_re_20261117_r14\`。
+> 卡号 S06-K3（`leadext_re_20261117_r14\S06-K3\`）｜目标 `ra2youli\gamemd.exe` SHA-256 `73201CC021497C9567742F718BF1DC78C22E9AE16C7E7365354B65F3FCF67476` / 4,825,360 B，只读｜审计裁决 **PARTIAL**（`S06-K3\_audit\VERDICT.md`，34 行，最高优先级，已逐行读原文）。数字冲突一律以 VERDICT 为准；分级只用 `[已证]` / `[静态推断]` / `[未证]` 三级。证据路径除注明外相对 `leadext_re_20261117_r14\`。
 > **本节核心价值**：审计用同一判据回扫，把双支撑从执行员报的 `19/63` 修正为 **`35/63`（保守下界 25）**，并据 VERDICT ★C 把 `STATUS_BOARD`「滚动原点写着数」这一待裁项**结案**。写域仅 `_drafts\§991.md`；不改台账 / `COVERAGE\` / 游戏文件，不 git commit。
 > 节号实测：`Select-String -Path 'lead\GOAL_THREE_TARGETS_20261018.md' -Pattern '^## §\d+' | Select-Object -Last 3` 末三行为 §988 / §989 / §990 ⇒ 当前数值最大节号 **§990**，故本节按指派写 **§991**。
 
@@ -34163,7 +34163,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 ---
 ## §994 · ②-b 定性（决定性）：`0x47C620` 内无 WhatAmI 15/1 判据[已证]，但存在两条类型无关占格闸（0x47C738/0x47C805）[已证] **且存在根本不查 head A 占用的分支**（[arg2+0x16BF]≠0 时只查 6/0x24）[已证] ⇒ 静态不能定论「引擎是否允许建筑与步兵同格」，闭合只剩真机一次断点（0x47C853）；`ebp` 到达定义确认选择子=0（仅 xor ebp,ebp@0x47C62A 一处真定义）；Lead 派卡假设证实错误 —— 审计 PARTIAL（2026-11-18，R14 续跑第 2 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 书记员 CLERK-GATEB｜写域仅 `lead\next_re_20261117_r14\_drafts\§994.md`（其余只读；不改台账/COVERAGE/游戏文件、不 git commit）。
+> 书记员 CLERK-GATEB｜写域仅 `leadext_re_20261117_r14\_drafts\§994.md`（其余只读；不改台账/COVERAGE/游戏文件、不 git commit）。
 > 目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`（开工/收尾同值）｜纯静态、未跑真机｜分级仅 `[已证]`/`[静态推断]`/`[未证]`。
 > **裁决最高优先级：`_audit\VERDICT.md`（PARTIAL，42 行）**；数字与定性冲突一律以 VERDICT 为准。证据路径相对 `P0_GATE_B\`。
 > ②-b 已 9 次真机 0 成功；本节**改变了 ②-b 的定性**（见「作废登记」）。
@@ -34312,7 +34312,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 ## §995 · 【更正 §994】②-b 主结论按审计维持 [静态推断]：mode 1/3 挂链 + 目标格有步兵 ⇒ 0x47C620 走查 head A 分支、被 0x47C738 闸拒绝；裁决 PARTIAL（2026-11-18，R14 续跑第 3 轮，执行 work/cn:hy4flash-free / 审计 work/cn:deepseek-v4.1-flash）
 
-> 书记员｜写域仅 `lead\next_re_20261117_r14\_drafts\§995.md`（其余只读，不改台账/COVERAGE/游戏文件、不 git commit）。
+> 书记员｜写域仅 `leadext_re_20261117_r14\_drafts\§995.md`（其余只读，不改台账/COVERAGE/游戏文件、不 git commit）。
 > 目标 `ra2youli\gamemd.exe` SHA-256 `73201CC0…F67476`｜纯静态、未跑真机｜分级仅 `[已证]`/`[静态推断]`/`[未证]`。
 > 证据路径相对 `P0_GATE_C\`；裁决最高优先级：`_audit\VERDICT.md`（**PARTIAL**）。
 > **本结论仍需真机观测（D-36 请裁的硬件断点不应撤销）**。
@@ -34791,7 +34791,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 | # | 事实 | 分级 | 证据路径 |
 |---|---|---|---|
-| 1 | **违规属实**：卡把报告与备份写到项目根 `D:\Project\ra2-campaign-forge\_hygiene\`，而写域是 `lead\next_re_20261117_r14\_hygiene`。 | `[已证]`（审计判定） | `_hygiene/_audit_COMMON-R6/VERDICT.md:19` |
+| 1 | **违规属实**：卡把报告与备份写到项目根 `D:\Project\ra2-campaign-forge\_hygiene\`，而写域是 `leadext_re_20261117_r14\_hygiene`。 | `[已证]`（审计判定） | `_hygiene/_audit_COMMON-R6/VERDICT.md:19` |
 | 2 | **可逆且零影响**：项目根两份与归位件**逐字节相同**——报告 **2,272 B**（SHA `9b10c466…`）、备份 **79,975 B**（SHA `7f1f2621…`）；备份即 R6 改前态，内容零影响、**不阻断审计**。 | `[已证]` | `_hygiene/_audit_COMMON-R6/VERDICT.md:7,19`；`_hygiene/COMMON-R6_REPORT.md:4` |
 | 3 | **Lead 处置口径**（本节照录，不在本节执行删除）：先复制归位，再经**双重校验**（逐字节相同 + 目录仅含这两份）后**删除项目根副本与空目录**。 | `[已证]`（处置口径） | `_hygiene/_audit_COMMON-R6/VERDICT.md:19` |
 | 4 | **审计建议原话**：「否则后续按相对路径 `_hygiene/…` 会读到旧副本并静默漂移」。 | `[已证]`（审计原话照录） | `_hygiene/_audit_COMMON-R6/VERDICT.md:19`（原话按本节指派照录） |
@@ -34953,7 +34953,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 | 1 | `R14_COMMON.md` 底座 **87,445 → 92,609 B**（+5,164 B）；新文件 SHA-256 `3b81268429e68fd56ace38340d914dd0597f737c98738bec06b90e1b885e5aba`，备份 SHA-256 `cd9c0ffd2f770e4ca462433a089400c4d32102694d6343f772edda1e61147b9b`。新增 ⑰⑱ 与 §8.2.2；本节**不写「已审计通过」**。 | `[已证]`（仅文件落盘事实；COMMON_R7 无审计） | `_hygiene/COMMON-R7_REPORT.md:2-4,6-7`；`R14_COMMON.md:§8.1 ⑰/⑱, §8.2.2, 本轮刷新记录` |
 | 2 | 新增错源：**⑰ 同源不算两条证据**（`S17-K5` body 形态 + 调用点模式同属通道 A，只计一环）；**⑱ 命名冲突须按 entry 地址查全库**（`004068E0` 早记 `WWDebug_Printf`，只查新名会漏）。标题「十二类/13 类/16 类」保留为历史标题。 | `[已证]`（落盘文本事实；无审计） | `_hygiene/COMMON-R7_REPORT.md:4,6`；`R14_COMMON.md:§8.1 注/⑰/⑱` |
 | 3 | §8.2 新增 `/ §8.2.2` 频率判据规则：**分母须为指令边界上的真 call（68,253 而非 81,715）**；原始 `.text` E8 字节数 81,715 中 13,462（16.5%）不是 call，正确基线 `4,099/68,253 = 6.01%`。 | `[已证]`（落盘文本事实；无审计） | `_hygiene/COMMON-R7_REPORT.md:4,6`；`R14_COMMON.md:§8.2.2` |
-| 4 | 备份完好且自检：备份绝对路径 `D:\Project\ra2-campaign-forge\lead\next_re_20261117_r14\_hygiene\R14_COMMON.COMMON-R7.bak`，**87,445 B**；旧行多重集 **missing=0**（空），§6 纪律 19 条逐行相同、未改。 | `[已证]`（报告自检；无审计） | `_hygiene/COMMON-R7_REPORT.md:2-7` |
+| 4 | 备份完好且自检：备份绝对路径 `D:\Project\ra2-campaign-forge\leadext_re_20261117_r14\_hygiene\R14_COMMON.COMMON-R7.bak`，**87,445 B**；旧行多重集 **missing=0**（空），§6 纪律 19 条逐行相同、未改。 | `[已证]`（报告自检；无审计） | `_hygiene/COMMON-R7_REPORT.md:2-7` |
 | 5 | 同读 SHA 齐全：coverage.tsv `c91e168dffd706a172e1265c86bf67df131b90abc40ff4cc41bc4ed2a126de7e` ∩ function_atlas.tsv `4527079b8e1556f0f34bc2c16068ddaef7681ee2b6a5e1f2aadc61a73653db69`；该次同读快照对应 COMMON-R7 写入前的 1 达标旧态。 | `[已证]`（报告同读记录；无审计） | `_hygiene/COMMON-R7_REPORT.md:5` |
 | 6 | 写域合规：备份/报告使用绝对路径；写前只读核对项目根 `D:\Project\ra2-campaign-forge\_hygiene` 与 `lead\` 根 `D:\Project\ra2-campaign-forge\lead\_hygiene` **均不存在**（无 `_hygiene` 残留）。 | `[已证]`（本节写前只读核对 + 报告绝对路径；无审计） | `_hygiene/COMMON-R7_REPORT.md:2`（绝对路径）；本节写前只读核对（两路径均 `ENOENT`） |
 
@@ -37762,7 +37762,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 `[已证]` 本段为卡面点明的本最重要项。事实：Lead 重算 `proved_strict` 时用了**裸子串「未证」**（判据 `if "未证" not in sem`），而权威定义是**带方括号的字面 `[未证]`**（判据 `if "[未证]" not in sem`）。证据：`_cards/S1040.md:43-44`。
 
-`[已证]` 权威实现：`lead\next_re_20261117_r14\RULING_R15_20261119\work\strict_panel.py` 第 **78** 行 `if "[未证]" not in sem:`（其上方 `:76` 为 `if grade == "[已证]":`，命中即 `proved_strict_n += 1`）。本草实读该文件第 78 行逐字确认。证据：`RULING_R15_20261119/work/strict_panel.py:76-79`；`_cards/S1040.md:45`。
+`[已证]` 权威实现：`leadext_re_20261117_r14\RULING_R15_20261119\work\strict_panel.py` 第 **78** 行 `if "[未证]" not in sem:`（其上方 `:76` 为 `if grade == "[已证]":`，命中即 `proved_strict_n += 1`）。本草实读该文件第 78 行逐字确认。证据：`RULING_R15_20261119/work/strict_panel.py:76-79`；`_cards/S1040.md:45`。
 
 `[已证]` 差异范围：两口径**只在 S22 有差别（10 行）**，其余 21 个子系统完全相同。数字系卡片所记 Lead 复算结果，本草照录、未独立复算。证据：`_cards/S1040.md:46`。
 
@@ -38997,7 +38997,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 | `Select-String -Path 'D:\Project\ra2-campaign-forge\lead\GOAL_THREE_TARGETS_20261018.md' -Pattern '^## §10[0-9][0-9]'`（等价 `grep -n '^## §10[0-9][0-9]' GOAL_THREE_TARGETS_20261018.md`） | **48** 命中；末 12 条行号 **37412（§1038）/ 37510（§1039）/ 37665（§1040）/ 37806（§1041）/ 37941（§1042）/ 38086（§1043）/ 38209（§1044）/ 38310（§1045）/ 38439（§1046）/ 38564（§1047）/ 38719（§1048）/ 38840（§1049）** |
 | `Select-String ... -Pattern '^## §'` | **507** 命中（工具首屏截断） |
 | `Select-String ... -Pattern '^## §1050'` | **0** 命中（台账无 §1050） |
-| `Test-Path 'D:\Project\ra2-campaign-forge\lead\next_re_20261117_r14\_drafts\§1050.md'` | **False**（写前草稿未被占用） |
+| `Test-Path 'D:\Project\ra2-campaign-forge\leadext_re_20261117_r14\_drafts\§1050.md'` | **False**（写前草稿未被占用） |
 
 ⇒ `^## §` 标题锚点数值最大为 **§1049**、位于 **第 38840 行**，其上无更高 `## §` 命中；台账无 §1050、`_drafts` 无既存 `§1050.md`。本草写 **§1050**（台账最大 §1049 +1，与指派一致），**未追加台账**。上一节标题原文（第 38840 行）以 `## §1049 · 书记员覆盖第 99–103 轮：` 起首、以 `（2026-11-20，R15 执行段）` 收尾（H36 归档、R4_DERIVABILITY 探针、R4-FILL-91 首版/R2/R3、R4_FILL_AUDIT、Lead 错误 #19 与改判两条）。证据：`../GOAL_THREE_TARGETS_20261018.md:38840`（当前最大 §1049 标题行）、`:38719`（§1048）、`:38310`（§1045）；`_drafts/§1049.md:1,3`（前序草稿标题与节号核对段）。
 
@@ -39024,7 +39024,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 **1-3 · 结论链** `[静态推断]`：`via_vtable` 全 0 + 零立即数引用 + 导出表空，共同排除 V2/V4 与「未发现的见证形态」；`vt_count>0` 仅 2 行给出 V1 的证据上限 ≈2 行；15 行抽样基础率 `p̂=0/15` 外推 ≈0 行。统计天花板（≈153/≈151）因与结构证据冲突不可当作可兑现预期。⇒ 投 5–9 张卡大概率只把个位行数变成 `[已证]`，单位卡片产出远低于具名通道（534 行产出 173 行 `[已证]`，约 32% 转化率，数字照录未复算）。证据：`PROBE_746/REPORT.md:38-43,49-55`。
 
-**1-4 · 路径偏差（另记，流程缺陷）** `[已证]`：该代理把产物写到**仓库根** `PROBE_746\`（`probe.py` / `probe.tsv` / `REPORT.md`），而非 `lead\next_re_20261117_r14\` 下——内容有效但位置不规范。本草照录该偏差，不改路径、不搬迁产物。证据：对仓库根 `PROBE_746\` 的实查（3 文件）；本轮指派。
+**1-4 · 路径偏差（另记，流程缺陷）** `[已证]`：该代理把产物写到**仓库根** `PROBE_746\`（`probe.py` / `probe.tsv` / `REPORT.md`），而非 `leadext_re_20261117_r14\` 下——内容有效但位置不规范。本草照录该偏差，不改路径、不搬迁产物。证据：对仓库根 `PROBE_746\` 的实查（3 文件）；本轮指派。
 
 ---
 
@@ -39071,7 +39071,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 
 **Lead 错误：1 条** `[已证]`：第三节单独成节的「从语义上不可能推数据错了」判断——「构造函数不可能 0 引用 ⇒ 地址可能错」。实测地址全对、只有名字错，编号按本轮指派（指派未给编号，本草不自行编号）。证据：`_cards/HYGIENE-11.md:11,13`；`HYGIENE_R11/rows.tsv:2-12`；本草第三节。
 
-**流程缺陷：2 条（另记，不计入负结果）** `[已证]`：① PROBE_746 产物写到仓库根 `PROBE_746\` 而非 `lead\next_re_20261117_r14\` 下（第一节 1-4）；② HYGIENE_R11 代理未产出 `REPORT.md`，结论由 Lead 读 `rows.tsv` 表得出（第二节 2-6）。证据：对两目录的实查；本轮指派。
+**流程缺陷：2 条（另记，不计入负结果）** `[已证]`：① PROBE_746 产物写到仓库根 `PROBE_746\` 而非 `leadext_re_20261117_r14\` 下（第一节 1-4）；② HYGIENE_R11 代理未产出 `REPORT.md`，结论由 Lead 读 `rows.tsv` 表得出（第二节 2-6）。证据：对两目录的实查；本轮指派。
 
 **待裁项：0 条新增** —— 本轮两件均未记新的待裁决项；§1049 遗留口径本轮指派未提，本草不重开、不结转。证据：本轮指派；`_drafts/§1049.md:138`。
 
@@ -39094,7 +39094,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 |---|---|
 | `$f = 'D:\Project\ra2-campaign-forge\lead\GOAL_THREE_TARGETS_20261018.md'` 后 `Select-String -Path $f -Pattern '^## §10[0-9][0-9]'`（等价 `grep -n '^## §10[0-9][0-9]' GOAL_THREE_TARGETS_20261018.md`） | **49** 命中；末 12 条行号 **37510（§1039）/ 37665（§1040）/ 37806（§1041）/ 37941（§1042）/ 38086（§1043）/ 38209（§1044）/ 38310（§1045）/ 38439（§1046）/ 38564（§1047）/ 38719（§1048）/ 38840（§1049）/ 38991（§1050）** |
 | `Select-String -Path $f -Pattern '^## §'` | **508** 命中；末 12 条行号同上（末条 **38991，§1050**） |
-| `Test-Path 'D:\Project\ra2-campaign-forge\lead\next_re_20261117_r14\_drafts\§1051.md'` | **False**（写前草稿未被占用） |
+| `Test-Path 'D:\Project\ra2-campaign-forge\leadext_re_20261117_r14\_drafts\§1051.md'` | **False**（写前草稿未被占用） |
 
 ⇒ `^## §` 标题锚点数值最大为 **§1050**、位于 **第 38991 行**，其上无更高 `## §` 命中；台账现有 §1050（`_drafts\§1050.md` 的前序草稿当时记「台账无 §1050、§1050 草稿写前未被占用」，现 §1050 已由 Lead 追加入账，故本次 `§10[0-9][0-9]` 命中由前序的 48 增至 49、`^## §` 由 507 增至 508——两数均照本次实测，不沿用旧值）。`_drafts` 无既存 `§1051.md`。本草写 **§1051**（台账最大 §1050 +1，与指派一致），**未追加台账**。上一节标题原文（第 38991 行）以 `## §1050 · 书记员覆盖第 105 轮：` 起首、以 `（2026-11-20，R15 执行段）` 收尾（PROBE_746、HYGIENE_R11、Lead 错误判断）。证据：`../GOAL_THREE_TARGETS_20261018.md:38991`（当前最大 §1050 标题行）、`:38840`（§1049）；`_drafts/§1050.md:1,3`（前序草稿标题与节号核对段）。
 
@@ -39245,7 +39245,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 | `$f = 'D:\Project\ra2-campaign-forge\lead\GOAL_THREE_TARGETS_20261018.md'` 后 `Select-String -LiteralPath $f -Pattern '^## §10[0-9][0-9]'`（等价 `grep -n '^## §10[0-9][0-9]' GOAL_THREE_TARGETS_20261018.md`） | **50** 命中；末 8 条行号 **38209（§1044）/ 38310（§1045）/ 38439（§1046）/ 38564（§1047）/ 38719（§1048）/ 38840（§1049）/ 38991（§1050）/ 39089（§1051）** |
 | `Select-String -LiteralPath $f -Pattern '^## §'` | **509** 命中；末 8 条行号同上（末条 **39089，§1051**） |
 | `Get-Item -LiteralPath $f` | 台账大小 **4,102,222 B** |
-| `Test-Path -LiteralPath 'D:\Project\ra2-campaign-forge\lead\next_re_20261117_r14\_drafts\§1052.md'` | **False**（写前草稿未被占用） |
+| `Test-Path -LiteralPath 'D:\Project\ra2-campaign-forge\leadext_re_20261117_r14\_drafts\§1052.md'` | **False**（写前草稿未被占用） |
 
 ⇒ `^## §` 标题锚点数值最大为 **§1051**、位于 **第 39089 行**，其上无更高 `## §` 命中（与卡面第 1 节预期「约第 39089 行」一致）。`_drafts` 无既存 `§1052.md`。本草写 **§1052**（台账最大 §1051 +1，与指派一致），**未追加台账**。上一节标题原文（第 39089 行）以 `## §1051 · 书记员覆盖第 106–111 轮：` 起首、以 `（2026-11-20，R16 执行段）` 收尾。证据：`../GOAL_THREE_TARGETS_20261018.md:39089`（当前最大 §1051 标题行）、`:38991`（§1050）、`:38840`（§1049）；`_drafts/§1051.md:1,3`（前序草稿标题与节号核对段）。
 
@@ -39448,7 +39448,7 @@ VERDICT 判 `DISAGREE D6`「口径微差非冲突」**不成立**（41、43 皆�
 | `$f = 'D:\Project\ra2-campaign-forge\lead\GOAL_THREE_TARGETS_20261018.md'` 后 `Select-String -LiteralPath $f -Pattern '^## §10[0-9][0-9]'` | **51** 命中；末 8 条行号 **38310（§1045）/ 38439（§1046）/ 38564（§1047）/ 38719（§1048）/ 38840（§1049）/ 38991（§1050）/ 39089（§1051）/ 39239（§1052）** |
 | `Select-String -LiteralPath $f -Pattern '^## §'` | **510** 命中；末 8 条行号同上（末条 **39239，§1052**） |
 | `Get-Item -LiteralPath $f` | 台账大小 **4,157,217 B**（本草实测；上节 §1052 记 4,102,222 B，差额为 §1052 条目入账） |
-| `Test-Path -LiteralPath 'D:\Project\ra2-campaign-forge\lead\next_re_20261117_r14\_drafts\§1053.md'` | **False**（写前草稿未被占用） |
+| `Test-Path -LiteralPath 'D:\Project\ra2-campaign-forge\leadext_re_20261117_r14\_drafts\§1053.md'` | **False**（写前草稿未被占用） |
 
 ⇒ `^## §` 标题锚点数值最大为 **§1052**、位于 **第 39239 行**，其上无更高 `## §` 命中（与卡面第 1 节「预期约第 39239 行」一致）。`_drafts` 无既存 `§1053.md`。本草写 **§1053**（台账最大 §1052 +1，与指派一致），**未追加台账**。上一节标题原文（第 39239 行）以 `## §1052 · 书记员覆盖 R16 第 1–11 轮` 起首、以 `（2026-11-21，R16 执行段）` 收尾。证据：`../GOAL_THREE_TARGETS_20261018.md:39239`（当前最大 §1052 标题行）、`:39089`（§1051）、`:38840`（§1049）；`_drafts/§1052.md:1,3,12`（前序草稿标题与节号核对段）。
 
@@ -39654,7 +39654,7 @@ elif op:                        form = "ctor_body"    # 任何非绝对操作数
 | `$f = 'D:\Project\ra2-campaign-forge\lead\GOAL_THREE_TARGETS_20261018.md'` 后 `Select-String -LiteralPath $f -Pattern '^## §10[0-9][0-9]'` | **52** 命中；末 8 条行号 **38439（§1046）/ 38564（§1047）/ 38719（§1048）/ 38840（§1049）/ 38991（§1050）/ 39089（§1051）/ 39239（§1052）/ 39442（§1053）** |
 | `Select-String -LiteralPath $f -Pattern '^## §'` | **511** 命中；末条 **39442（§1053）**，末 8 条行号同上 |
 | `Get-Item -LiteralPath $f` + `[System.IO.File]::ReadAllLines($f)` | 台账 **4,213,918 B / 39,646 行**（本草实测；与卡面 §2.2「4,213,918 B / 39,646 行 / max §1053」一致；上一节草稿 `_drafts/§1053.md:9` 记 4,157,217 B，差额为 §1053 条目入账） |
-| `Test-Path -LiteralPath 'D:\Project\ra2-campaign-forge\lead\next_re_20261117_r14\_drafts\§1054.md'` | **False**（写前草稿未被占用） |
+| `Test-Path -LiteralPath 'D:\Project\ra2-campaign-forge\leadext_re_20261117_r14\_drafts\§1054.md'` | **False**（写前草稿未被占用） |
 
 ⇒ `^## §` 标题锚点数值最大为 **§1053**、位于 **第 39442 行**（与卡面第 1 节「预期约第 39442 行」精确一致），其上无 `§1054` 或更高 `## §` 命中（额外以 `^## §10(5[4-9]|[6-9][0-9])` 与 `^## §1[1-9][0-9][0-9]` 扫描，命中 0）。`_drafts` 无既存 `§1054.md`。本草写 **§1054**（台账最大 §1053 + 1，与指派一致），**未追加台账**。上一节标题原文（第 39442 行）以 `## §1053 · 书记员覆盖 R16 第 12–30 轮` 起首。证据：`../GOAL_THREE_TARGETS_20261018.md:39442`（当前最大 §1053 标题行）、`:39239`（§1052）、`_drafts/§1053.md:1,3,12`。
 
@@ -40165,7 +40165,7 @@ Lead 直接读基准镜像：0x65A7E8 = E8 63 93 F9 FF，rel32 = -421021，目�
 
 判定理由（与其余事项不同）：本事项是用户裁决的效力边界，重点是把 grade 与书面限制锁成不可拆的引用单元。
 
-证据路径：lead\next_re_20261117_r14\R14_COMMON.md（§2.6、§2.7、§2.9）；lead\PENDING_DECISIONS.md。
+证据路径：leadext_re_20261117_r14\R14_COMMON.md（§2.6、§2.7、§2.9）；lead\PENDING_DECISIONS.md。
 
 ### 2 · 定谳依据：三条路径均为「已排除」，不是「未尝试」
 
@@ -40175,7 +40175,7 @@ Lead 直接读基准镜像：0x65A7E8 = E8 63 93 F9 FF，rel32 = -421021，目�
 
 ③ **运行期索引派发：已排除。** 窄口径 call [reg+reg*4] = 0；jmp [reg*4+disp32] = 387，逐项均为 switch 跳表，表地址真值 0x4059D0..0x87D44E（386 处 .text、1 处 .data），落在槽段 [0x7E3EBC,0x7E43C4) 内者为 0，故不能触达 #73/#107。并列说明：R17_R10_DISPATCH\REPORT.md 旧写 0x8069D0..0xC7E44E；R17_AUDIT_R10\VERDICT.md 与盘上 raw_results.json 的真值为 0x4059D0..0x87D44E，卡面采用后者，故不构成与卡面不一致。
 
-证据路径：lead\next_re_20261117_r14\R17_R8_RESIDUAL\REPORT.md；lead\next_re_20261117_r14\R17_R8_RESIDUAL\sites.tsv；lead\next_re_20261117_r14\R17_AUDIT_R9\VERDICT.md；lead\next_re_20261117_r14\R17_AUDIT_R9\raw_results.json；lead\next_re_20261117_r14\R17_R10_DISPATCH\REPORT.md；lead\next_re_20261117_r14\R17_AUDIT_R10\VERDICT.md；lead\next_re_20261117_r14\R17_AUDIT_R10\raw_results.json。
+证据路径：leadext_re_20261117_r14\R17_R8_RESIDUAL\REPORT.md；leadext_re_20261117_r14\R17_R8_RESIDUAL\sites.tsv；leadext_re_20261117_r14\R17_AUDIT_R9\VERDICT.md；leadext_re_20261117_r14\R17_AUDIT_R9\raw_results.json；leadext_re_20261117_r14\R17_R10_DISPATCH\REPORT.md；leadext_re_20261117_r14\R17_AUDIT_R10\VERDICT.md；leadext_re_20261117_r14\R17_AUDIT_R10\raw_results.json。
 
 判定理由（与其余事项不同）：本事项逐项否定的是取证通道本身，而非裁决结论或文件治理状态。
 
@@ -40185,7 +40185,7 @@ Lead 直接读基准镜像：0x65A7E8 = E8 63 93 F9 FF，rel32 = -421021，目�
 
 因此「先定类名再反查调用者」这条路不再走。
 
-证据路径：lead\next_re_20261117_r14\R17_R10_DISPATCH\REPORT.md；lead\next_re_20261117_r14\R17_R10_DISPATCH\residual.md；lead\next_re_20261117_r14\R17_AUDIT_R10\VERDICT.md；lead\next_re_20261117_r14\R17_AUDIT_R10\name_refs.tsv；lead\next_re_20261117_r14\R17_AUDIT_R10\names_by_section.tsv；lead\next_re_20261117_r14\R17_AUDIT_R10\raw_results.json。
+证据路径：leadext_re_20261117_r14\R17_R10_DISPATCH\REPORT.md；leadext_re_20261117_r14\R17_R10_DISPATCH\residual.md；leadext_re_20261117_r14\R17_AUDIT_R10\VERDICT.md；leadext_re_20261117_r14\R17_AUDIT_R10ame_refs.tsv；leadext_re_20261117_r14\R17_AUDIT_R10ames_by_section.tsv；leadext_re_20261117_r14\R17_AUDIT_R10\raw_results.json。
 
 判定理由（与其余事项不同）：本事项排除的是类身份命名通道，不是调用形态通道或 coverage 判据。
 
@@ -40197,7 +40197,7 @@ Lead 直接读基准镜像：0x65A7E8 = E8 63 93 F9 FF，rel32 = -421021，目�
 
 引用纪律：凡引用 ②-b，必须写 [静态推断] 并同引 R14_COMMON §2.9；不得写成「已证」，不得只引 §2.6 而不引 §2.9。§2.7 只负责两处表述更正，§2.8 只负责取证方法论，均不替代 §2.9 的权威表述。
 
-证据路径：lead\next_re_20261117_r14\R14_COMMON.md（§2.6 / §2.7 / §2.8 / §2.9）；lead\next_re_20261117_r14\R17_COMMON_2_9\REPORT.md；lead\next_re_20261117_r14\R17_COMMON_2_9\R14_COMMON.before_2.9.md；lead\next_re_20261117_r14\R17_COMMON_2_9\verify.py。
+证据路径：leadext_re_20261117_r14\R14_COMMON.md（§2.6 / §2.7 / §2.8 / §2.9）；leadext_re_20261117_r14\R17_COMMON_2_9\REPORT.md；leadext_re_20261117_r14\R17_COMMON_2_9\R14_COMMON.before_2.9.md；leadext_re_20261117_r14\R17_COMMON_2_9\verify.py。
 
 判定理由（与其余事项不同）：本事项核的是成文载体的字节完整性与引用唯一性，而不是某条静态判据的真假。
 
@@ -40207,7 +40207,7 @@ Lead 直接读基准镜像：0x65A7E8 = E8 63 93 F9 FF，rel32 = -421021，目�
 
 现状复核：「D-53 待裁」0 处，「D-53 已裁决」恰 1 条且位于「已裁决记录（最近在上）」顶部，「当前无待裁项」恰 1 行。coverage.tsv 中检索 D-53 与 ②-b 均为 0 行；entry 004D3780 仍为 [已证]；coverage.tsv 的 mtime 早于 PENDING_DECISIONS.md 与 R14_COMMON.md 的本次改动时间。故 grade 影响为 0 行，coverage.tsv 全程未动。
 
-证据路径：lead\PENDING_DECISIONS.md；lead\next_re_20261117_r14\COVERAGE\coverage.tsv；lead\next_re_20261117_r14\R17_LEAD_BASELINE\PENDING_DECISIONS_before_D53_NOTICE.md。
+证据路径：lead\PENDING_DECISIONS.md；leadext_re_20261117_r14\COVERAGE\coverage.tsv；leadext_re_20261117_r14\R17_LEAD_BASELINE\PENDING_DECISIONS_before_D53_NOTICE.md。
 
 判定理由（与其余事项不同）：本事项核的是待裁项生命周期与下游 grade 不受影响，不涉及排除路径的证据强弱。
 
@@ -40217,7 +40217,7 @@ coverage.tsv 中 entry 004D3780 仅 1 行，grade 为 [已证]，第 4 列语义
 
 因此不得写「已有一行 [已证] 与本结论互相印证」；该行 grade 不变，也不是本节结论的同源证据。
 
-证据路径：lead\next_re_20261117_r14\COVERAGE\coverage.tsv；lead\next_re_20261117_r14\R17_COMMON_2_9\row_004D3780.md；lead\next_re_20261117_r14\R17_COMMON_2_9\REPORT.md；ra2youli\gamemd.exe。
+证据路径：leadext_re_20261117_r14\COVERAGE\coverage.tsv；leadext_re_20261117_r14\R17_COMMON_2_9\row_004D3780.md；leadext_re_20261117_r14\R17_COMMON_2_9\REPORT.md；ra2youli\gamemd.exe。
 
 判定理由（与其余事项不同）：本事项专门拆开「同号槽」造成的表面互证，防止把另一条 RTTI 口径误挂到本节结论上。
 
@@ -40227,7 +40227,7 @@ coverage.tsv 中 entry 004D3780 仅 1 行，grade 为 [已证]，第 4 列语义
 
 改动本身仍可核：结构完好、D-53 待裁归零、D-53 已裁决恰 1 条；但无法从备份逐字节还原，只能按执行时断言反向重放。处置已落：旧快照改名并标 STALE，缺口说明写入 R17_LEAD_BASELINE\PENDING_DECISIONS_before_D53_NOTICE.md。规则：before 副本文件名必须带轮次与序号，写入前必须显式校验目标不存在或覆盖；if (!exists) 这类静默跳过不得用于备份。
 
-证据路径：lead\next_re_20261117_r14\R17_LEAD_BASELINE\PENDING_DECISIONS.before_R17r1_STALE.md；lead\next_re_20261117_r14\R17_LEAD_BASELINE\PENDING_DECISIONS_before_D53_NOTICE.md；lead\PENDING_DECISIONS.md。
+证据路径：leadext_re_20261117_r14\R17_LEAD_BASELINE\PENDING_DECISIONS.before_R17r1_STALE.md；leadext_re_20261117_r14\R17_LEAD_BASELINE\PENDING_DECISIONS_before_D53_NOTICE.md；lead\PENDING_DECISIONS.md。
 
 判定理由（与其余事项不同）：本事项登记的是备份控制失败，不改变任何 ②-b 证据分级。
 
@@ -40246,7 +40246,7 @@ R17_R12_VT_OFFSET（hy4）第一次把尺子从 `[reg+reg*4]` 索引型换成 `c
 
 结论边界：形态大量存在，但 354 条无一处能把基址寄存器钉成目标类对象，全判 NO_CALLER_LINK（栈基址者另判 NON_TARGET）；这不等于该槽从不被派发，仅说明本尺子不能证明调用方。
 
-证据路径：`lead\next_re_20261117_r14\R17_R12_VT_OFFSET\REPORT.md`；`lead\next_re_20261117_r14\R17_R12_VT_OFFSET\hits.tsv`；`lead\next_re_20261117_r14\R17_R12_VT_OFFSET\controls.tsv`。
+证据路径：`leadext_re_20261117_r14\R17_R12_VT_OFFSET\REPORT.md`；`leadext_re_20261117_r14\R17_R12_VT_OFFSET\hits.tsv`；`leadext_re_20261117_r14\R17_R12_VT_OFFSET\controls.tsv`。
 
 判定理由（与其余事项不同）：本事项的价值在于首次换尺子后的「海量命中 vs 零调用方链」反差，并额外承担一次表内算术自检，不与后续定名或语义判定混同。
 
@@ -40258,7 +40258,7 @@ R17_R13_NAME_TABLE（hy4，本轮 headline）走 `vtable[-4]` → COL → `+12` 
 
 强度限定（本事项即卡面指定的限定落点）：这些类名的来源是二进制内 RTTI 自证，属于从对象布局侧推得；按 `R17_R16_SLOT73_SEM\REPORT.md` 的分界，**不得**把「BuildingClass 覆写 TechnoClass 槽 73」写成已证——该读法只是推断，`edi` 是否全程承载同一 this 保持未字节证实。类名链条本身的可信度另见事项 3 的跨家族审计。
 
-证据路径：`lead\next_re_20261117_r14\R17_R13_NAME_TABLE\REPORT.md`；`lead\next_re_20261117_r14\R17_R13_NAME_TABLE\names.tsv`；`lead\next_re_20261117_r14\R17_R13_NAME_TABLE\vtable_owner.tsv`；`lead\next_re_20261117_r14\R17_R16_SLOT73_SEM\REPORT.md`（仅用于强度限定）。
+证据路径：`leadext_re_20261117_r14\R17_R13_NAME_TABLE\REPORT.md`；`leadext_re_20261117_r14\R17_R13_NAME_TABLEames.tsv`；`leadext_re_20261117_r14\R17_R13_NAME_TABLE\vtable_owner.tsv`；`leadext_re_20261117_r14\R17_R16_SLOT73_SEM\REPORT.md`（仅用于强度限定）。
 
 判定理由（与其余事项不同）：本事项确立的是「名字从哪来」的命名通道，并在此处先把语义外推堵死，与事项 3 的独立复核、事项 5 的槽归属刻意分工。
 
@@ -40270,7 +40270,7 @@ AUDIT-R13（deepseek，跨家族、独立实现、未 import 执行方逻辑）�
 
 ⚠️ 数字并列报出：卡面称 `0x7E22A4` 与 `0x7E8C94` 的 slot0「同为 0x410260」；本机从 `R17_AUDIT_R13\_audit_extract.json` 复算 `a4[0].slot0 = 4276880 = 0x414290`（Aircraft）、`a4[2].slot0 = 4260448 = 0x410260`（Foot），二者**不同**；审计 `VERDICT.md` 的 A4 表自身也列 Aircraft=0x414290、Foot=0x410260，真正同为 0x410260 的是 CellClass(`0x7E4EEC`) 与 FootClass(`0x7E8C94`)。故并列记「卡面 0x410260（同值断言）」与「实测 0x414290 / 0x410260」，不改写任一方。分辨力结论本身不受影响——不同类名仍由 COL→TD 决定，只是同槽值那一对的举例有误。
 
-证据路径：`lead\next_re_20261117_r14\R17_AUDIT_R13\VERDICT.md`；`lead\next_re_20261117_r14\R17_AUDIT_R13\chain.tsv`；`lead\next_re_20261117_r14\R17_AUDIT_R13\_audit_extract.json`；`lead\next_re_20261117_r14\R17_AUDIT_R13\controls.tsv`。
+证据路径：`leadext_re_20261117_r14\R17_AUDIT_R13\VERDICT.md`；`leadext_re_20261117_r14\R17_AUDIT_R13\chain.tsv`；`leadext_re_20261117_r14\R17_AUDIT_R13\_audit_extract.json`；`leadext_re_20261117_r14\R17_AUDIT_R13\controls.tsv`。
 
 判定理由（与其余事项不同）：本事项核的是第三方独立审计的闭环与分辨力，并第一次触发「卡面数字 vs 盘面数字」的并列报出，既不重复事项 2 的命名推导，也不进入事项 5 的槽归属。
 
@@ -40280,7 +40280,7 @@ R17_R14_VT_STRUCT（hy4）读 `[0x007E3EBC, 0x007E43C4)` 共 1288 B / 322 槽。
 
 全文零类名、未越界：报告明确「类名/继承层级/函数语义：未取得」，不写任何 `.?AV…@@`，因此不与事项 2 的定名结论冲突——这里是刻意留白，不是否定定名。
 
-证据路径：`lead\next_re_20261117_r14\R17_R14_VT_STRUCT\REPORT.md`；`lead\next_re_20261117_r14\R17_R14_VT_STRUCT\slots.tsv`；`lead\next_re_20261117_r14\R17_R14_VT_STRUCT\dups.tsv`（0 B，与重复 0 种一致）。
+证据路径：`leadext_re_20261117_r14\R17_R14_VT_STRUCT\REPORT.md`；`leadext_re_20261117_r14\R17_R14_VT_STRUCT\slots.tsv`；`leadext_re_20261117_r14\R17_R14_VT_STRUCT\dups.tsv`（0 B，与重复 0 种一致）。
 
 判定理由（与其余事项不同）：本事项只做形状统计并主动放弃命名，是全套里唯一以「不取」为结论的一节，边界功能与其余各节相反。
 
@@ -40290,7 +40290,7 @@ R17_R15_SLOT73（hy4）索引规模复算：`class_index.tsv` **1211** 个 vtabl
 
 判定：全部有 #73/#107 的索引 vtable 中命中目标函数的条目数为 1，即 `.?AVBuildingClass@@@0x007E3EBC`；未取得项 0，五个主表槽数均 ≥108，不存在「槽不存在」。故 `0x43F180` 与 `0x449440` 判 **BuildingClass 专有**。R14_COMMON §2.6 的「所有 TechnoClass 派生可放置对象共用」只针对 `+0x14` 的 bit0 与唯一写点 `0x6F322F`，不外推到这两个槽；Infantry/Unit/Aircraft 的 #73 同为 `0x4D3780` 也不是 `0x43F180`，不得写成「共用本函数」。
 
-证据路径：`lead\next_re_20261117_r14\R17_R15_SLOT73\REPORT.md`；`lead\next_re_20261117_r14\R17_R15_SLOT73\class_index.tsv`；`lead\next_re_20261117_r14\R17_R15_SLOT73\slot73_107.tsv`。
+证据路径：`leadext_re_20261117_r14\R17_R15_SLOT73\REPORT.md`；`leadext_re_20261117_r14\R17_R15_SLOT73\class_index.tsv`；`leadext_re_20261117_r14\R17_R15_SLOT73\slot73_107.tsv`。
 
 判定理由（与其余事项不同）：本事项用的是「类名→全部 vtable」的正向索引做排他性归属判定，与事项 7 的反向全量枚举方向相反，也不同于事项 4 的无名统计。
 
@@ -40300,7 +40300,7 @@ R17_R15_SLOT73（hy4）索引规模复算：`class_index.tsv` **1211** 个 vtabl
 
 ⇒ 该 `[已证]` 行被独立字节分析印证；本事项只做算址对账，不改动 coverage 行的 grade、不改 coverage.tsv 任何字节，也不把它与事项 5 的 BuildingClass #73 混为一谈。
 
-证据路径：`lead\next_re_20261117_r14\COVERAGE\coverage.tsv`；`lead\next_re_20261117_r14\COVERAGE\coverage_README.md`；`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\four_classes.tsv`。
+证据路径：`leadext_re_20261117_r14\COVERAGE\coverage.tsv`；`leadext_re_20261117_r14\COVERAGE\coverage_README.md`；`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\four_classes.tsv`。
 
 判定理由（与其余事项不同）：本事项是唯一把外部台账既有 `[已证]` 行拿来与本地字节算式对账的一节，方向是「验证已有结论」而非「产生新结论」。
 
@@ -40310,7 +40310,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 ⚠️ 数字并列报出：卡面称 `0x4264C0` 出现在 **17** 个类的 #107；本机从 `reverse_map.tsv` 复算 `function_value=0x004264C0` 且 `slot=107` 的行数为 **15**，`R17_R17_SLOT73_MAP\REPORT.md` Q1 的「0x004264C0（15 项）」分组亦为 15。故并列记「卡面 17」与「实测 15」，差 2，不擅自择一。无论 15 还是 17，「典型基类方法整族继承」的定性不变；该项只影响数量陈述。
 
-证据路径：`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\REPORT.md`；`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\reverse_map.tsv`；`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\four_classes.tsv`。
+证据路径：`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\REPORT.md`；`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\reverse_map.tsv`；`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\four_classes.tsv`。
 
 判定理由（与其余事项不同）：本事项是唯一从「函数值→类」反向全量枚举的一节，用途是暴露整族继承而非排他归属，并因此成为第二处卡面数字的并列报出点。
 
@@ -40320,7 +40320,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 ⇒ 两卡证明 GLM 在「≤8 行纯文本/表内算术」上有实效（能抓出人写的 16/8 不自洽）；但按卡面纪律，仍**不用于字节级判定**，其所有 AGREE 只作文字一致性意见，不替代 AUDIT-R13 的独立字节复核。
 
-证据路径：`lead\next_re_20261117_r14\R17_GLM_TXT_1\VERDICT.md`；`lead\next_re_20261117_r14\R17_GLM_TXT_1\quotes.md`；`lead\next_re_20261117_r14\R17_GLM_TXT_2\VERDICT.md`；`lead\next_re_20261117_r14\R17_GLM_TXT_2\quotes.md`。
+证据路径：`leadext_re_20261117_r14\R17_GLM_TXT_1\VERDICT.md`；`leadext_re_20261117_r14\R17_GLM_TXT_1\quotes.md`；`leadext_re_20261117_r14\R17_GLM_TXT_2\VERDICT.md`；`leadext_re_20261117_r14\R17_GLM_TXT_2\quotes.md`。
 
 判定理由（与其余事项不同）：本事项评的是外部模型作为第二意见的能力边界，既非字节证据也非台账结论，只界定「可用到哪一层」。
 
@@ -40330,7 +40330,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 `R17_R7_REJECT_LAYER\REPORT.md` 的 sha256 与 mtime 写前写后完全一致（sha256 `0EB3D37B41C8777BB9EA2FF7C645D6000D4F05B533AE5E5EC27E0D4FD7E4FB72`；mtimeMs `1795239104954.8674`），报告全文 11694 B，未改动一字节——勘误只落在新文件，不回改原状。
 
-证据路径：`lead\next_re_20261117_r14\R17_R7_ERRATA\REPORT.md`；`lead\next_re_20261117_r14\R17_R7_REJECT_LAYER\ERRATA.md`；`lead\next_re_20261117_r14\R17_R7_REJECT_LAYER\REPORT.md`。
+证据路径：`leadext_re_20261117_r14\R17_R7_ERRATA\REPORT.md`；`leadext_re_20261117_r14\R17_R7_REJECT_LAYER\ERRATA.md`；`leadext_re_20261117_r14\R17_R7_REJECT_LAYER\REPORT.md`。
 
 判定理由（与其余事项不同）：本事项是文件治理型事项，判据是「新增载体的完整性 + 原载体零改动」的哈希/mtime 证明，与任何字节语义或类名判定无关。
 
@@ -40349,7 +40349,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 - 非构造器：`0x6F4A70`..`0x6F4AA2` 函数体内没有把 vtable 写入 `[this]`/`[esi]` 的指令；唯一涉及 vptr 的是 `0x6F4A8B` `8B 16`（mov edx,[esi]）读取。理由：只读 vptr 不写 vptr，故按字节不是装表构造器，是方法。
 - vtable 出现次数：TechnoClass 主表 `0x7F4960`（309 槽）中 `0x6F4A70` 仅 1 次，即 #73 @ `0x7F4A84`；BuildingClass 主表 `0x7E3EBC`（322 槽）中 0 次（其 #73 @ `0x7E3FE0` 为 `0x43F180`）。理由：按镜像 VA 逐槽比对得唯一命中与零命中，故归属 TechnoClass 槽 73 明确。
 - **语义仍未取得**：字节事实只有读 `[esp+4]`、读 `this+0x418`、`vptr+0x274` 虚调用、直接 `call 0x5F5850`、返回 `al`、`ret 4`；不据此命名任何行为，不断言标志含义。理由：这些形态既可为布尔判定也可为通知路径，字节不足以区分，故语义写未取得。
-证据路径：`lead\next_re_20261117_r14\R17_R16_SLOT73_SEM\REPORT.md`、`lead\next_re_20261117_r14\R17_R16_SLOT73_SEM\byte_checks.tsv`、`lead\next_re_20261117_r14\R17_R16_SLOT73_SEM\vtable_hits.tsv`、`lead\next_re_20261117_r14\R17_R16_SLOT73_SEM\DIS_6F4A70_body.txt`。
+证据路径：`leadext_re_20261117_r14\R17_R16_SLOT73_SEM\REPORT.md`、`leadext_re_20261117_r14\R17_R16_SLOT73_SEM\byte_checks.tsv`、`leadext_re_20261117_r14\R17_R16_SLOT73_SEM\vtable_hits.tsv`、`leadext_re_20261117_r14\R17_R16_SLOT73_SEM\DIS_6F4A70_body.txt`。
 
 ### 2 · `R17_R18_EDI_GAP`（hy4）· 把 R16 推断缺口补成字节证实
 结论：**字节证实**。窗口 `[0x43F191, 0x43F5D8)` 内 `edi` 写点共 4 条（不含入口 `mov edi,ecx`）：`0x43F1DA` `pop edi`（case0 早退）、`0x43F387` `lea edi,[esi+edx]`（破坏）、`0x43F3DA` `mov edi,[esp+0x30]`（恢复）、`0x43F5C9` `pop edi`（al≠0 早退）。理由：按写寄存器 edi 的指令逐条枚举并剔除初始 mov，得 4 条，无遗漏。
@@ -40358,13 +40358,13 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 - 路径 B：`0x43F387` 的破坏循环 `0x43F379`..`0x43F3D4` 无提前出口（唯一出口为 `0x43F3D4` `jl` 失败落到 `0x43F3D6`/`0x43F3DA`），每次破坏必经 `0x43F3DA` 恢复。理由：循环体无分支跳出，破坏与恢复成对。
 - 恢复值自洽：`0x43F194` 存 this 到 `S0-0x90`；`call 0x6F4A70`（ret 4）后 `S+0x30 == S0-0x90`；`0x43F194`..`0x43F3DA` 之间无指令写该槽（相邻写为 `S+0x34/0x36`）。理由：栈算术与槽写缺失双重确认恢复值正是入口 this。
 ⇒ `0x43F5D8` 的 `call 0x6F4A70` 传入的 this **就是本函数 this**。⇒ 「BuildingClass 槽 73 覆写为 `0x43F180`，并在其体内显式调用 TechnoClass 槽 73 的实现 `0x6F4A70`」由 §1060 时的**推断**升为**字节证实**。理由：同一 this 贯穿的缺口已由全区间字节闭合，与 R16 的「同一对象判定：强推断、未字节证实」形成互补，故可升级覆写结论（但 item 1 的函数语义仍不升）。
-证据路径：`lead\next_re_20261117_r14\R17_R18_EDI_GAP\REPORT.md`、`lead\next_re_20261117_r14\R17_R18_EDI_GAP\edi_writes.tsv`、`lead\next_re_20261117_r14\R17_R18_EDI_GAP\work.py`。
+证据路径：`leadext_re_20261117_r14\R17_R18_EDI_GAP\REPORT.md`、`leadext_re_20261117_r14\R17_R18_EDI_GAP\edi_writes.tsv`、`leadext_re_20261117_r14\R17_R18_EDI_GAP\work.py`。
 
 ### 3 · `R17_R17_SLOT73_MAP` 与 §1060 事项收尾更正（§1060 已并列，本节点明）
 - `0x4264C0` 出现在 **15** 个类的 #107（不是 17）。理由：`reverse_map.tsv` 中 function_value=`0x004264C0` 且 slot=107 的行精确计数为 15，镜像逐槽复核亦为 15；17 是前轮误记，§1060 已并列报出，此处确认 15。
 - `0x7E22A4`(Aircraft) 的 slot0 实为 `0x414290`、`0x7E8C94`(Foot) 的 slot0 为 `0x410260`，**二者并非同值**。理由：从镜像 VA 直接读 dword 得 `0x7E22A4`→`0x414290`、`0x7E8C94`→`0x410260`，与 A4 表一致，故「同值」的旧述作废。
 - A4 分辨力论证里真正同 slot0 的一对是 `0x7E4EEC`(Cell) 与 `0x7E8C94`(Foot)，二者 slot0 同为 `0x410260`。理由：镜像读 dword 得 `0x7E4EEC`→`0x410260`=`0x7E8C94`→`0x410260`，正是同段默认实现却定名不同，才构成分辨力证据。
-证据路径：`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\REPORT.md`、`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\reverse_map.tsv`、`lead\next_re_20261117_r14\R17_R17_SLOT73_MAP\four_classes.tsv`、`lead\next_re_20261117_r14\R17_AUDIT_R13\VERDICT.md`（A4 表）、`lead\next_re_20261117_r14\R17_LEDGER_1060\numbers.tsv`。
+证据路径：`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\REPORT.md`、`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\reverse_map.tsv`、`leadext_re_20261117_r14\R17_R17_SLOT73_MAP\four_classes.tsv`、`leadext_re_20261117_r14\R17_AUDIT_R13\VERDICT.md`（A4 表）、`leadext_re_20261117_r14\R17_LEDGER_1060umbers.tsv`。
 
 ### 4 · `R17_R19_RTTI_XCHECK`（hy4）· in-binary RTTI 类名核 coverage
 **限制（必须先于数字；否则 220 必被下游误读为「名字错」）：**
@@ -40374,18 +40374,18 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 在上述限制口径下的数字（已从盘上复算）：TD 名字 **988**（`.?AV` **962** / `.?AU` **26**，962+26=988）；从 `coverage.tsv` 第 4 列抽出以 `Class` 结尾的不同类名 **429** 个；三桶 **BOTH 209 / COVERAGE_ONLY 220 / RTTI_ONLY 779**（合计 1208）。
 - 理由（复算口径互异于前项）：988/962/26 由 `rtti_names.tsv` 的 prefix 列精确计数；429 由 `coverage_classnames.tsv` 行数 = distinct 类名数；三桶由 `reconcile.tsv` 的 bucket 列按值分计，再以 209+220+779=1208 自校验。
-证据路径：`lead\next_re_20261117_r14\R17_R19_RTTI_XCHECK\REPORT.md`、`lead\next_re_20261117_r14\R17_R19_RTTI_XCHECK\rtti_names.tsv`、`lead\next_re_20261117_r14\R17_R19_RTTI_XCHECK\coverage_classnames.tsv`、`lead\next_re_20261117_r14\R17_R19_RTTI_XCHECK\reconcile.tsv`、`COVERAGE\coverage.tsv`（只读）。
+证据路径：`leadext_re_20261117_r14\R17_R19_RTTI_XCHECK\REPORT.md`、`leadext_re_20261117_r14\R17_R19_RTTI_XCHECK\rtti_names.tsv`、`leadext_re_20261117_r14\R17_R19_RTTI_XCHECK\coverage_classnames.tsv`、`leadext_re_20261117_r14\R17_R19_RTTI_XCHECK\reconcile.tsv`、`COVERAGE\coverage.tsv`（只读）。
 
 ### 5 · 审计 R13 的 3 条必改（承接 §1060 事项 3；本节点明其内容已影响表述口径）
 三条均属**报告表述修正，不推翻类名结论**（A1 链条成立、A2/A3/A4 AGREE 不受影响）。
 - (1) `data_va_refs=0` 须限定为「仅数据节（`.rdata`/`.data`），不含 `.text` 内立即数」；`.text` 内另有 `3/3/3/3/3/3/3/3/26` 处（九个 vtable VA 按 dword 全节扫描复算一致），否则会被读成「这些 vtable 没人用」。理由：该 0 是数据节口径下的真值，脱离限定即误导。
 - (2) `names.tsv` 的 `addr` 实为**名字 VA**（如 `0x815DE8`）非 TD VA，与 REPORT 的 `name−8` 说法冲突；`0x815DE8−8=0x815DE0` 才是 TD 头。理由：列名与内容不符会使下游把名字 VA 当 TD 起点，故属表述必改。
 - (3) REPORT 缺正控/反控（正控 `0x7FC360`→1 / `0x818D60`→5 / `0x817B58`→5 / `0x7F9594`→988；反控节尾可读、跨节无命中、非对齐扫描），按 `§2.8` 规则 A 退回；无控的 0 不得进事实段。理由：规则 A 要求「0」必须有尺子不瞎的旁证，缺控则该事实不成立。
-证据路径：`lead\next_re_20261117_r14\R17_AUDIT_R13\VERDICT.md`（必改 1/2/3 与 A5(b)）、`lead\next_re_20261117_r14\R17_AUDIT_R13\audit.py`。
+证据路径：`leadext_re_20261117_r14\R17_AUDIT_R13\VERDICT.md`（必改 1/2/3 与 A5(b)）、`leadext_re_20261117_r14\R17_AUDIT_R13\audit.py`。
 
 ### 6 · GLM 第三卡 `R17_GLM_TXT_3`（若产物存在）
-结论：**未取得（产物未落盘）**。在 `lead\next_re_20261117_r14\` 下 `R17_GLM_TXT_3` 目录不存在（仅有 `R17_GLM_TXT_1`、`R17_GLM_TXT_2`），故其 8 项结论与 `OVERALL`、以及自报身份 `bigmodel-api/GLM-5.3-Flash` 均**未取得**，不编造。理由：目录未落盘即无一手产物可引，书记员不得据前两卡外推第三卡内容。
-证据路径：`lead\next_re_20261117_r14\R17_GLM_TXT_1\VERDICT.md`、`lead\next_re_20261117_r14\R17_GLM_TXT_2\VERDICT.md`（仅供证前两卡存在；第三卡无路径）。
+结论：**未取得（产物未落盘）**。在 `leadext_re_20261117_r14\` 下 `R17_GLM_TXT_3` 目录不存在（仅有 `R17_GLM_TXT_1`、`R17_GLM_TXT_2`），故其 8 项结论与 `OVERALL`、以及自报身份 `bigmodel-api/GLM-5.3-Flash` 均**未取得**，不编造。理由：目录未落盘即无一手产物可引，书记员不得据前两卡外推第三卡内容。
+证据路径：`leadext_re_20261117_r14\R17_GLM_TXT_1\VERDICT.md`、`leadext_re_20261117_r14\R17_GLM_TXT_2\VERDICT.md`（仅供证前两卡存在；第三卡无路径）。
 
 ### 复算一致性小结
 本轮所有可从盘上复算的数字（共 24 项，见 `numbers.tsv`）均与卡面一致，**与卡面不一致的数字个数 = 0**。两条强度红线分列：item 2 覆写=字节证实，item 1 语义=未取得；二者分别针对「同一 this 的传递」与「函数功能命名」，不混同。
@@ -40574,7 +40574,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 ### 事项 6 · GLM 第六卡（zcode/GLM-5.3-Flash，自报 bigmodel-api/GLM-5.3-Flash）
 - 7 AGREE + 1 DISAGREE、OVERALL: 有冲突（#4）。
 - 🔴 #4 DISAGREE：台账 §1063 全节未写「host 列有 14 个不同 host」（该表述只在看板与 LEAD_LOCK）⇒ 属缺写、非错写。本节点一并补记：R17_R23_CALLER_PATH/ctor_sites.tsv 的 host 列 15 行、14 个不同值（0x44f820 重复一次，在 site 0x44fb22 与 0x44fd8a）。
-- 另指出 Lead 一处行数口径错：看板第 11 轮段「现态」行曾写 258 行，实际 257 行（split("\n") 把尾部空串算成一行）；Lead 已改正为 257。本节点复算：LF=257、末行以换行结尾 ⇒ 实际 257 行。
+- 另指出 Lead 一处行数口径错：看板第 11 轮段「现态」行曾写 258 行，实际 257 行（split("") 把尾部空串算成一行）；Lead 已改正为 257。本节点复算：LF=257、末行以换行结尾 ⇒ 实际 257 行。
 - #1/#2/#3/#5/#6/#7/#8 全 AGREE（含 129/125/5/19 与按类求和自洽、stats.tsv 标为过期中间态、红线一在位、C3/C2 反例在位、看板与 LEAD_LOCK 数字相同）。
 - 定性理由（与前项互异）：前五项为逆向结论、文档成文与规则抽取；本项是独立第二意见的缺写/错写分类与口径纠错——外部纯文本算术复核发现台账漏写与行数口径差，属跨来源一致性核对，不是新的字节结论。
 - 证据：R17_GLM_TXT_6/VERDICT.md、R17_GLM_TXT_6/quotes.md、R17_R23_CALLER_PATH/ctor_sites.tsv（只核 host 列）、STATUS_BOARD.md。
@@ -40633,7 +40633,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 ## §1066 · 书记员起草台账（R17 第 14 轮：事实底座索引 + `0x5657A0` 表基址 + 一次假冲突被澄清）
 
-角色：书记员（只起草，不改台账）。产物目录 `lead\next_re_20261117_r14\R17_LEDGER_1066\`，未写入 `_cards\`；三份产物 LF、CR 计数均为 0（见 SELFCHECK.md）。
+角色：书记员（只起草，不改台账）。产物目录 `leadext_re_20261117_r14\R17_LEDGER_1066\`，未写入 `_cards\`；三份产物 LF、CR 计数均为 0（见 SELFCHECK.md）。
 下列 5 项按卡面编号成节，每项给出证据路径并附一条「理由」，五条理由互异。数字由书记员本轮从盘上独立复算，细目见同目录 numbers.tsv；与卡面逐值一致，不一致 0 处。
 格式约定：指令地址用 0x 前缀（0x449476 / 0x44947B / 0x5657BB / 0x87F7E8 / 0x87F924）；函数 entry 用 8 位大写十六进制、不带 0x（005657A0 / 0043F180 / 00449440）。
 
@@ -40645,7 +40645,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 理由（与其余各节互异）：本项价值在「把散在 §2.6–§2.10、台账 §1062–§1065、看板四段的事实收敛成单点可查」——属交付完整度与可查性的产物，不对任何单条事实下判定。
 
-证据路径：`lead\next_re_20261117_r14\R17_R34_FACT_INDEX\FACT_INDEX.tsv`、`README.md`、`conflicts.md`、`REPORT.md`。
+证据路径：`leadext_re_20261117_r14\R17_R34_FACT_INDEX\FACT_INDEX.tsv`、`README.md`、`conflicts.md`、`REPORT.md`。
 
 ## 事项 2 · R35（`R17_R35_V5657A0_TABLE`）· `0x5657A0` 的表基址与 #73 的 8 处上下文
 
@@ -40657,7 +40657,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 理由（与其余各节互异）：本项重心是「返回值去向的异质性」——它直接否定「所有调用都像 #107 拿返回值当 this」这一过度概括，是对单一函数 8 个调用点的用途分类，不同于事项 1 的交付完整度、事项 3 的字节核验。
 
-证据路径：`lead\next_re_20261117_r14\R17_R35_V5657A0_TABLE\disasm.txt`、`sites8.tsv`、`REPORT.md`。
+证据路径：`leadext_re_20261117_r14\R17_R35_V5657A0_TABLE\disasm.txt`、`sites8.tsv`、`REPORT.md`。
 
 ## 事项 3 · R36（`R17_R36_VERIFY_TABLEBASE`）· 定点核验：`R35 正确`
 
@@ -40675,7 +40675,7 @@ R17_R17_SLOT73_MAP（hy4）从 21 个槽数≥108 的 vtable 取 #73/#107 共 42
 
 理由（与其余各节互异）：本项是对表基址主张做**字节级定点核验 + PE 节表映射**的独立验证，并据以纠正 Lead 一次自查错误（事项 4）；其证据层级是直接读镜像字节，与前两项的索引交付、用途分类不同。
 
-证据路径：`lead\next_re_20261117_r14\R17_R36_VERIFY_TABLEBASE\VERDICT.md`、`sections.tsv`、`verify.py`；`lead\next_re_20261117_r14\R17_R35_V5657A0_TABLE\disasm.txt`；`ra2youli\gamemd.exe`（sha256 73201CC021497C9567742F718BF1DC78C22E9AE16C7E7365354B65F3FCF67476）。
+证据路径：`leadext_re_20261117_r14\R17_R36_VERIFY_TABLEBASE\VERDICT.md`、`sections.tsv`、`verify.py`；`leadext_re_20261117_r14\R17_R35_V5657A0_TABLE\disasm.txt`；`ra2youli\gamemd.exe`（sha256 73201CC021497C9567742F718BF1DC78C22E9AE16C7E7365354B65F3FCF67476）。
 
 ## 事项 4 · Lead 自查失败一次（R17-7，必须记）
 
@@ -40685,7 +40685,7 @@ Lead 试图用 `file_offset = va - ImageBase` 直接读 `0x87F7E8`，读出 UTF-
 
 理由（与其余各节互异）：本项记录的是一次**方法学失误及其可复用规则**——规则本身可跨任务复用、不是某条事实的判定，与事项 3 的核验结论、事项 2 的用途分类性质不同。
 
-证据路径：`lead\next_re_20261117_r14\R17_R36_VERIFY_TABLEBASE\VERDICT.md`（Q1）、`sections.tsv`、`verify.py`。
+证据路径：`leadext_re_20261117_r14\R17_R36_VERIFY_TABLEBASE\VERDICT.md`（Q1）、`sections.tsv`、`verify.py`。
 
 ## 事项 5 · C01 为假冲突（必须澄清，否则会污染索引）
 
@@ -40700,7 +40700,7 @@ Lead 试图用 `file_offset = va - ImageBase` 直接读 `0x87F7E8`，读出 UTF-
 
 理由（与其余各节互异）：本项是一次**冲突归因纠错**——冲突并不存在，根源是来源被取代（draft superseded）而非两源真矛盾；这与前四项的交付完整度、用途分类、字节核验、方法学规则均不同。
 
-证据路径：`lead\next_re_20261117_r14\R17_LEDGER_1063R\SECTION.md`（第 28/29/31/35 行）、`lead\next_re_20261117_r14\R17_LEDGER_1063\SUPERSEDED.md`、`lead\next_re_20261117_r14\R17_R34_FACT_INDEX\conflicts.md`、`lead\next_re_20261117_r14\STATUS_BOARD.md` L249。
+证据路径：`leadext_re_20261117_r14\R17_LEDGER_1063R\SECTION.md`（第 28/29/31/35 行）、`leadext_re_20261117_r14\R17_LEDGER_1063\SUPERSEDED.md`、`leadext_re_20261117_r14\R17_R34_FACT_INDEX\conflicts.md`、`leadext_re_20261117_r14\STATUS_BOARD.md` L249。
 
 本草为 §1066 草稿，由 Lead 逐字追加；书记员未自行改动台账。
 
@@ -40716,7 +40716,7 @@ Lead 试图用 `file_offset = va - ImageBase` 直接读 `0x87F7E8`，读出 UTF-
 
 把 R17 第 4 轮 + 第 5 轮（**29 行**）逐字搬入 `BOARD_ARCHIVE.md`：看板 **297 → 268 行**；archive **334,134 → 344,755 B**（+10,621）、newlines **3,268 → 3,298**；**missing=0**；前缀 sha256 与备份逐字节一致。
 
-自算：按 `\n` 切分并去尾空行得 before 297 / now 268；差值 29 与「before 第 165 行起连续 29 行整块」相符，删去该块后重构建的看板与现盘逐行 0 差异（missing=0）。`fs.statSync` 实读 archive 334,134 → 344,755 B（+10,621），`\n` 数 3,268 → 3,298。现 archive 前 334,134 B 的 sha256 与 `BOARD_ARCHIVE.before_H47.md` 全文件 sha256 相同（逐字节一致）。
+自算：按 `` 切分并去尾空行得 before 297 / now 268；差值 29 与「before 第 165 行起连续 29 行整块」相符，删去该块后重构建的看板与现盘逐行 0 差异（missing=0）。`fs.statSync` 实读 archive 334,134 → 344,755 B（+10,621），`` 数 3,268 → 3,298。现 archive 前 334,134 B 的 sha256 与 `BOARD_ARCHIVE.before_H47.md` 全文件 sha256 相同（逐字节一致）。
 
 口径注记：本轮一度把 archive 的**字符串长度**误读成字节数——实读 UTF-8 字符串长 **213,523 字符**，字节数 **344,755 B**；行数按换行切分、体积按字节，三者口径不可混用。
 
@@ -40794,7 +40794,7 @@ Lead 试图用 `file_offset = va - ImageBase` 直接读 `0x87F7E8`，读出 UTF-
 
 ## §1068
 
-> R17 第 16 轮 · 头条数字获第二源 + 索引补到 26 条｜书记员草稿｜所有数字由本卡自行从盘上复算并第二源复核｜写域仅 `lead\next_re_20261117_r14\R17_LEDGER_1068\`，未改台账。
+> R17 第 16 轮 · 头条数字获第二源 + 索引补到 26 条｜书记员草稿｜所有数字由本卡自行从盘上复算并第二源复核｜写域仅 `leadext_re_20261117_r14\R17_LEDGER_1068\`，未改台账。
 
 ### 事项 1 · 判断：`FACT_INDEX` 少了「引用最多、最易断章」的那批数字
 
@@ -40860,7 +40860,7 @@ v2 的 21 条覆盖二进制结构类事实，但没收 coverage 头条数字（
 
 ## §1069
 
-> R17 第 17 轮 · 索引完整性校验 + 一类系统性腐烂被发现并修｜书记员草稿｜所有数字由本卡自行从盘上复算｜写域仅 `lead\next_re_20261117_r14\R17_LEDGER_1069\`，未改台账。
+> R17 第 17 轮 · 索引完整性校验 + 一类系统性腐烂被发现并修｜书记员草稿｜所有数字由本卡自行从盘上复算｜写域仅 `leadext_re_20261117_r14\R17_LEDGER_1069\`，未改台账。
 
 ### 事项 1 · H48 看板归档（先做）
 
@@ -40872,7 +40872,7 @@ v2 的 21 条覆盖二进制结构类事实，但没收 coverage 头条数字（
 
 对 v3.1 做了 **71 次路径检查**（本卡数 `paths.tsv` 数据行得 71）：**RESOLVED 16 / PARTIAL 0 / BROKEN 10**，BROKEN **恰为 `F17`–`F26`**（去重 `NO` 行的 fact_id 恰好连续十条）。根因是两类，性质完全不同：
 
-**缺陷 A · 路径基准不一致（机械性）**：`F01`–`F16` 用 `lead\next_re_20261117_r14\...` 前缀 ⇒ 从仓库根可解析；`F17`–`F26` 用 run 内相对写法（`R17_DELIVERY\...` / `COVERAGE\...` / `R14_COMMON.md` / `LEAD_LOCK` …）⇒ 从仓库根全部解析不到。🔴 **文件其实都存在**——是**同一份索引里混了两种基准**，这本身就是交付缺陷（读者按仓库根走会在 10 条上扑空）。
+**缺陷 A · 路径基准不一致（机械性）**：`F01`–`F16` 用 `leadext_re_20261117_r14\...` 前缀 ⇒ 从仓库根可解析；`F17`–`F26` 用 run 内相对写法（`R17_DELIVERY\...` / `COVERAGE\...` / `R14_COMMON.md` / `LEAD_LOCK` …）⇒ 从仓库根全部解析不到。🔴 **文件其实都存在**——是**同一份索引里混了两种基准**，这本身就是交付缺陷（读者按仓库根走会在 10 条上扑空）。
 
 **缺陷 B · 行号锚已腐烂（真问题，且是系统性的）**：
 - `F01` 引 `STATUS_BOARD.md(L210-213)`，实测该区间现在是 R17 第 13 轮 / `0x5657A0` / `0x5A5020` 段，**与 F01 内容无关**；
@@ -40925,7 +40925,7 @@ v2 的 21 条覆盖二进制结构类事实，但没收 coverage 头条数字（
 
 ## §1070
 
-> R17 第 18 轮 · 索引缺口分析 + 从 26 条扩到 38 条｜书记员草稿｜所有数字由本卡自行从盘上复算｜写域仅 `lead\next_re_20261117_r14\R17_LEDGER_1070\`，未改台账。
+> R17 第 18 轮 · 索引缺口分析 + 从 26 条扩到 38 条｜书记员草稿｜所有数字由本卡自行从盘上复算｜写域仅 `leadext_re_20261117_r14\R17_LEDGER_1070\`，未改台账。
 
 ### 事项 1 · 本轮判断：索引只有「R17 时代事实」，缺「技术条 / 方法学硬规则」
 
@@ -41008,13 +41008,13 @@ R45 卡实际运行约 15 分钟，超出卡面 10 分钟预算 5 分钟；但�
 - 新增 11 条 grade：`[流程]` 9 条（F39/F40/F41/F42/F43/F44/F46/F47/F48）、`[已证]` 2 条（F45 模板前缀形态、F49 `ret 4` 字节形态）。
 - 路径解析（按括号深度切分分号，ASCII 与全角括号均计深度、仅在深度 0 处切）：全表 RESOLVED 120 / BROKEN 0；新增 11 条单独 21 / 0。
 - 🔴 红线①：**`F01`–`F38` 逐字节未动，前缀 sha256 同一值**（即 F01-F38 逐字节未动、前缀 sha256 同一值）。理由：v4 整文件 26,938 字节与 v5 前缀 `[0,26938)` 逐字节相同（F39 起始偏移 26,938，v5 全长 30,838 字节），两者 sha256 同为 `f7515fd3a144df01c93a3ac129de75758d3e09f3b4465a885099c6ca2f7012e7`，EQUAL——由前缀相等而非文本比对自证「只追加、不改动」。
-- 证据路径：`lead\next_re_20261117_r14\R17_R46_FACTINDEX_V5\FACT_INDEX.tsv`、`GAP_CLOSED.tsv`、`README.md`、`REPORT.md`；对照 `lead\next_re_20261117_r14\R17_R45_FACTINDEX_V4\FACT_INDEX.tsv`。
+- 证据路径：`leadext_re_20261117_r14\R17_R46_FACTINDEX_V5\FACT_INDEX.tsv`、`GAP_CLOSED.tsv`、`README.md`、`REPORT.md`；对照 `leadext_re_20261117_r14\R17_R45_FACTINDEX_V4\FACT_INDEX.tsv`。
 
 ### 事项 2 · R46 之后 Lead 实测：`grade` 列被污染成 10 种取值
 
 - 事实：v5.0 的 `grade` 出现 10 种取值——4 个干净值 `[已证]`22 + `[流程]`18 + `[静态推断]`1 + `未取得`2，另有 6 种带括注/后缀变体：`[已证]（仅用例数与观测数）`、`[已证]（结构）＋未取得（表内容）`、`[已证]（数字）/ 限定为强制同引`、`[已证]（数字与负结论）/ 归因见 §16.1`、`[已证]（数字）/ 界向为强制同引`、`[流程]（裁定）`。
 - 🔴 红线②（判定理由）：**`grade` 是枚举列、带括注就没法过滤**（即 grade 是枚举列、带括注就没法过滤）。理由是 `grade` 须可按档分组/筛选，括注把它从有限枚举撑成 10 个离散串，过滤即失效；且括注里的限定与 `limitations` 列语义重复，限定本就该写在 `limitations`。这是识别污染的判据，不是字节事实。
-- 证据路径：`lead\next_re_20261117_r14\R17_R46_FACTINDEX_V5\FACT_INDEX.tsv`（grade 列 distinct=10）、`REPORT.md`。
+- 证据路径：`leadext_re_20261117_r14\R17_R46_FACTINDEX_V5\FACT_INDEX.tsv`（grade 列 distinct=10）、`REPORT.md`。
 
 ### 事项 3 · R47：`grade` 列规范化（v5.0 → v5.1）
 
@@ -41022,20 +41022,20 @@ R45 卡实际运行约 15 分钟，超出卡面 10 分钟预算 5 分钟；但�
 - 搬入 `limitations` 共 5 条（F18/F21/F22/F24/F25）：括注限定原文搬到该行 `limitations` 开头、以「；」与原内容连接。`[流程]（裁定）`（F26）归 `[流程]`，因「裁定」已在 `statement`，不搬、故该行仅 `grade` 变而 `limitations` 不变。混合态 `[已证]（结构）＋未取得（表内容）`（F21）归 `[已证]`，`limitations` 明写「表内容未取得」。
 - 变化只落在 6 行（F18/F21/F22/F24/F25/F26）：`grade` 变 6 行、`limitations` 变 5 行，差的 1 行正是 F26。`fact_id`、`statement`、`evidence_paths` 三列零改动，与 v5.0 逐字节一致；`fact_id`+`statement` 拼接 sha256 两侧均为 `81aaa861aa37c43f5921b03a17c8b6d6039db51c05a49470fc3b9286ae75244b`，`evidence_paths` 列 sha256 两侧均为 `f98cb118c5b2138a3f2b5433966a67b36d3e245d014b36a334b3a59e8014d94a`。
 - 理由（与事项 2 不同）：此处以列级 SHA 相等 + 逐行 diff 锁定「只动两列」，以搬入文本原文保留证明语义未丢——是改动边界的证明，而非污染的判定。
-- 证据路径：`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv`、`README.md`、`REPORT.md`。
+- 证据路径：`leadext_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv`、`README.md`、`REPORT.md`。
 
 ### 事项 4 · 本轮判断链（为何有这两步）
 
 - 因果：上轮把索引从 26 扩到 38 时卡面设了 12 条上限，11 条规则被留在 U13–U23 清单未入表；本轮先补完（F39–F49）把总数做到 49，补完做列级体检才发现 `grade` 被污染，再做 R47 规范化。
 - 污染的成因是「加条目」时逐行把限定塞进括号累积出来的，属扩张期典型债——不是写入错误，而是缺少扩张后的列级校验环节。
 - 🔴 红线③（可复用教训）：**每轮扩张后应做列级体检**（取值域是否仍干净、是否有列被塞进别列语义）。理由：这是从「扩张→污染→规范化」两步链里提炼的可复用做法，供下任在每次索引扩容后套用，避免同类债再累积。
-- 证据路径：`lead\next_re_20261117_r14\R17_R45_FACTINDEX_V4\REPORT.md`（12 条上限与 U13–U23 遗留）、`lead\next_re_20261117_r14\R17_R46_FACTINDEX_V5\REPORT.md`、`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\REPORT.md`。
+- 证据路径：`leadext_re_20261117_r14\R17_R45_FACTINDEX_V4\REPORT.md`（12 条上限与 U13–U23 遗留）、`leadext_re_20261117_r14\R17_R46_FACTINDEX_V5\REPORT.md`、`leadext_re_20261117_r14\R17_R47_GRADE_NORM\REPORT.md`。
 
 ### 事项 5 · 索引现状（v5.1）
 
 - 事实：v5.1 共 49 条，F01–F49 连续；`grade` 四档 27 / 1 / 19 / 2；`evidence_paths` 全部仓库根相对、无裸行号、括号内无分号——前三轮踩坑后立的规矩已生效，本轮 120 项 0 BROKEN。
 - 理由（与各事项均不同）：这是规范化落地后的终态快照，用路径规范的执行结果（0 broken）反证规矩有效，而非计入增删或列污染的处理过程。
-- 证据路径：`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv`、`REPORT.md`。
+- 证据路径：`leadext_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv`、`REPORT.md`。
 
 本草为 §1071 草稿，由 Lead 逐字追加；书记员未自行改动台账。
 
@@ -41045,23 +41045,23 @@ R17 第 20 轮 · 书记员草稿（只起草，不改台账）。本轮核心�
 
 ### 事项 1 · 未达标项：49 条里 33 条从未过内容审计
 目标原文要求「每条技术结论须双源或异族审计」。自算：`R17_R47_GRADE_NORM\FACT_INDEX.tsv`（v5.1）共 49 行（F01–F49）；F01–F16 已过 `R17_AUDIT_FACTINDEX` 跨家族审计（DISAGREE 0）；F17–F49 共 33 条由同一家族分三批（R38 / R45 / R46）追加，从未过内容审计，故当时不满足目标要求。理由独特处：缺口不在数字错、而在审计主体同源（同一家族自审自己追加的条目），与目标「异族」要求相反。本轮已补审。
-证据：`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv`；`lead\next_re_20261117_r14\R17_AUDIT_FI_V5\VERDICT.md` 〇节。
+证据：`leadext_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv`；`leadext_re_20261117_r14\R17_AUDIT_FI_V5\VERDICT.md` 〇节。
 
 ### 事项 2 · AUDIT-FI-V5（deepseek，跨家族）· 33 条全查结论
 自算：trace33.tsv 逐条 A1_溯源裁决 = **33/33 逐条 AGREE 且未抽样**（AGREE 33 行、无 DISAGREE 判定；行内文字提及 DISAGREE 不是裁决）；凭空论断 0（fabricated.md 结论段）；另有 3 处出处/归属偏差 O-1（F32「§8.1 错源19」应为 HANDOFF_R14_R3 九）、O-2（F35「M44 双列裁决段」应为 PANEL L27/L51/L95）、O-3（F23 子串 12/10/9 未逐行复核）。grade 判错 2 条：F25（界向解释＋D-44 口径，应为 `[流程]`）、F24（「改指针无解、不再投卡」属单源归因＋行动裁决，不应整体 `[已证]`）；另有 F27/F29/F31/F32/F33/F45 六条硬规则体例仅列建议、不计入判错。limitations 漏「定谳句 + a–e + (a′)」5 条：F17/F18/F19/F21/F36。重复/矛盾 4 对：D-1（F17↔F08b）、D-2（F36↔F17）、D-3（F13↔F20）、D-4（F29↔F49，B8 imm32 C2 04 00 是否当常量桩），另 C-1 跨 F01。建议新增 N1–N5 共 5 条。该卡超出 10 分钟预算（实际约 11–12 分钟，来源遍历 14 份大文件），**超预算如实记录**，不压缩逐条溯源范围来凑时间。
-证据：`lead\next_re_20261117_r14\R17_AUDIT_FI_V5\VERDICT.md`；同目录 `trace33.tsv` / `fabricated.md` / `dup_conflict.md`。
+证据：`leadext_re_20261117_r14\R17_AUDIT_FI_V5\VERDICT.md`；同目录 `trace33.tsv` / `fabricated.md` / `dup_conflict.md`。
 
 ### 事项 3 · C-1 的实质（`pSelf` 冲突，本轮最重要技术疑点）
 F01 断言「954 个主 COL 的 pSelf = COL−0x10」（当作观测到的值关系）；F31 断言「硬规则：本镜像 COL.pSelf 恒为 0，不能用『pSelf 指向自身』判 vtable 表起点」（当作恒 0）。若 pSelf == COL−0x10 则不可能同时恒为 0 ⇒ 至少一条错，或两者说的不是同一字段。**仅凭文本无法裁定、已立案字节裁决、不得写成已裁定**：已立案 `R17-R50-ADJ-PSELF` 做字节裁决（三问：字段在 COL 内偏移／主 COL 实测值／≥20 条跨类抽样的值分布；四选一判定）。结果未回，本条只记「已立案」，不得写成已裁定。理由独特处：这是唯一一条必须靠实测字节而非文本推理即可消歧的冲突，故裁决主体必须是字节、不是本书记员。
-证据：`lead\next_re_20261117_r14\R17_AUDIT_FI_V5\dup_conflict.md` C-1；`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv` F01/F31。
+证据：`leadext_re_20261117_r14\R17_AUDIT_FI_V5\dup_conflict.md` C-1；`leadext_re_20261117_r14\R17_R47_GRADE_NORM\FACT_INDEX.tsv` F01/F31。
 
 ### 事项 4 · R49 · 7 个过期 FACT_INDEX 版本目录已加作废标记
 盘上原有 8 个相关目录、零个作废标记（读者可能打开任意一个引错版本，与 `R17_LEDGER_1063` 同类）。已给 7 个目录各新建 `SUPERSEDED.md`：`R17_R34_FACT_INDEX`（1,162 B）、`R17_R38_FACTINDEX_FIX`（1,162 B）、`R17_R40_FACTINDEX_V3`（1,162 B）、`R17_R42_F23_FIX`（1,164 B）、`R17_R44_FACTINDEX_V32`（1,164 B）、`R17_R45_FACTINDEX_V4`（1,164 B）、`R17_R46_FACTINDEX_V5`（1,164 B）；`R17_R47_GRADE_NORM`（v5.1）为权威版，未加标记。每份含完整版本沿革表（v1 16 → v2 21 → v3 26 → v3.1 26 → v3.2 26 → v4.0 38 → v5.0 49 → v5.1 49★）并写明「凡在本目录看到的条目/数字，一律以 v5.1 为准」。原有文件未改动可证：7 目录原有文件数 4+4+5+2+4+4+4 = **27 个**，mtime/sha256 前后一致（R47 REPORT §7 摘要 EQUAL；R49 独立前后对照报告本轮未取得，按「未取得」记，不编造）。理由独特处：这是唯一一条靠「新增标记文件 + 原文件哈希不变」双证闭环的事项，与其余审计结论性质不同。
-证据：`lead\next_re_20261117_r14\R17_R34_FACT_INDEX\SUPERSEDED.md` 等 7 份；`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\REPORT.md` §7。`R17_R49_MARK_SUPERSEDED\REPORT.md` 未取得。
+证据：`leadext_re_20261117_r14\R17_R34_FACT_INDEX\SUPERSEDED.md` 等 7 份；`leadext_re_20261117_r14\R17_R47_GRADE_NORM\REPORT.md` §7。`R17_R49_MARK_SUPERSEDED\REPORT.md` 未取得。
 
 ### 事项 5 · 方法学教训（本轮新增）
 「加条目」与「审条目」是两件事——前者快、后者慢。本轮 33 条一次补进来时没有同步审计，于是**审计滞后于入账，不要让未审条目累积成批**（本轮就是累积到 33 条才补）。建议：每批新增条目应在同一轮或下一轮内完成跨家族审计。理由独特处：这是唯一一条针对流程时序而非具体条目/字节的教训，故处置是改节奏、不是改数字。
-证据：`lead\next_re_20261117_r14\R17_AUDIT_FI_V5\VERDICT.md` 〇节与 `numbers.tsv`（33 条复算）。
+证据：`leadext_re_20261117_r14\R17_AUDIT_FI_V5\VERDICT.md` 〇节与 `numbers.tsv`（33 条复算）。
 
 ### 数字一致性
 全部关键数字（49 / 33 / 0 / 2 / 5 / 4 对 / 7 份 / 27 个 / 3 处偏差）已逐项自算，与卡面并列见 `numbers.tsv`，**与卡面不一致的数字个数 = 0**。
@@ -41073,13 +41073,13 @@ F01 断言「954 个主 COL 的 pSelf = COL−0x10」（当作观测到的值关
 R17 第 21 轮 · 书记员草稿（只起草，不改台账）。本轮核心：C-1 字节裁决改写了 FACT_INDEX v5.2 的 F01/F31 两处，两条原说法都错、且错的方式不同；v5.2 共 54 条、grade 27/1/24/2、路径 133 项全解析。
 
 ### 事项 1 · C-1 字节裁决：两条都错，且错的方式不同
-裁决产物 lead\next_re_20261117_r14\R17_R50_ADJ_PSELF\VERDICT.md（走 PE 节表、非 va−ImageBase）给出：本镜像 COL 结构里根本没有 pSelf 字段 —— COL 恰 5 dword（+0x00 sig / +0x04 offs / +0x08 cdOffset / +0x0C pTD / +0x10 pCHD，末 0x14）；六 dword 读法需在 +0x10 处有合法 pTD，实测 0/1211。
+裁决产物 leadext_re_20261117_r14\R17_R50_ADJ_PSELF\VERDICT.md（走 PE 节表、非 va−ImageBase）给出：本镜像 COL 结构里根本没有 pSelf 字段 —— COL 恰 5 dword（+0x00 sig / +0x04 offs / +0x08 cdOffset / +0x0C pTD / +0x10 pCHD，末 0x14）；六 dword 读法需在 +0x10 处有合法 pTD，实测 0/1211。
 - F01 的 pSelf = COL−0x10 实测 0/1211，从未出现；其 954 可复现（distinct 类名 954 / 每类一个 lowest-VA 主 COL，classes=954、primary_total=954），但口径须重写：原写法把「非零组 COL 数」与「类名数」混在一起。
 - F31 的「恒为 0」实际描述的是 COL−0x4 处的另一前置结构（all_dist 0=257，257/1211），不是 COL 内字段。
 - 关键区分：F31 的禁例成立但理由要换 —— 「不可判起点」这条禁例保留，理由从「COL.pSelf 恒 0」换成「COL 内无 self 字段（5 dword）」；这既不是「F31 错」也不是「F31 对」：结论对、理由错。F01 的 pSelf=COL−0x10 数值关系则须删除。
 - 抽样：卡面写 30 条跨类、0 → 9 / 其它 → 21 / = COL−0x10 → 0；盘上 col_samples.tsv 实为 25 条数据行、0 → 10 / 其它 → 15 / = COL−0x10 → 0（=COL−0x10 一项与卡面一致为 0）。卡面与文件注释均称 30 行、实测 25 行，差异并列报出如 numbers.tsv。例：样本 COL_VA 007FA4D8、零值样本 007FAFD8，均为 8 位大写十六进制不带 0x。
 理由独特处：本项是唯一靠字节实测定结构消歧的事项，也是唯一把「禁例成立」与「理由错误」拆成两层来处理的事项 —— 判定力来自六 dword 读法 0/1211 的排他性，不来自文本自洽。
-证据：lead\next_re_20261117_r14\R17_R50_ADJ_PSELF\VERDICT.md（§1/§3/§4）与同目录 col_samples.tsv、verdict_stats.json。
+证据：leadext_re_20261117_r14\R17_R50_ADJ_PSELF\VERDICT.md（§1/§3/§4）与同目录 col_samples.tsv、verdict_stats.json。
 
 ### 事项 2 · FACT_INDEX v5.2（R17_R51_FACTINDEX_V52）= 54 条
 自算：F01–F54 连续 54 条；grade 四档 [已证] 27 / [静态推断] 1 / [流程] 24 / 未取得 2，合计 27+1+24+2=54；133 个路径项按括号深度切分计数、54/54 全解析、BROKEN 0。
@@ -41089,18 +41089,18 @@ R17 第 21 轮 · 书记员草稿（只起草，不改台账）。本轮核心�
 - 新增 F50–F54：PE 节表三步（反例 0x87F7E8→0x47F7E8 错节）/ E8 原始命中数≠严格形态数（336/68/1439）/ 删除析构器三件齐判据（0x7C8B3D + ret 4）/ 活表判据顺序与 0x007E88D0 反例 / PEFormatError 是读法错症状而非不可解证据。
 - 卡面「978 装饰名分布」与盘上不符：F01 statement 实写「装饰名 988 全在 .data(.?AV 962/.?AU 26)」，962+26=988，故复算为 988，差异并列报出如 numbers.tsv。
 理由独特处：本项是唯一以全表枚举计数加括号深度路径解析为验证手段的事项，也是唯一给出「保留不删、只加交叉引用」这一处置原则的事项 —— 它处理的是入账口径与条目处置，不是字节结构、也不是检索方法。
-证据：lead\next_re_20261117_r14\R17_R51_FACTINDEX_V52\FACT_INDEX.tsv、CHANGES.md、REPORT.md、README.md。
+证据：leadext_re_20261117_r14\R17_R51_FACTINDEX_V52\FACT_INDEX.tsv、CHANGES.md、REPORT.md、README.md。
 
 ### 事项 3 · 一处 Lead 自查（如实记）
 Lead 用正则只查 statement 列时误以为 F31 丢了「不可判起点」；实查 limitations 才发现该结论完整保留在限制列里（原文：「三处来源同句记『不可判起点』，结论保留但理由按 C-1 改为『COL 内无 self 字段』」）。复算证实：F31 的 statement 不含「不可判起点」，limitations 含该句且含 257/1211。
 ⇒ 教训：不能只查 statement 列判定结论是否还在，limitations 也是结论的合法承载位置。
 理由独特处：本项是唯一不谈技术结论本身、只谈「查哪个列」的元方法论自查 —— 错误不在条目内容、也不在字节裁决，而在检索覆盖面，故处置是改查询方式而非改表。
-证据：lead\next_re_20261117_r14\R17_R51_FACTINDEX_V52\FACT_INDEX.tsv 的 F31 行（statement 与 limitations 对照）；REPORT.md §4。
+证据：leadext_re_20261117_r14\R17_R51_FACTINDEX_V52\FACT_INDEX.tsv 的 F31 行（statement 与 limitations 对照）；REPORT.md §4。
 
 ### 事项 4 · H49 归档
 R17 第 10 轮（16 行）搬入 archive：以 BOARD_ARCHIVE.before_H49.md 为基准，现 BOARD_ARCHIVE.md 追加段即「R17 第 10 轮」节，计 16 行。看板 285 → 269 行（285−16=269）；archive 354,886 → 359,608 B（基准文件实读 354886 B、现文件实读 359608 B）；missing=0。（本轮追加后看板 284 行，现态实读 284。）
 理由独特处：本项是唯一以文件字节数与行数前后差为唯一证据的纯归档搬运事项 —— 不改任何条目内容、不涉及字节裁决或索引口径，只验守恒。
-证据：lead\next_re_20261117_r14\R17_LEAD_BASELINE\BOARD_ARCHIVE.before_H49.md、R17_LEAD_BASELINE\STATUS_BOARD.before_H49.md、BOARD_ARCHIVE.md、STATUS_BOARD.md。
+证据：leadext_re_20261117_r14\R17_LEAD_BASELINE\BOARD_ARCHIVE.before_H49.md、R17_LEAD_BASELINE\STATUS_BOARD.before_H49.md、BOARD_ARCHIVE.md、STATUS_BOARD.md。
 
 ### 数字一致性
 卡面要求的复算项（54 / 27-1-24-2 / 133 / 0/1211 / 257 / 954 / 16 行 / 359,608 B）全部复算一致；4 个数字与卡面不符：抽样条数 30→25、抽样 0→9→10、抽样「其它→21」→15、装饰名 978→988，均已在 numbers.tsv 并列报出并说明差异（前三项源自 col_samples.tsv 实读，末项源自 F01 statement 实写及 962+26=988）。与卡面不一致的数字个数 = 4。
@@ -41117,7 +41117,7 @@ R17 第 22 轮 · 由 Lead 亲笔起草（书记员两次派发均超时未产�
 
 理由独特处：本项是唯一「新增标记文件 + 原文件哈希不变」双证闭环的事项——判定力来自原文件哈希，不来自标记文件自身的内容。
 
-证据：`lead\next_re_20261117_r14\R17_R53_MARK_V51\REPORT.md`；`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\SUPERSEDED.md`。
+证据：`leadext_re_20261117_r14\R17_R53_MARK_V51\REPORT.md`；`leadext_re_20261117_r14\R17_R47_GRADE_NORM\SUPERSEDED.md`。
 
 ### 事项 2 · 链式指向缺陷：7 份标记 7/7 曾指向「已作废的 v5.1」
 
@@ -41125,7 +41125,7 @@ R17 第 22 轮 · 由 Lead 亲笔起草（书记员两次派发均超时未产�
 
 理由独特处：本项要修的既不是错值也不是缺项，而是「指向链的传递性」——单看任一份标记都自洽，错的是链上相邻两跳合起来的结果，故必须整链复验、不能逐份检查就收工。
 
-证据：`lead\next_re_20261117_r14\R17_R47_GRADE_NORM\SUPERSEDED.md` 等 8 份；`lead\next_re_20261117_r14\R17_LEAD_BASELINE\markers_before_v52\`。
+证据：`leadext_re_20261117_r14\R17_R47_GRADE_NORM\SUPERSEDED.md` 等 8 份；`leadext_re_20261117_r14\R17_LEAD_BASELINE\markers_before_v52\`。
 
 ### 事项 3 · `D-4` 已裁：`F29` 与 `F49` 不是真冲突，判定 ① 两者可并存
 
@@ -41137,7 +41137,7 @@ Lead 独立复算字节（直接读镜像，不引他人数字）：`b8 01 00 00
 
 理由独特处：本项是唯一以「命题拆轴」而非「谁对谁错」处置的冲突——判定不是二选一，而是证明两条命题的作用域不相交；故处置是改措辞与加限定，不是删条目。
 
-证据：`lead\next_re_20261117_r14\R17_R52_ADJ_D4\VERDICT.md`；同目录 `slots.tsv`、`work.py`；`lead\next_re_20261117_r14\R17_R51_FACTINDEX_V52\FACT_INDEX.tsv` 的 F29/F49 两行。
+证据：`leadext_re_20261117_r14\R17_R52_ADJ_D4\VERDICT.md`；同目录 `slots.tsv`、`work.py`；`leadext_re_20261117_r14\R17_R51_FACTINDEX_V52\FACT_INDEX.tsv` 的 F29/F49 两行。
 
 ### 事项 4 · 裁决书自身的抽查条数三处不一致（Lead 复核查出，本节订正）
 
@@ -41149,7 +41149,7 @@ Lead 独立复算字节（直接读镜像，不引他人数字）：`b8 01 00 00
 
 理由独特处：本项是唯一一处「结论对、支撑数字写错」的自我纠错，且错在裁决书与看板两处不同说法之间——判定力来自盘上 tsv 的实读行数，不来自任何一份叙述。
 
-证据：`lead\next_re_20261117_r14\R17_R52_ADJ_D4\VERDICT.md` 的 §2 与 §2 结论句；`lead\next_re_20261117_r14\R17_R52_ADJ_D4\slots.tsv`。
+证据：`leadext_re_20261117_r14\R17_R52_ADJ_D4\VERDICT.md` 的 §2 与 §2 结论句；`leadext_re_20261117_r14\R17_R52_ADJ_D4\slots.tsv`。
 
 ### 事项 5 · 流程如实记：台账本节迟一轮入账
 
@@ -41157,7 +41157,7 @@ Lead 独立复算字节（直接读镜像，不引他人数字）：`b8 01 00 00
 
 理由独特处：本项是唯一一条「产出迟到」而非「结论对错」的记录，处置是改交付方式（大文件通读型草稿可由 Lead 直接写、不必过书记员）而不是改内容——起草不需要跨家族，需要跨家族的是审计。
 
-证据：`lead\next_re_20261117_r14\_cards\R17-LEDGER-1074.md`（0 B）；`lead\LEAD_LOCK` 的 AN 段。
+证据：`leadext_re_20261117_r14\_cards\R17-LEDGER-1074.md`（0 B）；`lead\LEAD_LOCK` 的 AN 段。
 
 ### 数字一致性
 
@@ -44123,7 +44123,7 @@ T1 = `hy4flash`，只读复核 M1–M6。**回件成功**：7 轮 / **0.83 分�
 - **扩面**：`LEAD_LOCK` 偏移 **4722** 有 **1 个 0x07**（还原为字母 `a`），上下文还原成 `and al,1`，该 token 在本库另有 **9 个旁证**。
 - **10 个受约束文件普查结果**：`R14_COMMON.md` **48**、`LEAD_LOCK` **1**，其余 **8 个干净**（`STATUS_BOARD.md` / `BOARD_ARCHIVE.md` / `DISC_RECHECK.tsv` / `DISC_ESTABLISH.tsv` / `COMPACT_STATE.md` / `check_disc.py` / `recheck_verify.py` / 台账）。
 - **两处都可追溯到最早留存备份**：`R14_COMMON` **12 份**、`LEAD_LOCK` **13 份**，控制字节**偏移集合与取值集合全部相同** ⇒ 本库内定不出写坏轮次。
-- 🔴 **我自己制造过一次 CRLF 追加事故**：第一次落盘（00:46:04）把三个 CRLF 文件按 CRLF 追加 ⇒ `R14_COMMON` CR **1081→1184**、台账 **337→350**、`LEAD_LOCK` **137→174**。根因是「看到 `\r\n` 多就推断整文件是 CRLF」，**没算 1081 ≠ 6365 这个不等式**。已用四份 `wx` 备份逐字节回滚、改全 LF 重跑、四份回读 PASS；留 `INCIDENT.r74_crlf_append_20261123_004604.md`。
+- 🔴 **我自己制造过一次 CRLF 追加事故**：第一次落盘（00:46:04）把三个 CRLF 文件按 CRLF 追加 ⇒ `R14_COMMON` CR **1081→1184**、台账 **337→350**、`LEAD_LOCK` **137→174**。根因是「看到 `\r` 多就推断整文件是 CRLF」，**没算 1081 ≠ 6365 这个不等式**。已用四份 `wx` 备份逐字节回滚、改全 LF 重跑、四份回读 PASS；留 `INCIDENT.r74_crlf_append_20261123_004604.md`。
 - **⇒ 不变量必须逐条写「覆盖 / 不覆盖」**：CR 不变量对 48 个控制字节**完全无感**，却**准确抓住**了 CRLF 追加。
 - **本轮自错合计 10 处**；新增两条（第 9、10 处）都是**零信息格**：旁证 token 先退化成单个 `and`（933 文件命中），再退化成整句（0 旁证）。第三版定在「指令 + 操作数，遇斜杠/分号/中文即停」，旁证 **9 个 / 3826 文件 = 0.2%**。
 - **追加纪律**：旁证法的 token 必须同时满足**非退化（含操作数）**与**有鉴别力（旁证占比低）**，缺一条即零信息格。
@@ -44252,7 +44252,7 @@ T1 = `hy4flash`，只读复核 M1–M6。**回件成功**：7 轮 / **0.83 分�
 - ⇒ `+95,862 B` 是**可定部分净增（5/6 文件）**，**不是下界**。R80 §DG10 ③ 的「该项 Δ 不可能为负」**不成立**。
 - 🔴 **两份反审全部另写实现、不 import 被审脚本**：`falsify_r81.py`（41 项 FAIL 0）—— 独立重扫 9 文件偏移 9/9 相同、反例 0 命中、三明治**反向**证逐字节吃完（GOAL 24,828 = 9,427+5,269+4,648+5,484；R14_COMMON 38,881 = 13,843+8,388+7,375+9,275；LEAD_LOCK 34,469 = 10,470+9,067+6,197+8,735）、`STATUS_BOARD` 前缀**断裂**（R78 归档）但 C0 = 0 不影响 61、段文件合计 C0 = 0；`falsify_compact_r81.py`（21 项 FAIL 0）—— 手工拼 sha256 相同、常量 5 从源码查到、三条反控（少拼段 / 换段身份 / 少一个段间隔差恰 4 B）全让 sha256 变、现存 5 段里**已有 1 段（R79 5,225 B）比淘汰的 R74 段短** ⇒ 尺寸变小**可达**。
 - 📌 **唯一新增纪律：「不可定」要分两种** —— **结构性不可恢复**（`COMPACT_STATE` 窗口只留 5 段，第 6 段起无备份，再写一百轮也拿不回来）vs **我还没去找**（四件套备份链 R66 起 19–103 份齐全）。混写的后果本轮实际发生：把前者当后者，于是给了一个看起来稳妥的**方向就错**的下界。配套：**「非单调」要指明粒度** —— 同一文件尺寸非单调有 (a) 内容被搬走（`STATUS_BOARD` 283→158 行，可用备份链逐轮比）与 (b) **窗口淘汰**（`COMPACT_STATE` 丢老段，只能看见 5 段）；**把 (b) 当 (a)，就会写出一个符号都错的界**。
-- 自错 5 处：① `D1` 把现盘域写成常数 4,740（写脚本时多写了个 `.bin`，实测 4,742，**自指膨胀**，本轮第 2 次踩）⇒ 改成「现盘 = 存在性列 + ref 后新生」+「新生全在产物白名单」；② `D1b` 白名单漏 `_cards/`，4 张卡被判非产物；③ `A1-ref` 用 `Path(rel).name` 当键，`BOARD_ARCHIVE` 备份名无该子串 ⇒ 判 None（**与 R80 §DG9 ③ 同一处，第 2 次踩**），改显式 token 表；④ `B1b` 用 `"".join` 拼段差 **4 B** = 5 段 − 1 个间隔，`re-tool` 用的是 `"\n".join`；⑤ `S13` 写成 `build(pe[:4],...)` 恰好 5 段 = 现盘，断言**恒 FAIL**（零信息格，本轮第 3 次踩）⇒ 改只给 3 段。
+- 自错 5 处：① `D1` 把现盘域写成常数 4,740（写脚本时多写了个 `.bin`，实测 4,742，**自指膨胀**，本轮第 2 次踩）⇒ 改成「现盘 = 存在性列 + ref 后新生」+「新生全在产物白名单」；② `D1b` 白名单漏 `_cards/`，4 张卡被判非产物；③ `A1-ref` 用 `Path(rel).name` 当键，`BOARD_ARCHIVE` 备份名无该子串 ⇒ 判 None（**与 R80 §DG9 ③ 同一处，第 2 次踩**），改显式 token 表；④ `B1b` 用 `"".join` 拼段差 **4 B** = 5 段 − 1 个间隔，`re-tool` 用的是 `"".join`；⑤ `S13` 写成 `build(pe[:4],...)` 恰好 5 段 = 现盘，断言**恒 FAIL**（零信息格，本轮第 3 次踩）⇒ 改只给 3 段。
 - **子代理**：开局 `MAX_SUBAGENTS = 0`（641 MB），**全程 0**（597–665 MB），按纪律**未派发**，四个算子全部主会话亲做，跨家族复算以「另写实现 + 反例搜索」替代。
 - **未取得**：① `COMPACT_STATE` 的 R76 轮末尺寸**单值**不可定（R75/R73/R72 三段结构性不可见），只给区间；② 条件 B 是**归纳假设**，用它给的区间**有条件**；③ 未改任何判据文件（双列时钟 / 边界判据仍只作测量，正式替换须单独一卡 + 门禁回归）；④ 未修盘上任何字节、未改 `re-tool` 一行；⑤ 门禁仍 **RED（5 FAIL，id 3/4/22/27/28）**，与 R68–R80 逐字一致，C7 30/30、C8 30/30、C10 ok；⑥「引用义务 vs 证据声称」仍是判读（**第六十五次**记）；⑦ `vt == [esi]` 的对象模型判读仍未独立证（R80 只证到 `edx == [esi]`）；⑧ 那两个 token 的跨源旁证仍是 **0**。
 ## §1135 R82：「不可定分两种」回溯核第一例 —— R57 三次写下的「r41 无看板备份 ⇒ 该轮窗口**永久**不可验证」前提**为假**；r41 段有 **17 份逐字副本**（sha256 唯一），缺的只是**窗口左端点**，且实际影响面是 **0 条**自述行
@@ -47304,7 +47304,7 @@ S-335 把有意保留的删除线原文当成「没改掉」。
 S-340 闭合式漏差异件修正（754,228,404 ≠ 737,517,286）；S-341 子串筛得 41 行、据此断言 4 行假 FAIL，
 改 basename 后得 18 行并发现双口径；S-342 **最危险**：一开始把「4 条」判成原文错，实测是口径不同，
 差点改掉一个正确的数；S-343 `r148f` 重跑生成第二个 .bak（非幂等，备份冗余无害但须登记）；
-S-344 沿用 R147「写前 210 < 260 不归档」的记忆，实测写前 **286 ≥ 260** 且 286 + 34 > 300 ⇒ 必须归档；**S-345** 看板段数断言用 count("\n## ") 计数，首段在文件开头**没有前导 \n** ⇒ 真 2 段被数成 1、真 3 段数成 2，两条假 FAIL（改用「逐行 l.startswith("## ")」）；**S-346** 终态的「无孤儿进程」断言用 argv 正则 r148[a-z] 匹配，**命中了主会话自身的命令行**（其 Prompt 里含 r148 字样）⇒ 假 FAIL，改为匹配 "python3 .*(_r148/r148[a-z]|check_disc.py)" 并排除 r148t 自身后 0 命中；**S-347** 终态脚本把 C16 钉写死在断言里（4a7df530…），而 §2.153 补记后又重钉成 6f2e9265… ⇒ 假 FAIL，改为从源码读出当前钉再比对。
+S-344 沿用 R147「写前 210 < 260 不归档」的记忆，实测写前 **286 ≥ 260** 且 286 + 34 > 300 ⇒ 必须归档；**S-345** 看板段数断言用 count("## ") 计数，首段在文件开头**没有前导 ** ⇒ 真 2 段被数成 1、真 3 段数成 2，两条假 FAIL（改用「逐行 l.startswith("## ")」）；**S-346** 终态的「无孤儿进程」断言用 argv 正则 r148[a-z] 匹配，**命中了主会话自身的命令行**（其 Prompt 里含 r148 字样）⇒ 假 FAIL，改为匹配 "python3 .*(_r148/r148[a-z]|check_disc.py)" 并排除 r148t 自身后 0 命中；**S-347** 终态脚本把 C16 钉写死在断言里（4a7df530…），而 §2.153 补记后又重钉成 6f2e9265… ⇒ 假 FAIL，改为从源码读出当前钉再比对。
 
 **八 · 门禁与归档。** 看板写前 **286 行 ≥ 260** 且 `286 + 34 = 320 > 300` ⇒ 按 R138F 判据归档最早
 两段（144 / 145），看板 **286 → 129 行**，`BOARD_ARCHIVE` CR 保持 **2952**（追加用 LF）。
@@ -48041,7 +48041,7 @@ S-478 `plain` 不重对齐 ⇒ 155,215 条、三条假 FAIL（与 R162 S-476 同
 
 八 · **未取得（不粉饰）.** ① F23/F35 的 grade 未改（F23 `[已证]`、F35 `[流程]`）；② `coverage.tsv` 不可读 ⇒ 458/291/293/1,196/1,654 仍不可重数；③ `COVERAGE/PANEL.md` 仍失联；④ `facts_floors.py` docstring 的「GATE 计数」声称未改（本轮另立「docstring 一字未动」反控）；⑤ C7 三死分支仍各 0 行；⑥ C11 id 3/4/22/27/28 未动；⑦ `_ext/f_partial_triage/REPORT.md` 未补版本号；⑧ `a2_sites` 原始脚本仍未找到、86.19% 原值仍不可重算；⑨ 动态项留 win-main。
 
-九 · **自错 S-510..S-519（十条）.** S-510 行数用 `split('\n')` 忘末尾换行（55→56 假 FAIL）；S-511 列计数当行计数；S-512 在 `gate_runner.py` 里找 `GATE_VER` 常量（它本来就没有）⇒ `None.group` 崩；**S-513 把「每版 1 次」当 R159 原文写进正文（审计员 #385 抓出，最重）**；S-514 逐版集合未限定区间，混进 `R66_FACTINDEX_V511` ⇒ `FileNotFoundError`；S-515 三串首现版不同却当同版；S-516 判据与「必须引用该错措辞」自相矛盾；S-517 重写追加段后断言仍按 +1 次；**S-518 指针重钉按旧字面替换，V545 迭代三次后替换不上 ⇒ 改按行正则取值（值驱动）**；S-519 `r165a` 写死「恰 15 个 / 530..544」⇒ V545 一落盘即假 FAIL。
+九 · **自错 S-510..S-519（十条）.** S-510 行数用 `split('')` 忘末尾换行（55→56 假 FAIL）；S-511 列计数当行计数；S-512 在 `gate_runner.py` 里找 `GATE_VER` 常量（它本来就没有）⇒ `None.group` 崩；**S-513 把「每版 1 次」当 R159 原文写进正文（审计员 #385 抓出，最重）**；S-514 逐版集合未限定区间，混进 `R66_FACTINDEX_V511` ⇒ `FileNotFoundError`；S-515 三串首现版不同却当同版；S-516 判据与「必须引用该错措辞」自相矛盾；S-517 重写追加段后断言仍按 +1 次；**S-518 指针重钉按旧字面替换，V545 迭代三次后替换不上 ⇒ 改按行正则取值（值驱动）**；S-519 `r165a` 写死「恰 15 个 / 530..544」⇒ V545 一落盘即假 FAIL。
 
 十 · **落盘.** `_r165/r165a`(41)/`r165b`(59)/`r165c`(15)/`r165d`(32)/`r165e`(23)/`r165f`(31)，**合计 305 断言 0 FAIL**；V545 = 104,017 B / `5707594f…`；`facts_floors` exit 0、`gate_runner` G1=ok G2=ok G3=ok、`check_disc` exit 0 FAIL 0。
 **十二 · 门禁 R164 → R165（本节落盘后补写，因为 C16 下界要用本节实测字节）.** GATE_VER `R164` → `R165`；C16 新增 `170: 5518`（= §2.170 实测 **11,037 B** 的一半），逐节表 **163 → 164 节**；随之重钉：`C16_FLOORS_SHA256` `ed568171…` → **`585125d5…`**、`FREEZE_SHA256` `85afa34f…` → **`f2bfd706…`**（`DISC_UNVERIFIABLE.tsv` 纪律号 20 的 col4 同步）、`C7_TEXT_SHA256` `6ecc3726…` → **`38970988…`**、`C7_ROW_SHA['20']` `56498816…` → **`ce1134c9…`**。**反控**：`C14_TEXT_SHA256` 一字未动（`a740bcc9…` 前后相同）—— 本轮没改 `DISC_RECHECK` 的自由文本表（col2–col4），故 C14 必须不变、C7d（col5+col6）必须变，两条恰好分工。**三段验证**：① 沙箱预演（三层镜像 + 显式构造 `DR=R999` 失配副本 + 把 §2.170 砍到 100 B）exit 0 / FAIL 0 / C16 unpinned 0，负控分别报 `C10 self GATE_VER registered R999 != actual R165` 与 `C16 section(s) hollowed out`；② 生产 `gate_runner` 实名复验 G1=ok（`check_disc` exit 0 / FAIL 0）/ G2=ok（`facts_floors` exit 0 / FAIL 0）/ G3 六条全 PASS（GATE_VER 三处一致 `R165`、`FREEZE` == 现盘 sha、`facts CUR_SHA256` == 现盘 V545 sha、`TOTAL_BYTES` == 104,017、`C16_FLOORS_SHA256` 由 164 节重算、`MASTER_SHA256` 由常量重算）；③ 直取主门禁 NOTE 行 `C16 per-section floors: 164 sections measured (pinned 164), hollow/deficient 0, missing 0, unpinned 0, min margin 20`。**自错 S-521..S-525（五条，两条造成门禁真红）**：**S-521** 把 DR/UN 的重钉结果只算在内存、从未写盘 ⇒ 主门禁当场三条 FAIL（`C7 id 20 expr`、`C10 self GATE_VER`、`C11 frozen-class registry TAMPERED`）；**S-522** 沙箱首版只 `cp` 四个文件、漏 `place_r87` 等依赖 ⇒ `ModuleNotFoundError`（与 R164 的「整树三层镜像」做法不一致）；**S-523** 按落盘那一刻的 11,091 B 算出下界 5,545，随后又把该段断言数 170 → 201 改短 54 B ⇒ 下界与「现字节一半 5,518」脱钩（门禁不会 FAIL，但那是侥幸）；**S-524** 重钉脚本把 C16 表块**写了两遍**（5,545 与 5,518 各一次）⇒ `C16d` 报 TAMPERED、主门禁真红，靠 `.bak` 回滚到干净态后一次性重钉修复；**S-525** 两次把「幂等前的旧态」写成硬断言（`C7_TEXT_SHA256` 必须是 6ecc3726、`C7_ROW_SHA` 只有 20 行偏离）⇒ 重跑即假 FAIL，已改成两态并存判据。
@@ -48235,7 +48235,7 @@ statement 末句「……**不在本条任何一列**……」在写下的同一
 
 **五 · 落盘与门禁.** V559→**V560** = **130,510 B / 55 行 5 列 / CR 0 / sha256 `ede48f3c32048040…`**；只改 F29.limitations（14,222 → **15,259** B，+1,037）、全文 **+1,105 B**。重钉：`EXPECT_CUR`→V560、`CUR_SHA256`→`ede48f3c…`、`TOTAL_BYTES`→130510、`FLOORS['F29']`→**(3435,15259)**、`MASTER_SHA256` `b5fdc174…`→**`db88d9b87ffdd8d0…`**（facts 恰 5 行、gate_runner 恰 1 行；改前 ast 取 12 常量复算旧 MASTER 命中 `b5fdc174…` 作硬闸）。C16 重钉 175→**176** 节（只插 `182: 3488` = §2.182 实测 **6,976 B** 的一半，旧表重算 sha 命中 `e0d3ff0b…` 作硬闸，pin→**`c3285192d51c469e…`**；三反控：floor+1 变 sha / 删 182 回到旧 sha / 181:=180 变 sha）。三段实跑：`facts_floors` exit 0（D0 `ede48f3c` / D8 130510 / D9 `db88d9b8`）、`check_disc` exit 0（NOTE 逐字 `176 sections measured (pinned 176) … unpinned 0, min margin 20`）、`gate_runner` G1=G2=G3=ok（`GATE_VER` 仍 **R166**）；反向验证显式传 V559 实测 **D0 + D6 + D8 三红**。
 
-**六 · 自错 S-642..S-647（全部由可失败断言当场抓出，无一条进入结论）.** S-642 全文等值当段身份；S-643 「6 个不同桩体在 limitations 3 次」写反成「不在 limitations」；S-644 断言方向写成「新增段全文相等」而非「段头索引」；S-645 r177h 首版把「二态判据 100% 覆盖」当应然（实测 30/31）；**S-646 把断言写成 `== '<假 sha>' or True`，是恒真断言（即本项目点名的「永远通过子项」），由 `--dry` 重跑当场抓出并改为对备份做的真实 sha 对照**；S-647 用 `re.search(r'(?s)\n## 2\.182 .*')` 量得 6,977，比 `check_disc` 自己的段解析器多算一个前导换行（门禁口径 6,976），floor 仍为 3,488、结论不变，口径差 1 B 已写死进断言。
+**六 · 自错 S-642..S-647（全部由可失败断言当场抓出，无一条进入结论）.** S-642 全文等值当段身份；S-643 「6 个不同桩体在 limitations 3 次」写反成「不在 limitations」；S-644 断言方向写成「新增段全文相等」而非「段头索引」；S-645 r177h 首版把「二态判据 100% 覆盖」当应然（实测 30/31）；**S-646 把断言写成 `== '<假 sha>' or True`，是恒真断言（即本项目点名的「永远通过子项」），由 `--dry` 重跑当场抓出并改为对备份做的真实 sha 对照**；S-647 用 `re.search(r'(?s)## 2\.182 .*')` 量得 6,977，比 `check_disc` 自己的段解析器多算一个前导换行（门禁口径 6,976），floor 仍为 3,488、结论不变，口径差 1 B 已写死进断言。
 
 **七 · 未取得（不因本轮开工而改变）.** coverage.tsv / function_atlas.tsv 仍不可读 ⇒ F23 四计数与 F35 n 分母仍不可重数；F23/F35 的 grade 未改（裁定不是取证）；C7 三死分支 exists/bytes=/none 仍各 0 行；C11 十二个永不 FAIL 的 id 未动；86.19% 原值仍不可重算；`_ext/f_partial_triage/` 两件未补版本号。
 **收口补（同轮第二段）：三项自错与五 CR.** **S-648** LEAD_LOCK 段头前缀写法照 `PB` 而非最新五段（`PC`..`PG` 行首无 `## `），被「`PG` 仍在」锚串抓出；**S-649** 归档把 `finditer` 的**字符**偏移 6,896 当**字节**数写死（实测 **11,556 B**）；**S-650** 无孤儿进程自检把自身与外层包装算成孤儿（S-611..S-613 同族第三次复发），改为 `PPid` 回溯排除自身链。看板 261 ≥ 260 触发归档，搬走 166/165 两段（53 行 / 11,556 B），看板 → **208 行**、归档 → **9,623 行**（CR 2952 保持，前提「被搬走段内 CR=0」已成断言）。指针补到 **V560**（`ede48f3c…` / 130,510 B / 31 份），其「声明依据」第四次订正；指针仍无门禁读（第六次确认）。收口 `r177p` **32 断言 0 FAIL**，五 CR 全等（1081/337/137/0/2952）。
@@ -48975,7 +48975,7 @@ V 用两条独立路径重建并互校：vftable 槽扫描 与 COL 记录扫描�
 
 **五、🔴 S3(21784) 函数体全解.** Mouse/Tab/Scroll 三表**共享同一视图**（各 1 槽，slot0 同 **`0x6d1770`**）。体：`mov eax,[esp+4]` ; `cmp eax,0x11c7` `jne` → 第二分支 ; 全局 **`0xb0cc1c`** 作序号 → `[0xb0cb78+eax*4]` → `jl 0` / `cmp eax,0x19` `jge`（**上界 25**）→ `lea ecx,[eax+eax*2]` ; `shl ecx,5`（**步长 96**）; `add ecx,0xb0c1c0` → `test ecx,ecx` `je` → `mov al,[ecx+0x2d]` → `test al,al` `jne` → `call 0x723ea0` ; `mov al,1 ; ret 8`。第二分支 `cmp eax,0x11c8` **同构反相**（`je` 跳过）并 `call 0x723eb0`；第三出口 `xor al,al ; ret 8`。`0x723ea0`/`0x723eb0` = `mov eax,[ecx]` + `mov byte [ecx+0x2d],1`(或 `,0`) + `jmp [eax+0x48]` ⇒ 对第 k 个结构**置/清 `[k+0x2d]` 标志**并转发虚槽 **+0x48**。三个全局全在 **virt-only（BSS）**，初值**属动态项**。
 
-**六、🔴 0x11c7/0x11c8 字面陷阱.** `.text` 字面 **2 / 5** 处、`.rdata/.data` **0** 处（非 IID）；但**真消息点仅 1 / 1**：`0x11c7` 另 1 处是 `0x6379fa` 的 `push` 边界错位；`0x11c8` 的 5 处中 **2 处是 `__LINE__` 断言宏**（`0x5e0bc4`+`D:\ra2mdpost\netdlg2.cpp`、`0x784ed4`+`D:\ra2mdpost\wonline.cpp`）、另 2 处为结构体位移/传参（`0x4a87f0` `mov [esi+0x11c8],eax`、`0x637a8e` `push`）。`.rsrc` 另有 1 处 `0xb7a8bc`（载荷）。⇒ **立即数计数必须按指令边界与上下文分类**。
+**六、🔴 0x11c7/0x11c8 字面陷阱.** `.text` 字面 **2 / 5** 处、`.rdata/.data` **0** 处（非 IID）；但**真消息点仅 1 / 1**：`0x11c7` 另 1 处是 `0x6379fa` 的 `push` 边界错位；`0x11c8` 的 5 处中 **2 处是 `__LINE__` 断言宏**（`0x5e0bc4`+`D:\ra2mdpostetdlg2.cpp`、`0x784ed4`+`D:\ra2mdpost\wonline.cpp`）、另 2 处为结构体位移/传参（`0x4a87f0` `mov [esi+0x11c8],eax`、`0x637a8e` `push`）。`.rsrc` 另有 1 处 `0xb7a8bc`（载荷）。⇒ **立即数计数必须按指令边界与上下文分类**。
 
 **七、🟡 onlysec 口径复算（推翻子代理）.** 954 个 CHD 的 pBCA **两两不同、无共享**（954/954），故「按 BCD 计」与「按 CHD 计」**完全相同**。34 条 onlysec 的引用数：`IUnknown 290` / `IPersist 90` / `IPersistStream 90` / `IClassFactory 78` / `IRTTITypeInfo 78` / `ILocomotion 12` / `IGameMap 9` / `StageClass 9` / `FlasherClass 6` / `IPiggyback 6` / `CComObjectRootEx 5` / `CComObjectRootBase 5` / 其余至 `IWOLBrowserEvent` 等。**「恰 1 次引用」= 20 条（不是 32 条）**，0 引用者 **0** 条。
 
@@ -52432,3 +52432,40 @@ R293AL 收口：六目标在 .rdata 多个数组的出现按原始字节与 TSV 
 ## §1473 · R293AT/AU 槽外同值调用与基址写链独立证据
 - 0x7e19ac=0x5bda80 的 12 条直接 call 入边全为 E8 rel32，宿主块及 ±0x200 邻域对九表基址字面引用 0；全文件 dword 锚点仅 1 处且为 .rdata 槽自身，维持同值巧合、运行期槽读取 UNDETERMINED。
 - 0x7e1964 家族 imm32 写 28 条，0x7e1964 本身 4 条分布于四个函数语境（三条 this+0 双 vptr 初始化、一条写全局 0x87f7e8）；0x87f7e8 两处间接调用所在函数对九表族字面引用 0，维持旁证但无静态关联。槽 0x48 调用形态与 16 槽表边界不兼容。free 1313/1314、audit 1315 已回收，规则 D 主会话复算 CONFIRMED。证据 _r293/r293at/EVIDENCE_R293AT.md、_r293/r293au/EVIDENCE_R293AU.md。
+
+
+## §1474 · R293AW/AX 宿主溯源与写后槽读取链独立证据
+- 12 条 E8 rel32 call 0x5bda80 宿主窗口（ret/int3 边界）对九表族与负控引用 0/12，三套窗口 + ±0x5000 半径加固一致；全段正控 11/负控 4。全段正控 11 条集中于 0x40d010/0x40d030/0x40d050 fld [0x7e1950]、0x40d1b2/0x40d1bc/0x40d295/0x40d29b/0x5bda4a/0x5bda68/0x5be0ad/0x5be0b4 写 0x7e1964/0x7e195c，与 12 宿主不相交；同值巧合维持。
+- 0x5be0ad 写 [ebp]=0x7e1964 属 this+0 双 vptr 初始化（非全局 0x87f7e8 写），函数 0x5bdf70..0x5be6bf 内写后 0x83 字节存在 mov edx,[ebp] → call [edx+0x60] 槽读取候选链，机器码 8b55008bcdff5260。0x7e1964 起实测 55 项连续 .text 指针表（slot 0x48=0x5bda80、slot 0x60=0x565bc0），非「16 项表」；静态链成立但运行期 vptr 值不可证，UNDETERMINED。free 1317/1318、audit 1319（产物落盘、wait 超时）、规则 D 主会话复算全 CONFIRMED。证据 _r293/r293aw/EVIDENCE_R293AW.md、_r293/r293ax/EVIDENCE_R293AX.md。
+
+
+## §1475 · R293AZ/BA/BB 0x7e1964 RTTI 命名与构造写链
+- 独立 RTTI 链：COL 0x7fab38 的 pVFTable=0x7e1964、TypeDescriptor 0x816c90 名 .?AVMouseClass@@，1216 COL 中恰 1 精确命中；symbols.json 同名同 55 vfunc 但 col_va=0x7fa9b8 是同类另一个 vftable 的 COL，不能混用。
+- 0x5bda4a 构造函数写 [esi]=0x7e1964，并在 0x5bda62 写 [esi+0x5568]、0x5bda68 写 [esi+0x5518]=0x7e195c；imm32 0x7e1964 在 .text 共 4 写点，0x5be0ad 写后 call [edx+0x60] 链字节 8b55008bcdff5260；55 槽 vs 1342 间接 call 的所有静态数字实测。free 1321/1322（4/15 轮，无 OVERTIME），规则 D 复算 11/11 PASS。证据 _r293/r293az/、_r293/r293ba/、_r293/r293bb/lead_recalc.txt。
+
+## §1476 · R293BD/BE/BF 0x5bda40 静态构造调用者与 55 槽直接入边 census
+- 唯一直接构造调用：0x40d195 e8a6081b00 call 0x5bda40，前一指令 0x40d190 b9e8f78700 置 ecx=0x87f7e8；0x40d1b2 写该全局 =0x7e1964，0x40d1bc 写 +0x5518=0x7e195c，与 0x5bda68 构造器 [esi+0x5518] 写同构。静态对象是固定 .data 全局，非 caller 参数化指针，窗口内无 0x7c8e17 堆分配。
+- 55 槽 E8/E9 census：36 槽 E8 合计 250，19 槽零直接入边，E9 合计 0；0x5bda80 12 条 E8、0x5bda41 0 条；最高 0x4f42f0 为 113 条 E8。对照样本用 E8∪E9 唯一 .text 目标 8514、stride 154，E8 541/E9 11；卡 BE 的 E8-only 标签不可复算，已订正。运行期 vptr/对象类型/间接调用触发未证，属 win-main。free 1325/1326、audit 1327（19轮）与主会话复算 26/27 明细见 _r293/r293bd/cardA、_r293/r293be/cardB、_r293/r293bf/audit.txt、_r293/r293bh/lead_recalc_final.txt。
+
+## §1477 · R293BI/BJ 0xabfda0 间接分配器 edx 绑定与 +0x28 写二次检索（H2 维持）
+- R294-R297 遗留四轮证据此前未走四件套收口，本轮一并纳入：R295 证明 0x556520 为标量删除析构器（0x556523 c706a4d07e00 / 0x556529 e8d29ef3ff call 0x490400 / 0x556541 ret 4 / 直接调用者 0），真构造器 0x555da0 先 0x7e5358 后 0x7ed0a4；R296 复算 2385 条 +0x28 写 = 栈 2018 + 非栈 367，其中 16 条带缩放变址属数组元素偏移；R297 复算容器头引用 29/22/29/18=98 与七槽虚表零直接入边。
+- 本轮追问：0x5d79d0 的间接调用目标与元素 +0x28 写能否静态定位。区分观察：edx 是否可绑定到具体 vtable，以及被调函数内 +0x28 写是否可回溯到 0xabfda0 元素指针。
+- 功能边界 0x5d7589..0x5d7cc8 479 条指令含 27 个直接 callee；0x5d79d0 前 edx 十次 dest 定义（末次 0x5d79be mov edx,[ecx]），判定 REGISTER_DERIVED。四个候选 vtable slot1 值实测匹配 symbols.json 与 PE 原始字节，但不构成该间接调用的运行期绑定证据。
+- 新发现三条 +0x28 写：0x431bb2 / 0x52570c / 0x528d9a；均无容器来源，元素可追溯写仍零。裁决 H2：当前静态不可证，不等于运行期不存在。
+- 复算：规则 D D1..D6 全 PASS；审计 C1..C5 由主会话复算全 PASS，并订正 R297 卡 0x5d8719 字节串为 c746140a000000；审计另订正 R295 构造器 0x555da0 三调用者为 0x544f74/0x54508f/0x68c4e2（旧证据 0x543264/0x543487/0x68dca2 错误），已由主会话独立 E8 解码确认。子代理 #1329 申请80轮实跑8轮、#1330 审计50轮上限实跑34轮交付304行5/0。未启动 gamemd.exe，无 detail 全段扫描，无孤儿。
+
+## §1478 · R293BK/BL/BN 0x5d7590 栈槽与 RTTI 归属
+
+- R293BK 决定性复算：0x5d79b5 归一化读槽 0xffffff50，唯一同槽写 0x5d759a 8954246c mov [esp+0x6c],edx（入口参数）；H2 PARAMETER 成立，0x5d75d2/0x5d761d/0x5d75ca 均排除。
+- R293BL 独立检验：0x7eee74 = InitializerBase@MultiplayerGameMode；0x52ace0 装 GenericNode/GenericList vptr，0x5d7590 零虚表槽但六个直接 E8 调用者均传 caller 栈对象，EXCLUDED 其为构造类型虚方法。
+- 主会话规则 D D1..D10 全 PASS；free 1332/1333 与审计 1334 交付状态见看板；运行期类型与间接调用目标留 win-main。
+
+## §1479 · R293CC/CE 0x5d7590 入参 EDX 构造物 vptr 链与 0x7eee74 槽位清查
+
+- 上轮留下问题：六个 0x5d7590 调用者传入的 EDX 对象是否可静态追溯到构造点。本轮规一化 ESP 跟踪完成 H1：六对 vptr 写与 EDX lea 槽位全部相等，分别对应六种 MultiplayerGameMode Initializer 子类，且 0x7b4630 为 ret 4 使栈计算成立。此前的 H2 PARAMETER 只能说明来自调用者，现在进一步确认其已被构造且 vptr 已知。
+- 另一问 Q2 结果为只有 vptr 存储与符号元数据：0x7eee74 有九处 vptr 存储、两个 vfunc 零直接 E8/E9 入边、.rdata 零 dword 命中，相关函数三处间接槽调用无静态绑定，运行期目标留 win-main。证据 _r293/r293ce/EVIDENCE_R293CE.md。
+
+## §1480 · R293CF/CG/CH 六种 Initializer 虚表槽布局与 saved EDX 链
+
+- 承接 §1479 六对象构造链，本轮静态闭合其 vptr 所指表的字节布局：六表各 2 槽，槽值与 symbols.json vfuncs 全等，TD 名与类一一对应，0x7eee8c 为 FreeForAll 已确认；12 槽均 .text 合法指令边界。正负控通过。
+- 另一独立问对 0x5d7590 保存 EDX 的后续使用作全窗归一化跟踪：唯一写 0x5d759a，三条间接调用基址链不连该槽，判 H2；审计 C4 FAIL 经主会话按 lea 地址运算与写操作分类订正后维持。运行期 vptr 值、间接调用目标与 win-main 动态分派仍不可由静态证明。证据 _r293/r293cf/EVIDENCE_R293CF.md。

@@ -1,0 +1,304 @@
+R293BJ AUDIT - deepseek family - readonly cross-family verification
+workdir: /home/t628/projects/ra2-campaign-forge
+gamemd.exe was never started. Only file written: _r293/r293bj/audit.txt
+Evidence files, cards and the four-piece files were opened read-only; not one byte of them was modified.
+No backtick character appears in this file, in the scripts run, or in this output.
+
+PREFLIGHT - hashes measured in this pass
+  ra2bench/gamemd.exe               73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  (baseline 73201cc0...fcf67476 MATCH)
+  _r281_lead/insn.tsv               3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  (baseline 3677ef4c...555bd6e MATCH)
+  out/reverse/symbols.json          4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+  PE layout: [('.text', '0x401000', '0x3e0000', '0x1000'), ('.rdata', '0x7e1000', '0x31000', '0x3e1000'), ('.data', '0x812000', '0x367be4', '0x412000'), ('.rsrc', '0xb7a000', '0x19000', '0x47e000'), ('.detour', '0xb93000', '0x3000', '0x497000')]
+  CORPUS: insn.tsv rows=1392706 ascending=True ; E8 rows=68245 ; E9 rows=3293 ; ret rows=31082 ; call rows=94776 of which 68245 carry a bare hex target
+  Ret-anchored segmentation is used for every function-start statement below; no Capstone detail object was held in memory.
+
+C1 - 0x556520 deleting destructor, bytes, callers, and the 0x555da0 vptr order: PASS
+  raw PE bytes 0x556520..0x556545 ... 568bf1c706a4d07e00e8d29ef3fff644240801740956e80226270083c4048bc65ec204009090
+  0x556523 bytes ................... c706a4d07e00 ; claimed c706a4d07e00 -> True
+  0x556529 bytes ................... e8d29ef3ff ; claimed e8d29ef3ff -> True
+  rel32 at 0x55652a ................ 0xfff39ed2 (signed -811310) ; 0x55652e + rel = 0x490400 ; claimed 0x490400 -> True
+  decoder cross-check .............. operand-form decode of the same row also yields call 0x490400, and a raw 4-byte E8 pattern
+     scan over .text finds exactly 1 site(s) for target 0x490400 (0x556529), so the call target is doubly confirmed
+  terminator 0x556541 .............. c20400 = ret 4 (plain ret is c3) -> True
+  epilogue ......................... 0x55653e mov eax,esi ; 0x556540 pop esi ; 0x556541 ret 4
+  delete-flag branch ............... 0x55652e test byte ptr [esp+8],1 ; 0x556533 je 0x55653e ; 0x556535 push esi ;
+     0x556536 call 0x7c8b3d ; 0x55653b add esp,4, i.e. the standard scalar-deleting-destructor shape
+  thin shell 0x490404 .............. c70658537e00 ; claimed c70658537e00 -> True
+  base ctor store 0x48e93b ......... c70658537e00 ; claimed c70658537e00 -> True
+  derived ctor store 0x555e23 ...... c706a4d07e00 ; claimed c706a4d07e00 -> True
+  direct E8 callers of 0x556520 .... 0 ; direct E9 jmp callers = 0 ; claimed zero direct E8 callers -> True
+  independent raw byte scan ........ raw linear E8-rel32 scan over .text for target 0x556520 = 0 sites, so the zero is not a
+     TSV decoding artefact
+  immediate operand rows naming it . 0 (negative control: target 0x556521, one byte inside the prologue, also 0 hits)
+  vtable slot evidence ............. the only aligned dword in the whole image equal to 0x556520 sits at .rdata VA 0x7ed0a4;
+     dwords at 0x7ed0a4 / 0x7ed0a8 = 0x556520 / 0x556090, so 0x556520 is slot 0 of that vtable
+     symbols.json classes.LightConvertClass: vtable_va 007ED0A4, vfunc_count 2, bases [LightConvertClass, ConvertClass]
+     symbols.json classes.ConvertClass:      vtable_va 007E5358, vfunc_count 1, vfuncs [00491210] ; dword at 0x7e5358 = 0x491210
+  vptr order in the real ctor ...... 0x555dbe call 0x48e740 (base ctor) precedes 0x555e23 store 0x7ed0a4 (derived) = True
+  ownership of the 0x7e5358 store .. ret rows strictly inside (0x48e740,0x48e93b) = 0, so 0x48e93b lies inside the 0x48e740 body
+     and the base-vptr store is written by the base constructor, not by the derived one (0x48e740 has 22 direct E8 callers)
+  measured callers of ctor 0x555da0 0x544f74, 0x54508f, 0x68c4e2 (host starts 0x544ec0 / 0x545000 / 0x68c3b0)
+  EVIDENCE DEFECT outside the C1 claim text: _r295/EVIDENCE_R295.md section 2 item 4 prints these three callers as
+     0x543264 / 0x543487 / 0x68dca2. The count 3 is right, the addresses are not: 0x543264 and 0x68dca2 are not even
+     instruction-row starts in insn.tsv, and 0x543487 decodes as e9dd000000 = jmp 0x543569. Correct text: 0x544f74,
+     0x54508f, 0x68c4e2.
+  positive control ................. 0x556523 / 0x556529 / 0x556541 / 0x490404 / 0x48e93b / 0x555e23 all match the claimed bytes
+  negative control ................. target 0x556521 has 0 E8 hits and 0 operand hits; 0x556520 is not a constructor because a
+     constructor would not test a caller-supplied delete flag nor return with ret 4
+  narrower defensible wording: 0x556520 is the deleting destructor of LightConvertClass and occupies vtable slot 0 of
+     0x7ed0a4. It stores the derived vptr 0x7ed0a4, calls the base-destructor thin shell 0x490400 which stores the base vptr
+     0x7e5358, tests delete-flag bit 0 at [esp+8] and conditionally calls 0x7c8b3d, then returns with ret 4. It has zero
+     direct E8/E9 callers because slot 0 is the only entry; that zero proves no direct call site, not that the code is dead,
+     and it does not preclude indirect execution. 0x555da0 is the constructor and installs base 0x7e5358 first, derived
+     0x7ed0a4 last, which is the exact mirror image of the destructor order.
+C1 = PASS - every C1 subclaim reproduces exactly from raw PE and insn.tsv. The adjacent R295 caller-address list needs the
+     correction stated above; that sentence is not part of the audited claim text.
+
+C2 - 367 non-stack +0x28 writes, 16 scaled cases, 301 hosts, 6/35 unit labels: PASS
+  operand-level +0x28 census ....... WRITE=2385 non-stack=367 stack=2018 READ=3628 CMP=97 LEA=1203 ; claimed 367 non-stack -> True
+  write mnemonic mix ............... {'mov': 366, 'inc': 1} (claimed mov 366 / inc 1 -> True)
+  base register, card A method ..... {'ecx': 31, 'edx': 12, 'esi': 218, 'ebx': 32, 'edi': 26, 'eax': 48}
+  base register, first non-scaled .. {'ecx': 30, 'esi': 234, 'ebx': 32, 'edi': 26, 'eax': 40, 'edx': 5}
+  the whole delta is {'eax': -8, 'ecx': -1, 'edx': -7, 'esi': 16}, i.e. exactly the 16 scaled-index instructions moving from an index register to the object base
+  scaled-index non-stack writes .... 16 (claimed 16 -> True) ; card A base distribution among them: {'edx': 7, 'ecx': 1, 'eax': 8}
+     00404938 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     00404996 89448e28     mov  dword ptr [esi + ecx*4 + 0x28], eax
+     00404a0e 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     00404a43 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     00404aa0 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     00404b1f 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     00404b76 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     00540e1a 89449628     mov  dword ptr [esi + edx*4 + 0x28], eax
+     005d46d1 66895c4628   mov  word ptr [esi + eax*2 + 0x28], bx
+     005d46ea 66896c4628   mov  word ptr [esi + eax*2 + 0x28], bp
+     005d4720 66896c4628   mov  word ptr [esi + eax*2 + 0x28], bp
+     005d476e 66895c4628   mov  word ptr [esi + eax*2 + 0x28], bx
+     005d4780 66896c4628   mov  word ptr [esi + eax*2 + 0x28], bp
+     005d48d0 66c74446282000 mov  word ptr [esi + eax*2 + 0x28], 0x20
+     005d48e4 66896c4628   mov  word ptr [esi + eax*2 + 0x28], bp
+     005d497b 66896c4628   mov  word ptr [esi + eax*2 + 0x28], bp
+  => each of the 16 has one object base plus a scaled index, so +0x28 addresses an array element, not a field of a base
+     object. The 367 total is unchanged, which is precisely what the claim says: array element offsets, not field writes.
+  distinct host function starts .... 301 (claimed 301 -> True)
+  in-host calls 0x5d5f30 / 0x5d5e10 0 / 0 (claimed 0 / 0 -> True)
+  in-host container header refs .... abfda0=0 abfda4=0 abfdb0=0 abfdb4=0 (all 0: no host touches the container)
+  in-host functions with 0xa8b238 .. 6 (claimed 6 -> True) list=['0x552b10', '0x598960', '0x599650', '0x5d3cf3', '0x6a5310', '0x7aa870']
+     equals the claimed list 0x552b10 / 0x598960 / 0x599650 / 0x5d3cf3 / 0x6a5310 / 0x7aa870 -> True
+  instruction rows inside those 6 .. 35 (claimed 35 -> True); unit is instruction rows, NOT host functions
+  global scoping control ........... 434 distinct functions / 790 instruction rows reference 0xa8b238 in the whole corpus, so
+     6 and 35 are host-set scoped; any restatement must keep the qualifier among the 301 +0x28 hosts or the numbers mislead
+  unit-error control ............... 6 hosts is not 35 hosts; substituting one for the other is the defect R296 retracts, and
+     both quantities are measured here independently (6 and 35)
+  0x5d3cf3 segmentation caveat ..... reproduced. Ret-anchored segmentation splits at its stdcall ret 0x1c, giving 6 hosts; true
+     function starts give 5. No anchor call appears either way, so the H2 verdict is unchanged, and the evidence discloses it.
+  +0x28 in the element/init window .. 0 writes in 0x5d7900..0x5d8740 and 0 inside the seven vtable-slot bodies; the only
+     +0x28 rows there are reads/compares: 005d7a7e ecx, dword ptr [edx + 0x28], 005d7a85 ecx, dword ptr [edx + 0x28]
+  positive control ................. 0x5d5fe6 cmp [eax+0x28],ecx is captured as a compare, not a write; 0x697f29 as a read
+  negative control ................. base register that is neither stack nor object (e.g. edx-as-index) is now classified as the
+     object base, which removes the 16 false base attributions instead of silently keeping them
+  narrower defensible wording: 367 counts candidate non-stack write sites, 16 of which are array element offsets rather than
+     field writes. Under ret-anchored segmentation and operand-level search no site is attributable to a MultiplayerGameMode
+     element: 0 in-host calls to 0x5d5f30 or 0x5d5e10, 0 in-host container-header references, 0 +0x28 writes in the
+     constructor/init window or the slot bodies. That is static non-attribution; it is not proof that no runtime write exists.
+C2 = PASS - all five subclaims reproduce exactly and 6 versus 35 are correctly labelled host count versus instruction count.
+
+C3 - container refs, element chain, 0x5d86d0 init, 7-slot vtable: PASS
+  0xabfda0 operand refs = 29  whole-line = 29  sample: 005d5af1:mov, 005d5b12:mov, 005d5b28:mov
+  0xabfda4 operand refs = 22  whole-line = 22  sample: 005d5adc:mov, 005d5b20:mov, 005d5b47:mov
+  0xabfdb0 operand refs = 29  whole-line = 29  sample: 005d5b05:mov, 005d5e59:mov, 005d5e67:cmp
+  0xabfdb4 operand refs = 18  whole-line = 18  sample: 005d5afb:mov, 005d5e4f:mov, 005d5eaf:mov
+  total 4-address refs ............. 98 (claimed 98 -> True) ; per-address [29,22,29,18] -> True
+  chain rows:
+    005d79d0 ff5204         call     dword ptr [edx + 4]
+    005d7a7e 8b4a28         mov      ecx, dword ptr [edx + 0x28]
+    005d7a85 3b4a28         cmp      ecx, dword ptr [edx + 0x28]
+    005d7b3c e84f251f00     call     0x7ca090
+    005d7b44 a1a4fdab00     mov      eax, dword ptr [0xabfda4]
+    005d7b4d 8910           mov      dword ptr [eax], edx
+    005d7bec 8b0da4fdab00   mov      ecx, dword ptr [0xabfda4]
+    005d7bf5 8d0481         lea      eax, [ecx + eax*4]
+    005d7bff e88c241f00     call     0x7ca090
+    005d7c10 8954b004       mov      dword ptr [eax + esi*4 + 4], edx
+    005d7c14 ff05b0fdab00   inc      dword ptr [0xabfdb0]
+  named-byte checks: 0x5d7b4d mov [eax],edx = True ; 0x5d7c10 mov [eax+esi*4+4],edx = True ; 0x5d7c14 inc [0xabfdb0] = True
+  0x5d86d0 body, every row:
+    005d86d0 8b442404       mov      eax, dword ptr [esp + 4]
+    005d86d4 56             push     esi
+    005d86d5 8bf1           mov      esi, ecx
+    005d86d7 85c0           test     eax, eax
+    005d86d9 c7460400000000 mov      dword ptr [esi + 4], 0
+    005d86e0 894608         mov      dword ptr [esi + 8], eax
+    005d86e3 c6460c01       mov      byte ptr [esi + 0xc], 1
+    005d86e7 c6460d00       mov      byte ptr [esi + 0xd], 0
+    005d86eb c70640ed7e00   mov      dword ptr [esi], 0x7eed40
+    005d86f1 7420           je       0x5d8713
+    005d86f3 8b4c240c       mov      ecx, dword ptr [esp + 0xc]
+    005d86f7 85c9           test     ecx, ecx
+    005d86f9 7405           je       0x5d8700
+    005d86fb 894e04         mov      dword ptr [esi + 4], ecx
+    005d86fe eb13           jmp      0x5d8713
+    005d8700 c1e002         shl      eax, 2
+    005d8703 50             push     eax
+    005d8704 e80e071f00     call     0x7c8e17
+    005d8709 83c404         add      esp, 4
+    005d870c 894604         mov      dword ptr [esi + 4], eax
+    005d870f c6460d01       mov      byte ptr [esi + 0xd], 1
+    005d8713 c70620ed7e00   mov      dword ptr [esi], 0x7eed20
+    005d8719 c746140a000000 mov      dword ptr [esi + 0x14], 0xa
+    005d8720 c7461000000000 mov      dword ptr [esi + 0x10], 0
+    005d8727 8bc6           mov      eax, esi
+    005d8729 5e             pop      esi
+    005d872a c20800         ret      8
+    005d872d 90             nop      
+    005d872e 90             nop      
+    005d872f 90             nop      
+  named-byte checks: 0x5d86eb writes 0x7eed40 = True ; 0x5d8713 writes 0x7eed20 = True ; 0x5d8719 imm32 = c746140a000000 (0xa) = True ;
+     0x5d8720 imm32 = c7461000000000 (0) = True, reading seven bytes per store so the imm32 is covered in full
+  layout reading ................... vtable at [esi], Items at [esi+4], flag bytes at [esi+0xc] and [esi+0xd], count at [esi+0x10],
+     capacity at [esi+0x14]; so 0xa is the capacity and 0 the count, matching the claim wording
+  the 0x7eed40 store is transient .. written at 0x5d86eb and overwritten at 0x5d8713 before return, so 0x7eed40 is a
+     construction-time vtable and 0x7eed20 is the final one
+  dwords 0x7eed1c..0x7eed40 ....... ['0x806f28', '0x5d8900', '0x5d8550', '0x5d8730', '0x5d8110', '0x5d87e0', '0x5d8140', '0x5d8160', '0x806f58', '0x5d88b0']
+  word below the table 0x7eed1c .... 0x806f28 (DynamicVectorClass COL word)
+  7 slots at 0x7eed20 .............. ['0x5d8900', '0x5d8550', '0x5d8730', '0x5d8110', '0x5d87e0', '0x5d8140', '0x5d8160']
+     claimed list match ............ True
+  direct callers per slot .......... 005d8900:E8=0/E9=0, 005d8550:E8=0/E9=0, 005d8730:E8=0/E9=0, 005d8110:E8=0/E9=0, 005d87e0:E8=0/E9=0, 005d8140:E8=0/E9=0, 005d8160:E8=0/E9=0
+  total direct callers, 7 slots .... 0 (claimed 0 -> True)
+  value 0x7eed20 in the image ...... unaligned occurrences=12 at ['0x1d5af7', '0x1d5e4b', '0x1d5eab', '0x1d5f07', '0x1d5f3e'] ; aligned-only occurrences=0
+     the imm32 of the 0x5d8713 store begins at an odd file offset, so an aligned-only dword scan returns 0 and is a false
+     negative; vtable identity must be taken from the store instruction plus slot layout, not from an aligned dword count
+  next table word 0x7eed3c ......... 0x806f58, a fresh COL word, so the seven-slot boundary is sharp
+  misaligned control ............... dwords at 0x7eed21..0x7eed24 differ from the aligned slots, so no off-by-one reading exists
+  positive control ................. 0x5d86eb / 0x5d8713 / 0x5d8719 / 0x5d8720 bytes all exact; the 7 slot values exact
+  negative control ................. 0xabfda8 and 0xabfdac are adjacent words outside the header and are not counted in the 98
+  narrower defensible wording: 0xabfda0 is a DynamicVectorClass-style container header with the Items pointer at 0xabfda4,
+     count at 0xabfdb0 and capacity at 0xabfdb4. The element path is 0x5d7b44 load Items, 0x5d7b4d store the element pointer,
+     0x5d7c10 store the second field, 0x5d7c14 increment the count, bracketed by 0x7ca090 calls at 0x5d7b3c and 0x5d7bff.
+     0x5d86d0 initialises vtable 0x7eed40 then 0x7eed20, the Items pointer, the flag bytes, count 0 and capacity 0xa. The
+     +0x28 field still has no static write site in this chain. The seven slots have zero direct E8/E9 callers, which is
+     consistent with pure vtable dispatch and does not prove they are never called.
+C3 = PASS - 29/22/29/18 total 98, every chain row, the 0x5d86d0 store order with capacity 0xa, zero +0x28 writes, and all
+     seven slot values reproduce exactly.
+
+C4 - operand-level reconstruction versus whole-line substring matching: PASS
+  83efd0   whole-line=8    operand-level=6    false=2 addrs=['0x43b09d', '0x5ca3fd']
+  abfda0   whole-line=29   operand-level=29   false=0 addrs=[]
+  abfda4   whole-line=22   operand-level=22   false=0 addrs=[]
+  abfdb0   whole-line=29   operand-level=29   false=0 addrs=[]
+  abfdb4   whole-line=18   operand-level=18   false=0 addrs=[]
+  a8b238   whole-line=790  operand-level=790  false=0 addrs=[]
+  7eed20   whole-line=13   operand-level=13   false=0 addrs=[]
+  the only whole-line false positives in this claim set are the two 0x83efd0 rows:
+    0043b09d bytes=e83efd0800 mn=call ops=0x4cade0 -> E8 target 0x4cade0 ; 83efd0 in rel32 bytes=True ; in operand field=False
+    005ca3fd bytes=e83efd0e00 mn=call ops=0x6ba140 -> E8 target 0x6ba140 ; 83efd0 in rel32 bytes=True ; in operand field=False
+  mechanism ........................ call 0x4cade0 encodes e8 3e fd 08 00 at 0x43b09d and call 0x6ba140 encodes
+     e8 3e fd 0e 00 at 0x5ca3fd. Prepending the opcode byte e8 to the rel32 bytes 3e fd 08 00 spells the hex string 83efd0,
+     which is exactly how whole-line substring matching double counts. Operand-level reconstruction cannot see it because
+     those two rows have operands 0x4cade0 and 0x6ba140, neither of which contains 83efd0.
+  accounting ....................... operand-level 0x83efd0 = 6, all push sites 0x697f31 / 0x698413 / 0x698fa6 /
+     0x6991b1 / 0x699822 / 0x69a62b ; 6 + the two call encodings = 8 = measured whole-line count 8, closed exactly
+  neighbours ....................... operand-level 0x83efcf = 0 and 0x83efd1 = 0, so no adjacent literal rescues the count
+  method sensitivity for C3 ........ whole-line equals operand-level for all four container addresses, delta 0 each, so the
+     29/22/29/18 counts do not depend on method choice; the false-positive risk is real but is measured per address (2 for
+     0x83efd0, 0 for each container address) rather than assumed away.
+  positive control ................. both named sites decode to call rows with targets 0x4cade0 and 0x6ba140
+  negative control ................. 0x83efcf and 0x83efd1 have zero operand references, confirming the 6 push sites are the
+     complete operand evidence for this literal family
+C4 = PASS - both named false positives reproduce byte for byte at 0x43b09d and 0x5ca3fd; the operand-level counts are the
+     defensible ones (6 for 0x83efd0 against 8 whole-line), and the container counts are method-insensitive.
+
+C5 - boundary limits preserved and four-piece invariants: PASS
+  _r294/EVIDENCE_R294.md     overreach=[] boundary=[] bytes=8048 lines=91
+  _r295/EVIDENCE_R295.md     overreach=[] boundary=['不断言', '静态不可判', '动态取证', '未决'] bytes=6620 lines=37
+  _r296/EVIDENCE_R296.md     overreach=[] boundary=['必无写', '静态无可证'] bytes=6109 lines=36
+  _r297/EVIDENCE_R297.md     overreach=[] boundary=['静态当前不可证', '必无写', 'H2_by_strict_criterion'] bytes=5219 lines=54
+  quoted limits that carry C5:
+    R297> - 但 +0x28 字段写站点仍为 0：构造链旁只有 +0x28 读/比较（0x5d7a7e / 0x5d7a85 / 0x5d5fe6）。裁决 H2_by_strict_criterion：不是“必无写”，而是“静态当前不可证”。
+    R297> - 七槽虚表函数无静态直接调用者（经虚表间接调用），无唯一可证语义，ecx 来源不可回溯；裁决 H2。
+    R295> 结论 Q2：两处 +0x38 读取源头不同、语义不同；共享偏移 0x38 本身不构成同一布局族的证据。0x5f1960 的 [esi+0x38] 是“取 vtable→间接调用→置空”的拥有指针，生产者静态未决；0x59e2ea 是步长 0x50 的网格数组读取，0x59e2f2 是整数哨兵槽。
+    R295> - 仍缺的证据：0x578290 函数体在 TSV 中缺失，无法静态确定 eax 对象类型；全局 [0xabed10]/[0xaa0e18] 语义无符号表注释；[esi+0x38] pointee 具体类需 win-main 动态取证，本轮不断言。
+    R296> - A：H2 成立，限定语义为「367 条非栈写仍无类型归属，静态无可证 MultiplayerGameMode 元素写站点」，不是「必无写」。禁止把 367 条直接称作写站点。
+  boundary conclusion ............... none of R294..R297 asserts a runtime vptr value, a dynamic object type, or that an
+     indirect virtual call does or does not fire. R297 states H2 means statically unprovable at present and explicitly not
+     proof of no runtime write; R295 defers the pointee class to win-main dynamic sampling and refuses to assert it; R296
+     keeps the 367 writes untyped and forbids calling them write sites. The limits are preserved in the evidence text.
+  lead/next_re_20261117_r14/R14_COMMON.md        CR=1081 LF=20658 bytes=3323264
+  lead/GOAL_THREE_TARGETS_20261018.md            CR=337 LF=52455 bytes=6255715
+  lead/LEAD_LOCK                                 CR=137 LF=12610 bytes=2441788
+  lead/next_re_20261117_r14/STATUS_BOARD.md      CR=0 LF=251 bytes=37869
+  lead/next_re_20261117_r14/BOARD_ARCHIVE.md     CR=2952 LF=13758 bytes=2555033
+  R14_COMMON heading scan ........... numbered 2.x sections=265 min=100 max=424 last=424 ; heading 2.423 count=1
+  GOAL heading-anchored scan ........ numbered sections=829 min=544 max=1477 last=1477 ; heading 1476 count=1
+  GOAL unrestricted-mention control . an any-position scan of the section-sign form also matches body citations and yields a
+     maximum far above the heading maximum, so the check must be heading-anchored; ascii "## 1476" count = 0 because the
+     heading uses U+00A7, so an ascii-only grep falsely reports absence.
+  STATUS_BOARD ..................... CR=0 LF=251 splitlines=251
+    R14_COMMON CR=1081 (claimed)                               measured=1081             PASS
+    GOAL ledger CR=337 (claimed)                               measured=337              PASS
+    LEAD_LOCK CR=137 (claimed)                                 measured=137              PASS
+    STATUS_BOARD CR=0 (claimed)                                measured=0                PASS
+    STATUS_BOARD lines <= 300 (claimed)                        measured=251              PASS
+    BOARD_ARCHIVE CR=2952 (claimed)                            measured=2952             PASS
+    R14_COMMON heading 2.423 present exactly once (claimed)    measured=1                PASS
+    GOAL heading 1476 present exactly once (claimed)           measured=1                PASS
+    R14_COMMON 2.423 is still the last section (NOT claimed)   measured=max=424 last=424 OBSERVED-DRIFT
+    GOAL 1476 is still the last heading (NOT claimed)          measured=max=1477 last=1477 OBSERVED-DRIFT
+  claimed invariants ................ all six CR/line-count values plus both section-presence checks pass = True
+  unclaimed invariants .............. the two finality tests do not hold at measurement time and are not part of the claim.
+  CONCURRENCY NOTE: the four-piece files are being appended by the lead while this audit runs. Between the first and last
+     measurement of this single pass, R14_COMMON gained a section after 2.423, GOAL gained a heading after 1476, and
+     STATUS_BOARD line count moved, while every CR value stayed exactly at 1081 / 337 / 137 / 0 / 2952. So the CR
+     invariants are stable and pass, but any claim of the form "section N is the final section" is unstable by
+     construction and must not be used as an invariant. Prompt-level card text does not ask for finality, so C5 is not
+     downgraded; the two drift rows are reported as observations only.
+  R14_COMMON drift ................. section 2.423 present once, but the current final heading is 2.424
+  GOAL drift ....................... heading 1476 present once, but the current final heading is 1477
+
+C5 = PASS - boundary wording intact in all four evidence files; the six claimed CR/line invariants and the two claimed section
+     presence checks all measure exactly. The two finality tests drift because the lead is appending concurrently, and finality
+     is not part of the claim.
+
+VERDICT TABLE
+  C1 PASS  0x556520 = deleting destructor of LightConvertClass, vtable 0x7ed0a4 slot 0. Bytes c706a4d07e00 at 0x556523,
+           e8d29ef3ff = call 0x490400 at 0x556529, c20400 ret 4 at 0x556541, delete-flag test at 0x55652e, zero direct E8
+           and E9 callers (raw scan also 0). Ctor 0x555da0: base ctor 0x48e740 installs 0x7e5358 (store at 0x48e93b) before
+           derived 0x7ed0a4 at 0x555e23. Adjacent R295 evidence caller addresses are wrong and need the stated correction.
+  C2 PASS  367 non-stack +0x28 writes (mov 366, inc 1); 16 are scaled-index array element offsets, not field writes; 301
+           ret-anchored hosts; 0 in-host calls to 0x5d5f30 / 0x5d5e10; 0 in-host container refs; 6 host functions hold
+           0xa8b238 and 35 instruction rows do, so 35 is an instruction count and not a host count.
+  C3 PASS  abfda0=29 abfda4=22 abfdb0=29 abfdb4=18 total 98; chain 0x5d7b4d mov [eax],edx, 0x5d7c10 mov [eax+esi*4+4],edx,
+           0x5d7c14 inc [0xabfdb0]; 0x5d86d0 writes 0x7eed40 then 0x7eed20 with count 0 and capacity 0xa; 0 +0x28 writes in
+           the chain; 7 slots exact with 0 direct callers.
+  C4 PASS  operand-level reconstruction is required and was used; the false positives 0x43b09d (call 0x4cade0) and 0x5ca3fd
+           (call 0x6ba140) are E8 rel32 byte collisions that inflate a whole-line count to 8 against the true 6.
+  C5 PASS  no overreach on runtime vptr values, dynamic object types or indirect call firing; H2 stated as statically
+           unprovable rather than as proof of no runtime write; CR 1081 / 337 / 137 / 0 / 2952 exact, heading 2.423 and
+           heading 1476 each present exactly once, STATUS_BOARD under 300 lines. Finality of those two sections is not a
+           claim and drifts during the pass because the lead is appending.
+  Overall: 5 PASS, 0 FAIL.
+  Defects recorded that do not downgrade any claim:
+   (a) _r295/EVIDENCE_R295.md prints three wrong caller addresses for ctor 0x555da0 while the count 3 is correct;
+       correct list is 0x544f74, 0x54508f, 0x68c4e2.
+   (b) aligned-only dword scans miss odd-offset imm32 values such as the 0x7eed20 store, so vtable identity must come
+       from the store row plus slot layout; a zero aligned count is not evidence of absence.
+   (c) GOAL ledger section checks must be heading-anchored and U+00A7 aware, otherwise presence checks fail spuriously;
+       and "section N is the final section" must never be treated as an invariant because the lead appends during audits.
+
+REPRODUCIBLE MINIMAL COMMANDS (copy as-is; no backtick characters anywhere)
+  1. C1 bytes, call target and terminator:
+     python3 -c "import struct;e=open('ra2bench/gamemd.exe','rb').read();o=lambda a:0x1000+(a-0x401000);print(e[o(0x556523):o(0x556523)+6].hex(),e[o(0x556529):o(0x556529)+5].hex(),hex(0x55652e+struct.unpack('<i',e[o(0x55652a):o(0x55652a)+4])[0]),e[o(0x556541):o(0x556541)+3].hex())"
+  2. C1 vtable slot 0 and ConvertClass vtable head:
+     python3 -c "import struct;e=open('ra2bench/gamemd.exe','rb').read();o=lambda a:0x3e1000+(a-0x7e1000);f=lambda a:struct.unpack('<I',e[o(a):o(a)+4])[0];print(hex(f(0x7ed0a4)),hex(f(0x7ed0a8)),hex(f(0x7e5358)))"
+  3. C1 direct E8 caller census for any target:
+     python3 -c "import sys;p=[l.split(chr(9))[0] for l in open('_r281_lead/insn.tsv') if l.split(chr(9))[1][:2]=='e8' and int(l.split(chr(9))[0],16)+5+int.from_bytes(bytes.fromhex(l.split(chr(9))[1][2:10]),'little',signed=True)==int(sys.argv[1],16)];print(len(p),p)" 0x556520
+  4. C2 non-stack +0x28 write count and scaled-index subset:
+     python3 -c "import re;R=[(l.split(chr(9))[2].lower(),l.split(chr(9))[3]) for l in open('_r281_lead/insn.tsv') if len(l.split(chr(9)))>3 and re.search(r'\\+\\s*0x28\\b',l.split(chr(9))[3]) and l.split(chr(9))[2].lower() in ('mov','inc','and','or')];N=[r for r in R if not re.search(r'\\b(esp|ebp)\\b',r[1])];print(len(N),len([r for r in N if '*' in r[1]]))"
+  5. C3 container operand-level reference counts:
+     python3 -c "a=['0xabfda0','0xabfda4','0xabfdb0','0xabfdb4'];c={k:0 for k in a};[c.__setitem__(k,c[k]+1) for l in open('_r281_lead/insn.tsv') if len(l.split(chr(9)))>3 for k in a if k in l.split(chr(9))[3].lower()];print(c,sum(c.values()))"
+  6. C4 false positives and their decode:
+     rg -n "^0043b09d|^005ca3fd" _r281_lead/insn.tsv
+  7. C3 seven slots at 0x7eed20:
+     python3 -c "import struct;e=open('ra2bench/gamemd.exe','rb').read();o=lambda a:0x3e1000+(a-0x7e1000);print([hex(struct.unpack('<I',e[o(0x7eed1c+4*i):o(0x7eed1c+4*i)+4])[0]) for i in range(9)])"
+  8. C5 four-piece CR counts and heading invariants:
+     python3 -c "import sys;[print(p,open(p,'rb').read().count(b'\\r')) for p in sys.argv[1:]]" lead/next_re_20261117_r14/R14_COMMON.md lead/GOAL_THREE_TARGETS_20261018.md lead/LEAD_LOCK lead/next_re_20261117_r14/STATUS_BOARD.md lead/next_re_20261117_r14/BOARD_ARCHIVE.md
+     python3 -c "import re;r=open('lead/next_re_20261117_r14/R14_COMMON.md','rb').read();g=open('lead/GOAL_THREE_TARGETS_20261018.md','rb').read();print(len(re.findall(rb'^## 2\\.423 ',r,re.M)),max(int(x) for x in re.findall(rb'^## 2\\.(\\d{3}) ',r,re.M)),len(re.findall(rb'^## \\xc2\\xa71476 ',g,re.M)))"

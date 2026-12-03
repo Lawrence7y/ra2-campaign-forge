@@ -1,0 +1,23 @@
+R293BI/BIJ LEAD INDEPENDENT RECOMPUTE (Rule D)
+Corpus: gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476; insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e rows=1392706; symbols.json sha256 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688.
+
+EXEC CARD 1329 (hy4flash-free, 80 turns requested)
+D1 PASS: edx definitions in function 0x5d7589..0x5d7cc8 before 0x5d79d0 are 10 dest-defs (lea/push pairs, xor, mov [ecx]) plus 8 push-uses; last def 0x5d79be 8b11 mov edx,[ecx]. edx_binding REGISTER_DERIVED confirmed; no concrete vtable bind.
+D2 PASS: three claimed +0x28 writes verified raw TSV: 0x431bb2 885e28 mov byte ptr [esi+0x28],bl; 0x52570c 895e28 mov dword ptr [esi+0x28],ebx; 0x528d9a 88442428 mov byte ptr [esp+0x28],al. All three in direct callees.
+D3 PASS: no container-derived source within 25 instructions of 0x431bb2 or 0x52570c; x28_writes_element_traceable empty. H2 stands.
+D4 PASS: vtable slot1 derivation from raw PE: 0x7e1668 slot1=0x401940, 0x7e16b0 slot1=0x401940, 0x7eed20 slot1=0x5d8550, 0x7eed40 slot1=0x5d8550; all match card.
+D5 PASS: negative window 0x5ea0a7..0x5ea7e6, 682 instructions, 0 nonstack +0x28 dest writes.
+D6 PASS: first ret after 0x5d7589 is 0x5d7cc8 matching fn_end.
+Exec verdict H2 CONFIRMED.
+
+AUDIT CARD 1330 (deepseek, 50 turns): final delivery 304 lines (29348 bytes) after wait回收; 34 turns elapsed 14.65 min. Verdict 5 PASS / 0 FAIL. Earlier 16-line PREFLIGHT snapshot was an intermediate write, not the final delivery. All five claims independently recomputed by lead below.
+C1 PASS: 0x556523 c706a4d07e00, 0x556529 e8d29ef3ff call 0x490400, 0x556541 c20400, 0x555e23 c706a4d07e00, 0x490404 c70658537e00; direct E8 callers to 0x556520 = 0. Destructor conclusion defensible; constructor claim false.
+C2 PASS: writes 2385 total, stack 2018, nonstack 367, scaled-index 16 (example 0x404938 dword ptr [esi+edx*4+0x28],eax). 367 is an upper bound of nonstack writes, not a proven field-write set.
+C3 PASS: container refs operand-level abfda0=29, abfda4=22, abfdb0=29, abfdb4=18 total=98; 0x83efd0=6, 0x83efcf=0, 0x83efd1=0. vtable 0x7eed1c: -1 slot 0x806f28, seven slots 0x5d8900/0x5d8550/0x5d8730/0x5d8110/0x5d87e0/0x5d8140/0x5d8160, all zero direct E8/E9 edges.
+C3 CORRECTION: card R297 stated capacity write c70514fdab000a000000 at 0x5d8719; raw PE and TSV both show c746140a000000 = mov [esi+0x14],0xa. The address, class, and capacity value are correct; the byte string in the earlier card was wrong.
+C4 PASS: 0x83efd0 operand-level refs=6, whole-line substring=2 (false positives from E8 rel32 bytes to 0x4cade0/0x6ba140, e.g. 0x403e02 e8d96f0c00 and 0x46fa34 e807a72400). Operand-level method confirmed correct.
+C5 PASS: R295/R296 evidence files preserve limits; R297 explicitly says static currently unprovable, not proof of no runtime write. Four-piece invariants before write: CR 1081/337/137/0/2952 with sections 2.423/1476; board archived 260 to 245 lines before this round's append.
+
+VERDICT: all lead-recomputed claims PASS with one byte-string correction; no OVERTIME recorded for exec; audit incomplete/partial. No capstone detail on whole .text, no OOM, no orphan processes.
+
+AUDIT EXTRA (lead verified): R295 evidence states 0x555da0 direct callers 0x543264/0x543487/0x68dca2. Independent E8 decoding finds 0x544f74 e8270e0100, 0x54508f e80c0d0100, 0x68c4e2 e8b998ecff; 0x543487 is e9dd000000 jmp 0x543569 and the other two are not instruction starts. Audit correction CONFIRMED.

@@ -24,7 +24,7 @@
 | 运行日志 | `_r293/r293ax/run.log`（sha256 `a5e8059c1461ea1fdaae316a40dc8f5e9b40d967bab3593ed27b0d14d779e1c2`，633 行） |
 | 复算命令 | `timeout 600 python3 -u _r293/r293ax/forensic.py > _r293/r293ax/run.log 2>&1` |
 
-`PASS1`：全段指令 1,392,592，`ret` 31,084，`int3` 883，`0x7e1964` imm32 写 4 条，恰为 `0x40d1b2 / 0x40d295 / 0x5bda4a / 0x5be0ad`（`PASS1 focus_match=PASS`），与 R293AT/AU 一致。
+`PASS1`：全段指令 1,392,592，`ret+retf` 31,082（主会话复算：ret 31057 + retf 25），`int3` 883，`0x7e1964` imm32 写 4 条，恰为 `0x40d1b2 / 0x40d295 / 0x5bda4a / 0x5be0ad`（`PASS1 focus_match=PASS`），与 R293AT/AU 一致。
 
 ## 3. 函数边界判定
 
@@ -37,7 +37,7 @@
 | 区间长度 | `0x5be6bf - 0x5bdf70 = 0x74f` 字节 |
 | 区间内 ret/int3 | 在 `0x5bdf70..0x5be700` 线性反汇编中 `ret` 仅 `0x5be6bf` 一条，`int3` 0 条（写点→函数尾无中途返回） |
 
-入口处 prologue 实测（`evidence_raw.txt` 行 67-72）：
+入口处 prologue 实测（`evidence_raw.txt` 行 95-100）：
 
 ```text
 0x5bdf70  83ec30          sub   esp, 0x30
@@ -64,11 +64,11 @@
 
 - 目标为 **`[ebp]`（this+0）对象字段**，不是全局 `0x87f7e8`（全局写仅 `0x40d1b2`，字节 `c705e8f7870064197e00`）。
 - 与 `0x40d295`（`[ebx]`，ebx=ecx）、`0x5bda4a`（`[esi]`，esi=ecx）同属「this+0 双 vptr 初始化」类；`0x5be0ad` 的 `this` 来源为 `ecx→ebp`。
-- 写后至 `0x5be12d`（首个重装载点）之间，**`mov ..., [ebp]` 精确写 `ebp+0` 的指令数为 0**（额外校验脚本实测 `count=0`），即该字段在写后未被覆盖。
+- 写后至 `0x5be12d`（首个重装载点）之间，**`mov ..., [ebp]` 精确写 `ebp+0` 的指令数为 0**（`evidence.json` 的 `focus_overwrite_count` 实测为 0），即该字段在写后未被覆盖。
 
 ## 5. 写后槽读取链明细（核心判据命中）
 
-`WRITE->END` 扫描范围 `0x5be0ad..0x5be6bf`，508 条指令，3 个 detail 分块（每块 ≤0x400 B），`write_base=ebp, write_disp=0`，`ebp` 写后覆盖次数 0。全量 `mov reg,[mem]` 76 条、`call [reg+disp]` 18 条（完整列表见 `evidence_raw.txt` 行 369-444、行 445-462，结构化见 `evidence.json`）。其中 **重新装载 `[ebp]`（同一内存）后以 `call [reg+disp]` 间接调用** 的候选 3 条，`disp ∈ {0x58,0x60,0x70}`；与卡面重点 `mov edx,[ebp] → call [edx+0x60]` 完全对应的序列如下：
+`WRITE->END` 扫描范围 `0x5be0ad..0x5be6bf`，508 条指令，3 个 detail 分块（每块 ≤0x400 B），`write_base=ebp, write_disp=0`，`ebp` 写后覆盖次数 0。全量 `mov reg,[mem]` 97 条、`call [reg+disp]` 18 条（完整列表见 `evidence_raw.txt` 行 369-465、行 467-484，结构化见 `evidence.json`）。其中 **重新装载 `[ebp]`（同一内存）后以 `call [reg+disp]` 间接调用** 的候选 3 条，`disp ∈ {0x58,0x60,0x70}`；与卡面重点 `mov edx,[ebp] → call [edx+0x60]` 完全对应的序列如下：
 
 | 序号 | load 地址 | load 字节 | load 指令 | 中间 | call 地址 | call 字节 | call 指令 | reg | disp | disp 类 | exact_reload |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -94,7 +94,7 @@
 
 **寄存器传播路径（重点链）**：写点 `0x5be0ad` 将 imm32 `0x7e1964` 存入 `ss:[ebp+0]` → `0x5be130` 从同一 `ss:[ebp+0]` 重新装载到 `edx`（`8b5500`）→ `0x5be133 mov ecx,ebp` 设置 `this` → `0x5be135 ff5260` 以 `[edx+0x60]` 作间接调用。该路径满足卡面区分判据的「写对象字段 + 写后同函数内 mov reg2,[同一内存] / call [reg2+disp]」正向条件。
 
-**边界声明**：静态只能证明「取该字段值作 vptr、调用其 +0x60 槽」的结构成立；**不能证明运行期 `edx` 此刻仍等于 `0x7e1964`**（期间存在 `call 0x5be9b0`、`call 0x6cf240×N` 等可能改写字段的直接调用，静态未追踪别名）。槽 0x60/4=24，超出 `0x7e1964` 16 项表（偏移 0..0x3c），与 0x7e19ac 语义关系按 R293AT 口径另议。是否坐实需规则 D 主会话复算 / win-main 动态。
+**边界声明**：静态只能证明「取该字段值作 vptr、调用其 +0x60 槽」的结构成立；**不能证明运行期 `edx` 此刻仍等于 `0x7e1964`**（写后期间存在 `call 0x6cf240×N`、`call [eax+0x58]` 等可能改写字段的直接/间接调用，静态未追踪别名；`call 0x5be9b0` 位于写点之前）。槽 0x60 对应 `0x7e1964` 起第 24 个 dword（该处实测为 55 项连续 .text 指针表，slot +0x48=0x5bda80、slot +0x60=0x565bc0），与 0x7e19ac 语义关系按 R293AT 口径另议。是否坐实需规则 D 主会话复算 / win-main 动态。
 
 ## 6. 四写点 +0x40 B 紧凑对照
 
@@ -137,3 +137,8 @@
 本子代理仅写入 `_r293/r293ax/`：`forensic.py`、`evidence_raw.txt`、`evidence.json`、`run.log`、本 `EVIDENCE_R293AX.md`；未修改 `R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE`。
 
 DONE
+
+## 11. 跨家族审计 R293AY 订正记录（主会话规则 D 已复算）
+- deepseek 审计卡 1319（_r293/r293av2/AUDIT_R293AY.md）指出 10 项缺陷；主会话独立复算采信 D1（mov 97 非 76）、D2（0x7e1964 起连续 55 项 .text 指针，非 16 项；slot 0x48=0x5bda80、0x60=0x565bc0）、D3/D4 行号、D5（VirtualSize 0x3df38d / SizeOfRawData 0x3e0000 尾部全零，ret 4 需 3 字节解码）、D6（检测器跨 call 陈旧装载假阳性，但重点链 0x5be133 仅 mov ecx,ebp 不受影响）、D7/D8/D9 措辞与依据。
+- D10 审计给出的 ret+retf 31084 与主会话复算 31082（ret 31057 + retf 25）微差，以主会话实测为准；标签订正方向采信。
+- 未被动摇的结论：12 条 E8 call、0/12 宿主引用、正控 11/负控 4、写点四字节、函数边界 0x5bdf70..0x5be6bf、重点链 8b55008bcdff5260、写后 [ebp+0] 零覆盖。审计 wait 于 660s 超时（exit 143），产物已落盘，无结构化轮次回收。

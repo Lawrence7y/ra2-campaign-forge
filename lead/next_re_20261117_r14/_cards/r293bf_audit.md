@@ -1,0 +1,11 @@
+# R293BF Audit - deepseek - readonly cross-family verification
+
+Readonly audit task on t628. Use at most 50 turns. Do not start gamemd.exe. Do not inspect harness, server.py, re_guardian.py, re-tool source, COMPACT_STATE slot bytes, st_mtime_ns, or control-character censuses. Do not use backticks anywhere in card text, scripts, or output. Write only one file: /home/t628/projects/ra2-campaign-forge/_r293/r293bf/audit.txt. Use ONE Python command that emits every required check, statistics, positive and negative controls, hashes, and conclusion together. Do not modify evidence files or four-piece files. Workdir /home/t628/projects/ra2-campaign-forge.
+
+Audit these five claims from cards R293BD and R293BE after their evidence files appear. Give PASS/FAIL per claim with measured numbers and exact addresses. If a claim is overstated, state the narrower defensible wording.
+
+C1. Card A claim that direct E8 calls landing exactly on 0x5bda40 are zero or, if nonzero, each has a traceable this argument. Compute E8/E9 counts to 0x5bda40 independently from insn.tsv, and check raw bytes at 0x5bda4a equal c70664197e00 with TSV mnemonic mov and operand dword ptr [esi], 0x7e1964.
+C2. Card A claim about raw aligned dword counts for 0x5bda40, 0x5bda4a, and 0x7e1964 in .rdata. Recompute from PE raw bytes with section-relative alignment. State whether any such dword can prove a runtime call.
+C3. Card B table shape and E8/E9 census: 55 slots from 0x7e1964, all targets inside .text, stop 0x7e1a40 dword 0x7faba0, slot 0x48 is 0x5bda80, slot 0x60 is 0x565bc0, E8 direct calls to 0x5bda80 exactly 12, E9 jumps to 0x5bda80 zero.
+C4. Card B totals for all 55 slots and control sample: recompute E8/E9 totals, zero-direct-slot count, and control method exactly as written. Flag any arithmetic or method error.
+C5. Boundary: neither card proves runtime vptr value, runtime object type, or that absence of direct incoming edges means no indirect virtual call. Confirm the evidence text preserves these limits. Also check four-piece invariants: R14_COMMON CR=1081 with section 2.422, GOAL ledger CR=337 with section 1475, LEAD_LOCK CR=137, STATUS_BOARD CR=0 and <=300 lines, BOARD_ARCHIVE CR=2952. A claim may be PASS only if all subchecks pass.

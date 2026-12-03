@@ -1,0 +1,680 @@
+R293CD cross-family audit - role=audit family=deepseek model=work/cn:deepseek-v4.1-flash
+READ-ONLY. WORKDIR=/home/t628/projects/ra2-campaign-forge
+exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+.text VA=0x401000 vsize=0x3df38d raw=0x1000/0x3e0000  scanned_insns=1392527 chunks=236 resyncs=65
+AUDITED: _r293/lead_recalc_ca_cb.txt|.py   _r293/lead_esp_trace_r293cc.txt|.py
+
+VERDICT: C1-C10 all PASS. No factual claim of the lead artifacts was overturned: the 0x7eee74 vtable chain, its two vfuncs, the six E8 call sites, the six vptr stores and the three indirect slots all reproduce byte for byte. Four defects were found in the lead TOOLING, listed below; three invalidate specific lead evidence fields and one makes the artifact unable to certify its own central list.
+
+D1 SCANNER TRUNCATION (invalidates q2_vptr_imm_text, and weakens q2_direct_edges / q2_direct_call_to_vfunc_in_win): one linear capstone sweep of .text halts at 0x46f5a0 after 155215 insns, covering 0x6e5a0 of 0x3df38d bytes (11.8 %). Every zero produced by that loop is vacuous, not evidence. This audit re-derives all edge counts with a chunked 0x8000-window byte-resync sweep (1392527 insns, 65 resyncs) and all immediates with raw byte search.
+D2 NOT VACUOUS, verified separately: q2_rdata_hits=[] is a raw re.finditer over .rdata (recount: 0 hits of 0x7eee74 in .rdata/.data/.rsrc/.detour) and q1_neg_control=0 is a window-local insns() scan (recount over 0x5ea0a7..0x5ea7e6: 0 hits). Neither depends on the truncated sweep, so both zeros stand and were not counted as defects.
+D3 REGEX DECIMAL/HEX MISMATCH: the lead regexes require "[esp + 0x8]" but capstone prints "[esp + 8]" (decimal) for lea. Confirmed at 0x5d7d56: both lead regexes return False, a decimal-tolerant "[esp + (0x)?8]" returns True. Consequently lead q1 esp8_writes=[] and lead_esp_trace ecx_slot=null for all six sites are tool artifacts, NOT evidence that the preceding lea is absent. C4 is decided here from raw bytes 8d4c2408, six for six.
+D4 CIRCULARITY IN C3: lead_recalc_ca_cb.py supplies SITES=[...] as input, so the artifact cannot certify its own call-site list. C3 is certified here independently: whole-.text enumeration finds exactly 6 E8 edges into 0x5d7590 and they are exactly the six listed addresses.
+
+LABEL CORRECTION (C3_bounds; wording only, C3 itself holds): 0x5d7d3c is not a function entry. The function is 0x5d7ce0..0x5d7e4a (sub esp,0x1c / push ebx / push esi ... pop esi / pop ebx / add esp,0x1c / ret) and is entered from 0x52caf6. 0x5d7d3c is a jge target from 0x5d7d20 inside that same function and 0x5d7d3a is a jmp back to the loop head 0x5d7cec. All six call sites remain inside the quoted span, so "all inside one function span" is true; what differs is the function extent, not the membership. The push 0x830c00 at 0x5d7d3c is consequently a mid-function push whose -4 is cancelled by call 0x7b4630 (ret 4 => net +4), so ESP stays normalized. Reconciliation: prologue delta -0x24, epilogue delta +0x24, sum 0.
+
+CHECK                VERDICT
+C1                   PASS
+C10                  PASS
+C2                   PASS
+C3                   PASS
+C3_bounds            PASS
+C4                   PASS
+C5                   PASS
+C6                   PASS
+C7                   PASS
+C8                   PASS
+C9                   PASS
+
+--- MINIMAL RECOMPUTE COMMANDS (all nine verified verbatim on t628; every one is ImageBase-aware via pefile, nothing hand-computed, no writes) ---
+C1  sha256sum ra2bench/gamemd.exe out/reverse/symbols.json
+C2  python3 -c "import pefile,struct;pe=pefile.PE('ra2bench/gamemd.exe');o=pe.get_offset_from_rva(0x7eee74-pe.OPTIONAL_HEADER.ImageBase);b=open('ra2bench/gamemd.exe','rb').read();print([hex(x) for x in struct.unpack('<2I',b[o:o+8])])"
+    -> ['0x5d7fd0', '0x4c9150']  (matches symbols.json InitializerBase@MultiplayerGameMode vfuncs)
+C3  python3 -c "import pefile,struct;pe=pefile.PE('ra2bench/gamemd.exe');IB=pe.OPTIONAL_HEADER.ImageBase;T=[s for s in pe.sections if s.Name.rstrip(b'\x00')==b'.text'][0];b=open('ra2bench/gamemd.exe','rb').read()[T.PointerToRawData:T.PointerToRawData+T.SizeOfRawData];va=IB+T.VirtualAddress;print([hex(va+i) for i in range(len(b)-4) if b[i]==0xe8 and (va+i+5+struct.unpack('<i',b[i+1:i+5])[0])&0xffffffff==0x5d7590])"
+    -> ['0x5d7d5a','0x5d7d86','0x5d7db2','0x5d7dde','0x5d7e0a','0x5d7e36']  (raw byte scan; does not depend on any disassembler)
+C4  python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe');b=open('ra2bench/gamemd.exe','rb').read();o=lambda v:pe.get_offset_from_rva(v-pe.OPTIONAL_HEADER.ImageBase);print([b[o(v):o(v)+4].hex() for v in (0x5d7d56,0x5d7d82,0x5d7dae,0x5d7dda,0x5d7e06,0x5d7e32)])"
+    -> six times 8d4c2408
+C5  python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe');b=open('ra2bench/gamemd.exe','rb').read();o=lambda v:pe.get_offset_from_rva(v-pe.OPTIONAL_HEADER.ImageBase);print([b[o(v):o(v)+8].hex() for v in (0x5d7d45,0x5d7d6c,0x5d7d98,0x5d7dc4,0x5d7df0,0x5d7e1c)]);print([b[o(v):o(v)+4].hex() for v in (0x5d7d52,0x5d7d7e,0x5d7daa,0x5d7dd6,0x5d7e02,0x5d7e2e)])"
+    -> stores c7442410bcee7e00 c7442410b0ee7e00 c7442414a4ee7e00 c744241898ee7e00 c744241c8cee7e00 c744242080ee7e00
+    -> edx lea 8d54240c 8d542410 8d542414 8d542418 8d54241c 8d542420 ; strip the 8d5424 prefix and the disp byte matches the store disp byte in each pair (10,10 / 10,10 / 14,14 / 18,18 / 1c,1c / 20,20)
+C6  python3 -c "import json;c=json.load(open('out/reverse/symbols.json'))['classes'];m={int(v['vtable_va'],16):k for k,v in c.items() if v.get('vtable_va')};print([m.get(v) for v in (0x7eeebc,0x7eeeb0,0x7eeea4,0x7eee98,0x7eee8c,0x7eee80)])"
+    -> $Initializer@VMultiplayerBattle/MultiplayerManBattle/MultiplayerSiege/UnholyAlliance/FreeForAll/MPCooperative@@@MultiplayerGameMode
+C7  python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe');o=pe.get_offset_from_rva(0x7b468b-pe.OPTIONAL_HEADER.ImageBase);print(open('ra2bench/gamemd.exe','rb').read()[o:o+3].hex())"
+    -> c20400  (ret 4)
+C8  python3 -c "import struct;b=open('ra2bench/gamemd.exe','rb').read();t=b[0x1000:0x1000+0x3df38d];print(t.count(struct.pack('<I',0x7eee74)),t.count(struct.pack('<I',0x7eee78)))"
+    -> 9 0
+C9  python3 -c "import capstone,pefile;pe=pefile.PE('ra2bench/gamemd.exe');b=open('ra2bench/gamemd.exe','rb').read();o=lambda v:pe.get_offset_from_rva(v-pe.OPTIONAL_HEADER.ImageBase);md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32);print([(hex(i.address),i.bytes.hex()) for i in md.disasm(b[o(0x5d7588):o(0x5d7cc8)],0x5d7588) if i.mnemonic in('call','jmp') and chr(91) in i.op_str])"
+    -> [('0x5d79d0','ff5204'), ('0x5d7b16','ff5008'), ('0x5d7bcc','ff5208')]
+C10 python3 -c "print([(p,open(p,'rb').read().count(b'\r')) for p in ('lead/next_re_20261117_r14/R14_COMMON.md','lead/LEAD_LOCK','lead/GOAL_THREE_TARGETS_20261018.md','lead/next_re_20261117_r14/STATUS_BOARD.md','lead/next_re_20261117_r14/BOARD_ARCHIVE.md')])"
+    -> 1081, 137, 337, 0, 2952
+
+--- assembled JSON ---
+{
+ "C1": {
+  "exe_actual": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+  "passed": true,
+  "sym_actual": "4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688",
+  "txt_exe": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+  "txt_sym": "4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688"
+ },
+ "C10": {
+  "caveat": "All five CR counts equal the pinned values, excluding any CR-bearing edit. But 4 of 5 files show mtime/ctime 09:45:05, later than the lead artifacts at 09:40:08, so CR alone does not prove byte identity; only the CR invariant is proven. This audit wrote no managed file.",
+  "lead_mtimes": [
+   "2026-12-03 09:40:08",
+   "2026-12-03 09:40:23",
+   "2026-12-03 09:40:52",
+   "2026-12-03 09:40:56"
+  ],
+  "no_git": "WORKDIR is not a git repository; no VCS diff available",
+  "passed": true,
+  "rows": [
+   {
+    "bytes": 3326852,
+    "cr": 1081,
+    "ctime": "2026-12-03 09:45:05",
+    "expected_cr": 1081,
+    "inode": 1843565,
+    "lf": 20672,
+    "match": true,
+    "mtime": "2026-12-03 09:45:05",
+    "name": "R14_COMMON.md",
+    "newer_than_lead_artifacts": true,
+    "nlink": 1,
+    "path": "lead/next_re_20261117_r14/R14_COMMON.md",
+    "sha256": "da9a39400e3806d3de1863d5cdfd62a439aafd8b780f28aab59d5b77cf16ebc0"
+   },
+   {
+    "bytes": 2443385,
+    "cr": 137,
+    "ctime": "2026-12-03 09:45:05",
+    "expected_cr": 137,
+    "inode": 1843557,
+    "lf": 12616,
+    "match": true,
+    "mtime": "2026-12-03 09:45:05",
+    "name": "LEAD_LOCK",
+    "newer_than_lead_artifacts": true,
+    "nlink": 1,
+    "path": "lead/LEAD_LOCK",
+    "sha256": "a99d5002d8a0b3aed97450537bc08f7ecff2937861f620345284af4d98d2b16f"
+   },
+   {
+    "bytes": 6257302,
+    "cr": 337,
+    "ctime": "2026-12-03 09:45:05",
+    "expected_cr": 337,
+    "inode": 1843556,
+    "lf": 52466,
+    "match": true,
+    "mtime": "2026-12-03 09:45:05",
+    "name": "GOAL_THREE_TARGETS_20261018.md",
+    "newer_than_lead_artifacts": true,
+    "nlink": 1,
+    "path": "lead/GOAL_THREE_TARGETS_20261018.md",
+    "sha256": "70561db2e6e3135921dc81eb4d0e9ea77b021b0510d37bfee2f8eff87cae66ee"
+   },
+   {
+    "bytes": 39848,
+    "cr": 0,
+    "ctime": "2026-12-03 09:48:39",
+    "expected_cr": 0,
+    "inode": 1843558,
+    "lf": 263,
+    "match": true,
+    "mtime": "2026-12-03 09:48:39",
+    "name": "STATUS_BOARD.md",
+    "newer_than_lead_artifacts": true,
+    "nlink": 1,
+    "path": "lead/next_re_20261117_r14/STATUS_BOARD.md",
+    "sha256": "e52192a9254cf7985e74c1ac33a94857b8f7685027c201c665096ee9d89c5221"
+   },
+   {
+    "bytes": 2555033,
+    "cr": 2952,
+    "ctime": "2026-12-03 09:12:29",
+    "expected_cr": 2952,
+    "inode": 1843559,
+    "lf": 13758,
+    "match": true,
+    "mtime": "2026-12-03 09:12:29",
+    "name": "BOARD_ARCHIVE.md",
+    "newer_than_lead_artifacts": false,
+    "nlink": 1,
+    "path": "lead/next_re_20261117_r14/BOARD_ARCHIVE.md",
+    "sha256": "b3aa22a7bd73be4db544bb5e89563a32875a9bd38125cd2de6d145a365e9ecb5"
+   }
+  ]
+ },
+ "C2": {
+  "direct_bytes_proof": {
+   "addr": "0x7eee74",
+   "bytes": "d07f5d0050914c004872800090805d00",
+   "dwords": [
+    "0x5d7fd0",
+    "0x4c9150",
+    "0x807248",
+    "0x5d8090"
+   ],
+   "note": "independent of symbols.json: dword[0]=0x5d7fd0, dword[1]=0x4c9150"
+  },
+  "passed": true,
+  "symbol": {
+   "bases": [
+    "InitializerBase@MultiplayerGameMode"
+   ],
+   "col_va": "00807068",
+   "kind": "V",
+   "name": "InitializerBase@MultiplayerGameMode",
+   "type_descriptor_va": "008309C0",
+   "vfunc_count": 2,
+   "vfuncs": [
+    "005D7FD0",
+    "004C9150"
+   ],
+   "vtable_va": "007EEE74"
+  },
+  "vfuncs": [
+   "0x5d7fd0",
+   "0x4c9150"
+  ],
+  "vtable_va": "0x7eee74"
+ },
+ "C3": {
+  "all_in_given_span": true,
+  "call_sites": [
+   "0x5d7d5a",
+   "0x5d7d86",
+   "0x5d7db2",
+   "0x5d7dde",
+   "0x5d7e0a",
+   "0x5d7e36"
+  ],
+  "given_span": [
+   "0x5d7d3c",
+   "0x5d7e4a"
+  ],
+  "passed": true,
+  "scan": {
+   "chunks": 236,
+   "insns": 1392527,
+   "method": "chunked 0x8000 windows + byte-resync over whole .text",
+   "resync_chunks": 65,
+   "text_bytes": 4060045
+  },
+  "span_label_note": "0x5d7d3c..0x5d7e4a is a basic-block/loop-tail label, not the function extent; all six sites lie inside it",
+  "total_edges_to_5d7590": 6
+ },
+ "C3_bounds": {
+  "block_leader_0x5d7d3c": {
+   "entry_bytes": "68000c8300",
+   "prior_insn": "0x5d7d3a jmp 0x5d7cec",
+   "reached_by": "jge 0x5d7d3c @0x5d7d20 after cmp esi,[0xabfdb0]"
+  },
+  "callers_of_0x5d7ce0": [
+   "0x52caf6"
+  ],
+  "delta_sum": 0,
+  "epilogue": [
+   [
+    "0x5d7e44",
+    "pop esi"
+   ],
+   [
+    "0x5d7e45",
+    "pop ebx"
+   ],
+   [
+    "0x5d7e46",
+    "add esp, 0x1c"
+   ],
+   [
+    "0x5d7e49",
+    "ret"
+   ]
+  ],
+  "epilogue_delta": 36,
+  "indirect_calls_in_function": [
+   [
+    "0x5d7d37",
+    "call dword ptr [edx]"
+   ]
+  ],
+  "passed": true,
+  "prologue": [
+   [
+    "0x5d7ce0",
+    "sub esp, 0x1c"
+   ],
+   [
+    "0x5d7ce3",
+    "push ebx"
+   ],
+   [
+    "0x5d7ce4",
+    "push esi"
+   ]
+  ],
+  "prologue_delta": -36,
+  "real_function": [
+   "0x5d7ce0",
+   "0x5d7e4a"
+  ],
+  "residual_esp_after_walk": {
+   "block_model": 36,
+   "function_model": -4
+  },
+  "residual_explanation": "function-model residual -4 comes from the indirect call at 0x5d7d37 (call dword ptr [edx]) whose callee width is not statically resolvable; block-model residual +36 is the epilogue (pop,pop,add 0x1c) executed with no matching prologue because 0x5d7d3c is entered by jge from 0x5d7d20. Prologue -0x24 and epilogue +0x24 cancel, frame balanced.",
+  "ret_5d7590": {
+   "bytes": "c3",
+   "insn": "0x5d7cc8",
+   "popped": 4,
+   "text": "ret"
+  },
+  "ret_7b4630": {
+   "bytes": "c20400",
+   "insn": "0x7b468b",
+   "popped": 8,
+   "text": "ret 4"
+  },
+  "ret_7b46f0": {
+   "bytes": "c3",
+   "insn": "0x7b4709",
+   "popped": 4,
+   "text": "ret"
+  }
+ },
+ "C4": {
+  "pairs": [
+   {
+    "ends_at_site": true,
+    "prev": "0x5d7d56",
+    "prev_bytes": "8d4c2408",
+    "prev_text": "lea ecx, [esp + 8]",
+    "raw_is_8d4c2408": true,
+    "site": "0x5d7d5a"
+   },
+   {
+    "ends_at_site": true,
+    "prev": "0x5d7d82",
+    "prev_bytes": "8d4c2408",
+    "prev_text": "lea ecx, [esp + 8]",
+    "raw_is_8d4c2408": true,
+    "site": "0x5d7d86"
+   },
+   {
+    "ends_at_site": true,
+    "prev": "0x5d7dae",
+    "prev_bytes": "8d4c2408",
+    "prev_text": "lea ecx, [esp + 8]",
+    "raw_is_8d4c2408": true,
+    "site": "0x5d7db2"
+   },
+   {
+    "ends_at_site": true,
+    "prev": "0x5d7dda",
+    "prev_bytes": "8d4c2408",
+    "prev_text": "lea ecx, [esp + 8]",
+    "raw_is_8d4c2408": true,
+    "site": "0x5d7dde"
+   },
+   {
+    "ends_at_site": true,
+    "prev": "0x5d7e06",
+    "prev_bytes": "8d4c2408",
+    "prev_text": "lea ecx, [esp + 8]",
+    "raw_is_8d4c2408": true,
+    "site": "0x5d7e0a"
+   },
+   {
+    "ends_at_site": true,
+    "prev": "0x5d7e32",
+    "prev_bytes": "8d4c2408",
+    "prev_text": "lea ecx, [esp + 8]",
+    "raw_is_8d4c2408": true,
+    "site": "0x5d7e36"
+   }
+  ],
+  "passed": true
+ },
+ "C5": {
+  "pairing": [
+   {
+    "call": "0x5d7d5a",
+    "edx_disp": 12,
+    "edx_esp": 0,
+    "edx_lea": "0x5d7d52",
+    "edx_slot": 12,
+    "edx_t": "lea edx, [esp + 0xc]",
+    "imm": "0x7eeebc",
+    "slot_match": true,
+    "store": "0x5d7d45",
+    "store_bytes": "c7442410bcee7e00",
+    "store_disp": 16,
+    "store_esp": -4,
+    "store_slot": 12,
+    "store_t": "mov dword ptr [esp + 0x10], 0x7eeebc"
+   },
+   {
+    "call": "0x5d7d86",
+    "edx_disp": 16,
+    "edx_esp": 0,
+    "edx_lea": "0x5d7d7e",
+    "edx_slot": 16,
+    "edx_t": "lea edx, [esp + 0x10]",
+    "imm": "0x7eeeb0",
+    "slot_match": true,
+    "store": "0x5d7d6c",
+    "store_bytes": "c7442410b0ee7e00",
+    "store_disp": 16,
+    "store_esp": 0,
+    "store_slot": 16,
+    "store_t": "mov dword ptr [esp + 0x10], 0x7eeeb0"
+   },
+   {
+    "call": "0x5d7db2",
+    "edx_disp": 20,
+    "edx_esp": 0,
+    "edx_lea": "0x5d7daa",
+    "edx_slot": 20,
+    "edx_t": "lea edx, [esp + 0x14]",
+    "imm": "0x7eeea4",
+    "slot_match": true,
+    "store": "0x5d7d98",
+    "store_bytes": "c7442414a4ee7e00",
+    "store_disp": 20,
+    "store_esp": 0,
+    "store_slot": 20,
+    "store_t": "mov dword ptr [esp + 0x14], 0x7eeea4"
+   },
+   {
+    "call": "0x5d7dde",
+    "edx_disp": 24,
+    "edx_esp": 0,
+    "edx_lea": "0x5d7dd6",
+    "edx_slot": 24,
+    "edx_t": "lea edx, [esp + 0x18]",
+    "imm": "0x7eee98",
+    "slot_match": true,
+    "store": "0x5d7dc4",
+    "store_bytes": "c744241898ee7e00",
+    "store_disp": 24,
+    "store_esp": 0,
+    "store_slot": 24,
+    "store_t": "mov dword ptr [esp + 0x18], 0x7eee98"
+   },
+   {
+    "call": "0x5d7e0a",
+    "edx_disp": 28,
+    "edx_esp": 0,
+    "edx_lea": "0x5d7e02",
+    "edx_slot": 28,
+    "edx_t": "lea edx, [esp + 0x1c]",
+    "imm": "0x7eee8c",
+    "slot_match": true,
+    "store": "0x5d7df0",
+    "store_bytes": "c744241c8cee7e00",
+    "store_disp": 28,
+    "store_esp": 0,
+    "store_slot": 28,
+    "store_t": "mov dword ptr [esp + 0x1c], 0x7eee8c"
+   },
+   {
+    "call": "0x5d7e36",
+    "edx_disp": 32,
+    "edx_esp": 0,
+    "edx_lea": "0x5d7e2e",
+    "edx_slot": 32,
+    "edx_t": "lea edx, [esp + 0x20]",
+    "imm": "0x7eee80",
+    "slot_match": true,
+    "store": "0x5d7e1c",
+    "store_bytes": "c744242080ee7e00",
+    "store_disp": 32,
+    "store_esp": 0,
+    "store_slot": 32,
+    "store_t": "mov dword ptr [esp + 0x20], 0x7eee80"
+   }
+  ],
+  "passed": true
+ },
+ "C6": {
+  "mapping": [
+   {
+    "cls": "?$Initializer@VMultiplayerBattle@@@MultiplayerGameMode",
+    "imm": "0x7eeebc",
+    "token": "MultiplayerBattle"
+   },
+   {
+    "cls": "?$Initializer@VMultiplayerManBattle@@@MultiplayerGameMode",
+    "imm": "0x7eeeb0",
+    "token": "MultiplayerManBattle"
+   },
+   {
+    "cls": "?$Initializer@VMultiplayerSiege@@@MultiplayerGameMode",
+    "imm": "0x7eeea4",
+    "token": "MultiplayerSiege"
+   },
+   {
+    "cls": "?$Initializer@VUnholyAlliance@@@MultiplayerGameMode",
+    "imm": "0x7eee98",
+    "token": "UnholyAlliance"
+   },
+   {
+    "cls": "?$Initializer@VFreeForAll@@@MultiplayerGameMode",
+    "imm": "0x7eee8c",
+    "token": "FreeForAll"
+   },
+   {
+    "cls": "?$Initializer@VMPCooperative@@@MultiplayerGameMode",
+    "imm": "0x7eee80",
+    "token": "MPCooperative"
+   }
+  ],
+  "passed": true
+ },
+ "C7": {
+  "block1_prelude": [
+   [
+    "0x5d7d3c",
+    "push 0x830c00",
+    0
+   ],
+   [
+    "0x5d7d41",
+    "lea ecx, [esp + 0xc]",
+    -4
+   ],
+   [
+    "0x5d7d45",
+    "mov dword ptr [esp + 0x10], 0x7eeebc",
+    -4
+   ],
+   [
+    "0x5d7d4d",
+    "call 0x7b4630",
+    -4
+   ],
+   [
+    "0x5d7d52",
+    "lea edx, [esp + 0xc]",
+    0
+   ],
+   [
+    "0x5d7d56",
+    "lea ecx, [esp + 8]",
+    0
+   ]
+  ],
+  "bytes_7b468b": "c20400",
+  "ctx": "f7d12bf98bc18bf78b3bc1e902f3a58bc883e103f3a45f8bc35e5bc204009090",
+  "net_effect": "call 0x7b4630 = -4 (retaddr) +8 (ret 4) = +4, cancels push imm32 (-4) exactly",
+  "passed": true,
+  "ret_7b4630": {
+   "bytes": "c20400",
+   "insn": "0x7b468b",
+   "popped": 8,
+   "text": "ret 4"
+  }
+ },
+ "C8": {
+  "bytes_5d7582": "c70074ee7e00",
+  "data_section_imm32_hits": {
+   ".data": 0,
+   ".detour": 0,
+   ".rdata": 0,
+   ".rsrc": 0
+  },
+  "enclosing": [
+   [
+    "0x5d7584",
+    "0x5d7582",
+    "mov dword ptr [eax], 0x7eee74"
+   ],
+   [
+    "0x5d7cd2",
+    "0x5d7cd0",
+    "mov dword ptr [ecx], 0x7eee74"
+   ],
+   [
+    "0x5d7fdb",
+    "0x5d7fd9",
+    "mov dword ptr [esi], 0x7eee74"
+   ],
+   [
+    "0x5d7ffb",
+    "0x5d7ff9",
+    "mov dword ptr [esi], 0x7eee74"
+   ],
+   [
+    "0x5d801b",
+    "0x5d8019",
+    "mov dword ptr [esi], 0x7eee74"
+   ],
+   [
+    "0x5d803b",
+    "0x5d8039",
+    "mov dword ptr [esi], 0x7eee74"
+   ],
+   [
+    "0x5d805b",
+    "0x5d8059",
+    "mov dword ptr [esi], 0x7eee74"
+   ],
+   [
+    "0x5d807b",
+    "0x5d8079",
+    "mov dword ptr [esi], 0x7eee74"
+   ],
+   [
+    "0x5d809b",
+    "0x5d8099",
+    "mov dword ptr [esi], 0x7eee74"
+   ]
+  ],
+  "imm32_hits": [
+   "0x5d7584",
+   "0x5d7cd2",
+   "0x5d7fdb",
+   "0x5d7ffb",
+   "0x5d801b",
+   "0x5d803b",
+   "0x5d805b",
+   "0x5d807b",
+   "0x5d809b"
+  ],
+  "insn_at_5d7582": [
+   "mov dword ptr [eax], 0x7eee74",
+   "ret",
+   "nop",
+   "nop"
+  ],
+  "neg_7eee78": 0,
+  "passed": true
+ },
+ "C9": {
+  "align_probe": [
+   [
+    "0x5d7588",
+    "ret",
+    "c3"
+   ],
+   [
+    "0x5d7589",
+    "nop",
+    "90"
+   ],
+   [
+    "0x5d758a",
+    "nop",
+    "90"
+   ],
+   [
+    "0x5d758b",
+    "nop",
+    "90"
+   ],
+   [
+    "0x5d758c",
+    "nop",
+    "90"
+   ],
+   [
+    "0x5d758d",
+    "nop",
+    "90"
+   ],
+   [
+    "0x5d758e",
+    "nop",
+    "90"
+   ],
+   [
+    "0x5d758f",
+    "nop",
+    "90"
+   ]
+  ],
+  "direct_edges_full_scan": {
+   "0x4c9150": 0,
+   "0x5d7fd0": 0
+  },
+  "passed": true,
+  "slots_in_txt": [
+   [
+    "0x5d79d0",
+    "ff5204"
+   ],
+   [
+    "0x5d7b16",
+    "ff5008"
+   ],
+   [
+    "0x5d7bcc",
+    "ff5208"
+   ]
+  ],
+  "slots_recomputed": [
+   [
+    "0x5d79d0",
+    "ff5204",
+    "call dword ptr [edx + 4]"
+   ],
+   [
+    "0x5d7b16",
+    "ff5008",
+    "call dword ptr [eax + 8]"
+   ],
+   [
+    "0x5d7bcc",
+    "ff5208",
+    "call dword ptr [edx + 8]"
+   ]
+  ],
+  "txt_direct_edges": {
+   "0x4c9150": 0,
+   "0x5d7fd0": 0
+  }
+ }
+}
+
+FINAL: ALL CHECKS PASS (C1-C10 + C3_bounds)

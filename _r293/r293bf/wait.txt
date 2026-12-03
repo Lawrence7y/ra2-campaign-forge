@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1327,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 19,
+      "elapsed_sec": 462,
+      "elapsed_min": 7.7,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R293BF audit complete. Wrote only `_r293/r293bf/audit.txt` (151 lines, sha256 `5fa01acb…`). No other file touched.\n\n## Verdict: 4 PASS, 1 FAIL\n\n**C1 PASS** — Direct E8 to 0x5bda40 is **1**, not zero: site `0x40d195` bytes `e8a6081b00`, va+5+rel = 0x5bda40, confirmed independently by raw `.text` scan (1 site, same address). `this` is traceable: `mov ecx, 0x87f7e8` at `0x40d190`, 5 bytes before, with zero call instructions in the 40-instruction window. Raw 6 bytes at 0x5bda4a = `c70664197e00` (the card's 5-byte check was one byte short; the 6-byte form including the imm32 is exact). TSV row = `mov dword ptr [esi], 0x7e1964`.\n\nNarrower wording: card A says \"caller-supplied pointer\" — it is not parameterised at all. The caller hardcodes an absolute address; the instance is a fixed `.data` object. Corroborated by `0x884d00 - 0x87f7e8 = 0x5518`, matching the `[esi+0x5518]` store at 0x5bda68.\n\n**C2 PASS** — `.rdata` aligned dword counts 0/0/0 exact; unaligned scan also 0. The only 3 aligned `0x7e1964` occurrences in the image are `.text` imm32 operands (`0x40d1b8`, `0x5bda4c`, `0x5be0b0`). No dword can prove a runtime call: it names a function, it does not encode invocation.\n\n**C3 PASS** — 55 slots all in `.text`, stop dword `0x7faba0`, slot 0x48 = `0x5bda80`, slot 0x60 = `0x565bc0`, E8 to `0x5bda80` = 12 (decoded and raw-pattern site lists identical), E9 = 0, misaligned control differs 55/55. One digit error in a caveat sentence: the card says the literal range `0x7e1964..0x7e19f0` covers 37 dwords; measured 36 inclusive. Conclusion unaffected (36 < 55).\n\n**C4 FAIL** — Slot totals are exact (250 / 0 / 19 / 36 / 0; per-slot rows match 55/55). Two defects:\n\n1. **Control method is mislabeled.** The card says \"sorted unique E8 call targets inside .text, stride=154, target_count=8514.\" Unique E8 in-.text targets measure **6719**, giving stride **122**; running the method as written yields 418 / 1 / 0, not 541 / 11 / 0. `8514` is the E8 **∪** E9 in-.text target set — that universe gives stride 154 and reproduces all 55 card addresses (and the 541 / 11 / 0 totals). Reproducible, deterministic, wrongly described.\n2. **Stated cross-check number is wrong.** Card claims `COMPUTED_VS_OPERANDS_MISMATCH 0`; measured **17** disagreeing rows (decode-desync, all computed targets outside `.text`, none touching a slot or control target). Census impact: none; number impact: wrong.\n\nMinor: B3 prints 17 values under a range label of 16 dwords — the extra is `0x7fab38` at `0x7e1960`, the table's COL pointer.\n\n**C5 PASS** — Both cards preserve the boundary. Card B states verbatim that absence of direct edges does not prove no runtime virtual call and returns `MIXED_DIRECT_EDGES`, not `DATA_ONLY`. Zero hits for risky phrases across card text and both summaries. Four-piece all exact: COMMON CR=1081 + `## 2.422` (last of 410), GOAL CR=337 + `## §1475` (last of 933), LEAD_LOCK CR=137, STATUS_BOARD CR=0 / 258 lines, BOARD_ARCHIVE CR=2952.\n\n**Lead-actionable gotcha:** a naive grep for `## 1475` in the GOAL ledger returns 0 — the heading is `## ` + U+00A7 + `1475` (bytes `c2 a7`). Any recheck must match the section-sign pair or it will falsely fail.",
+      "error": null
+    }
+  ]
+}

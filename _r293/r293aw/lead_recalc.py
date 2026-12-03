@@ -18,7 +18,7 @@ text=[s for s in pe.sections if s.Name.rstrip(b'\0')==b'.text'][0]
 VA=pe.OPTIONAL_HEADER.ImageBase+text.VirtualAddress
 RAW=text.PointerToRawData
 SZ=text.SizeOfRawData
-print('TEXT', hex(VA), hex(SZ), hex(RAW))
+print('TEXT', hex(VA), 'VS', hex(t.Misc_VirtualSize), 'RS', hex(SZ), 'RAW', hex(RAW))
 def off(va): return RAW+(va-VA)
 def rd(va,n): return data[off(va):off(va)+n]
 # TSV 行数 + 载入地址->(bytes,mnem,ops) 的字典用于边界扫描(只存 text 范围, ~140万行可接受? 内存约300MB, 谨慎)
@@ -98,6 +98,6 @@ for va,code in [(0x5be128,rd(0x5be128,3)),(0x5be12b,rd(0x5be12b,2)),(0x5be12d,rd
     print(' I',hex(va),code.hex(),ins.mnemonic+' '+ins.op_str if ins else 'NONE')
 # 函数尾字节
 print('TAIL_BYTES', rd(0x5be6b8,8).hex())
-for va,code in [(0x5be6b8,rd(0x5be6b8,1)),(0x5be6b9,rd(0x5be6b9,1)),(0x5be6ba,rd(0x5be6ba,1)),(0x5be6bb,rd(0x5be6bb,1)),(0x5be6bc,rd(0x5be6bc,3)),(0x5be6bf,rd(0x5be6bf,2))]:
+for va,code in [(0x5be6b8,rd(0x5be6b8,1)),(0x5be6b9,rd(0x5be6b9,1)),(0x5be6ba,rd(0x5be6ba,1)),(0x5be6bb,rd(0x5be6bb,1)),(0x5be6bc,rd(0x5be6bc,3)),(0x5be6bf,rd(0x5be6bf,3))]:
     ins=next(md.disasm(code,va),None)
     print(' T',hex(va),code.hex(),ins.mnemonic+' '+ins.op_str if ins else 'NONE')

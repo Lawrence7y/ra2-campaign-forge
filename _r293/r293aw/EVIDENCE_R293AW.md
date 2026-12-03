@@ -26,7 +26,7 @@
 | TSV sha256 | `3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e` |
 | TSV 行数 | `1392706` |
 | ImageBase | `0x400000` |
-| PE 段 | `.text 0x401000..0x7e038d (size 0x3df38d, raw 0x1000)`；`.rdata 0x7e1000..0x811074`；`.data 0x812000..0xb79be4`；`.rsrc 0xb7a000..0xb92128`；`.detour 0xb93000..0xb95718` |
+| PE 段 | `.text 0x401000..0x7e038d (VirtualSize 0x3df38d, SizeOfRawData 0x3e0000，尾部 0xc73 字节全零填充，raw 0x1000)`；`.rdata 0x7e1000..0x811074`；`.data 0x812000..0xb79be4`；`.rsrc 0xb7a000..0xb92128`；`.detour 0xb93000..0xb95718` |
 | 脚本 | `_r293/r293aw/evidence_r293aw.py` |
 | 脚本 sha256 | `ce974d1bcc86601a195bd27a37cafeb8ab38338e6b7459aaf8e6113ee7b8ae74` |
 | 原始输出 | `_r293/r293aw/EVIDENCE_R293AW.raw.txt` |

@@ -1,0 +1,88 @@
+=== BASELINE HASHES ===
+exe_sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 PASS
+tsv_sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e PASS
+sym_sha256 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 PASS
+PE sections runtime VA: .text 0x401000+4060045 file@0x1000; .rdata 0x7e1000+196724 file@0x3e1000; .data 0x812000+3570660 file@0x412000; .rsrc 0xb7a000+98600 file@0x47e000; .detour 0xb93000+10008 file@0x497000
+tsv_rows_loaded 1392706
+
+=== B1 ANCHORS (expected hex / raw hex / TSV hex / mnemonic / operands / PASS-FAIL) ===
+0x5d75e8 expected=c7842484000000fc1a7e00 raw=c7842484000000fc1a7e00 tsv=c7842484000000fc1a7e00 mnemonic=mov operands=dword ptr [esp + 0x84], 0x7e1afc PASS
+  note: mov [esp+0x84],0x7e1afc; raw_match=True tsv_instruction_match=True
+0x5d75fa expected=899c24a4000000 raw=899c24a4000000 tsv=899c24a4000000 mnemonic=mov operands=dword ptr [esp + 0xa4], ebx PASS
+  note: mov [esp+0xa4],0 via ebx=0; raw_match=True tsv_instruction_match=True
+0x5d75fe expected=000000 raw=000000 tsv=NONE mnemonic=N/A operands=N/A PASS
+  note: tail of disp32 at 0x5d75fa, no instruction boundary; raw_match=True tsv_instruction_match=False
+0x5d7582 expected=c70074ee7e00 raw=c70074ee7e00 tsv=c70074ee7e00 mnemonic=mov operands=dword ptr [eax], 0x7eee74 PASS
+  note: mov [eax],0x7eee74; raw_match=True tsv_instruction_match=True
+0x5d79d0 expected=ff5204 raw=ff5204 tsv=ff5204 mnemonic=call operands=dword ptr [edx + 4] PASS
+  note: call [edx+4]; raw_match=True tsv_instruction_match=True
+aux_zero_stores: 0x5d75b3 xor ebx,ebx ; 0x5d75f3 mov [esp+0xa0],ebx ; 0x5d75fa mov [esp+0xa4],ebx
+anchors_ok PASS (all 5 raw-byte checks; 4 of 5 have exact TSV instruction rows, 0x5d75fe is mid-instruction)
+
+=== B2 FUNCTION 0x52ace0: FIRST INSTRUCTION TO FIRST RET ===
+function_range 0x52ace0..0x52ad48 instruction_count=40
+vptr_writes_in_52ace0 3
+  write 0x52acf5 bytes=c7060c1b7e00 mov dword ptr [esi], 0x7e1b0c imm=0x7e1b0c
+  write 0x52ad01 bytes=c7020c1b7e00 mov dword ptr [edx], 0x7e1b0c imm=0x7e1b0c
+  write 0x52ad07 bytes=c700041b7e00 mov dword ptr [eax], 0x7e1b04 imm=0x7e1b04
+rtti vptr=0x7e1b0c pVFTable=0x7e1b0c COL=0x7facd0 TD=0x8174e8
+  symbol_class=GenericNode name=.?AVGenericNode@@ name_bytes_hex=2e3f415647656e657269634e6f64654040 status=RESOLVED
+  symbols.json: name=GenericNode vfunc_count=1 vfuncs=0040E390
+rtti vptr=0x7e1b04 pVFTable=0x7e1b04 COL=0x7fad18 TD=0x817508
+  symbol_class=GenericList name=.?AVGenericList@@ name_bytes_hex=2e3f415647656e657269634c6973744040 status=RESOLVED
+  symbols.json: name=GenericList vfunc_count=1 vfuncs=0040E3E0
+
+=== B3 VTABLE SLOT SCAN FOR 0x5d7590 ===
+vtable GenericNode 0x7e1b0c slot_count=1 slots=0:0x40e390
+  exact_5d7590_hits=0
+vtable GenericList 0x7e1b04 slot_count=1 slots=0:0x40e3e0
+  exact_5d7590_hits=0
+=== B3 WHOLE .rdata 4-BYTE SCAN FOR 0x5d7590 ===
+rdata_exact_hits 0
+exact_slot_value_hits_in_identified_vtables 0
+distinction: exact vtable slot value means a dword inside a vtable equals 0x5d7590; E8 rel32 immediates in .text are code references, not slot values
+
+=== B4 DIRECT E8 CALL SITES (raw PE rel32 decode across .text) ===
+direct_callers_52ace0 19
+  {"addr": "0x525e25", "bytes": "e8b64e0000", "target": "0x52ace0", "enclosing_function_start": "0x525d88", "ecx_this_source": "0x525e14:mov ecx, esi"}
+  {"addr": "0x52cc16", "bytes": "e8c5e0ffff", "target": "0x52ace0", "enclosing_function_start": "0x52cb90", "ecx_this_source": "0x52cc11:mov ecx, edi"}
+  {"addr": "0x52ccf6", "bytes": "e8e5dfffff", "target": "0x52ace0", "enclosing_function_start": "0x52cb90", "ecx_this_source": "0x52ccf1:mov ecx, edi"}
+  {"addr": "0x5cef17", "bytes": "e8c4bdf5ff", "target": "0x52ace0", "enclosing_function_start": "0x5ceef0", "ecx_this_source": "0x5cef0b:lea ecx, [esp + 0x34]"}
+  {"addr": "0x5d75d6", "bytes": "e80537f5ff", "target": "0x52ace0", "enclosing_function_start": "0x5d7590", "ecx_this_source": "0x5d75ca:lea ecx, [esp + 0x7c]"}
+  {"addr": "0x5fb90e", "bytes": "e8cdf3f2ff", "target": "0x52ace0", "enclosing_function_start": "0x5fb8cb", "ecx_this_source": "0x5fb902:lea ecx, [esp + 0x28]"}
+  {"addr": "0x65f550", "bytes": "e88bb7ecff", "target": "0x52ace0", "enclosing_function_start": "0x65f520", "ecx_this_source": "0x65f544:lea ecx, [esp + 0x1c]"}
+  {"addr": "0x679ce2", "bytes": "e8f90febff", "target": "0x52ace0", "enclosing_function_start": "0x679cc0", "ecx_this_source": "0x679cd6:lea ecx, [esp + 0x10]"}
+  {"addr": "0x679df1", "bytes": "e8ea0eebff", "target": "0x52ace0", "enclosing_function_start": "0x679d90", "ecx_this_source": "0x679de5:lea ecx, [esp + 0x1c]"}
+  {"addr": "0x683c20", "bytes": "e8bb70eaff", "target": "0x52ace0", "enclosing_function_start": "0x683ab0", "ecx_this_source": "0x683c14:lea ecx, [esp + 0x28]"}
+  {"addr": "0x686773", "bytes": "e86845eaff", "target": "0x52ace0", "enclosing_function_start": "0x68675f", "ecx_this_source": "0x686761:lea ecx, [esp + 0x1c]"}
+  {"addr": "0x686c58", "bytes": "e88340eaff", "target": "0x52ace0", "enclosing_function_start": "0x686b20", "ecx_this_source": "0x686c48:lea ecx, [esp + 0x28]"}
+  {"addr": "0x687cfc", "bytes": "e8df2feaff", "target": "0x52ace0", "enclosing_function_start": "0x687ce0", "ecx_this_source": "0x687cf0:lea ecx, [esp + 0x20]"}
+  {"addr": "0x695312", "bytes": "e8c959e9ff", "target": "0x52ace0", "enclosing_function_start": "0x6951f0", "ecx_this_source": "0x695306:lea ecx, [esp + 0x2c]"}
+  {"addr": "0x69999a", "bytes": "e84113e9ff", "target": "0x52ace0", "enclosing_function_start": "0x699980", "ecx_this_source": "0x69998e:lea ecx, [esp + 0x30]"}
+  {"addr": "0x69a828", "bytes": "e8b304e9ff", "target": "0x52ace0", "enclosing_function_start": "0x69a3b0", "ecx_this_source": "0x69a813:lea ecx, [esp + 0xc8]"}
+  {"addr": "0x764dcf", "bytes": "e80c5fdcff", "target": "0x52ace0", "enclosing_function_start": "0x764b90", "ecx_this_source": "0x764dc3:lea ecx, [esp + 0x40]"}
+  {"addr": "0x769593", "bytes": "e84817dcff", "target": "0x52ace0", "enclosing_function_start": "0x769550", "ecx_this_source": "0x769581:lea ecx, [esp + 0x84]"}
+  {"addr": "0x76c475", "bytes": "e866e8dbff", "target": "0x52ace0", "enclosing_function_start": "0x76c290", "ecx_this_source": "0x76c469:lea ecx, [esp + 0x34]"}
+direct_callers_5d7590 6
+  {"addr": "0x5d7d5a", "bytes": "e831f8ffff", "target": "0x5d7590", "enclosing_function_start": "0x5d7ce0", "ecx_this_source": "0x5d7d56:lea ecx, [esp + 8]"}
+  {"addr": "0x5d7d86", "bytes": "e805f8ffff", "target": "0x5d7590", "enclosing_function_start": "0x5d7ce0", "ecx_this_source": "0x5d7d82:lea ecx, [esp + 8]"}
+  {"addr": "0x5d7db2", "bytes": "e8d9f7ffff", "target": "0x5d7590", "enclosing_function_start": "0x5d7ce0", "ecx_this_source": "0x5d7dae:lea ecx, [esp + 8]"}
+  {"addr": "0x5d7dde", "bytes": "e8adf7ffff", "target": "0x5d7590", "enclosing_function_start": "0x5d7ce0", "ecx_this_source": "0x5d7dda:lea ecx, [esp + 8]"}
+  {"addr": "0x5d7e0a", "bytes": "e881f7ffff", "target": "0x5d7590", "enclosing_function_start": "0x5d7ce0", "ecx_this_source": "0x5d7e06:lea ecx, [esp + 8]"}
+  {"addr": "0x5d7e36", "bytes": "e855f7ffff", "target": "0x5d7590", "enclosing_function_start": "0x5d7ce0", "ecx_this_source": "0x5d7e32:lea ecx, [esp + 8]"}
+5d7590_reachability: direct E8 callers exist (6); not only vtable-reachable
+
+=== B5 CONTROLS ===
+positive_control_vptr_write_5d7582 PASS
+positive_control_call_5d75d6 PASS
+negative_control_samples [["0x7ff908", "0x81f778", "0x7944243f", null], ["0x7ff0e8", "0x0", null, null], ["0x7e84f0", "0x12c", null, null], ["0x7efc98", "0x6301e0", "0x90909090", null], ["0x801078", "0xffffffff", null, null], ["0x802634", "0x1", null, null], ["0x7fb4d4", "0x7fb4b0", "0x7fb460", null], ["0x7e832c", "0x4b4ca0", "0x90909090", null]]
+negative_control_false_rtti_chains 0 PASS
+=== SELFCHECK ADDRESS MAP ===
+selfcheck_pass 41
+selfcheck_fail 0
+
+=== CONCLUSION ===
+constructed_types ["GenericNode", "GenericList"]
+is_5d7590_virtual_of_constructed_type False
+verdict EXCLUDED
+verdict_meaning: EXCLUDED means the hypothesis that 0x5d7590 is a virtual method of the type constructed by 0x52ace0 at 0x5d75d6 is excluded; GenericList vtable 0x7e1b04 and GenericNode vtable 0x7e1b0c each have exactly one slot and neither slot equals 0x5d7590; 0x5d7590 has 6 direct E8 callers whose ecx this-pointer is lea ecx,[esp+8] in the caller frame, consistent with a caller-provided stack object of a different class

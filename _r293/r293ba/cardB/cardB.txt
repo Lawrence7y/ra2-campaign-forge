@@ -1,0 +1,104 @@
+=== R293BA Card B - static RTTI + constructor bound forensics ===
+target vftable VA: 0x7e1964
+
+--- B6 hashes ---
+gamemd.exe sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols.json sha256 = 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+cardB.py   sha256 = 80df8d055c969cd05b63d27881564ba4f37ac8ce8d744c4037dced90bcb9ec09
+PASS B6-H1 gamemd.exe sha256 matches baseline                     73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PASS B0-PE1 DOS e_lfanew points to PE signature                   0x50
+PASS B0-PE2 optional header is PE32 (magic 0x10b)                 0x10b
+PE ImageBase = 0x400000
+  section .text    RVA=0x00001000 VA=0x00401000 VSize=0x3df38d RawPtr=0x1000 RawSize=0x3e0000
+  section .rdata   RVA=0x003e1000 VA=0x007e1000 VSize=0x30074 RawPtr=0x3e1000 RawSize=0x31000
+  section .data    RVA=0x00412000 VA=0x00812000 VSize=0x367be4 RawPtr=0x412000 RawSize=0x6c000
+  section .rsrc    RVA=0x0077a000 VA=0x00b7a000 VSize=0x18128 RawPtr=0x47e000 RawSize=0x19000
+  section .detour  RVA=0x00793000 VA=0x00b93000 VSize=0x2718 RawPtr=0x497000 RawSize=0x3000
+PASS B0-PE3 ImageBase == 0x400000                                 0x400000
+PASS B0-PE4 .text absolute VA 0x401000                            0x401000
+PASS B0-PE5 .rdata absolute VA 0x7e1000                           0x7e1000
+TypeDescriptor vftable frequency leader = 0x7f9594 (988 occurrences)
+PASS B0-TD1 TypeDescriptor vftable leader is 0x7f9594             0x7f9594
+COL scan complete: 1216 valid Complete Object Locators parsed
+PASS B0-COL1 COL parser found a plausible population              1216
+COL cross-reference scan: 1214 COLs referenced by at least one dword
+
+--- B1: COLs whose pVFTable == 0x7e1964 or in 0x7e1964..0x7e1a3c ---
+exact hits=1 range hits=1
+COL VA=0x007fab38 pVFTable=0x007e1964 (COL pointer stored at 0x007e1960) exact_0x7e1964=True
+  signature=0x0 offset=0x0 cdOffset=0x0 pTypeDescriptor=0x00816c90 pClassHierarchyDescriptor=0x007fab28
+  TypeDescriptor name bytes = 2e3f41564d6f757365436c6173734040
+  TypeDescriptor name decoded = .?AVMouseClass@@
+PASS B1-R1 RTTI presence/absence for 0x7e1964 recorded            exact=1 range=1
+
+--- B2: near-vicinity quanta ---
+COLs scanned = 1216
+COLs with pVFTable in 0x7e1900..0x7e1b00 = 7
+  pVFTable=0x007e192c COL=0x007fa9a0 name=.?AV?$VectorClass@PAVObjectClass@@@@
+  pVFTable=0x007e195c COL=0x007fa9b8 name=.?AVMouseClass@@
+  pVFTable=0x007e1964 COL=0x007fab38 name=.?AVMouseClass@@
+  pVFTable=0x007e1a44 COL=0x007faba0 name=.?AV?$DynamicVectorClass@PAVMixFileClass@@@@
+  pVFTable=0x007e1a64 COL=0x007fabd0 name=.?AV?$VectorClass@PAVMixFileClass@@@@
+  pVFTable=0x007e1af4 COL=0x007fac88 name=.?AVCCINIClass@@
+  pVFTable=0x007e1afc COL=0x007fac20 name=.?AV?$List@PAUINISection@INIClass@@@@
+PASS B2-N1 no fabricated name emitted                             range hits=1
+
+--- B5 positive control: 5 known RTTI names from same parser ---
+  COL 0x007fa4d8 -> .?AVCDFileClass@@
+  COL 0x007fa590 -> .?AVCCFileClass@@
+  COL 0x007fa5d8 -> .?AV?$VectorClass@USubzoneConnectionStruct@@@@
+  COL 0x007fa640 -> .?AV?$DynamicVectorClass@PAVTechnoClass@@@@
+  COL 0x007fa6a8 -> .?AV?$DynamicVectorClass@PAVBombClass@@@@
+PASS B5-P1 parser reproduced >=5 distinct RTTI names              count=5
+negative control: COLs with pVFTable = 0x7e1965 (misaligned) = 0
+PASS B5-N2 misaligned pVFTable 0x7e1965 has no COL                hits=0
+
+--- B3: constructor sites and large-displacement writes ---
+raw imm32 0x7e1964 occurrences in .text = 4
+  0x0040d1b8 bytes=e8f7870064197e00
+  0x0040d297 bytes=5657c70364197e00
+  0x005bda4c bytes=33c0c70664197e00
+  0x005be0b0 bytes=00c7450064197e00
+known candidate sites re-derived from raw scan: ['0x40d1b2', '0x40d295', '0x5bda4a', '0x5be0ad']
+PASS B3-R1 raw scan re-derived >=2 known constructor sites        rederived=['0x40d1b2', '0x40d295', '0x5bda4a', '0x5be0ad']
+insn.tsv rows parsed = 1392706
+PASS B3-I1 insn.tsv is populated                                  1392706
+ret/retf instruction count in insn.tsv = 31082
+site 0x0040d1b2: containing function (0x0040d1a5, 0x0040d1fe], large writes=0
+  no write with destination base esi/ecx/eax and displacement >= 0x5000
+site 0x0040d295: containing function (0x0040d286, 0x0040d2ee], large writes=0
+  no write with destination base esi/ecx/eax and displacement >= 0x5000
+site 0x005bda4a: containing function (0x005bda34, 0x005bda75], large writes=5
+  LARGEST displacement = 0x5568 (base=esi) at 0x005bda62
+  instruction bytes = 898668550000
+  disassembly = mov dword ptr [esi + 0x5568], eax
+    +0x05568 0x005bda62 898668550000         mov dword ptr [esi + 0x5568], eax
+    +0x05564 0x005bda5c 898664550000         mov dword ptr [esi + 0x5564], eax
+    +0x05560 0x005bda56 898660550000         mov dword ptr [esi + 0x5560], eax
+    +0x0555c 0x005bda50 88865c550000         mov byte ptr [esi + 0x555c], al
+    +0x05518 0x005bda68 c786185500005c197e00 mov dword ptr [esi + 0x5518], 0x7e195c
+site 0x005be0ad: containing function (0x005bdf67, 0x005be6bf], large writes=0
+  no write with destination base esi/ecx/eax and displacement >= 0x5000
+global largest this-register write displacement = 0x5568
+object size lower bound from write at 0x005bda62: >= 0x556c bytes
+raw image bytes at 0x005bda62 = 898668550000
+PASS B3-V1 TSV instruction bytes match raw .text image            tsv=898668550000 raw=898668550000
+
+--- B4: symbols.json exact-match cross-check (secondary only) ---
+symbols.json classes = 988
+classes with vtable_va exactly 007E1964 = 1
+  exact class name = MouseClass
+  type_descriptor_va=0x00816C90 col_va=0x007FA9B8 vtable_va=0x007E1964
+  vfunc_count=55
+  CAVEAT secondary col_va differs from independent exact COL ['0x7fab38']; class name agrees.
+  exact symbol at 0x0040d1b2 = NONE
+  exact symbol at 0x0040d295 = NONE
+  exact symbol at 0x005bda4a = NONE
+  exact symbol at 0x005be0ad = NONE
+PASS B4-S1 symbols.json cross-check completed with exact matches only exact_vft=['MouseClass']
+
+--- B6 final self-check summary ---
+PASS B6-S1 all required sections B1-B5 emitted                    
+PASS B6-S2 no backticks in evidence output                        backticks=0
+VERDICT: RTTI_NAMED
+TOTAL PASS=18 FAIL=0

@@ -1,0 +1,151 @@
+R293BF AUDIT - deepseek family - readonly cross-family verification
+Workdir /home/t628/projects/ra2-campaign-forge. gamemd.exe never started. Only this file written.
+Tools: python3 + pefile. Streaming TSV parse. No writes to evidence, cards, or four-piece files.
+
+PREFLIGHT - hashes measured in this pass
+  ra2bench/gamemd.exe                      73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  _r281_lead/insn.tsv                      3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  _r293/r293bd/cardA/cardA.txt             dae57738c83be1c636763e485805d9889bdb41be3b7c184707d13cb99326f868
+  _r293/r293bd/cardA/summary.json          90927b214e1a469fdd2b7f1f86cacac95b8db9b86e58f84ad4fc71e1e7b7fa80
+  _r293/r293be/cardB/cardB.txt             dfb7fade73e4266a54e40612f744150b10d7b429a02b4bf1898de65ada93538d
+  _r293/r293be/cardB/summary.json          1c6c4cdda858f1ce6aa23b7e07171cec51a3b7652f8c8daafb427840a859e6a0
+  baselines: exe 73201cc0...fcf67476 MATCH; tsv 3677ef4c...555bd6e MATCH
+
+C1 - direct E8/E9 to 0x5bda40 and ctor byte/insn identity: PASS
+  E8 rel32 rows parsed ......................... 68245 (all with 0x target operand)
+  E9 rel32 rows parsed ......................... 3293
+  decoded E8 landing exactly on 0x5bda40 ........ 1  (claim: zero-or-traceable)
+  decoded E9 jumps to 0x5bda40 .................. 0
+  independent raw .text E8 scan target 0x5bda40 . 1  sites=['0x40d195']
+  bytes at site 0x40d195 ........................ e8a6081b00  rel32=0x1b08a6  va+5+rel=0x5bda40 MATCH
+  raw 6 bytes at 0x5bda4a ....................... c70664197e00  equal to c70664197e00 = True
+  TSV row at 0x5bda4a ........................... mnemonic=mov operands=dword ptr [esi], 0x7e1964
+  ctor bytes 0x5bda40..0x5bda75 ................. 568bf1e848480d0033c0c70664197e0088865c550000898660550000898664550000898668550000c786185500005c197e008bc65ec3
+  this-argument trace at site 0x40d195: ecx set by mov ecx,0x87f7e8 at 0x40d190 (5 bytes before,
+     no intervening write; the 40-insn window 0x40d13c..0x40d195 contains zero call instructions,
+     so no allocator result can reach ecx). 0x87f7e8 is in .data (VA base 0x812000), i.e. static storage.
+  corroboration that 0x87f7e8 is the object base: the block at 0x40d1b0 writes [0x87f7e8]=0x7e1964 and
+     [0x884d00]=0x7e195c, and 0x884d00 - 0x87f7e8 = 0x5518, exactly the [esi+0x5518] store at 0x5bda68.
+  Measured answer: NOT zero. One direct E8 with a fully traceable this.
+  Narrower wording (card A says "caller-supplied static global"): the caller does not pass a pointer;
+     it hardcodes the absolute address of a fixed .data object. Defensible text: one direct E8 at 0x40d195
+     loads ecx with the immediate 0x87f7e8, so the constructed instance is a fixed static-storage object,
+     not heap-allocated and not a caller-parameterised this.
+C1 = PASS
+
+C2 - raw aligned dword counts 0x5bda40 / 0x5bda4a / 0x7e1964 : PASS
+  .rdata  aligned dwords (mod 4 from section raw start):
+     0x5bda40   count=0  addrs=[]
+     0x5bda4a   count=0  addrs=[]
+     0x7e1964   count=0  addrs=[]
+  .data   aligned dwords (mod 4 from section raw start):
+     0x5bda40   count=0  addrs=[]
+     0x5bda4a   count=0  addrs=[]
+     0x7e1964   count=0  addrs=[]
+  .text   aligned dwords (mod 4 from section raw start):
+     0x5bda40   count=0  addrs=[]
+     0x5bda4a   count=0  addrs=[]
+     0x7e1964   count=3  addrs=['0x40d1b8', '0x5bda4c', '0x5be0b0']
+  .rdata unaligned count (every byte offset, section range 0x7e1000 + 0x31000 raw):
+     0x5bda40   count=0
+     0x5bda4a   count=0
+     0x7e1964   count=0
+  whole-file aligned counts ..................... 0x5bda40=0 0x5bda4a=0 0x7e1964=3
+  the only three aligned occurrences of 0x7e1964 are .text immediates at 0x40d1b8, 0x5bda4c, 0x5be0b0
+     (imm32 of a mov store), i.e. operands, not pointers. Card A count of zero in .rdata is exact.
+  Can such a dword prove a runtime call? No. A dword equal to a code VA is a data pointer (vtable slot,
+     RTTI/COL field, or table entry); it names a function, it does not encode a call. A call requires an
+     executed E8/E9 or an indirect call site plus a runtime register value. Here all three counts are zero,
+     so there is nothing to interpret; and the three .text imm32 hits show a dword match would only prove
+     operand data, never invocation.
+C2 = PASS
+
+C3 - card B table shape and E8/E9 census : PASS
+  55 dwords at 0x7e1964 + 4*i (i=0..54) ......... n=55 all_in_text=True text=[0x401000,0x7e038d)
+  stop dword at 0x7e1a40 ....................... 0x7faba0 expected 0x7faba0 MATCH
+  slot at byte offset 0x48 (VA 0x7e19ac) ....... 0x5bda80
+  slot at byte offset 0x60 (VA 0x7e19c4) ....... 0x565bc0
+  duplicate slots .............................. 0
+  dwords just past the stop .................... ['0x40d850', '0x40d5a0', '0x40d720'] (back in .text, so the 55 boundary is sharp)
+  E8 direct calls to 0x5bda80 .................. decoded=12 raw-pattern=12  identical site list=True
+  E9 jumps to 0x5bda80 ......................... 0
+  misaligned control 0x7e1965+4*i vs aligned ... differs in 55 of 55 dwords
+  Note (arithmetic, caveat sentence only): card B B1 says the literal range 0x7e1964..0x7e19f0 covers 37
+     dwords. Measured: (0x7e19f0-0x7e1964)/4 = 35 offsets, 36 dwords inclusive. The conclusion that the
+     card literal range cannot bound the 55-slot table still holds (36 < 55); the digit 37 is wrong.
+C3 = PASS
+
+C4 - totals for all 55 slots and control sample : FAIL (totals exact; control method as written is not reproducible)
+  recomputed per-slot census matches card B B1 and B2 rows for 55/55 slots, zero mismatches.
+  E8 total ..................................... 250  (card B 250)
+  E9 total ..................................... 0  (card B 0)
+  slots with zero direct edges ................. 19  (card B 19)
+  slots with E8 > 0 ............................ 36  (card B 36)
+  slots with E9 > 0 ............................ 0  (card B 0)
+  zero + e8positive = 19 + 36 = 55 consistent; highest in-degree slot idx 14 target 0x4f42f0 e8=113
+  SUBCHECK FAIL - control method as written:
+     card B states: fixed-stride sample of sorted unique E8 call targets inside .text, stride=154,
+     target_count=8514. Measured: unique E8 targets inside .text = 6719, so 55-stride = 122, not 154.
+     8514 is the size of the E8 UNION E9 unique-target set inside .text; that union gives stride 154,
+     and it reproduces all 55 of the card addresses exactly (55/55). The E8-only reading reproduces 1/55.
+     Running the method exactly as written (E8-only, stride 122) yields E8 total 418, E9 total 1, zero-direct 0,
+     versus the card control totals 541 / 11 / 0. The card numbers are only reachable via the union universe:
+     union recompute = E8 541, E9 11, zero-direct 0, max slot 0x43ae50 e8=279.
+     So the sample is reproducible and deterministic, but the universe is mislabeled: it is targets of
+     leading-edge inserts of both E8 and E9, not of E8 alone.
+  SUBCHECK FAIL - stated cross-check number: card B header says COMPUTED_VS_OPERANDS_MISMATCH 0 and its
+     selfcheck list claims computed_vs_operands_agree true. Measured: 17 disagreeing rows
+     (computed va+5+rel32 vs the operands column), all 17 with a computed target outside .text, 0 touching
+     any of the 55 slots. They are decode-desync rows (example 0x409ff2 bytes e8870085c0 operands 0xc0c5a07e).
+     Impact on census: none - no desync target lands on a slot or a control target - but the number is wrong.
+  Also minor: card B B3 prints 17 values while labelling the range 0x7e1920..0x7e195f, which is 16 dwords.
+     The extra value is 0x7fab38, the dword at 0x7e1960, which is the COL pointer for the table, not a slot.
+C4 = FAIL
+
+C5 - boundary wording and four-piece invariants : PASS
+  Card B preserves the limit verbatim: "incoming E8/E9 edges identify direct code targets; absence of direct
+     edges alone does not prove no runtime virtual call." Its verdict is MIXED_DIRECT_EDGES, not DATA_ONLY.
+  Card A claims no runtime vptr value and no runtime object type; its A2 conclusion covers only static origin
+     (static global, no allocator in window). Its verdict CONCRETE_CALL_SITE is about a static call landing,
+     which C1 confirms. Neither card converts absence of direct edges into absence of indirect virtual calls.
+  Scanned both card texts and both summaries for the phrases runtime vptr, proves no indirect, no virtual call,
+     runtime object type, heap-allocated, and proves that absence: zero hits.
+  Four-piece measured (CR, LF, bytes, marker):
+     lead/next_re_20261117_r14/R14_COMMON.md        CR=1081  LF=20644  bytes=3319238  marker=1
+     lead/GOAL_THREE_TARGETS_20261018.md            CR=337   LF=52444  bytes=6253898  marker=1
+     lead/LEAD_LOCK                                 CR=137   LF=12601  bytes=2439623  marker=None
+     lead/next_re_20261117_r14/STATUS_BOARD.md      CR=0     LF=258    bytes=38948    marker=None
+     lead/next_re_20261117_r14/BOARD_ARCHIVE.md     CR=2952  LF=13742  bytes=2552416  marker=None
+  claimed -> measured:
+     R14_COMMON CR=1081 ............ 1081  PASS
+     R14_COMMON section 2.422 ...... occurrences=1 (need 1); it is the last of 410 numbered 2.x sections  PASS
+     GOAL ledger CR=337 ............ 337  PASS
+     GOAL section 1475 ............. heading is the section-sign form, occurrences=1; it is the last of 933 numbered sections, max=1475  PASS
+     LEAD_LOCK CR=137 .............. 137  PASS
+     STATUS_BOARD CR=0, lines<=300 . CR=0 lines=258  PASS
+     BOARD_ARCHIVE CR=2952 ......... 2952  PASS
+  Naive ASCII grep for the literal "## 1475" returns 0 because the heading is "## " plus U+00A7 plus 1475.
+     Any lead-side recheck must match the section-sign byte pair c2 a7 or the check will falsely fail.
+C5 = PASS
+
+REPRODUCIBLE MINIMAL COMMANDS (no backticks, copy as-is)
+  1. constructor bytes and insn identity:
+     python3 -c "import pefile;e=open('ra2bench/gamemd.exe','rb').read();p=pefile.PE('ra2bench/gamemd.exe',fast_load=True);o=0x1000+(0x5bda40-0x401000);print(e[o:o+0x36].hex());print(e[o+10:o+16].hex())"
+     rg -n "^005bda4a" _r281_lead/insn.tsv
+  2. E8/E9 census to a target and 55-slot totals:
+     python3 -c "import collections;c=collections.Counter();[c.update([int(l.split(chr(9))[0],16)+5+int.from_bytes(bytes.fromhex(l.split(chr(9))[1][2:10]),'little',signed=True)]) for l in open('_r281_lead/insn.tsv') if l.split(chr(9))[1][:2]=='e8'];print(c[0x5bda40],c[0x5bda80])"
+  3. rdata aligned dword counts:
+     python3 -c "e=open('ra2bench/gamemd.exe','rb').read()[0x3e1000:0x3e1000+0x31000];print([sum(1 for o in range(0,len(e)-3,4) if int.from_bytes(e[o:o+4],'little')==v) for v in (0x5bda40,0x5bda4a,0x7e1964)])"
+  4. four-piece CR counts:
+     python3 -c "import sys;[print(p,open(p,'rb').read().count(b'\r')) for p in sys.argv[1:]]" lead/next_re_20261117_r14/R14_COMMON.md lead/GOAL_THREE_TARGETS_20261018.md lead/LEAD_LOCK lead/next_re_20261117_r14/STATUS_BOARD.md lead/next_re_20261117_r14/BOARD_ARCHIVE.md
+
+VERDICT TABLE
+  C1 PASS - one direct E8 (not zero), this traceable to static .data object 0x87f7e8; raw and TSV positive controls exact
+  C2 PASS - .rdata aligned counts 0/0/0 exact; no dword match can prove a call
+  C3 PASS - 55 slots, all in .text, stop 0x7faba0, slots 0x48/0x60 exact, E8 to 0x5bda80 = 12, E9 = 0 (caveat digit 37 should be 36)
+  C4 FAIL - slot totals exact (250/0/19/36/0) but control method as written is not reproducible (E8-only gives stride 122 and 418/1/0, not 154 and 541/11/0) and the stated COMPUTED_VS_OPERANDS_MISMATCH 0 measures 17
+  C5 PASS - boundary wording preserved in both cards; all five four-piece invariants measure exactly as claimed
+  Overall: 4 PASS, 1 FAIL. The FAIL is a method-label and self-check-number defect in card B control B3 plus one
+  cross-check number; it does not change any of the 55 slot counts, the E8/E9 totals, or the MIXED_DIRECT_EDGES verdict.
+  The one substantive correction: card B B3 control must be described as a stride sample of the union of E8 and E9
+  leading-edge in-.text targets (8514, stride 154), not of E8 targets alone.
