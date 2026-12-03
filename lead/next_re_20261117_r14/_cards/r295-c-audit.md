@@ -1,33 +1,19 @@
-# R295-C-AUDIT — 只读复核 R295-A/B 静态取证结论
+# R295DC — 跨家族只读审计（R295A/R295B）
 
-## 身份与任务
+身份：audit，provider deepseek，model work/cn:deepseek-v4.1-flash，上限 50 轮。只读，不写任何文件、不改代码。
+工作目录：/home/t628/projects/ra2-campaign-forge
+审查对象：_r295/r295a/cardA.py、_r295/r295a/cardA.txt、_r295/r295b/cardB.py、_r295/r295b/cardB.txt（若缺失明确写未见），以及主会话随后提供的独立复算摘要。
 
-你是跨家族只读审计员。只读，不改任何文件，不跑门禁。工作目录 /home/t628/projects/ra2-campaign-forge。用一条命令或一组脚本一次算出全部证据，禁止逐条命令磨预算。预算 50 轮内一次交付。报告写入 _r295/C_AUDIT.md（这是唯一允许写的文件）。卡面与报告不要使用反引号字符。
+## 审计事项（一次完成，输出 P1..P8）
+P1. 两卡 T1..T6 是否都有实测数字/地址，还是预估/省略/编造，逐项标注完整/缺失/疑似编造。
+P2. A 卡 esi 赋值链判定是否与 insn.tsv 操作数语法一致；抽查至少 3 条。
+P3. A 卡“ecx 来自 esi 的子对象构造”判据是否严格，是否把全局函数误判为成员构造，指出反例风险。
+P4. B 卡 IAT 名解析方法是否正确（pefile import table 的 name/address 对齐），抽查至少 2 个导入名。
+P5. B 卡间接 call 目标槽地址计算是否正确（ModRM/SIB），抽查至少 2 条。
+P6. 两卡 PE 原始字节窗口 hex 串是否与 ra2bench/gamemd.exe 原始字节一致，用 pefile 按 RVA 读至少 3 段复核。
+P7. 正反控是否齐全，SELFTEST 是否真跑；是否有只靠 self-test 掩盖口径错误（参考 R297DB 教训）。
+P8. 是否有越界表述：静态地址称运行期对象身份、静态相邻称运行期成对对象、把栈槽写称字段写、臆造 C++ 类名或 API 名。
 
-## 待审计的命题（来自执行卡 #1096 / #1097）
-
-A1. 全语料 +0x28 位移写类 2385、读源 3628、cmp 97、lea 1203；非栈基址写 367 条。正控 5d5fe6 cmp [eax+0x28],ecx 与 697f29 mov eax,[eax+0x28] 均被捕获。
-A2. 0x5d5f30 函数体 5d5f30..5d5ff8 内对 +0x28 仅 1 条 cmp、0 写；0x5d5e10 体内对 +0x28 0 访问、0 写。两函数都不写 +0x28。
-A3. 容器 0xabfda0 字段 Items=abfda4 / Count=abfdb0 / Capacity=abfdb4；5d5e10 在 5d5ec7 a1a4fdab00 + 5d5ecd 8b00 取 Items[0] 返回，是 GetFirstElement；全语料 82 处容器写全落 header，7 个 vtable 槽与 7 个容器操作函数体内非栈 +0x28 写全为 0。
-A4. 5d5f30 的 16 个直接调用者 ecx 最近来源 [0xa8b250]=5、[0xa8b23c]=0、其它=11；调用后对返回指针 +0x28 无写。
-A5. 裁决 H2：静态语料中无可证的 MultiplayerGameMode 元素 +0x28 写站点；367 条非栈基址写是 Upper bound，需动态类型确认才能完全排除。
-
-B1. 五个 GameMode 字面量宿主分别为 697f10 / 698f90 / 6990a0 / 6994f0 / 69a3b0；除 697f10 经 697f24 call 5d5e10 + 697f29 mov [eax+28] 外，其余四处无 5d5f30/5d5e10 查表链；ecx/this 来源分别是外部参数 ebx=[esp+1c]、外部参数 edi=[esp+24]、this 方法集成员但无查表链、外部参数 ecx 入栈、外部对象字段 [ebx+188]。
-B2. 6991b1 对称写侧数据流：6991a0 8b4604 mov eax,[esi+4] 非空则 6991a9 8b4828 mov ecx,[eax+28] 作值，6991b1 68d0ef8300 压 GameMode，6991bb b9c0708800 置 ecx=0x8870c0（全局对象非 0xa8b238），6991c0 call 5275c0 写出；不经 5d5f30。宿主 6990a0 与 6980c0 同属 this 方法集但函数体内无查表链。
-B3. 从 5d5e10/5d5f30 返回指针位移直方图 +0x20:2、+0x28:9、+0x44:1、+0x58:1、+0x14a0:1；+0x28 读 9 写 0。
-B4. 裁决 H2：五处宿主不同源，H1「同一单例 + 同一查表链」无一处同时满足。
-
-## 主会话已复算通过的部分（不必重复，但可用独立口径交叉检验）
-
-- insn.tsv sha256 3677ef4c，1392706 行；gamemd.exe sha256 73201cc0…f67476。
-- 0x5d5fe6 字节 394828；0x697f29 字节 8b4028；0x6991a0 字节 8b4604；0x6991a9 字节 8b4828；0x6991bb 字节 b9c0708800；0x6991c0 字节 e8fbe3e8ff。
-- 0x83efd0 引用 6（697f31/698413/698fa6/6991b1/699822/69a62b），83efcf/83efd1 为 0；call 5d5f30 计数 16、call 5d5e10 计数 15；6990a0 函数体 248 条内无 5d5f30/5d5e10。
-- A/B 报告与脚本反引号数 0。
-
-## 审计要求
-
-1. 用独立口径复算 A1..A5 和 B1..B4 的关键数字，特别检查：(a) A1 的「写类 2385」是否把 cmp/lea 或栈基址误算；(b) A2 的函数边界定界是否准确；(c) A4 的 ecx 来源统计是否把 liveness 搞错；(d) B1 的「H1 无处成立」是否因 6991b1 属 this 方法集而被误判，给出「this 成员」与「查表链」两条独立打分；(e) B2 数据流中 eax 是否真的可证为元素指针还是可能为其它对象；(f) 两卡 H2 的「静态不可证写」是否被过度解读为「必然无写」。
-2. 每条给 CONFIRMED / PARTIAL / REJECTED，附你自己的地址+字节级证据。
-3. 检查 A/B 报告是否自洽：同一事实两卡口径冲突时列出并裁决。
-4. 不要追查 harness / server.py / re_guardian.py / re-tool 源码、历史轮次取消原因、COMPACT_STATE 槽窗口字节边界、st_mtime_ns 时间戳或控制字符元普查。
-5. 一次交付全部 9 条命题，禁止分多轮逐条命令试探。
+## 纪律
+- 一次完成全部审计，输出逐条 P1..P8 结论与证据地址/字节，禁止逐条命令磨预算。
+- 卡面与报告禁止反引号，不写文件，不追查 harness/server.py/re_guardian.py/re-tool 源码、历史取消原因、COMPACT_STATE 槽窗口、st_mtime_ns、控制字符普查。

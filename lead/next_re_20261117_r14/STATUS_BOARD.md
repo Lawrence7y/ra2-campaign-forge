@@ -1,30 +1,3 @@
-## R293T（2026-12-02）· 0x490490 清理序列全展开 + 调用方回溯定名 ConvertClass + 四处 +0x38 判空同义
-- 两问：0x4904a6..0x4908c8 是否循环；四处 vptr 形态比较 opcode 差异是否同义。判据为向后跳转/字段步进/间接调用位移与比较寄存器溯源。
-- 0x490490 入口 0x490490/首 ret 0x490b8a/630；窗口 0 向后跳转、字段 4 字节步进、56 个 ff10/ff12 disp0 间接调用、0x490563 写回清零 ⇒ 编译期全展开清理。
-- 调用方回溯补出类身份：0x49040a/0x4911df/0x49121a 双证，两薄壳装 0x7e5358=ConvertClass（虚函 0x491210）；全语料 3 处 vptr 安装。四处 +0x38 形态均为成员判空（零寄存器 xor edi/ebx 溯源）。
-- 统计口径：Card B 口径 3bcf×3/85c9×16/3bcb×4；主会话含 SIB 口径 85c9×25（口径差异）。task 1194/1195 hy4flash-free 14/40 轮 33/58 PASS 无 OVERTIME；审计 1196 未交付产物（如实记录）；主会话 39 PASS/0 FAIL。
-- 未取得：运行期实例/动态类型/间接落点须 win-main；门禁 check_disc exit 0，台账 F24/F29/F23/F35。证据 _r293/r293t/EVIDENCE_R293T.md。
-
-
-## R293U（2026-12-02）· ConvertClass 56 清理槽全表 + 索引式 +0x38 语义 + strict_sib 审计订正
-
-- 本轮追问：0x490490 的 56 个 ff10/ff12 调用各自来自哪些 this 字段、能否落到具体类；0x59e2ea 的 [ecx+edx+0x38] 与 0x59e2f2 的 [eax+0x38] 是否同义。
-- Card A：56 调用 ff10 28 / ff12 28，严格同构 mov ecx,[esi+disp] -> cmp ecx,edi -> je -> mov eax|edx,[ecx] -> push 1 -> call [reg] -> mov [esi+disp],edi；56 disp 互异，0x0c..0xe8 步长 4，含 0x38、不含 0x178。0x48e740 构造零写这些槽，0x48e93b 装 0x7e5358=ConvertClass，0x48e955 push 0x100 -> 0x48e95f +0x178；56 槽归 ConvertClass 成员对象家族，pointee 类静态不可判。
-- Card B：0x59e2ea 8b4c1138 base=ecx（0x59e2e5 shl ecx,4）、index=edx（0x59e2c2 [0xabed10]）、scale1/disp0x38，cmp ecx,esi 中 esi=[ebx+0x308] 非零源；0x59e2f2 为独立标量 [eax+0x38]，cmp ecx,edi 且 edi=xor edi,edi，才是严格判空。两链无 ff /2，窗口唯一直接 call 0x59e30f -> 0x578290。索引式数组语义静态不可判。
-- 子代理：1198/1199 hy4flash-free/exec 31/33 轮，42/55 PASS，1199 OVERTIME；1200 deepseek/audit 27 轮 OVERTIME，总体 FAIL：strict_sib=13 不符其自身严格定义，正确同寄存器+零源口径为 9；另测得构造字段 95 个不同位移（含 [esi] vptr 则 96），Card A 的 96 属混合口径。
-- 主会话 lead_recalc 57 PASS/0 FAIL：复现 Card B 口径 strict_sib=13、审计修正口径 9、sib 候选 30、标量 8b4e38 77、严格标量 16；check_disc exit 0；无孤儿进程。证据 _r293/r293u/EVIDENCE_R293U.md。
-## R294A (2026-12-02 22:35)
-
-- 静态本体主攻：0x48e740 清零 88 槽，0x490490 清理 56 槽为前缀；三调用方两类；task 1202 hy4flash-free/exec 申请80实跑35轮 403 PASS/0 FAIL；task 1203 deepseek/audit 产物 audit.txt 在声明2 NameError 中断，主会话 final_recalc.py 14 PASS/0 FAIL 全量复算；88槽修正来自审计声明1并已复算。证据 _r294/r294a/EVIDENCE_R294A.md。
-## R295 (2026-12-02)
-
-- 静态本体主攻：0x556520 证伪构造器说（ret 4/零调用者/标量删除析构器），真构造器 0x555da0 三调用者，构造顺序与析构镜像；0x5f1960 +0x38 拥有指针 6 调用者无本地播种、14 处立即数写其中 6 处 vtable；0x59e2ea 步长 0x50、0x59e2f2 哨兵槽，否认同布局族。task 1205/1206 hy4flash-free/exec，task 1207 deepseek/audit 实跑44轮 OVERTIME；lead_recalc 34 PASS/0 FAIL，audit_recalc 21 PASS/0 FAIL。证据 _r295/EVIDENCE_R295.md。
-## R293F (2026-12-02)
-
-- 静态本体主攻：0x5f1960 [esi+0x38] 虚拟清理与 6 处 VectorClass RTTI 宿主排除，pointee 静态未决；构造/析构非字节镜像仅共享 vptr；真构造器调用点订正。task 1209/1210 hy4flash-free/exec，1211 deepseek/audit；lead_recalc 38 PASS/0 FAIL。证据 _r293/r293f/EVIDENCE_R293F.md。
-## R293V (2026-12-02)
-
-- 静态本体主攻：全局 [0xabed10] 拥有指针与 dim^2*0x50 分配链定案；0x5f1960 调用者宿主类属 NullModemClass/ConnManClass 排除 ConvertClass 路径，pointee 静态未决。free 卡 1213/1214（16/35 轮），审计 1215（37 轮 OVERTIME，78 PASS，6 CONFIRMED/1 PARTIAL），主会话复算 37 PASS/0 FAIL；入口订正 0x5f0180。证据 _r293/r293v/EVIDENCE_R293V.md。
 ## R293W (2026-12-03)
 
 - 静态本体主攻：0x58bdc0 定为无 vptr 的 0x50 槽部分初始化器（28 条、ret c3、+0x38 清零、+0x4a=1、偏移并集 65），0x59d510 真边界订正为 0x59e62f（1077 条，+0x38 对象访存 14 处），+0x38 哨兵替换与网格槽读分离。free 卡 1217/1218 实跑 66/26 轮（1217 OVERTIME），审计 1219/1220 实跑 38/26 轮（1219 OVERTIME），主会话复算 57 PASS/0 FAIL；证据 _r293/r293w/EVIDENCE_R293W.md。
@@ -248,3 +221,46 @@
 - Q2：slot0 七体 12 指令结构同构、slot1 六体 20 指令结构同构；严格 8 位掩码 12 组、任意位宽 1+1 组；七 slot0 全写基类 vptr 0x7eee74，子类 vptr 安装点另证。
 - free 1364 9 轮/3.48 分、1365 11 轮/1.87 分、audit 1366 12 轮/5.15 分均无 OVERTIME；主会话 lead_recalc 88/88 PASS。F01 升 V656，门禁 C19/C20 绿、exit 1、2 FAIL（C16/C16b），C11 12 claims-none；F23/F35 不裁定不回填。
 - 证据 _r293/r293dc/EVIDENCE_R293DC.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
+
+## 第 293 轮 · R293DD 派生 vptr 静态写站点
+- 问题：六个派生 vt 的写入点是否在静态流中、是否在六个 slot1 callee 内。H1/H2 由 exact-immediate 全语料扫描 + PE 字节 + 函数体边界区分。
+- 交付：六个派生 vt 各 1 处唯一 store（0x5d7e1c/0x5d7df0/0x5d7dc4/0x5d7d98/0x5d7d6c/0x5d7d45），PE 字节一致，ret 括号 (0x5d7cd6,0x5d7e49]；六个 callee 内派生 vt 命中 0，MPCooperative 首 ret 经 tail jmp 至 0x5c163c。栈槽 store 与对象 vptr 安装严格区分。
+- free 1368 5 轮、1369 28 轮无 OVERTIME；audit 1370 17 轮 OVERTIME、A1-A6 全 PASS 且提语义边界；主会话 73/73 PASS。F01 升 V657 并补钉旧 7 条 EVID 路径，facts_floors 581/471 绿；check_disc exit 1、2 FAIL（C16/C16b），C19/C20 绿。
+- 证据 _r293/r293dd/EVIDENCE_R293DD.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
+
+## 第 294 轮 · R294DE 注册函数外部调用者与标签串
+- Q1 H1：0x5d7ce0 为真实入口，0x52caf6 call 0x5d7ce0 唯一外部直接入边，PE 字节 e8e5b10a00；correction: 0x5d7cd6 是 ret，card A 原目标与正控取错已由审计与主会话复算订正。
+- Q2 H1：五串 Cooperative/FreeForAll/Unholy/Siege/ManBattle 关联五张派生 vt 的 RTTI 名，0x7eeebc 无 push；td+8 签名 0x56413f2e、td+0=0x7f9594，是卡面口径误植而非数据反例。
+- free 1372 11 轮/4.92 分、1373 15 轮/2.0 分、audit 1374 5 轮/2.13 分均无 OVERTIME；主会话 lead/followup/caller 与 audit 10/11（1 项脚本正则假 FAIL）复算。FACT_INDEX V658 尝试回退 V657，G2/G3f 绿；check_disc exit 1、2 FAIL（C16/C16b）现态。
+- 证据 _r294/EVIDENCE_R294.md。未启动游戏，无孤儿，CR 1081/337/137/0/2952 全绿。
+## 第 295 轮 · R295LEAD Game Init 宿主定性 + Initializer 六分支同构
+- 开局问题：0x52caf6 的 call 0x5d7ce0 是模式表注册总入口还是一次性初始化钩子；0x5d7ce0 六条 vptr 分支是否同构。判据：宿主字符串/入边/全局写形态，六分支 push 标签与三-call 实参。
+- A 卡 #1376 hy4flash-free/exec 31/80 轮：H2；宿主 0x52c9c4..0x52cb4c 101 指令、末 ret 0x52cb4c，Init Commands/Game Init Completed 两串，call/jmp 入边 0/0/1（0x5d7ce0 唯一来自 0x52caf6），mode 数组 8 次迭代；0x52c963 jne 回边 ⇒ 措辞限定零 call/jmp 入边。
+- B 卡 #1377 hy4flash-free/exec 21/80 轮：H1；六 store 0x7eeebc/b0/a4/98/8c/80 与六 push 标签 Battle..Cooperative 一一对应，卡面 0x7eeebc 无标签系口径误植；0x7b4630 41 条构造薄壳、0x7b46f0 11 条析构薄壳，反控 20+20 PASS。
+- 审计 #1378 deepseek/audit 35/50 轮 [OVERTIME 10.7 分]：A 5/5 PASS、B 2 REFUTED 均卡面锚点错；三项提醒（jne 回边、逆序注册、产物重写快照）主会话复算采纳。主会话 45 PASS/1 卡面假 FAIL，insn.tsv 3677ef4c、gamemd.exe 73201cc0。
+- 门禁 exit 1、2 FAIL（C16 348/350、C16b 22，新增 2.437 结构性递增），C19/C20 绿、FACT_INDEX V657 三路一致未回退。四件套 2.437/§1490/TT/看板 295 轮；备份 wx 独占 + 旧 sha/CR 断言。证据 _r295/r295lead/EVIDENCE_R295LEAD.md。
+- 下轮待办：静态本体继续——① 沿 mode 数组 8 次迭代逐项定名并追 0x5d7ce0 六分支逆序注册语义（仅静态字节/insn.tsv）；② 对 0x7c8e17 分配器与 0x7c8b3d 释放器做函数体/调用者界面对照；③ 次优先门禁 C16 两节找自然真实行、C11 十二永不 FAIL id 现态复测；④ 台账 F24/F29 正文精度跨家族审计，F23/F35 grade 裁定。运行期对象身份/分配器返回值留 win-main；禁止元审计待办。
+
+## 第 296 轮 · R296LEAD Initializer slot1 工厂差异 + MPModesMD.ini 注册器
+- 开局问题：六 Initializer 子类 slot1 是否各自字段写入；共享 0x5d7590 是否按传入对象 vptr 分派。判据：函数体写入/tail-jmp、间接 call 前 vptr 来源、全局引用与静态入边。
+- A 卡 #1380 hy4flash-free/exec 5/80 轮：六 slot1 各 22 指令、零 mov 写、零 jmp、零重叠；差异为分配 0x40×5/0x344×1 与六个互异构造函数；卡面 H2 系空集机械标签，tail-jmp 机制证伪。
+- B 卡 #1381 hy4flash-free/exec 17/80 轮：0x5d7590 472 指令、27 直接 call 目标、3 间接 call、6 入边；全局操作数引用 50=28 存储+1 RMW+18 读+3 比较；0x7ea5f4 INIClass vt、0x830a18 MPModesMD.ini、0x7eed20 DynamicVectorClass of MultiplayerGameMode ⇒ INI 解析 + 全局列表注册，非按传参对象 vptr 分派。
+- 审计 #1382 deepseek/audit 无交付结果并在 10 分钟等待上限超时；主会话 audit_recalc_lead 41/41 PASS 逐项覆盖 A1-A5/B1-B5，卡面 H2/H1 措辞均按原始 TSV 订正。lead_followup 20/20、factory_ctor_followup 6/6。gamemd 73201cc0、insn 3677ef4c、symbols 4446f4f6。
+- 门禁 exit 1、2 FAIL（C16 348/350、C16b 22 结构性递增），C19/C20 绿、FACT_INDEX V657 三路一致未回退；看板 255 行无需归档。证据 _r296/r296lead/EVIDENCE_R296.md。
+- 下轮待办：静态本体继续——① 沿六个 mode 对象主 vtable 0x7ee184/0x7ee50c/0x7ee6fc/0x7ee814/0x7ee424 与 MPCooperative 大构造继续追字段语义；② 追 0x7c8e17 分配器与 0x7c8b3d 释放器界面对照；③ 次优先门禁 C16 两节自然真实行、C11 十二永不 FAIL id 现态复测；④ 台账 F24/F29 正文精度跨家族审计、F23/F35 grade 裁定。运行期对象身份/容器值留 win-main；禁止元审计待办。
+
+
+
+## R295LEAD（2026-12-03）· mode 构造体 vptr 异质性 + 分配/释放器宿主交集
+
+- 静态本体主攻：Q1 H2，五 mode 薄壳构造 20 指令/1 写/1 类 vptr vs MPCooperative 0x5c1470 159/26/15；[esi] 四嵌入 DynamicVectorClass vt + [edi] MPCooperative vt 0x7ee27c，PE 12/12 PASS，+0x28 栈槽写不是元素写。Q2 H1 弱式，0x7c8e17/0x7c8b3d 宿主交集 584（466 alloc 先/118 反向），通用接口非严格配对。
+- 子代理：#1384（27 轮/315 秒，H2）无 OVERTIME；#1385 首版 T1=0 口径错、自查修补中；#1386 audit 回收中，结论复算后采纳。
+- 四件套：R14 2.439、台账 §1490、LEAD_LOCK VV、看板 R295LEAD；CR 1081/337/137/0/2952 全绿，wx 备份加 sha/CR 断言，看板开轮归档 2 段保持 <=300 行。check_disc exit 1、2 FAIL（C16 348/350、C16b 23），C19/C20 绿、V657 未回退。
+- 未取得：运行期对象身份、嵌入成员偏移映射、+0x28 元素写站点留 win-main；F23/F35/F24/F29 次优先禁止预估。证据 _r297/r297lead/EVIDENCE_R297LEAD.md。
+
+## R295LEAD（2026-12-03）· MPCooperative 五成员 this 偏移 + 通用堆 API 内核
+
+- 静态本体主攻：0x5c1470 edi=this，五条 lea esi,[edi+disp] 定址 +0x58/+0xc4/+0x1a4/+0x264/+0x324，vt 写 0x7ee370/0x7e4e78/0x7e4e78/0x7ee350，本体 +0x0/0x7ee27c；两组 8 元素数组步长 0xc/0x18，末元素订正 0x118/0x24c/0x30c。0x7c9442/0x7c93e8 下层直接 IAT call KERNEL32.HeapAlloc/HeapFree，两入口零字段写。
+- 子代理：free 卡 #1388 69 轮 OVERTIME、#1389 33 轮无 OVERTIME；deepseek 审计 #1390 21 轮 OVERTIME 输出截断于 P3；主会话 audit_recalc 19/19 PASS；审计发现三处硬写错字面量与两处截断由主会话复算订正。
+- 门禁：exit 1，2 FAIL（C16 348/350；C16b 24 unpinned）；C19/C20 绿，V657 未回退；开轮已归档看板最老 2 段。
+- 四件套 2.440/§1490/WW/R295LEAD；CR 1081/337/137/0/2952 全绿；备份 wx 独占 + 旧 sha/CR 断言 + 回读全过。证据 _r295/r295lead/EVIDENCE_R295.md。

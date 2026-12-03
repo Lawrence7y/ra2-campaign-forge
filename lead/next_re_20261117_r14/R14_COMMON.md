@@ -20720,3 +20720,48 @@ R293AL 静态本体：六个零 E8/E9 目标在 .rdata 的 31 处 4 字节对齐
 - 静态本体两问闭合。Q1 H1：symbols.json 七条 Initializer 条目（基类 0x7eee74，六个子类 0x7eee80/8c/98/a4/b0/bc）vt 两槽与 PE dword 逐条一致，vt-4=COL、COL+12=td、td+8 内联名串，七名逐类匹配，vt 与槽对各 7 无别名；订正 R291B 的 vt-4=CHD 例外仅适用 0x7eed20 DynamicVector 表。
 - Q2：slot0 七体 12 指令/1 次直接 call 结构同构，slot1 六体 20 指令/2 次直接 call 结构同构；严格 8 位十六进制掩码 12 体各异，任意位宽掩码 slot0/slot1 各塌缩为 1 组，组数须连掩码规则引用。七个 slot0 全写基类 vptr 0x7eee74，子类 vptr 安装点不在 12 体内须另证。
 - free 1364 9 轮/3.48 分、1365 11 轮/1.87 分无 OVERTIME；audit 1366 12 轮/5.15 分 A1-A7 全 PASS，R1 由主会话复算确认。主会话 lead_recalc 88/88 PASS。门禁 exit 1、2 FAIL（C16/C16b），C19/C20 重钉 V656 绿；F23/F35 不裁定不回填。
+
+## 2.435 · R293DD 六个 Initializer 派生 vptr 静态写站点与 callee 边界
+- 静态本体两问闭合。Q1 H1：六个派生 vtable 立即数 0x7eee80/8c/98/a4/b0/bc 在 insn.tsv 全语料各恰好 1 处 exact-immediate store，地址为 0x5d7e1c/0x5d7df0/0x5d7dc4/0x5d7d98/0x5d7d6c/0x5d7d45，六处 PE 原始字节逐字节相等，全部落在单函数 ret 括号 (0x5d7cd6,0x5d7e49]；基类 0x7eee74 正控 9 store，负控 0x7eee70/0x7eeec0 命中 0。
+- Q2 H2：六个 slot1 类特异 callee 0x5c5ce0/0x5c1470/0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0 entry 至首个 ret 内派生 vt 立即数命中全 0，写的是其他 vptr/配置字段；MPCooperative 首 ret 在 0x5c163c（经 0x5c15db tail jmp），H2 不受影响。
+- 语义边界：mov [esp+off],imm 只是静态栈槽 store，不是运行期对象 vptr 已安装证据；对象身份、allocator 返回与运行期 vptr 值留 win-main。free 1368 5 轮/4.2 分、1369 28 轮/3.17 分无 OVERTIME；audit 1370 17 轮/8.6 分 OVERTIME 但 A1-A6 全 PASS；主会话 73/73 PASS。F01 升 V657，事实门禁绿；check_disc exit 1、2 FAIL（C16/C16b），C19/C20 绿。
+
+## 2.436 · R294DE 注册函数外部调用者与标签串 RTTI 关联
+- 静态本体两问闭合。Q1 H1：R293DD 的栈槽注册括号真实入口为 0x5d7ce0（0x5d7cd6 是 ret，0x5d7cd7..df 九条 nop）；全表 exact-immediate 扫描得唯一外部直接 call 0x52caf6 -> 0x5d7ce0，字节 e8e5b10a00 与 PE 一致。card A 原目标 0x5d7cd6 是 ret、正控 0x5d7d08 是内部地址，审计指出后由主会话订正。
+- Q2 H1：0x830bcc/0x830bd8/0x830be4/0x830bec/0x830bf4 五串 Cooperative/FreeForAll/Unholy/Siege/ManBattle 分别关联 0x7eee80/8c/98/a4/b0 的 RTTI 名，0x7eeebc 无 push 标签。七条 vt-4/COL+12/td+8 链名互异；td+0 实测 0x7f9594、td+8 首 dword 0x56413f2e，卡面把签名写在 td+0 属口径误植。标签 token 关联不等于字符串同一性，不证明运行期对象类型。
+- free 1372 11 轮/4.92 分、1373 15 轮/2.0 分无 OVERTIME；audit 1374 5 轮/2.13 分无 OVERTIME，A1/A2/A4/A6 PASS，A3 签名位置订正，A5 纠正 card A 假阴性。主会话复算 lead_recalc/followup/caller 与 audit 10/11（唯一 FAIL 为复算脚本正则缺陷，原始 TSV 重印确认）。FACT_INDEX 升 V658 因 D7 逐 fid 证据底数未完成同步，回退 V657；G2/G3f 全绿，check_disc 2 FAIL（C16/C16b）现态保持。
+## 2.437 （R295）· Game Init 宿主定性与 Initializer 六分支同构
+
+开局问题：0x52caf6 的 call 0x5d7ce0 是模式表注册总入口还是一次性初始化钩子；0x5d7ce0 的六条 vptr 分支是否同构。判据：宿主语言字符串/入边/全局写形态，以及六分支 push 标签与三-call 实参序列。
+
+结论 A（#1376 hy4flash-free/exec，31/80 轮，H2）：宿主 0x52c9c4..0x52cb4c 101 条指令、尾声 add esp,0x2f30、末 ret 0x52cb4c（c3）；0x52caf6 字节 e8e5b10a00 = call 0x5d7ce0，TSV/PE 一致。push 0x825d08（Init Commands\n）与 push 0x825cf0（Game Init Completed.\n）分别作 2 次 call 0x4068e0 实参。call/jmp 入边 0x52c9c4=0、0x52caf6=0、0x5d7ce0=1（唯一 0x52caf6）；全分支口径下 0x52c963 jne 0x52c9c4 存在，故限定为零 call/jmp 入边。mode 数组循环 0x52ca99..0x52cac1、步进 0x70、上界 0xa8d5a8、8 次迭代；全局写 7 条/7 VA。正控 4 例负控 2 例 PASS。H2 成立，H1 排除。
+
+结论 B（#1377 hy4flash-free/exec，21/80 轮，H1）：0x5d7ce0 CFG=线性=89 条（0x5d7ce0..0x5d7e49），入口 83ec1c、末 ret 0x5d7e49；0x5d7cd6 是上函数 ret。六 store 0x5d7d45/6c/98/c4/f0/0x5d7e1c 依次写 0x7eeebc/b0/a4/98/8c/80，PE 字节 c7442410bcee7e00 等六串逐字节一致；symbols.json 六 imm 命中 Initializer 子类 Battle/ManBattle/Siege/UnholyAlliance/FreeForAll/MPCooperative，store 顺序为枚举逆序。六 push 标签 0x830c00/0x830bf4/0x830bec/0x830be4/0x830bd8/0x830bcc 全部存在（Battle 至 Cooperative）；所谓 0x7eeebc 无标签是卡面口径误植。六分支共享 push 标签、lea ecx,[esp+0xc]、call 0x7b4630、lea edx,[esp+off]/lea ecx,[esp+8]、call 0x5d7590、call 0x7b46f0 序列，仅 off 递增 0x10..0x20。0x7b4630 41 条 = 字符串构造薄壳（ret 4、call 0x7c8e17 分配、rep movsd/movsb）；0x7b46f0 11 条 = 析构薄壳（call 0x7c8b3d 释放、mov [esi],0）。反控 20+20 caller 形态同类 PASS。H1 成立。
+
+主会话复算：lead_recalc_A 13/13、lead_recalc_B 23/24（1 项为卡面 5 标签预期错误，实测 6）、lead_followup 9/9；合计 45 PASS/1 脚本口径假 FAIL。审计 #1378 deepseek/audit 35/50 轮 [OVERTIME 10.7 分]，A 组 5/5 PASS、B 组 2 条 REFUTED 均为卡面锚点错误，三项附加提醒全部由主会话复算采纳。insn.tsv 1392706 行 sha 3677ef4c，gamemd.exe sha 73201cc0。证据 _r295/r295lead/EVIDENCE_R295LEAD.md；门禁 exit 1、2 FAIL（C16 348/350、C16b 22），C19/C20 绿、V657 未回退。未取得：运行期对象身份、六 Initializer 逆序注册语义、0x7b4630 实参分配器返回值归属，留 win-main。
+
+## 2.438 （R296）· Initializer slot1 工厂差异与 MPModesMD.ini 注册器
+
+开局问题：0x5d7ce0 六分支安装的 Initializer 子类 slot1 是否为各自字段写入实现；共享的 0x5d7590 是否按传入对象 vptr 分派。判据：六个 slot1 函数体 mov 写入集合与 tail-jmp 关系、间接 call 前 vptr 加载来源、全局地址读写与静态入边。
+
+结论 A（#1380 hy4flash-free/exec，5/80 轮）：六个 vtable 0x7eeebc/b0/a4/98/8c/80 唯一映射 MultiplayerBattle/ManBattle/Siege/UnholyAlliance/FreeForAll/MPCooperative，slot1 为 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0；六体各 22 指令、零字段写入、零 jmp、零重叠。差异在分配尺寸（五个 0x40、MPCooperative 0x344）与专属构造函数 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0/0x5c1470。卡面 H2 标签仅因六写入集合全空机械触发，tail-jmp 机制被证伪；实质结论为六个独立工厂薄壳。正控 0x4913f0/0x4924c0 与负控 0x4010b4/0x7eeebc PASS。
+
+结论 B（#1381 hy4flash-free/exec，17/80 轮）：0x5d7590 472 指令、入口 81ec14010000、唯一 ret 0x5d7cc8、直接 call 27 目标、三条间接 call 0x5d79d0/0x5d7b16/0x5d7bcc；全语料入边恰好 6，来自 0x5d7ce0 六点。0x5d761d 写 0x7ea5f4（INIClass vt）到栈槽，0x5d79b5/0x5d79be/0x5d79d0 形成 INIClass vcall；0x830a18 串为 MPModesMD.ini；0x7eed20 为 DynamicVectorClass of MultiplayerGameMode，注册表全局 0xabfda0/0xabfda4/0xabfda8/0xabfdb0/0xabfdb4/0xabfd70 等 50 条操作数引用按指令分为 28 存储 + 1 RMW + 18 读 + 3 比较。卡面 H1 字面成立但把 ecx 别名当传参对象 vptr 属过度归因，主会话订正为 INIClass 解析 + 全局列表注册器。
+
+主会话复算 lead_recalc、lead_followup 20/20、factory_ctor_followup 6/6、global_classify 50=28+1+18+3、audit_recalc_lead 41/41 PASS；审计 #1382（deepseek/audit）无交付结果并超时，按规则由主会话逐项复算代替，不引用审计员结论。五个薄壳构造函数 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0 各写一处与子类匹配的 vptr [esi]=0x7ee184/0x7ee50c/0x7ee6fc/0x7ee814/0x7ee424，MPCooperative 0x5c1470 为 159 指令/15 call/26 写的大构造。gamemd.exe sha 73201cc021497c95，insn.tsv sha 3677ef4c1fca8792，symbols sha 4446f4f6917a33df。证据 _r296/r296lead/EVIDENCE_R296.md；门禁 exit 1、2 FAIL（C16 348/350、C16b 22），C19/C20 绿、V657 未回退。未取得：运行期对象身份与容器值，留 win-main。
+
+
+
+## 2.439（R295LEAD）· mode 构造函数 vptr 安装异质性与分配/释放器宿主交集
+
+本轮静态本体两问闭合，承接 R296 六 Initializer slot1 工厂薄壳与 R297 容器链。Q1：六 mode 构造函数是否同构；判据为首个 ret 内写型指令偏移集合、直接 call 集合、vptr 写入值。Q2：0x7c8e17 分配器与 0x7c8b3d 释放器是否同一宿主内直接-call 配对；判据为全语料调用者宿主交集与先后序。
+
+主会话独立复算：insn.tsv sha 3677ef4c、gamemd.exe sha 73201cc0、symbols.json sha 4446f4f6。Q1 裁决 H2：0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0 五薄壳各 20 指令/1 写/1 call(0x5d5b60)，分别写 [esi]=0x7ee184/0x7ee50c/0x7ee6fc/0x7ee814/0x7ee424（symbols 逐一映射 MultiplayerBattle/ManBattle/Siege/UnholyAlliance/FreeForAll）；MPCooperative 0x5c1470 159 指令/26 写/15 call（11 唯一直接目标），写偏移集合含 0/4/0x10/0x14/0x28/0x40/0x44/0x48/0x49/0x4c/0x50/0x33c/0x340/eax*4，并向 [esi] 依次安装 0x7ee370/0x7e4e78/0x7e4e78/0x7ee350（四个嵌入 DynamicVectorClass 成员：NodeNameType/H 两次/CoopCampaignClass），向 [edi] 安装 0x7ee27c（MPCooperative 本体）。PE 原始字节 12/12 PASS。+0x28 两写 0x5c15bc/0x5c1630 均为 [esp+0x28] 栈槽，不构成元素字段写。Q2 裁决 H1 弱式：直接 call 0x7c8e17 2832 处/宿主 1672，call 0x7c8b3d 4498 处/宿主 2918，宿主交集 584；alloc 先于 free 466，反向 118，>2 次调用 205；两入口分别 6/4 指令、c3 ret、零字段写。静态证据支持通用分配/释放接口，不支持严格一一配对。
+
+子代理：#1384 hy4flash-free/exec 申请 80 实跑 27 轮/315 秒无 OVERTIME，H2 与主会话一致；#1385 hy4flash-free/exec 首版 T1 call_sites=0 与主会话 2832/4498 矛盾，子代理自查修补中，最终结论以主会话复算为准；#1386 deepseek/audit 回收中，审计结论须复算后采纳。check_disc exit 1、2 FAIL（C16 348/350；C16b 23），C19/C20 绿、V657 未回退。证据 _r297/r297lead/EVIDENCE_R297LEAD.md。运行期对象身份/嵌入成员偏移映射留 win-main，F23/F35 禁止预估回填。
+
+## 2.440 (2026-12-03) R295LEAD MPCooperative 嵌入成员 this 偏移与通用堆 API 内核
+
+- Q1 闭合：0x5c1470 首个 ret 0x5c163c；edi 承接 this（0x5c147c mov edi,ecx）；五条 lea esi,[edi+disp] 映射 vt 写 +0x58/0x7ee370、+0xc4/0x7e4e78、+0x1a4/0x7e4e78、+0x264/0x7e4e78、+0x324/0x7ee350，本体 vt +0x0/0x7ee27c。两组 8 元素数组步长 0xc/0x18。末元素订正 0x118/0x24c/0x30c（卡 A 硬写 0x130/0x230/0x330 错误）。
+- Q2 闭合：0x7c9442/0x7c93e8 为 CRT 式通用分配/释放内核；下层 IAT 0x7e1278 KERNEL32.HeapAlloc 5 处、0x7e127c HeapFree 4 处；两入口体零字段写，无类 vt 常量写。
+- 证据 _r295/r295lead/EVIDENCE_R295.md；主会话 audit_recalc.py 19/19 PASS；审计 P1/P2 精度缺陷实测确认。

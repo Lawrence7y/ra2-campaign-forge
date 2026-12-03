@@ -1,0 +1,529 @@
+T1. 0x5c1470 first-ret-before ESI writes and snapshot
+function=0x5c1470 first_ret_or_end=5c15a0 body_lines=96
+esi_write_count=9
+5c147a	56	push	esi
+5c1499	8d7758	lea	esi, [edi + 0x58]
+5c14b5	8db7c4000000	lea	esi, [edi + 0xc4]
+5c14c7	83c60c	add	esi, 0xc
+5c14cd	8db7a4010000	lea	esi, [edi + 0x1a4]
+5c14f1	83c618	add	esi, 0x18
+5c14f7	8db764020000	lea	esi, [edi + 0x264]
+5c151b	83c618	add	esi, 0x18
+5c1521	8db724030000	lea	esi, [edi + 0x324]
+esi_assignment_snapshot_before_each_vt_write:
+5c14a5	last_esi_assignment=5c1499	lea	edi + 0x58
+5c14e1	last_esi_assignment=5c14cd	lea	edi + 0x1a4
+5c150b	last_esi_assignment=5c14f7	lea	edi + 0x264
+5c1530	last_esi_assignment=5c1521	lea	edi + 0x324
+5c1540	last_esi_assignment=5c1521	lea	edi + 0x324
+esi_static_chain:
+0x5c147c mov edi,ecx -> this
+0x5c1499 lea esi,[edi+0x58] -> base_0x58; 0x5c14a5 writes [esi]
+0x5c14b5 lea esi,[edi+0xc4] -> base_0xc4; loop via 0x5c14c7 add esi,0xc (8 iterations) -> 0xc4,0xd0,...,0x130
+0x5c14cd lea esi,[edi+0x1a4] -> base_0x1a4; loop via 0x5c14f1 add esi,0x18 (8 iterations) -> 0x1a4,0x1bc,...,0x230
+0x5c14f7 lea esi,[edi+0x264] -> base_0x264; loop via 0x5c151b add esi,0x18 (8 iterations) -> 0x264,0x27c,...,0x330
+0x5c1521 lea esi,[edi+0x324] -> base_0x324; 0x5c1530 writes [esi]
+0x5c1540 writes [edi] directly; this is the MPCooperative vptr, not an esi member
+
+T2. ATP windows around the four vt writes
+window_center=0x5c14a5 lines=65
+5c1470	8b442418	mov	eax, dword ptr [esp + 0x18]
+5c1474	8b54240c	mov	edx, dword ptr [esp + 0xc]
+5c1478	53	push	ebx
+5c1479	55	push	ebp
+5c147a	56	push	esi
+5c147b	57	push	edi
+5c147c	8bf9	mov	edi, ecx  MARK=THIS_TO_EDI
+5c147e	33db	xor	ebx, ebx
+5c1480	8b4c2420	mov	ecx, dword ptr [esp + 0x20]
+5c1484	50	push	eax
+5c1485	8b44241c	mov	eax, dword ptr [esp + 0x1c]
+5c1489	53	push	ebx
+5c148a	51	push	ecx
+5c148b	8b4c2420	mov	ecx, dword ptr [esp + 0x20]
+5c148f	52	push	edx
+5c1490	50	push	eax
+5c1491	51	push	ecx
+5c1492	8bcf	mov	ecx, edi
+5c1494	e8c7460100	call	0x5d5b60
+5c1499	8d7758	lea	esi, [edi + 0x58]  MARK=ESI_FROM_EDI
+5c149c	53	push	ebx
+5c149d	53	push	ebx
+5c149e	8bce	mov	ecx, esi
+5c14a0	e88b450000	call	0x5c5a30
+5c14a5	c70670e37e00	mov	dword ptr [esi], 0x7ee370  MARK=VT_WRITE
+5c14ab	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14b2	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14b5	8db7c4000000	lea	esi, [edi + 0xc4]  MARK=ESI_FROM_EDI
+5c14bb	bd08000000	mov	ebp, 8
+5c14c0	8bce	mov	ecx, esi
+5c14c2	e8e9d7f7ff	call	0x53ecb0
+5c14c7	83c60c	add	esi, 0xc
+5c14ca	4d	dec	ebp
+5c14cb	75f3	jne	0x5c14c0
+5c14cd	8db7a4010000	lea	esi, [edi + 0x1a4]  MARK=ESI_FROM_EDI
+5c14d3	bd08000000	mov	ebp, 8
+5c14d8	53	push	ebx
+5c14d9	53	push	ebx
+5c14da	8bce	mov	ecx, esi
+5c14dc	e8ff66ebff	call	0x477be0
+5c14e1	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+5c14e7	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14ee	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14f1	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c14f4	4d	dec	ebp
+5c14f5	75e1	jne	0x5c14d8
+5c14f7	8db764020000	lea	esi, [edi + 0x264]  MARK=ESI_FROM_EDI
+5c14fd	bd08000000	mov	ebp, 8
+5c1502	53	push	ebx
+5c1503	53	push	ebx
+5c1504	8bce	mov	ecx, esi
+5c1506	e8d566ebff	call	0x477be0
+5c150b	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+5c1511	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c1518	895e10	mov	dword ptr [esi + 0x10], ebx
+5c151b	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c151e	4d	dec	ebp
+5c151f	75e1	jne	0x5c1502
+5c1521	8db724030000	lea	esi, [edi + 0x324]  MARK=ESI_FROM_EDI
+5c1527	53	push	ebx
+5c1528	53	push	ebx
+5c1529	8bce	mov	ecx, esi
+5c152b	e850450000	call	0x5c5a80
+5c1530	c70650e37e00	mov	dword ptr [esi], 0x7ee350
+5c1536	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+window_center=0x5c14e1 lines=81
+5c1470	8b442418	mov	eax, dword ptr [esp + 0x18]
+5c1474	8b54240c	mov	edx, dword ptr [esp + 0xc]
+5c1478	53	push	ebx
+5c1479	55	push	ebp
+5c147a	56	push	esi
+5c147b	57	push	edi
+5c147c	8bf9	mov	edi, ecx  MARK=THIS_TO_EDI
+5c147e	33db	xor	ebx, ebx
+5c1480	8b4c2420	mov	ecx, dword ptr [esp + 0x20]
+5c1484	50	push	eax
+5c1485	8b44241c	mov	eax, dword ptr [esp + 0x1c]
+5c1489	53	push	ebx
+5c148a	51	push	ecx
+5c148b	8b4c2420	mov	ecx, dword ptr [esp + 0x20]
+5c148f	52	push	edx
+5c1490	50	push	eax
+5c1491	51	push	ecx
+5c1492	8bcf	mov	ecx, edi
+5c1494	e8c7460100	call	0x5d5b60
+5c1499	8d7758	lea	esi, [edi + 0x58]  MARK=ESI_FROM_EDI
+5c149c	53	push	ebx
+5c149d	53	push	ebx
+5c149e	8bce	mov	ecx, esi
+5c14a0	e88b450000	call	0x5c5a30
+5c14a5	c70670e37e00	mov	dword ptr [esi], 0x7ee370
+5c14ab	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14b2	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14b5	8db7c4000000	lea	esi, [edi + 0xc4]  MARK=ESI_FROM_EDI
+5c14bb	bd08000000	mov	ebp, 8
+5c14c0	8bce	mov	ecx, esi
+5c14c2	e8e9d7f7ff	call	0x53ecb0
+5c14c7	83c60c	add	esi, 0xc
+5c14ca	4d	dec	ebp
+5c14cb	75f3	jne	0x5c14c0
+5c14cd	8db7a4010000	lea	esi, [edi + 0x1a4]  MARK=ESI_FROM_EDI
+5c14d3	bd08000000	mov	ebp, 8
+5c14d8	53	push	ebx
+5c14d9	53	push	ebx
+5c14da	8bce	mov	ecx, esi
+5c14dc	e8ff66ebff	call	0x477be0
+5c14e1	c706784e7e00	mov	dword ptr [esi], 0x7e4e78  MARK=VT_WRITE
+5c14e7	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14ee	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14f1	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c14f4	4d	dec	ebp
+5c14f5	75e1	jne	0x5c14d8
+5c14f7	8db764020000	lea	esi, [edi + 0x264]  MARK=ESI_FROM_EDI
+5c14fd	bd08000000	mov	ebp, 8
+5c1502	53	push	ebx
+5c1503	53	push	ebx
+5c1504	8bce	mov	ecx, esi
+5c1506	e8d566ebff	call	0x477be0
+5c150b	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+5c1511	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c1518	895e10	mov	dword ptr [esi + 0x10], ebx
+5c151b	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c151e	4d	dec	ebp
+5c151f	75e1	jne	0x5c1502
+5c1521	8db724030000	lea	esi, [edi + 0x324]  MARK=ESI_FROM_EDI
+5c1527	53	push	ebx
+5c1528	53	push	ebx
+5c1529	8bce	mov	ecx, esi
+5c152b	e850450000	call	0x5c5a80
+5c1530	c70650e37e00	mov	dword ptr [esi], 0x7ee350
+5c1536	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c153d	895e10	mov	dword ptr [esi + 0x10], ebx
+5c1540	c7077ce27e00	mov	dword ptr [edi], 0x7ee27c
+5c1546	895f40	mov	dword ptr [edi + 0x40], ebx
+5c1549	895f44	mov	dword ptr [edi + 0x44], ebx
+5c154c	899f3c030000	mov	dword ptr [edi + 0x33c], ebx
+5c1552	895f50	mov	dword ptr [edi + 0x50], ebx
+5c1555	c6470400	mov	byte ptr [edi + 4], 0
+5c1559	c6474800	mov	byte ptr [edi + 0x48], 0
+5c155d	c6474900	mov	byte ptr [edi + 0x49], 0
+5c1561	895f4c	mov	dword ptr [edi + 0x4c], ebx
+5c1564	c6874003000001	mov	byte ptr [edi + 0x340], 1
+5c156b	8baf34030000	mov	ebp, dword ptr [edi + 0x334]
+5c1571	4d	dec	ebp
+5c1572	7822	js	0x5c1596
+5c1574	8b9728030000	mov	edx, dword ptr [edi + 0x328]
+5c157a	8b1caa	mov	ebx, dword ptr [edx + ebp*4]
+window_center=0x5c150b lines=81
+5c148a	51	push	ecx
+5c148b	8b4c2420	mov	ecx, dword ptr [esp + 0x20]
+5c148f	52	push	edx
+5c1490	50	push	eax
+5c1491	51	push	ecx
+5c1492	8bcf	mov	ecx, edi
+5c1494	e8c7460100	call	0x5d5b60
+5c1499	8d7758	lea	esi, [edi + 0x58]  MARK=ESI_FROM_EDI
+5c149c	53	push	ebx
+5c149d	53	push	ebx
+5c149e	8bce	mov	ecx, esi
+5c14a0	e88b450000	call	0x5c5a30
+5c14a5	c70670e37e00	mov	dword ptr [esi], 0x7ee370
+5c14ab	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14b2	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14b5	8db7c4000000	lea	esi, [edi + 0xc4]  MARK=ESI_FROM_EDI
+5c14bb	bd08000000	mov	ebp, 8
+5c14c0	8bce	mov	ecx, esi
+5c14c2	e8e9d7f7ff	call	0x53ecb0
+5c14c7	83c60c	add	esi, 0xc
+5c14ca	4d	dec	ebp
+5c14cb	75f3	jne	0x5c14c0
+5c14cd	8db7a4010000	lea	esi, [edi + 0x1a4]  MARK=ESI_FROM_EDI
+5c14d3	bd08000000	mov	ebp, 8
+5c14d8	53	push	ebx
+5c14d9	53	push	ebx
+5c14da	8bce	mov	ecx, esi
+5c14dc	e8ff66ebff	call	0x477be0
+5c14e1	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+5c14e7	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14ee	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14f1	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c14f4	4d	dec	ebp
+5c14f5	75e1	jne	0x5c14d8
+5c14f7	8db764020000	lea	esi, [edi + 0x264]  MARK=ESI_FROM_EDI
+5c14fd	bd08000000	mov	ebp, 8
+5c1502	53	push	ebx
+5c1503	53	push	ebx
+5c1504	8bce	mov	ecx, esi
+5c1506	e8d566ebff	call	0x477be0
+5c150b	c706784e7e00	mov	dword ptr [esi], 0x7e4e78  MARK=VT_WRITE
+5c1511	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c1518	895e10	mov	dword ptr [esi + 0x10], ebx
+5c151b	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c151e	4d	dec	ebp
+5c151f	75e1	jne	0x5c1502
+5c1521	8db724030000	lea	esi, [edi + 0x324]  MARK=ESI_FROM_EDI
+5c1527	53	push	ebx
+5c1528	53	push	ebx
+5c1529	8bce	mov	ecx, esi
+5c152b	e850450000	call	0x5c5a80
+5c1530	c70650e37e00	mov	dword ptr [esi], 0x7ee350
+5c1536	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c153d	895e10	mov	dword ptr [esi + 0x10], ebx
+5c1540	c7077ce27e00	mov	dword ptr [edi], 0x7ee27c
+5c1546	895f40	mov	dword ptr [edi + 0x40], ebx
+5c1549	895f44	mov	dword ptr [edi + 0x44], ebx
+5c154c	899f3c030000	mov	dword ptr [edi + 0x33c], ebx
+5c1552	895f50	mov	dword ptr [edi + 0x50], ebx
+5c1555	c6470400	mov	byte ptr [edi + 4], 0
+5c1559	c6474800	mov	byte ptr [edi + 0x48], 0
+5c155d	c6474900	mov	byte ptr [edi + 0x49], 0
+5c1561	895f4c	mov	dword ptr [edi + 0x4c], ebx
+5c1564	c6874003000001	mov	byte ptr [edi + 0x340], 1
+5c156b	8baf34030000	mov	ebp, dword ptr [edi + 0x334]
+5c1571	4d	dec	ebp
+5c1572	7822	js	0x5c1596
+5c1574	8b9728030000	mov	edx, dword ptr [edi + 0x328]
+5c157a	8b1caa	mov	ebx, dword ptr [edx + ebp*4]
+5c157d	85db	test	ebx, ebx
+5c157f	7410	je	0x5c1591
+5c1581	8bcb	mov	ecx, ebx
+5c1583	e898a1edff	call	0x49b720
+5c1588	53	push	ebx
+5c1589	e8af752000	call	0x7c8b3d
+5c158e	83c404	add	esp, 4
+5c1591	4d	dec	ebp
+5c1592	79e0	jns	0x5c1574
+5c1594	33db	xor	ebx, ebx
+5c1596	8b06	mov	eax, dword ptr [esi]
+5c1598	8b6e08	mov	ebp, dword ptr [esi + 8]
+window_center=0x5c1530 lines=73
+5c14a0	e88b450000	call	0x5c5a30
+5c14a5	c70670e37e00	mov	dword ptr [esi], 0x7ee370
+5c14ab	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14b2	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14b5	8db7c4000000	lea	esi, [edi + 0xc4]  MARK=ESI_FROM_EDI
+5c14bb	bd08000000	mov	ebp, 8
+5c14c0	8bce	mov	ecx, esi
+5c14c2	e8e9d7f7ff	call	0x53ecb0
+5c14c7	83c60c	add	esi, 0xc
+5c14ca	4d	dec	ebp
+5c14cb	75f3	jne	0x5c14c0
+5c14cd	8db7a4010000	lea	esi, [edi + 0x1a4]  MARK=ESI_FROM_EDI
+5c14d3	bd08000000	mov	ebp, 8
+5c14d8	53	push	ebx
+5c14d9	53	push	ebx
+5c14da	8bce	mov	ecx, esi
+5c14dc	e8ff66ebff	call	0x477be0
+5c14e1	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+5c14e7	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c14ee	895e10	mov	dword ptr [esi + 0x10], ebx
+5c14f1	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c14f4	4d	dec	ebp
+5c14f5	75e1	jne	0x5c14d8
+5c14f7	8db764020000	lea	esi, [edi + 0x264]  MARK=ESI_FROM_EDI
+5c14fd	bd08000000	mov	ebp, 8
+5c1502	53	push	ebx
+5c1503	53	push	ebx
+5c1504	8bce	mov	ecx, esi
+5c1506	e8d566ebff	call	0x477be0
+5c150b	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+5c1511	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c1518	895e10	mov	dword ptr [esi + 0x10], ebx
+5c151b	83c618	add	esi, 0x18  MARK=ESI_ARRAY_STEP
+5c151e	4d	dec	ebp
+5c151f	75e1	jne	0x5c1502
+5c1521	8db724030000	lea	esi, [edi + 0x324]  MARK=ESI_FROM_EDI
+5c1527	53	push	ebx
+5c1528	53	push	ebx
+5c1529	8bce	mov	ecx, esi
+5c152b	e850450000	call	0x5c5a80
+5c1530	c70650e37e00	mov	dword ptr [esi], 0x7ee350  MARK=VT_WRITE
+5c1536	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+5c153d	895e10	mov	dword ptr [esi + 0x10], ebx
+5c1540	c7077ce27e00	mov	dword ptr [edi], 0x7ee27c
+5c1546	895f40	mov	dword ptr [edi + 0x40], ebx
+5c1549	895f44	mov	dword ptr [edi + 0x44], ebx
+5c154c	899f3c030000	mov	dword ptr [edi + 0x33c], ebx
+5c1552	895f50	mov	dword ptr [edi + 0x50], ebx
+5c1555	c6470400	mov	byte ptr [edi + 4], 0
+5c1559	c6474800	mov	byte ptr [edi + 0x48], 0
+5c155d	c6474900	mov	byte ptr [edi + 0x49], 0
+5c1561	895f4c	mov	dword ptr [edi + 0x4c], ebx
+5c1564	c6874003000001	mov	byte ptr [edi + 0x340], 1
+5c156b	8baf34030000	mov	ebp, dword ptr [edi + 0x334]
+5c1571	4d	dec	ebp
+5c1572	7822	js	0x5c1596
+5c1574	8b9728030000	mov	edx, dword ptr [edi + 0x328]
+5c157a	8b1caa	mov	ebx, dword ptr [edx + ebp*4]
+5c157d	85db	test	ebx, ebx
+5c157f	7410	je	0x5c1591
+5c1581	8bcb	mov	ecx, ebx
+5c1583	e898a1edff	call	0x49b720
+5c1588	53	push	ebx
+5c1589	e8af752000	call	0x7c8b3d
+5c158e	83c404	add	esp, 4
+5c1591	4d	dec	ebp
+5c1592	79e0	jns	0x5c1574
+5c1594	33db	xor	ebx, ebx
+5c1596	8b06	mov	eax, dword ptr [esi]
+5c1598	8b6e08	mov	ebp, dword ptr [esi + 8]
+5c159b	8bce	mov	ecx, esi
+5c159d	ff500c	call	dword ptr [eax + 0xc]
+5c15a0	8b16	mov	edx, dword ptr [esi]
+
+T3. Direct E8 call targets in 0x5c1470 and six-instruction ecx setup
+direct_call_count=8 unique_targets=7
+target=0x477be0 known=True
+target=0x49b720 known=True
+target=0x53ecb0 known=True
+target=0x5c5a30 known=True
+target=0x5c5a80 known=True
+target=0x5d5b60 known=True
+target=0x7c8b3d known=True
+all_direct_calls:
+5c1494	e8c7460100	call	0x5d5b60	target=0x5d5b60
+5c14a0	e88b450000	call	0x5c5a30	target=0x5c5a30
+5c14c2	e8e9d7f7ff	call	0x53ecb0	target=0x53ecb0
+5c14dc	e8ff66ebff	call	0x477be0	target=0x477be0
+5c1506	e8d566ebff	call	0x477be0	target=0x477be0
+5c152b	e850450000	call	0x5c5a80	target=0x5c5a80
+5c1583	e898a1edff	call	0x49b720	target=0x49b720
+5c1589	e8af752000	call	0x7c8b3d	target=0x7c8b3d
+per_call_ecx_setup:
+call=5c1494 target=0x5d5b60 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c148a	51	push	ecx
+  5c148b	8b4c2420	mov	ecx, dword ptr [esp + 0x20]
+  5c148f	52	push	edx
+  5c1490	50	push	eax
+  5c1491	51	push	ecx
+  5c1492	8bcf	mov	ecx, edi
+call=5c14a0 target=0x5c5a30 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c1492	8bcf	mov	ecx, edi
+  5c1494	e8c7460100	call	0x5d5b60
+  5c1499	8d7758	lea	esi, [edi + 0x58]
+  5c149c	53	push	ebx
+  5c149d	53	push	ebx
+  5c149e	8bce	mov	ecx, esi
+call=5c14c2 target=0x53ecb0 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c14a5	c70670e37e00	mov	dword ptr [esi], 0x7ee370
+  5c14ab	c746140a000000	mov	dword ptr [esi + 0x14], 0xa
+  5c14b2	895e10	mov	dword ptr [esi + 0x10], ebx
+  5c14b5	8db7c4000000	lea	esi, [edi + 0xc4]
+  5c14bb	bd08000000	mov	ebp, 8
+  5c14c0	8bce	mov	ecx, esi
+call=5c14dc target=0x477be0 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c14cb	75f3	jne	0x5c14c0
+  5c14cd	8db7a4010000	lea	esi, [edi + 0x1a4]
+  5c14d3	bd08000000	mov	ebp, 8
+  5c14d8	53	push	ebx
+  5c14d9	53	push	ebx
+  5c14da	8bce	mov	ecx, esi
+call=5c1506 target=0x477be0 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c14f5	75e1	jne	0x5c14d8
+  5c14f7	8db764020000	lea	esi, [edi + 0x264]
+  5c14fd	bd08000000	mov	ebp, 8
+  5c1502	53	push	ebx
+  5c1503	53	push	ebx
+  5c1504	8bce	mov	ecx, esi
+call=5c152b target=0x5c5a80 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c151e	4d	dec	ebp
+  5c151f	75e1	jne	0x5c1502
+  5c1521	8db724030000	lea	esi, [edi + 0x324]
+  5c1527	53	push	ebx
+  5c1528	53	push	ebx
+  5c1529	8bce	mov	ecx, esi
+call=5c1583 target=0x49b720 ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c1572	7822	js	0x5c1596
+  5c1574	8b9728030000	mov	edx, dword ptr [edi + 0x328]
+  5c157a	8b1caa	mov	ebx, dword ptr [edx + ebp*4]
+  5c157d	85db	test	ebx, ebx
+  5c157f	7410	je	0x5c1591
+  5c1581	8bcb	mov	ecx, ebx
+call=5c1589 target=0x7c8b3d ecx_setup_in_prev6=True subobject_ctor_candidate=True
+  5c157a	8b1caa	mov	ebx, dword ptr [edx + ebp*4]
+  5c157d	85db	test	ebx, ebx
+  5c157f	7410	je	0x5c1591
+  5c1581	8bcb	mov	ecx, ebx
+  5c1583	e898a1edff	call	0x49b720
+  5c1588	53	push	ebx
+candidate_summary:
+0x5c14a0 call 0x5c5a30: ecx=esi=edi+0x58 immediately before call; then [esi]=0x7ee370 -> embedded DynamicVectorClass<NodeNameType> ctor
+0x5c14dc and 0x5c1506 call 0x477be0: ecx=esi; esi is edi+0x1a4 / edi+0x264 plus 0x18 steps; then [esi]=0x7e4e78 -> embedded DynamicVectorClass<H> array ctor
+0x5c152b call 0x5c5a80: ecx=esi=edi+0x324; then [esi]=0x7ee350 -> embedded DynamicVectorClass<CoopCampaignClass> ctor
+0x5c14c2 call 0x53ecb0 is inside a separate loop with esi=edi+0xc4 and no vt write; excluded from the four-vt set
+0x5c1494 call 0x5d5b60: ecx=edi=this; parent-object initializer, not an embedded vector ctor
+No plain ret exists before 0x5c15a0; static evidence is limited to the fall-through prefix ending at 0x5c1596
+
+T4. Direct E8 call sites to 0x5c1470 in the whole insn.tsv
+caller_count=1
+caller=5d82e1 host_window_prev10
+  5d82ca	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+  5d82ce	52	push	edx
+  5d82cf	8b542414	mov	edx, dword ptr [esp + 0x14]
+  5d82d3	51	push	ecx
+  5d82d4	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+  5d82d8	52	push	edx
+  5d82d9	8b542414	mov	edx, dword ptr [esp + 0x14]
+  5d82dd	51	push	ecx
+  5d82de	52	push	edx
+  5d82df	8bc8	mov	ecx, eax
+  5d82e1	e88a91feff	call	0x5c1470
+factory_shell_0x5d82b0:
+5d82b0	6844030000	push	0x344
+5d82b5	e85d0b1f00	call	0x7c8e17
+5d82ba	83c404	add	esp, 4
+5d82bd	85c0	test	eax, eax
+5d82bf	7428	je	0x5d82e9
+5d82c1	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+5d82c5	8b542414	mov	edx, dword ptr [esp + 0x14]
+5d82c9	51	push	ecx
+5d82ca	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+5d82ce	52	push	edx
+5d82cf	8b542414	mov	edx, dword ptr [esp + 0x14]
+5d82d3	51	push	ecx
+5d82d4	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+5d82d8	52	push	edx
+5d82d9	8b542414	mov	edx, dword ptr [esp + 0x14]
+5d82dd	51	push	ecx
+5d82de	52	push	edx
+5d82df	8bc8	mov	ecx, eax
+5d82e1	e88a91feff	call	0x5c1470
+5d82e6	c21800	ret	0x18
+factory_evidence: 0x5d82b5 call 0x7c8e17 allocates with size 0x344; 0x5d82df mov ecx,eax supplies the new object as this; 0x5d82e1 call 0x5c1470 invokes the constructor; 0x5d82e6 ret 0x18
+
+T5. Raw PE byte-window verification
+exe=ra2bench/gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 image_base=0x00400000 sections=5
+section .text rva=0x001000 vsize=0x3df38d rawptr=0x001000 rawsize=0x3e0000
+section .rdata rva=0x3e1000 vsize=0x030074 rawptr=0x3e1000 rawsize=0x031000
+section .data rva=0x412000 vsize=0x367be4 rawptr=0x412000 rawsize=0x06c000
+section .rsrc rva=0x77a000 vsize=0x018128 rawptr=0x47e000 rawsize=0x019000
+section .detour rva=0x793000 vsize=0x002718 rawptr=0x497000 rawsize=0x003000
+key_address_count=43
+5c147a	section=.text	rva=0x1c147a	raw=56	tsv=56	match=True
+5c1494	section=.text	rva=0x1c1494	raw=e8c7460100	tsv=e8c7460100	match=True
+5c1499	section=.text	rva=0x1c1499	raw=8d7758	tsv=8d7758	match=True
+5c14a0	section=.text	rva=0x1c14a0	raw=e88b450000	tsv=e88b450000	match=True
+5c14a5	section=.text	rva=0x1c14a5	raw=c70670e37e00	tsv=c70670e37e00	match=True
+5c14b5	section=.text	rva=0x1c14b5	raw=8db7c4000000	tsv=8db7c4000000	match=True
+5c14c2	section=.text	rva=0x1c14c2	raw=e8e9d7f7ff	tsv=e8e9d7f7ff	match=True
+5c14c7	section=.text	rva=0x1c14c7	raw=83c60c	tsv=83c60c	match=True
+5c14cd	section=.text	rva=0x1c14cd	raw=8db7a4010000	tsv=8db7a4010000	match=True
+5c14dc	section=.text	rva=0x1c14dc	raw=e8ff66ebff	tsv=e8ff66ebff	match=True
+5c14e1	section=.text	rva=0x1c14e1	raw=c706784e7e00	tsv=c706784e7e00	match=True
+5c14f1	section=.text	rva=0x1c14f1	raw=83c618	tsv=83c618	match=True
+5c14f7	section=.text	rva=0x1c14f7	raw=8db764020000	tsv=8db764020000	match=True
+5c1506	section=.text	rva=0x1c1506	raw=e8d566ebff	tsv=e8d566ebff	match=True
+5c150b	section=.text	rva=0x1c150b	raw=c706784e7e00	tsv=c706784e7e00	match=True
+5c151b	section=.text	rva=0x1c151b	raw=83c618	tsv=83c618	match=True
+5c1521	section=.text	rva=0x1c1521	raw=8db724030000	tsv=8db724030000	match=True
+5c152b	section=.text	rva=0x1c152b	raw=e850450000	tsv=e850450000	match=True
+5c1530	section=.text	rva=0x1c1530	raw=c70650e37e00	tsv=c70650e37e00	match=True
+5c1540	section=.text	rva=0x1c1540	raw=c7077ce27e00	tsv=c7077ce27e00	match=True
+5c1583	section=.text	rva=0x1c1583	raw=e898a1edff	tsv=e898a1edff	match=True
+5c1589	section=.text	rva=0x1c1589	raw=e8af752000	tsv=e8af752000	match=True
+5d5ec7	section=.text	rva=0x1d5ec7	raw=a1a4fdab00	tsv=a1a4fdab00	match=True
+5d82b0	section=.text	rva=0x1d82b0	raw=6844030000	tsv=6844030000	match=True
+5d82b5	section=.text	rva=0x1d82b5	raw=e85d0b1f00	tsv=e85d0b1f00	match=True
+5d82ba	section=.text	rva=0x1d82ba	raw=83c404	tsv=83c404	match=True
+5d82bd	section=.text	rva=0x1d82bd	raw=85c0	tsv=85c0	match=True
+5d82bf	section=.text	rva=0x1d82bf	raw=7428	tsv=7428	match=True
+5d82c1	section=.text	rva=0x1d82c1	raw=8b4c2418	tsv=8b4c2418	match=True
+5d82c5	section=.text	rva=0x1d82c5	raw=8b542414	tsv=8b542414	match=True
+5d82c9	section=.text	rva=0x1d82c9	raw=51	tsv=51	match=True
+5d82ca	section=.text	rva=0x1d82ca	raw=8b4c2414	tsv=8b4c2414	match=True
+5d82ce	section=.text	rva=0x1d82ce	raw=52	tsv=52	match=True
+5d82cf	section=.text	rva=0x1d82cf	raw=8b542414	tsv=8b542414	match=True
+5d82d3	section=.text	rva=0x1d82d3	raw=51	tsv=51	match=True
+5d82d4	section=.text	rva=0x1d82d4	raw=8b4c2414	tsv=8b4c2414	match=True
+5d82d8	section=.text	rva=0x1d82d8	raw=52	tsv=52	match=True
+5d82d9	section=.text	rva=0x1d82d9	raw=8b542414	tsv=8b542414	match=True
+5d82dd	section=.text	rva=0x1d82dd	raw=51	tsv=51	match=True
+5d82de	section=.text	rva=0x1d82de	raw=52	tsv=52	match=True
+5d82df	section=.text	rva=0x1d82df	raw=8bc8	tsv=8bc8	match=True
+5d82e1	section=.text	rva=0x1d82e1	raw=e88a91feff	tsv=e88a91feff	match=True
+5d82e6	section=.text	rva=0x1d82e6	raw=c21800	tsv=c21800	match=True
+
+T6. Positive and negative controls plus verdict
+POS 5c14a5 detected_write=True 5c14a5	c70670e37e00	mov	dword ptr [esi], 0x7ee370
+POS 5c14e1 detected_write=True 5c14e1	c706784e7e00	mov	dword ptr [esi], 0x7e4e78
+POS 5c1540 detected_write=True 5c1540	c7077ce27e00	mov	dword ptr [edi], 0x7ee27c
+NEG 5d5ec7 detected_nonwrite=True 5d5ec7	a1a4fdab00	mov	eax, dword ptr [0xabfda4]
+NEG 5c156b detected_nonwrite=True 5c156b	8baf34030000	mov	ebp, dword ptr [edi + 0x334]
+NEG 5c1574 detected_nonwrite=True 5c1574	8b9728030000	mov	edx, dword ptr [edi + 0x328]
+CALLPARSE 40100a	e8f1600000	call	0x407100 target=0x407100
+CALLPARSE 401019	e8e2600000	call	0x407100 target=0x407100
+CALLPARSE 401028	e8d3600000	call	0x407100 target=0x407100
+CHAIN 5c1499 base=0x58 expected=0x58 match=True
+CHAIN 5c14b5 base=0xc4 expected=0xc4 match=True
+CHAIN 5c14cd base=0x1a4 expected=0x1a4 match=True
+CHAIN 5c14f7 base=0x264 expected=0x264 match=True
+CHAIN 5c1521 base=0x324 expected=0x324 match=True
+DISTINCT_BASES distinct_esi_sources_for_four_writes=True
+RAW_BYTES_ALL_MATCH=True mismatches=[]
+SELFTEST PASS
+VERDICT=H1
+H1_reason=0x5c1499/0x5c14cd/0x5c14f7/0x5c1521 lea esi,[edi+disp] with edi=ecx=this; 0x5c14a0/0x5c14dc/0x5c1506/0x5c152b set ecx=esi immediately before constructor calls, and vt writes follow at [esi]
+H2_rejected=esi source is not merely a register copy or stack load; each of the four vt writes is preceded by a this-relative lea chain
+H3_rejected=the four writes are not repeated writes to one esi object; 0x5c14f1 and 0x5c151b add 0x18 between writes, and 0x5c1521 reloads esi from edi+0x324
+layout_summary=this+0x58 DynamicVectorClass<NodeNameType> x1; this+0x1a4 DynamicVectorClass<H> x8 step 0x18; this+0x264 DynamicVectorClass<H> x8 step 0x18; this+0x324 DynamicVectorClass<CoopCampaignClass> x1; this+0 MPCooperative vptr
+static_scope=this is a static layout claim derived from bytes and insn.tsv; no runtime object identity is asserted

@@ -52504,3 +52504,33 @@ R293AL 收口：六目标在 .rdata 多个数组的出现按原始字节与 TSV 
 ## §1487 · R293DC Initializer 七虚表字节实证与函数体同构裁定
 - R293DC 把 symbols.json 七个 MultiplayerGameMode Initializer 虚表提升为字节-backed FACT：vt 槽、vt-4=COL、COL+12=td、td+8 内联 RTTI 名七条全等，七个 vt 与槽对各 7 无别名；F01 追加 R293DC 组走 V655→V656 版本目录 + 指针 + 门禁重钉流程，C19/C20 绿。
 - 14 入口函数体：slot0 七体结构同构（基类构造式、写 0x7eee74），slot1 六体结构同构（allocator 0x7c8e17 + 类特异 callee）；卡 B 的 12 组结论依赖严格 8 位十六进制掩码，主会话任意位宽掩码得 1+1 组，两者均如实登记不互相覆盖。子类 vptr 安装点留后续静态轮。
+
+## §1488 · R293DD 派生 vptr 静态 store 与 callee 零命中
+- 六个 MultiplayerGameMode Initializer 派生 vptr 的静态写入点逐一实测：0x5d7e1c/0x5d7df0/0x5d7dc4/0x5d7d98/0x5d7d6c/0x5d7d45，均为 c7 44 24 xx imm32 形式；六处落在同一 ret 括号，callee 体内零命中，两卡结论互补不矛盾。
+- 订正语义口径：栈槽 store 不等于运行期对象 vptr 安装；R293DC 的 R1 遗留由「安装点未找到」收敛为「静态 store 已定位但对象归属未证」，运行期问题仍留 win-main。
+- F01 追加 R293DD 组走 V656→V657 版本目录 + 指针 + 门禁重钉；补钉上轮 R293DC 七条遗漏的 EVID 路径，facts_floors 581/471 全绿；C16/C16b 2 FAIL 保持现态不回填。
+
+## §1489 · R294DE 外部调用者与模式标签关联
+- 0x5d7ce0 是 Initializer 注册函数真实入口，0x52caf6 是全语料唯一直接外部调用者；0x5d7cd6 是 ret，card A 的目标选择被 deepseek 审计纠正，主会话三次独立扫描复算确认。
+- 五个模式标签串与五张派生 vtable 的 RTTI 名逐一关联，第六张 0x7eeebc 无 push 标签；td+8 签名位置订正；静态标签关联不证明运行期对象类型或分配行为。
+- FACT_INDEX 升 V658 尝试回退 V657，事实门禁 G2/G3f 全绿；C16/C16b 2 FAIL 保持现态。
+### §1490 （R295）· Game Init 宿主零 call/jmp 入边与 Initializer 六分支同构
+
+审计后结论：#1376 A 卡（hy4flash-free/exec，31/80 轮，card R295A）H2：宿主 0x52c9c4..0x52cb4c 打印 Init Commands / Game Init Completed 并 8 次初始化 mode 数组，call/jmp 入边 0、0x5d7ce0 唯一来源 0x52caf6，全分支口径存在 0x52c963 jne 回边故限定措辞。#1377 B 卡（21/80 轮，card R295B）H1：六 vptr store 0x7eeebc/b0/a4/98/8c/80 与六 push 标签一一对应，0x7b4630/0x7b46f0 为字符串构造/析构薄壳，分支仅槽位递增。主会话复算 45 PASS/1 卡面口径假 FAIL；审计 #1378 35/50 轮 [OVERTIME]，两项 REFUTED 均为卡面锚点错。证据 _r295/r295lead/EVIDENCE_R295LEAD.md。
+
+### §1491 （R296）· Initializer slot1 六个独立工厂与 MPModesMD.ini 注册器
+
+#1380（5/80 轮，card R296A）六 slot1 各 22 指令、零本体字段写入、零 jmp；差异为五个 0x40/MPCooperative 0x344 与六个互异构造函数 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0/0x5c1470；卡面 H2 仅因写入空集机械触发，tail-jmp 机制被证伪。#1381（17/80 轮，card R296B）0x5d7590 472 指令、3 间接 call、6 静态入边、全局操作数引用 50（28 存储/1 RMW/18 读/3 比较）；0x7ea5f4=INIClass vt、0x830a18=MPModesMD.ini、0x7eed20=DynamicVectorClass of MultiplayerGameMode，实质为 INI 解析与全局列表注册。主会话 lead_recalc/lead_followup 20/20、factory_ctor_followup 6/6、audit_recalc_lead 41/41 PASS；审计 #1382 无交付超时，全部审计项由主会话复算。证据 _r296/r296lead/EVIDENCE_R296.md。
+
+
+
+### §1490（R295LEAD）· 六 mode 构造体 vptr 安装异质性与分配/释放器宿主交集
+
+Q1 六 mode 构造体是否同构：#1384（27 轮/5.25 分，H2）与主会话复算一致。五薄壳 0x5c0dd0/0x5c6150/0x5ca630/0x5cb3a0/0x5c5ce0 各 20 指令/1 写/1 call(0x5d5b60)/1 类 vptr，依次 0x7ee184/0x7ee50c/0x7ee6fc/0x7ee814/0x7ee424；MPCooperative 0x5c1470 159 指令/26 写/15 call/11 唯一直接目标，向 [esi] 写四个 DynamicVectorClass 成员 vt 0x7ee370/0x7e4e78/0x7e4e78/0x7ee350，向 [edi] 写 MPCooperative vt 0x7ee27c。两处 +0x28 为 [esp+0x28] 栈槽写，不是元素字段。PE 字节 12/12 PASS。
+
+Q2 分配/释放器宿主界面：主会话复算 0x7c8e17 2832 call/1672 宿主、0x7c8b3d 4498 call/2918 宿主、交集 584（466 alloc 先、118 free 先），入口体 6/4 指令、c3/零字段写，裁决 H1 弱式（通用接口，非严格配对）。#1385 首版 T1=0 系脚本口径错误，最终以主会话复算为准。证据 _r297/r297lead/EVIDENCE_R297LEAD.md。
+
+## §1490 (2026-12-03) R295LEAD 目标推进
+
+- 静态本体：0x5c1470 MPCooperative 五个嵌入成员 this 偏移 +0x58/+0xc4/+0x1a4/+0x264/+0x324 与本体 vt +0x0 全部字节实证；0x7c9442/0x7c93e8 通用堆 API 内核具名 IAT 闭合。
+- 门禁：check_disc exit 1，C16 2 FAIL（348/350 缺 12/12）、C16b 24 unpinned；C19/C20 绿。

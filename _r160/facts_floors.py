@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isdir(os.path.join(ROOT, 'lead')):
     ROOT = '/home/t628/projects/ra2-campaign-forge'
 TIER = os.path.join(ROOT, 'lead', 'next_re_20261117_r14')
-EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V656', 'FACT_INDEX.tsv')
+EXPECT_CUR = os.path.join(TIER, 'R17_R131_FACTINDEX_V657', 'FACT_INDEX.tsv')
 CUR = EXPECT_CUR
 IGNORE_PIN = False
 for a in sys.argv[1:]:
@@ -52,8 +52,8 @@ for a in sys.argv[1:]:
 if IGNORE_PIN:
     print('  !! WARNING --ignore-pin: sha256/master-pin assertions DISABLED (self-test only)')
 
-CUR_SHA256 = '62fe21c2fde124e2f0cd5a039e5b72b0d3561d636f652af001324aeb203ccd1d'
-TOTAL_BYTES = 570696
+CUR_SHA256 = '54ba09d84e44136f661a5d904a11ddd864629cd3302176f8bff8621babd0c1ef'
+TOTAL_BYTES = 571709
 GRADES = {
     'F01': '[已证]',
     'F02': '[已证]',
@@ -182,7 +182,7 @@ FLOORS = {
     'F61': (8114, 1817),
 }
 EVID = {
-    'F01': ['lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/R17_R50_ADJ_PSELF/VERDICT.md', '_r204/m1_chd.py', '_r204/m1_chd.json', '_r204/m5_pool.py', '_r204/m5_pool.json', '_r204/m6_verify.py', '_r204/m6_verify.json', '_r204/m8_laws.py', '_r204/m8_laws.json', '_r204/m10_final2.py', '_r204/m10_final2.json', '_r204/m11_ctl.py', '_r204/m11_ctl.json', '_r204/m12_audit.py', '_r204/m12_audit.json', '_r204/hy4_layout.py', '_r204/hy4_layout.json', 'lead/next_re_20261117_r14/R14_COMMON.md', '_r205/m7_final.py', '_r205/m7_final.json', '_r205/m12_ctl2.py', '_r205/m12_ctl2.json', '_r205/m16_final_vti.py', '_r205/m16_final_vti.json', '_r205/m17_runs.py', '_r205/m17_runs.json', '_r205/m18_e8.py', '_r205/m18_e8.json'],
+    'F01': ['lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/R17_R50_ADJ_PSELF/VERDICT.md', '_r204/m1_chd.py', '_r204/m1_chd.json', '_r204/m5_pool.py', '_r204/m5_pool.json', '_r204/m6_verify.py', '_r204/m6_verify.json', '_r204/m8_laws.py', '_r204/m8_laws.json', '_r204/m10_final2.py', '_r204/m10_final2.json', '_r204/m11_ctl.py', '_r204/m11_ctl.json', '_r204/m12_audit.py', '_r204/m12_audit.json', '_r204/hy4_layout.py', '_r204/hy4_layout.json', 'lead/next_re_20261117_r14/R14_COMMON.md', '_r205/m7_final.py', '_r205/m7_final.json', '_r205/m12_ctl2.py', '_r205/m12_ctl2.json', '_r205/m16_final_vti.py', '_r205/m16_final_vti.json', '_r205/m17_runs.py', '_r205/m17_runs.json', '_r205/m18_e8.py', '_r205/m18_e8.json', '_r293/r293dc/EVIDENCE_R293DC.md', '_r293/r293dc/lead_recalc.py', '_r293/r293dc/lead_recalc.txt', '_r293/r293dc_cardA/cardA.py', '_r293/r293dc_cardA/cardA.txt', '_r293/r293dc_cardB/cardB.py', '_r293/r293dc_cardB/cardB.txt', '_r293/r293dd/EVIDENCE_R293DD.md', '_r293/r293dd/lead_recalc.py', '_r293/r293dd/lead_recalc.txt', '_r293/r293dd_cardA/cardA.py', '_r293/r293dd_cardA/cardA.txt', '_r293/r293dd_cardB/cardB.py', '_r293/r293dd_cardB/cardB.txt'],
     'F02': ['lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/BOARD_ARCHIVE.md'],
     'F03': ['lead/next_re_20261117_r14/R14_COMMON.md', 'lead/next_re_20261117_r14/BOARD_ARCHIVE.md'],
     'F04': ['lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/BOARD_ARCHIVE.md', 'lead/next_re_20261117_r14/R17_LEDGER_1062/SECTION.md'],
@@ -241,7 +241,7 @@ EVID = {
     'F58': ['lead/next_re_20261117_r14/R14_COMMON.md', '_r209/m220b.py', '_r209/m220b.out', '_r209/m218.py', '_r209/m218.json', '_r209/m213.py', '_r209/m213.out', '_r209/m217.py', '_r209/m217.json', '_r209/m203.py', '_r209/m203.json', '_r209/m209.json', '_r209/m212.json', '_r209/exec_s17/CONCLUSION.md', '_r209/audit_s17.txt', '_r253_r17/m/m6_final.py', '_r253_r17/m/extent.json', '_r253_r17/m/m9_extent.py', '_r253_r17/m/m10_tail.py', '_r253_r17/m/tail.json', '_r253_r17/m/m11_evidence.py', '_r253_r17/m/evidence.json', '_r253_r17/m/m8_rule.py', '_r253_r17/m/rule.json', '_r253_r17/m/flow.json', '_r253_r17/e1/summary.txt', '_r253_r17/e2/report.txt', '_r254_r17/m1_rtti.py', '_r254_r17/m2_merge.py', '_r254_r17/m6_chain.py', '_r254_r17/m9_dup.py', '_r254_r17/m11_coloffset.py', '_r254_r17/m15_store_vs_voff.py', '_r254_r17/m24_regsplit.py', '_r254_r17/m28_strict.py', '_r254_r17/m32_dataflow.py', '_r254_r17/m36_complete.py', '_r254_r17/m37_complete.py', '_r254_r17/m40_iat2.py', '_r254_r17/m41_complete2.py', '_r254_r17/m42_nonrtti.py', '_r254_r17/m43_fptable.py', '_r254_r17/m35_extent_neg.py', '_r254_r17/e1/stdout.txt', '_r254_r17/a1/a1_report.json', '_r263/EVIDENCE.md', '_r263/A_cluster/census.json', '_r263/m17_rw_fix.json', '_r263/m9_rawbytes.json', '_r263/m11_timer_region.json', '_r263/m20.json', '_r263/m6_rtti_verify.py', '_r264/EVIDENCE.md', '_r264/m32_core.py', '_r264/m32.json', '_r264/m35_ptr.py', '_r264/m35.json', '_r264/m39_dump.py', '_r264/m39.json', '_r264/m44_sqrt.py', '_r264/m44.json', '_r264/m45_ledger.py', '_r264/m45_final.json', '_r264/m46_blocks.py', '_r264/m46_blocks.json', '_r264/m47_block0.py', '_r264/m47.json', '_r264/m48_negctl.py', '_r264/m48.log', '_r264/m50_pi_context.py', '_r264/m51_two_pi.py', '_r264/m52.json', '_r264/m26_family.py', '_r264/m28_pairtable.py', '_r264/m38_producers.py', '_r264/m40_helper.py', '_r264/m43_sim.py', '_r265/EVIDENCE.md', '_r265/m1_scalars.py', '_r265/m2_bss.py', '_r265/m3_xref.py', '_r265/m4_callers.py', '_r265/m5_listinit.py', '_r265/m9_final.py', '_r265/m9.json', '_r265/m10_verify.py', '_r265/CARD_A_REPORT.md', '_r265/CARD_B_REPORT.md', 'lead/next_re_20261117_r14/_cards/r265_cardA_403ed0.md', 'lead/next_re_20261117_r14/_cards/r265_cardB_gap11.md', '_r266/EVIDENCE_raw.txt', '_r266/m1_census.py', '_r266/m2_authoritative.py', '_r266/m3_streams.py', '_r266/m4_reach.py', '_r266/m5_layout.py', '_r266/m6_pairfield.py', '_r266/m7_final.py', '_r266/m8_pairsem.py', '_r266/m9_ringinit.py', '_r266/m10_canon.py', '_r266/m10_canon.txt', '_r266/m11_fields.py', '_r266/m11_fields.txt', '_r266/AUDIT_REPORT.md', '_r266/work_A/census_A.txt', '_r266/work_A/REPORT.md', '_r266/work_B/bytescan.txt', '_r266/work_B/REPORT.md', 'lead/next_re_20261117_r14/_cards/_r266/A_ringtable.md', 'lead/next_re_20261117_r14/_cards/_r266/B_bytescan.md', '_r267/EVIDENCE.md', '_r267/m1_scan.py', '_r267/m1_scan.txt', '_r267/m6_master.py', '_r267/m6_master.txt', '_r267/m9_master2.py', '_r267/m9_master2.txt', '_r267/m13_verifyB.py', '_r267/m13_verifyB.txt', '_r267/m15_final.py', '_r267/m15_final.txt', '_r267/m24_final_audit.txt', '_r267/m20_entrykind.txt', '_r267/m22_merge.txt', '_r267/AUDIT_REPORT.md', '_r267/work_A/graph_A.txt', '_r267/work_A/REPORT.md', '_r267/work_B/consumers_B.txt', '_r267/work_B/REPORT.md', '_r267/work_B/run.py', 'lead/next_re_20261117_r14/_cards/_r267/A_startup_graph.md', 'lead/next_re_20261117_r14/_cards/_r267/B_consumers.md', 'lead/next_re_20261117_r14/_cards/_r267/C_audit_r267_audio.md', '_r268/EVIDENCE.md', '_r268/m1_census.py', '_r268/m1_census.txt', '_r268/m1_cells.txt', '_r268/m2_structure.py', '_r268/m2_structure.txt', '_r268/m3_ctortable.py', '_r268/m3_ctortable.txt', '_r268/m3_ctor_table.txt', '_r268/m4_audio_ctor.py', '_r268/m4_audio_ctor.txt', '_r268/m5_close.py', '_r268/m5_close.txt', '_r268/m6_chain.txt', '_r268/m7_detail.txt', '_r268/m9_record.txt', '_r268/m10_ruleD.txt', '_r268/m11_verify.txt', '_r268/m12_fix.txt', '_r268/m13_dup.txt', '_r268/m15_selfcheck.txt', '_r268/m16_consts.txt', '_r268/m18_numbers.txt', '_r268/work_A/REPORT.md', '_r268/work_B/REPORT.md', 'lead/next_re_20261117_r14/_cards/_r268/card_A.md', 'lead/next_re_20261117_r14/_cards/_r268/card_B.md', '_r279/EVIDENCE.md', '_r279/m1_vthdr.py', '_r279/m1.txt', '_r279/m2_calldisp.py', '_r279/m2.txt', '_r279/m3_viewptr.py', '_r279/m3.txt', '_r279/m4_disp1728.py', '_r279/m4.txt', '_r279/m4_stdout.txt', '_r279/m5_view1728.py', '_r279/m5.txt', '_r279/m7_blocklaw.py', '_r279/m7.txt', '_r279/m9_chain.py', '_r279/m9.txt', '_r279/m10_tiewin.py', '_r279/m10.txt', '_r279/m11_slots.py', '_r279/m11.txt', '_r279/m12_thunks.py', '_r279/m12.txt', '_r279/m13_nested.py', '_r279/m13.txt', '_r279/m14_classset.py', '_r279/m14.txt', '_r279/m15_reconcile.py', '_r279/m15.txt', '_r279/b_thunk.txt', '_r280/seed.txt', '_r280/rtti2.txt', '_r280/bcd.txt', '_r280/law2.txt', '_r280/iface.txt', '_r280/unify.txt', '_r280/symcol.txt', '_r280/symcol2.txt', '_r280/mincol.txt', '_r280/rule.txt', '_r280/views8.txt', '_r280/stub.txt', '_r280/census.txt', '_r280/verifyA.txt', '_r280/verifyA2.txt', '_r280/objdump.txt', '_r280/negdisp.txt', '_r280/fields.txt', '_r280/cardA.txt', '_r280/cardB.txt', '_r280/cardA.py', '_r280/cardB.py', '_r280/vcall_fix.txt', '_r280/vptr.txt', '_r280/vcall_fix.py', '_r280/vptr.py', 'lead/next_re_20261117_r14/_cards/R280-A.md', 'lead/next_re_20261117_r14/_cards/R280-B.md', '_r282/RESULT.md', '_r282/m21_final.py', '_r282/m21_final.txt', '_r282/m24_law_v2b.py', '_r282/m23_law_v2fix.py', '_r282/m17_xtab.py', '_r282/m19_install.py', '_r282/m20_fix5518.py', '_r282/m25_verify_audit.py', '_r282/m26_boundary.py', '_r282/m5_vptrstore.py', '_r282/m12_selfA1A2.py', '_r282/m4_gscreen.py', '_r282/m10_off5518.py', '_r282/m16_role.py', '_r282/cardA.txt', '_r282/cardA.py', '_r282/cardB.txt', '_r282/cardB.py', '_r282/audit.txt', '_r282/audit.py', '_r282/audit_raw.txt', 'lead/next_re_20261117_r14/_cards/R282-A-SLOTSRC.md', 'lead/next_re_20261117_r14/_cards/R282-B-OFF5518.md', 'lead/next_re_20261117_r14/_cards/R282-C-AUDIT.md', '_r282/m27_boundary2.py', '_r282/m27_boundary2.txt'],
 }
 EVIDB = {
-    'F01': 725,
+    'F01': 1131,
     'F02': 112,
     'F03': 116,
     'F04': 187,
@@ -319,9 +319,9 @@ LOST = {
 }
 LOST_ITEMS = 43
 LOST_UNIQ = 16
-ITEMS = 567
-UNIQ = 457
-MASTER_SHA256 = '24c79f02c606ae871ed9a4724a738704387d2d5e38a0e5ff28bf44145b7e1403'
+ITEMS = 581
+UNIQ = 471
+MASTER_SHA256 = '800f810aab143e53b3349f12db6cf9a6ab07e81de2834618608d4692e60ca7ec'
 
 fails = []
 def F(m): fails.append(m)

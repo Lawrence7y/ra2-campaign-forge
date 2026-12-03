@@ -13815,3 +13815,30 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 - 未取得：运行期实例/动态类型须 win-main；门禁 C16b 重钉 376..390，台账 F24/F29/F23/F35。证据 _r293/r293s/EVIDENCE_R293S.md。
 
 
+## R293T（2026-12-02）· 0x490490 清理序列全展开 + 调用方回溯定名 ConvertClass + 四处 +0x38 判空同义
+- 两问：0x4904a6..0x4908c8 是否循环；四处 vptr 形态比较 opcode 差异是否同义。判据为向后跳转/字段步进/间接调用位移与比较寄存器溯源。
+- 0x490490 入口 0x490490/首 ret 0x490b8a/630；窗口 0 向后跳转、字段 4 字节步进、56 个 ff10/ff12 disp0 间接调用、0x490563 写回清零 ⇒ 编译期全展开清理。
+- 调用方回溯补出类身份：0x49040a/0x4911df/0x49121a 双证，两薄壳装 0x7e5358=ConvertClass（虚函 0x491210）；全语料 3 处 vptr 安装。四处 +0x38 形态均为成员判空（零寄存器 xor edi/ebx 溯源）。
+- 统计口径：Card B 口径 3bcf×3/85c9×16/3bcb×4；主会话含 SIB 口径 85c9×25（口径差异）。task 1194/1195 hy4flash-free 14/40 轮 33/58 PASS 无 OVERTIME；审计 1196 未交付产物（如实记录）；主会话 39 PASS/0 FAIL。
+- 未取得：运行期实例/动态类型/间接落点须 win-main；门禁 check_disc exit 0，台账 F24/F29/F23/F35。证据 _r293/r293t/EVIDENCE_R293T.md。
+
+
+## R293U（2026-12-02）· ConvertClass 56 清理槽全表 + 索引式 +0x38 语义 + strict_sib 审计订正
+
+- 本轮追问：0x490490 的 56 个 ff10/ff12 调用各自来自哪些 this 字段、能否落到具体类；0x59e2ea 的 [ecx+edx+0x38] 与 0x59e2f2 的 [eax+0x38] 是否同义。
+- Card A：56 调用 ff10 28 / ff12 28，严格同构 mov ecx,[esi+disp] -> cmp ecx,edi -> je -> mov eax|edx,[ecx] -> push 1 -> call [reg] -> mov [esi+disp],edi；56 disp 互异，0x0c..0xe8 步长 4，含 0x38、不含 0x178。0x48e740 构造零写这些槽，0x48e93b 装 0x7e5358=ConvertClass，0x48e955 push 0x100 -> 0x48e95f +0x178；56 槽归 ConvertClass 成员对象家族，pointee 类静态不可判。
+- Card B：0x59e2ea 8b4c1138 base=ecx（0x59e2e5 shl ecx,4）、index=edx（0x59e2c2 [0xabed10]）、scale1/disp0x38，cmp ecx,esi 中 esi=[ebx+0x308] 非零源；0x59e2f2 为独立标量 [eax+0x38]，cmp ecx,edi 且 edi=xor edi,edi，才是严格判空。两链无 ff /2，窗口唯一直接 call 0x59e30f -> 0x578290。索引式数组语义静态不可判。
+- 子代理：1198/1199 hy4flash-free/exec 31/33 轮，42/55 PASS，1199 OVERTIME；1200 deepseek/audit 27 轮 OVERTIME，总体 FAIL：strict_sib=13 不符其自身严格定义，正确同寄存器+零源口径为 9；另测得构造字段 95 个不同位移（含 [esi] vptr 则 96），Card A 的 96 属混合口径。
+- 主会话 lead_recalc 57 PASS/0 FAIL：复现 Card B 口径 strict_sib=13、审计修正口径 9、sib 候选 30、标量 8b4e38 77、严格标量 16；check_disc exit 0；无孤儿进程。证据 _r293/r293u/EVIDENCE_R293U.md。
+## R294A (2026-12-02 22:35)
+
+- 静态本体主攻：0x48e740 清零 88 槽，0x490490 清理 56 槽为前缀；三调用方两类；task 1202 hy4flash-free/exec 申请80实跑35轮 403 PASS/0 FAIL；task 1203 deepseek/audit 产物 audit.txt 在声明2 NameError 中断，主会话 final_recalc.py 14 PASS/0 FAIL 全量复算；88槽修正来自审计声明1并已复算。证据 _r294/r294a/EVIDENCE_R294A.md。
+## R295 (2026-12-02)
+
+- 静态本体主攻：0x556520 证伪构造器说（ret 4/零调用者/标量删除析构器），真构造器 0x555da0 三调用者，构造顺序与析构镜像；0x5f1960 +0x38 拥有指针 6 调用者无本地播种、14 处立即数写其中 6 处 vtable；0x59e2ea 步长 0x50、0x59e2f2 哨兵槽，否认同布局族。task 1205/1206 hy4flash-free/exec，task 1207 deepseek/audit 实跑44轮 OVERTIME；lead_recalc 34 PASS/0 FAIL，audit_recalc 21 PASS/0 FAIL。证据 _r295/EVIDENCE_R295.md。
+## R293F (2026-12-02)
+
+- 静态本体主攻：0x5f1960 [esi+0x38] 虚拟清理与 6 处 VectorClass RTTI 宿主排除，pointee 静态未决；构造/析构非字节镜像仅共享 vptr；真构造器调用点订正。task 1209/1210 hy4flash-free/exec，1211 deepseek/audit；lead_recalc 38 PASS/0 FAIL。证据 _r293/r293f/EVIDENCE_R293F.md。
+## R293V (2026-12-02)
+
+- 静态本体主攻：全局 [0xabed10] 拥有指针与 dim^2*0x50 分配链定案；0x5f1960 调用者宿主类属 NullModemClass/ConnManClass 排除 ConvertClass 路径，pointee 静态未决。free 卡 1213/1214（16/35 轮），审计 1215（37 轮 OVERTIME，78 PASS，6 CONFIRMED/1 PARTIAL），主会话复算 37 PASS/0 FAIL；入口订正 0x5f0180。证据 _r293/r293v/EVIDENCE_R293V.md。
