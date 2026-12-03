@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1313,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 21,
+      "elapsed_sec": 296,
+      "elapsed_min": 4.93,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "所有产物已一致，无孤儿进程（末次 `pgrep` 只匹配到执行检查的当前 shell 自身命令行）。任务完成。\n\n---\n\n## 交付摘要（S1047 / R293AT）\n\n**结论：维持「同值巧合，不能证明运行期槽读取」。** 未发现任何指令同时满足\"表族派生/读取\"与\"以 `0x5bda80` 为直接调用目标或间接调用\"两个条件。\n\n实测关键数字：\n\n| 取证项 | 结果 |\n|---|---|\n| `0x5bda80` 直接入边 | 12 条，全为 `call rel32` |\n| 这 12 条宿主函数含 9 表族基址 `lea/mov` 引用 | **0/12** |\n| 字节锚点 `80 da 5b 00` | 全文件 1 处，即槽 `0x7e19ac` 数据位（`.rdata`） |\n| 操作数解码：立即数/mov 写入/mov 读取/lea 基址 | 全部 0；仅 12 条 `call` 目标 |\n| 正控 `0x7e1964` | 4 处字面引用，全部检出（PASS） |\n| 反控 `0x5bdb00` | 0 引用，无误报（PASS） |\n| `0x7e19ac` 偏移 | `0x48`，位于 16 槽窗口（`0x0..0x3c`）之外，是额外字段 |\n\n产物（均在 `_r293/r293at/`）：`EVIDENCE_R293AT.md`、`forensic.py`（可复算）、`evidence.json`、`evidence_raw.txt`、`run.log`。未修改任何禁止目录；无孤儿进程。\n\n**局限如实标注**：卡面 (a) 的\"派生地址\"（运行期寄存器算术）静态无法穷尽，本核验证伪的是字面引用结构；未观测到任何指向表族的正向证据。\n\nDONE",
+      "error": null
+    },
+    {
+      "task_id": 1314,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 44,
+      "elapsed_sec": 635,
+      "elapsed_min": 10.58,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 10.58' vs 预算 8.0']",
+      "result": "DONE。S1048 已完成，只写入 `_r293/r293au/`，未触碰 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE。\n\n**核心结论**\n\n1. **0x7E1964 写入线**：家族 imm32 写共 28 条（九表 24 + 0x7E195C 4）；0x7E1964 自身恰好 4 条，位于 0x40D1B2 / 0x40D295 / 0x5BDA4A / 0x5BE0AD。四条分属四个函数族，但三条对象写均为 this+0 且都伴随 `[obj+0x5518]=0x7E195C`；唯一全局写是 `[0x87F7E8]=0x7E1964`。判定为「统一双 vptr 布局、不同函数语境」，非同一函数内初始化。\n2. **0x87F7E8 间接调用线**：A 函数入口 0x429270、B 函数入口 0x693366；两处 `edx` 都确证来自 `[0x87F7E8]`，B 的 `call [edx+0x48]` 槽 0x48 超出 0x7E1964 的 16 项范围。两函数内九表族字面引用均为 0；3700 条引用中 A=4、B=3；一层直接 E8 调用者均为 0。维持「旁证但无静态关联」。\n3. **正反控**：0x7E1964 写点命中、0x40D1B2 字节 `c705e8f7870064197e00`、3700 引用均 PASS；反控 0x5BDB00 操作数与裸字节均 0，PASS。\n\n**产物**\n\n- `_r293/r293au/EVIDENCE_R293AU.md`（结尾含 DONE）\n- `_r293/r293au/r293au_scan.py`（`disasm_lite` 全段流式；局部 detail；timeout 900）\n- `_r293/r293au/RAW_STATS.txt`（451 行）、`run.stdout`/`run.stderr`\n\nEXE SHA256 `73201cc0…476`，脚本 SHA256 `d856e43b…e458`，RAW SHA256 `4a02f538…13e74`。无自身孤儿进程，未启动 gamemd.exe。",
+      "error": null
+    }
+  ]
+}

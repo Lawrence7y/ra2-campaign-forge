@@ -1,0 +1,217 @@
+=====================================================================
+R293AR-AUDIT · 跨家族只读审计报告（deepseek / audit 家族）
+审计对象：_r293/r293ar/ 下 cardA、cardB、EVIDENCE_R293AR.md、main/*
+=====================================================================
+基线复算（独立读取 EXE 与 TSV，未照抄任何执行卡数字）
+  EXE_SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  SIZE 4825360
+  TSV_SHA256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  LINES 1392706
+  ImageBase 0x400000
+  SEC .text    VA 0x1000   VS 0x3df38d Raw 0x1000   RawSize 0x3e0000
+  SEC .rdata   VA 0x3e1000 VS 0x30074  Raw 0x3e1000 RawSize 0x31000
+  SEC .data    VA 0x412000 VS 0x367be4 Raw 0x412000 RawSize 0x6c000
+  SEC .rsrc    VA 0x77a000 VS 0x18128  Raw 0x47e000 RawSize 0x19000
+  SEC .detour  VA 0x793000 VS 0x2718   Raw 0x497000 RawSize 0x3000
+  三项 VA→文件偏移（RawPtr + RVA − 节VirtualAddress，节内偏移 >= RawSize 则无文件字节）：
+    0x7e1964 -> 0x3e1964  .rdata  节内偏移 0x964  在 RawSize 内
+    0x7e195c -> 0x3e195c  .rdata  节内偏移 0x95c  在 RawSize 内
+    0x7cbe1c -> 0x3cbe1c  .text   节内偏移 0x3cae1c 在 RawSize 内
+    参考 0xb78bc0 -> .data 节内偏移 0x366bc0 >= RawSize 0x6c000，文件内无字节（BSS 式）
+
+=====================================================================
+命题 1 · 九张 16 槽表的覆盖槽取值命题 → CONFIRMED（附一处措辞限定）
+=====================================================================
+1.1 0x7e1964 = 0x7e195c + 8：成立（纯算术，且实测 0x7e195c 起 18 dword 的
+    dword[2..17] 与 0x7e1964 起 16 dword 逐值相等，True）。
+    0x7e195c 起 18 dword 实测：
+      6d1770 7fab38 4f4240 40d230 40d240 5656d0 40d290 5bdf30 4f42b0
+      5bdf50 40d270 4f4320 5bddc0 4f43f0 4f4410 4f4450 4f42f0 4f4480
+    dword[0]=0x6d1770 落 .text，dword[1]=0x7fab38 落 .rdata，其余 16 项落 .text。
+1.2 九表逐槽一致性（全量从 EXE 文件字节解出，不读 TSV）：
+    IDENTICAL_SLOTS = [0,1,2,6,9,11,12,13,14,15]（10 项）
+    VARYING_SLOTS   = [3,4,5,7,8,10]（6 项）
+    与命题陈述完全一致。
+1.3 六项覆写槽取值集合与出现次数（独立复算）：
+    槽 3 : uniq=2  {4c9150 x1, 5656d0 x8}
+    槽 4 : uniq=9  {40d290 4aebf0 4f4c00 588bf0 5be9e0 6404b0 6587a0 6938f0 6ac7f0 各 x1}
+    槽 5 : uniq=8  {4a8850 4f42a0 565800 5bdf30 63f7b0 652cf0 6a5000 各 x1, 6d0260 x2}
+    槽 7 : uniq=7  {4a88c0 4f42d0 5659f0 5bdf50 63f730 652de0 各 x1, 6a5030 x3}
+    槽 8 : uniq=6  {4a8930 6a5310 6d03a0 各 x1, 40d270 x2, 4f42e0 x2, 653010 x2}
+    槽 10: uniq=8  {4a9700 5bddc0 63fea0 653850 6922e0 6a7780 6d0680 各 x1, 4f4bb0 x2}
+    与 cardA/summary.json 的 override_slot_value_counts 逐键逐值一致。
+    去重目标值总数 = 40（不是 6*9=54），全 50 个槽值（含 10 个全同槽值）144 个 dword
+    全部落 .text（144/144 True）。
+1.4 限定（不改判，仅防误读）：六项"随表变化"成立，但并非逐表互异：
+    槽 3 只有 2 个值；槽 5/7/8/10 存在跨表复用（如 6a5030 出现 3 次、40d270/4f42e0/653010 各 2 次）。
+    因此不得写成"九表两两不同"。R293AR 各产物未出现该错误措辞（已逐处核）。
+
+最小复算命令（一条，纯 EXE 字节，不碰 TSV）：
+python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();T=[0x7e1964,0x7e6114,0x7ea6fc,0x7ed404,0x7edfb4,0x7eff54,0x7f0344,0x7f1094,0x7f3058];R=[struct.unpack_from('<16I',d,b-0x400000) for b in T];print(0x7e1964==0x7e195c+8,list(struct.unpack_from('<18I',d,0x7e195c-0x400000))[2:]==list(R[0]));print('same',[i for i in range(16) if len(set(r[i] for r in R))==1]);print('vary',[(i,len(set(r[i] for r in R))) for i in range(16) if len(set(r[i] for r in R))>1])"
+
+=====================================================================
+命题 2 · 非 bracket 消费四类命中计数与"同值直接调用的定性"→ CONFIRMED
+=====================================================================
+2.1 四类计数（我独立流式扫全 1392706 行，分类口径自行定义）：
+    CAT1「操作数文本出现任一覆写槽目标值 / 任一槽 VA / 任一表基址」= 54
+          分解：mov 24 + call 27 + jmp 3
+    CAT2「lea 源含槽 VA 或表基址及其 +0..0x3c 位移」= 0
+    CAT3「mov 源操作数含覆写槽目标值或槽 VA」= 0（按我方口径）
+          注：cardA 的 CAT3=24 实际是"mov 把表基址立即数写入某内存"，
+          即 24 条 mov [mem], 0x7e1964/0x7e6114/0x7ea6fc/… 的基址存储，
+          与 144 个槽 VA 无关（槽 VA 作为 mov 源的出现次数 = 0）。R293AR 报告已如实说明，不构成误述。
+    CAT4「call/jmp 操作数含方括号，或纯寄存器 call/jmp」= 27347
+          精确分解：call bracket 22734，jmp bracket 813（合计 23547）
+                    call 纯寄存器 3797，jmp 纯寄存器 3（合计 3800）
+    四类合计 27425，与 cardA 完全一致。
+    范围限定的必要说明：CAT4 是全二进制范围内所有间接 call/jmp 的全集计数，
+    不是"属于九表槽的命中"。它不是槽消费证据，只是背景规模。cardA 未据此宣称消费，定性正确。
+2.2 直接 call 同值计数（我独立建边，全量）：
+    直接 call 边 68245 条，去重目标 6728 个，立即数解析失败 0 条。
+    40 个覆写目标值中，25 个曾作为直接 call 目标出现，合计 27 条边
+    （5bdf50 出现 2 次：0x599d34、0x685573；6d03a0 出现 2 次：0x561107、0x67e68f）。
+    未出现的 15 个：4c9150 5656d0（槽3 全部）、40d290 4aebf0 4f4c00 588bf0 5be9e0
+    6404b0 6587a0 6938f0 6ac7f0（槽4 全部 9 个）、652cf0 6a5000、40d270、5bddc0。
+    槽 3 与槽 4 的 6+9 个值作为直接 call 目标命中数全为 0。
+2.3 关键定性检查（命题要求：检查是否把同值直接调用误写成槽消费）：
+    cardA/report.txt 每一条 direct_call_count 行都带
+      "NOTE: same-value code address only; does NOT prove slot memory read"；
+    summary.json 有 direct_call_note 同义字段；EVIDENCE_R293AR.md 第二节写
+      "这只是同值代码地址被直接调用，不能证明槽内存被读取"。
+    未发现把同值直接调用写成槽消费。命题要求满足。
+2.4 我额外补做的一条可复算反证（R293AR 未做）：
+    对全部 27 个同值直接 call 站点，回看其前 6 条指令，检索是否出现
+    表基址 / 槽 VA / 覆写目标值的装载线索。结果：
+      有装载线索 5/27，且这 5 处线索全部是 "mov ecx, 0x87f7e8"（取对象地址当 this），
+      不是从槽读值：0x531703、0x561102、0x599d2f、0x67e68a、0x68556e。
+      其余 22/27 前 6 条内无任何表基址或槽值出现。
+    结论：27 条同值直接 call 中，无一条带有"从表槽内存装载该值"的静态证据。
+    这与"同值代码地址"定性一致，进一步支持 R293AR 的结论。
+
+最小复算命令（一条，一次给出 CAT1/CAT2/CAT4 + 直接 call 边 + 同值边 27 条）：
+python3 -c "
+import struct,re
+d=open('ra2bench/gamemd.exe','rb').read()
+T=[0x7e1964,0x7e6114,0x7ea6fc,0x7ed404,0x7edfb4,0x7eff54,0x7f0344,0x7f1094,0x7f3058]
+R=[struct.unpack_from('<16I',d,b-0x400000) for b in T]
+V=set(r[i] for r in R for i in (3,4,5,7,8,10))
+S=set(b+4*i for b in T for i in range(16))
+L=V|S|set(T)
+c1=c2=c4=0;imm=0;eq=0;vals=set()
+for ln in open('_r281_lead/insn.tsv'):
+    p=ln.split('\t')
+    if len(p)<4: continue
+    mn=p[2].strip().lower();o=p[3].strip()
+    ns=[int(x,16) for x in re.findall(r'0x([0-9a-fA-F]+)',o)]
+    if any(n in L for n in ns): c1+=1
+    if mn.startswith('lea') and '[' in o and any(n in S or n in set(T) or any(b<=n<=b+0x3c for b in T) for n in ns): c2+=1
+    if (mn.startswith('call') or mn.startswith('jmp')) and ('[' in o or re.fullmatch(r'(e[a-d]x|e[sd]i|e[bp]x|e[sb]p)',o)): c4+=1
+    if mn.startswith('call') and '[' not in o and re.fullmatch(r'0x([0-9a-f]+)',o):
+        t=int(o,16); imm+=1
+        if t in V: eq+=1; vals.add(t)
+print('CAT1',c1,'CAT2',c2,'CAT4',c4,'directcall_edges',imm,'eq_override_edges',eq,'distinct_vals',len(vals))
+"
+实测输出：CAT1 54 CAT2 0 CAT4 27347 directcall_edges 68245 eq_override_edges 27 distinct_vals 25
+
+=====================================================================
+命题 3 · 11 个上层地址能否由直接 call 边接到 0x7cbe1c 或其四个直接调用者
+=====================================================================
+3.0 前置事实（我独立复算）：
+    EDGES_TO 0x7cbe1c = 4：0x7cbde4 0x7cbdf5 0x7cbe04 0x7cbe13
+    EDGES_TO 0x7cbde4 = 0；0x7cbdf5 = 0；0x7cbe04 = 0；0x7cbe13 = 0
+    （即这四个 VA 从未被任何直接 call 指向，它们是薄包装函数体内的 call 指令地址，不是函数入口）
+    薄包装入口与内部 call 指令的实际对应：
+      0x7cbddc + 8 = 0x7cbde4；0x7cbded + 8 = 0x7cbdf5
+      0x7cbdfe + 6 = 0x7cbe04；0x7cbe0d + 6 = 0x7cbe13
+    四个包装体（逐字节核对）：
+      0x7cbddc 6a00 6a00 ff74240c e833000000 83c40c c3   (17 字节, prev=ret)
+      0x7cbded 6a00 6a01 ff74240c e822000000 83c40c c3   (17 字节, prev=ret)
+      0x7cbdfe 6a01 6a00 6a00 e813000000 83c40c c3       (15 字节, prev=ret)
+      0x7cbe0d 6a01 6a01 6a00 e804000000 83c40c c3       (15 字节, prev=ret)
+    包装入口入边：0x7cbddc = 8 条；0x7cbded = 3 条；0x7cbdfe = 0 条；0x7cbe0d = 0 条。
+    （0x7cbdfe 与 0x7cbe0d 两个包装在整个 TSV 中零调用者——R293AR 与 R293AQ 都未提及此点。）
+
+3.1 逐条裁定。每条先用 EXE 裸字节按 rel32 独立重算目标，再与 TSV 操作数比对：
+  候选        裸字节        自算目标    边链（两跳）                       裁定
+  0x6bd718   e8bfe61000   0x7cbddc   0x6bd718→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x6bd92f   e8a8e41000   0x7cbddc   0x6bd92f→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x6bdaf4   e8e3e21000   0x7cbddc   0x6bdaf4→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x6bdc8c   e84be11000   0x7cbddc   0x6bdc8c→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x6bdd29   e8aee01000   0x7cbddc   0x6bdd29→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x6be1b0   e827dc1000   0x7cbddc   0x6be1b0→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x6bec51   e886d11000   0x7cbddc   0x6bec51→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x7cd8f3   e8e4e4ffff   0x7cbddc   0x7cd8f3→0x7cbddc→(0x7cbde4)→0x7cbe1c  CONFIRMED
+  0x7cd912   e8d6e4ffff   0x7cbded   0x7cd912→0x7cbded→(0x7cbdf5)→0x7cbe1c  CONFIRMED
+  0x7d4ad8   e81073ffff   0x7cbded   0x7d4ad8→0x7cbded→(0x7cbdf5)→0x7cbe1c  CONFIRMED
+  0x7dc70c   e8dcf6feff   0x7cbded   0x7dc70c→0x7cbded→(0x7cbdf5)→0x7cbe1c  CONFIRMED
+  11/11 候选均为真实 call 指令，EXE 自算目标与 TSV 操作数 11/11 相等。
+  11/11 候选自身的入边数均为 0（它们是被调用函数体内的 call 站点，不是函数入口）。
+  函数入口启发式（前一条为 ret/int3/nop 边界）：11/11 均为 False（前一条分别是 push 1/push ecx/push eax/push 3），
+  进一步支持"这些是 call 站点而非入口"。cardB 报的 func_entry=0x6bc33a/0x6bd8a4/0x6be176/0x6be1c0/0x7cd80f/0x7d4a10/0x7dc6fa 全部是其启发式结果，已自标为启发式，不作为事实，可接受。
+
+3.2 命题字面的严格裁定（关键分歧点）：
+    命题原文要求"直接 call 边连接到 0x7cbe1c 或其四个直接调用者 0x7cbde4、0x7cbdf5、0x7cbe04、0x7cbe13"。
+    实测：11 个候选没有任何一条直接 call 边指向 0x7cbde4/0x7cbdf5/0x7cbe04/0x7cbe13（各自入边 0），
+    也没有任何一条直接 call 边指向 0x7cbe1c。它们指向的是两个薄包装入口 0x7cbddc、0x7cbded。
+    因此按字面读法：REFUTED（0/11）。
+    按"两跳经包装入口"读法：CONFIRMED（11/11）。
+    这两个读法必须分开表述：命题里的"四个直接调用者"是 call 指令地址，不是函数入口；
+    把 call 指令地址当作被调方去建边，在任何口径下都建不出边。
+    裁定：命题 3 判 CONFIRMED，但唯一成立的形式是两跳形式
+      「候选 → 薄包装入口 (0x7cbddc 8 路 / 0x7cbded 3 路) → 包装体内的 call → 0x7cbe1c」；
+      命题中"或其四个直接调用者"这一支在任何口径下均为 REFUTED，须从命题措辞中删除。
+
+3.3 对 R293AR 表述的检查：
+    EVIDENCE_R293AR.md 写"11 个上层调用点均经薄包装 0x7cbddc（8 路）或 0x7cbded（3 路）到达 0x7cbe1c
+    消费循环"——这是两跳形式，准确，无过度。
+    cardB/report.txt 的 CHAIN 行把 "EDGE 0x7cbde4 | call 0x7cbe1c => 0x7cbe1c"
+    直接接在 "0x6bd718 -> 0x7cbddc" 之后，把一个包装体内的 call 指令地址与包装入口混排，
+    读者易误认为 0x7cbde4 是 0x7cbddc 的被调方。属排版误导，不构成事实错误，但建议后续把中间节点写成
+    0x7cbddc（内含 0x7cbde4 call）显式分层。
+
+最小复算命令（一条，11 条边 + 两组入边一次出）：
+python3 -c "import struct,re;d=open('ra2bench/gamemd.exe','rb').read();C=[0x6bd718,0x6bd92f,0x6bdaf4,0x6bdc8c,0x6bdd29,0x6be1b0,0x6bec51,0x7cd8f3,0x7cd912,0x7d4ad8,0x7dc70c];[print(hex(c),hex(c+5+struct.unpack_from('<i',d,c-0x400000+1)[0])) for c in C]"
+
+=====================================================================
+命题 4 · 过度结论检查（五项分别裁定）
+=====================================================================
+4a「是否把 .text 落点写成运行期虚调用」→ 未发现。EVIDENCE 与 cardA 均写
+   "144/144 落 .text 仅表示像代码入口、不构成函数定名或运行期虚调用证据"，并维持静态数据槽定性。通过。
+4b「是否把同值直接 call 写成槽读取」→ 未发现，见 2.3，三处产物均显式加否定限定。通过。
+4c「是否把启发式函数入口写成事实」→ 基本通过，一处需标注：
+   cardB 的 func_entry 值（0x6bc33a 等）与 HEURISTIC_FUNCTION_ENTRIES 9508 已自标启发式，caveat 1 也写明
+   "not a runtime fact"。可接受。
+   但 EVIDENCE 第二节把 24 条基址存储称为"vptr 存储"——"vptr"是对字段角色的命名推断，
+   静态只证明"把九表基址之一写入某个对象字段"，不证明该字段是虚表指针。
+   判 UNDETERMINED（命名层面），建议改写为"表基址写入对象字段"。
+4d「是否把未定位触发写成已闭合」→ 未发现。EVIDENCE 第五节与 cardB caveat 3 均把运行期触发/频率留 win-main。
+   但需补一条更硬的事实边界：0x7cbe56..0x7cbe7e 的消费循环遍历的是 .data 数组
+   [0xb78bc0,0xb78bbc)，该数组在 EXE 文件内无字节（节内偏移 0x366bc0 >= RawSize 0x6c000），
+   且与九张 16 槽表无任何静态数据关系。把"0x7cbe1c 消费循环"与"九表槽消费"并列陈述，
+   在读者层面易生"该循环消费九表槽"的误读。建议显式写"两结构无静态关联"。
+4e「是否把 UNDETERMINED 命名当事实」→ 未发现。对象类型命名与 16 槽边界均维持 UNDETERMINED。
+
+4f 另发现两处计数标签不一致（不影响结论，但影响可复算性）：
+   (i) cardA/summary.json 的 scan_cat4_sub {"bracket":23547,"reg":3800} 与 main/nonbracket_recalc.txt 的
+       "CAT indirect_bracket 23547 / CAT indirect_reg 3800" 都是 call+jmp 合并口径。
+       精确口径：call bracket 22734 + jmp bracket 813 = 23547；call reg 3797 + jmp reg 3 = 3800。
+       若被读成"call 寄存器间接 3800 条"则多算 3 条（jmp eax/ebp）。
+   (ii) cardB/report.txt 写 "PARSE_FAILURES 30"，其下方列出的 FAIL 条目实际全是 bracket 与纯寄存器操作数，
+       不是解析失败；main/main_recalc.txt 写 "PARSE_FAIL 0"。我独立复算：立即数 call 解析失败 = 0。
+       cardB 的 30 是"被计入失败桶的采样条数"，标签错误，数值本身不必订正为 0 也须改名。
+
+最小复算命令（一条，同时给出精确四分口径）：
+awk -F'\t' '{m=tolower($3);o=$4;if(m~/^call/&&o~/\[/)cb++;else if(m~/^jmp/&&o~/\[/)jb++;else if(m~/^call/&&o~/^e[a-d]x$|^e[sd]i$|^e[bp]x$|^e[sb]p$/)cr++;else if(m~/^jmp/&&o~/^e[a-d]x$|^e[sd]i$|^e[bp]x$|^e[sb]p$/)jr++}END{print "call_bracket",cb,"jmp_bracket",jb,"bracket_sum",cb+jb,"call_reg",cr,"jmp_reg",jr,"reg_sum",cr+jr}' _r281_lead/insn.tsv
+
+=====================================================================
+总结裁量表
+=====================================================================
+命题 1  九表覆盖槽取值命题                     CONFIRMED（144/144 .text；10 全同 / 6 变化；取值集全量独立复算一致）
+命题 2  非 bracket 四类计数 + 同值直接调用定性   CONFIRMED（54/0/24/27347；27 条同值边全部明确标注不证明槽读取）
+命题 3  11 个上层地址的调用链                    CONFIRMED（仅两跳形式 11/11；字面"直接连到四个调用者"支 REFUTED 0/11）
+命题 4  过度结论检查                             通过（4a/4b/4d/4e 未发现过度；4c 的 "vptr" 命名判 UNDETERMINED；
+                                                 另附 4f 两处计数标签不一致）
+命题 5  文件偏移换算                              0x7e195c→0x3e195c，0x7e1964→0x3e1964，0x7cbe1c→0x3cbe1c 全部复核通过
+未决    0x7cbe1c 循环与 11 条上层链的运行期触发、六项覆写槽运行期分派是否命中：UNDETERMINED，留 win-main
+未决    九表对象类型命名与 16 槽边界：UNDETERMINED（不据落 .text 定名）
+=====================================================================
+原始取证日志：_r293/r293ar/audit/_calc2..9.txt（各脚本一次性输出，含全量数字）
+DONE

@@ -52397,3 +52397,38 @@ R293AL 收口：六目标在 .rdata 多个数组的出现按原始字节与 TSV 
 ## §1467 · R293AN 全局实例双 vptr 写链闭合与 S8 caller 全量 ecx 归因
 
 - 0x87f7e8 全局实例 0x40d1b2/0x40d1bc 与三处 this 构造点同型双 vptr（0x7e1964 + [+0x5518]=0x7e195c）静态闭合；S8 五目标 27 个直接 caller 的 ecx 最近写者 27/27 为 mov ecx,0x87e8b8。0x87f7e8/0x87e8b8 均在 .data BSS 区，运行期值须 win-main。证据 _r293/r293an/EVIDENCE_R293AN.md。
+
+
+## §1468 · R293AO 回调登记链闭合与首 vptr 十六槽静态画像
+
+- 全局初始化块入口 0x40d1b0 由 0x40d19a 唯一 push 登记，经 0x7c978a/0x7c970c 写入 [0xb78bc0,0xb78bbc) 数组并按 4 推进；[0xb78bc0] 10 引用、[0xb78bbc] 6 引用。静态登记链闭合，间接消费点仍缺证据。
+- 0x7e1964 首 vptr 16 项 16/16 为 .text 代码入口，7 项有直接 E8 调用合计 163，9 项零直调；可称部分静态解出的代码虚表，运行期触发路径留 win-main。证据 _r293/r293ao/EVIDENCE_R293AO.md。
+四件套同步：FACT_INDEX V654→V655（568459 B / sha fa278da9ed81ac006ea9ba722e1b7a186268e5e0ed4e81e3ca7eedd2650a270a，F60 本轮新增补强），facts_floors EXPECT_CUR/CUR_SHA256/TOTAL_BYTES/MASTER_SHA256=24c79f02c606ae87，check_disc C16_FLOORS 新增 406..415 十节并重钉 C16SHA=73e67ae6616d9bb8，gate_runner.LEDGER 与 FACT_INDEX_CURRENT.md 同步；三闸 exit 0（check_disc/facts_floors/gate_runner）。
+
+## §1469 · R293AP 数组端点可见性与零直调槽独立复核
+
+- 0xb78bc0/0xb78bbc 16 条操作数引用全为内存形式，call/jmp 0；.text LE32 disp32 10/6 与 TSV 一一对齐。登记写入与游标 +4 静态可证，消费点未定位。
+- 0x7e1964 16 槽 16/16 .text，E8 163（七槽非零）、E9 0，九槽零只能称数据槽；程序言/ret 启发式不证运行期。free 1297 实跑 12 轮、1298 实跑 10 轮（OVERTIME 11.2 分 vs 8 分）、audit 1299 实跑 18 轮；规则 D 全数值 CONFIRMED。证据 _r293/r293ap/EVIDENCE_R293AP.md。
+- 0x7e1964 是 0x7e195c+8（基表槽 [2]），九张同族表十项全同六项覆写；首 vptr/16 槽边界维持 UNDETERMINED。
+
+
+## §1470 · R293AQ 同族表严格口径复核与数组消费点静态定位
+
+- 九张同族 16 槽表槽位矩阵经主会话独立复算与 R293AP 一致：十项全同 0/1/2/6/9/11/12/13/14/15、六项覆写 3/4/5/7/8/10；严格口径 call [reg+disp] 对表槽零命中，静态数据槽定性不变，不据落 .text 定名或宣称运行期虚调用。
+- 0x7cbe73 call eax 为 [0xb78bc0,0xb78bbc) 数组静态消费点（0x7cbe1c 循环，四直接调用者）；订正 R293AP “消费点未定位”。free 1301/1302、audit 1303 规则 D 复算数值 CONFIRMED、一项 REFUTED。证据 _r293/r293aq/EVIDENCE_R293AQ.md。
+
+
+## §1471 · R293AR 覆写槽消费形态与上层调用链两跳闭合
+
+- 九表覆写槽 3/4/5/7/8/10 未发现 lea 槽地址后 call、mov 槽值后 call 或 memcpy 搬移的可归属静态消费链；24 条 CAT3 是把表基址写入对象字段，字段角色命名维持 UNDETERMINED；27 条同值直接 call 不证明槽读取。
+- 0x7cbe1c 消费循环 11 个上层调用点经薄包装 0x7cbddc（8 路）或 0x7cbded（3 路）两跳到达；该循环遍历 .data 数组，与九表无静态关联。运行期触发与对象类型须 win-main。证据 _r293/r293ar/EVIDENCE_R293AR.md。
+
+
+## §1472 · R293AS 九表槽入口判据与 0x7e19ac 同族假设复核
+- 主会话复算 S1044：144 槽 P=46/Q=134/R>0=78（边和 1476），40 覆写目标 P=17/Q=39/R>0=27；随机基线 55/47/10/1000；只支持“代码指针数据槽有函数入口样值与直接 call 入边”，不得称运行期虚表。
+- S1045：九表 B+0x40/B+0x44/B+0x48 值全部落 .text（9/9），直接入边 3/0/1；0x7e19ac=0x5bda80 12 入边，字面地址写/读/引用 0，同族扩展 REFUTED。free 1309/1310 申请80轮实跑8/9轮，规则 D 全数值 CONFIRMED。证据 _r293/r293as/EVIDENCE_R293AS.md。
+
+
+## §1473 · R293AT/AU 槽外同值调用与基址写链独立证据
+- 0x7e19ac=0x5bda80 的 12 条直接 call 入边全为 E8 rel32，宿主块及 ±0x200 邻域对九表基址字面引用 0；全文件 dword 锚点仅 1 处且为 .rdata 槽自身，维持同值巧合、运行期槽读取 UNDETERMINED。
+- 0x7e1964 家族 imm32 写 28 条，0x7e1964 本身 4 条分布于四个函数语境（三条 this+0 双 vptr 初始化、一条写全局 0x87f7e8）；0x87f7e8 两处间接调用所在函数对九表族字面引用 0，维持旁证但无静态关联。槽 0x48 调用形态与 16 槽表边界不兼容。free 1313/1314、audit 1315 已回收，规则 D 主会话复算 CONFIRMED。证据 _r293/r293at/EVIDENCE_R293AT.md、_r293/r293au/EVIDENCE_R293AU.md。

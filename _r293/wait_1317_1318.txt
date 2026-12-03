@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1317,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 18,
+      "elapsed_sec": 420,
+      "elapsed_min": 7.0,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R293AW 执行完成，仅写入授权产物：\n\n- `_r293/r293aw/EVIDENCE_R293AW.md`\n- `_r293/r293aw/evidence_r293aw.py`\n- `_r293/r293aw/EVIDENCE_R293AW.raw.txt`\n\n关键实测结论：\n\n- 12 条 `E8 rel32` 直接 call `0x5bda80` 已逐条定位，Capstone detail 复核一致。\n- 12 个宿主函数窗口内对 `0x7e1950..0x7e19b0` 的指令引用：**0/12**。\n- 对负控范围 `0x7e2000..0x7e2060` 的宿主窗口引用：**0/12**。\n- 全 `.text` 正控引用 11 条、负控引用 4 条，说明扫描器可检出该类字面引用。\n- **同值巧合判定维持，未被推翻。**\n\n校验值：\n\n- `EVIDENCE_R293AW.md` sha256：`87df6c5e58377a958e37e7c07f65e81266381923df14567576711895d35fb78a`\n- `EVIDENCE_R293AW.raw.txt` sha256：`6ebed85f2619e59635fce31435d904860f3a4333b2201df0d2e1f8a6d2972705`\n- `evidence_r293aw.py` sha256：`ce974d1bcc86601a195bd27a37cafeb8ab38338e6b7459aaf8e6113ee7b8ae74`\n\n所有结论等待主会话规则 D 复算。",
+      "error": null
+    },
+    {
+      "task_id": 1318,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 20,
+      "elapsed_sec": 191,
+      "elapsed_min": 3.18,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "All deliverables are in place and the scope restriction is honored. R293AX task complete.\n\n## 完成总结\n\n按调度卡完成静态取证，产物在 `_r293/r293ax/`。\n\n**核心结论**：\n- **函数边界**：`0x5be0ad` 位于 `0x5bdf70..0x5be6bf`（prologue `sub esp,0x30`、`ebp=ecx` → `ret 4`），长度 `0x74f`，写点→返回间无中途 ret/int3。\n- **写点语境**：写 `[ebp]`（this+0）**对象字段**，伴随 `[ebp+0x5518]=0x7e195c` 第二 vptr；非全局 `0x87f7e8`（那是 `0x40d1b2`）。写后 `[ebp]` 未被覆盖（精确写计数 0）。\n- **槽读取链命中**：写后同函数内三次从 `[ebp]` 重装载并间接调用，其中卡面重点序列 **measured**：\n  ```text\n  0x5be130  8b5500  mov edx,[ebp]\n  0x5be133  8bcd    mov ecx,ebp\n  0x5be135  ff5260  call [edx+0x60]\n  ```\n  另两条 `0x5be128→call [eax+0x58]`、`0x5be138→call [eax+0x70]`。按判据归为「槽读取候选」，但静态不能证明运行期 `edx==0x7e1964`，**结论等待主会话规则 D 复算**。\n- **四写点对照**：仅 `0x5be0ad` 的 +0x40 B 内出现间接槽读调用，其余三条为双 vptr 初始化 + 直接调用。\n- **正反控**：正例、两个反例、disp 变异控制全部 PASS。\n\n**取证纪律**：单脚本一次运行（13.531 s，exit 0），全段 `disasm_lite` 流式、`detail=True` 仅局部 ≤0x400 B 分块、600 s 硬超时、无孤儿进程；未运行 gamemd.exe。\n\n**产物**：`EVIDENCE_R293AX.md`、`forensic.py`、`evidence_raw.txt`、`evidence.json`、`run.log`。未修改 `R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE`。\n\nDONE",
+      "error": null
+    }
+  ]
+}

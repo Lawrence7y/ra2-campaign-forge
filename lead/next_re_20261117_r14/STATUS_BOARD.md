@@ -1,34 +1,3 @@
-## R291（2026-12-02）· 六 Initializer 虚表 RTTI 归属与六种游戏模式工厂闭合
-- 问题与判据：承 0x5d79d0 的六元目标集，H1 为六种 MultiplayerGameMode Initializer 的同签名 Create 工厂，H2 为无关类；判据为 RTTI 链闭合、symbols.json 三重一致、六目标同构且构造函数安装对应模式虚表。H1 命中。
-- RTTI 链：0x7eeebc/0x7eeeb0/0x7eeea4/0x7eee98/0x7eee8c/0x7eee80 依次属 Initializer<MultiplayerBattle/ManBattle/Siege/UnholyAlliance/FreeForAll/MPCooperative>，pTD 0x830b40/0x830af8/0x830ab0/0x830a68/0x830a28/0x830b88。
-- 工厂：六目标 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0 同构 push size/new 0x7c8e17/六参/构造/ret 0x18，前五 size 0x40、末 0x344；六构造函数分别安装 0x7ee184/0x7ee50c/0x7ee6fc/0x7ee814/0x7ee424/0x7ee27c 游戏模式对象虚表。
-- 控制：虚表常量引用点 0x5d7d45..0x5d7e1c 在六个 call 0x5d7590 前 0x15；ff5204 全语料 187；0x5d8110 排除；pTD 操作数 0 次不等于运行时不用。
-- 子代理：卡 1128/1129 hy4flash-free/exec 12/15 轮无 OVERTIME；主会话复算 37/37 + 6/6；证据 _r291/r291f/EVIDENCE_R291F.md；未开整段 detail，无孤儿进程。
-- 未取得：六参数 C++ 类型、运行时选择逻辑、typeid/dynamic_cast 比较点。
-
-## R291G 静态本体：+0x28 沿共享基类闭合 + 六工厂非互斥裁决
-- 六构造函数体内对象基址 +0x28 写 0 条；各调用共享基类 0x5d5b60，后者 0x5d5bba mov dword ptr [esi+0x28], edx（字节 895628，PE 偏移 0x1d5bba 原始 895628e8ceea）是唯一对象写，edx 来自入口 +0x10 参数。
-- 六工厂 0x5d8170/0x5d81b0/0x5d81f0/0x5d8230/0x5d8270/0x5d82b0 至六构造函数路由 6/6；构造函数内 H1 排除。
-- 0x5d7ce0 六调用 0x5d7d5a/0x5d7d86/0x5d7db2/0x5d7dde/0x5d7e0a/0x5d7e36 与六虚表常量写点 0x5d7d45/0x5d7d6c/0x5d7d98/0x5d7dc4/0x5d7df0/0x5d7e1c 对齐；call 区条件跳 0、间接跳 0、跳表 0，互斥开关排除，直线顺序初始化成立。
-- 正控锚点 6/6、路由 6/6、detail/TSV 120/120；反控错位 dword、错误起点 5 常量、外部窗口 0 跳表通过。
-- 卡 1132 实跑 22/80 轮、卡 1133 实跑 13/80 轮，wait 相对 1 分预算下限有 OVERTIME 提示但相对 80 轮未超时。主会话复算 lead_recalc.txt，证据 _r291/r291g/EVIDENCE_R291G.md。
-- 未取得：参数 C++ 类型、运行期值、0xabfd70 与 0xabfdb0 设置方、最终消费模式、typeid/dynamic_cast 点。
-## R291H（2026-12-02）· 七构造路径 + 共享基类 +0x28 入口参数栈深 + 0xabfd70/0xabfdb0 自写自读
-- 开局问题：工厂第 4 栈参数来源与两全局写入方；判据为工厂体内直接调用、栈深推算、全文本引用与错位地址。
-- 卡面前提证伪：六工厂体内直接 call 0x5d5b60 为 0；全库 7 条全在构造体内：0x5c0df3/0x5c6173/0x5ca653/0x5cb3c3/0x5c5d03/0x5c1494/0x5c9403；第 7 构造 0x5c9403 装虚表 0x7ee5f4（RTTI 未核验）。
-- +0x28 源链：0x5d5bba mov [esi+0x28],edx；0x5d5bad mov edx,[esp+0x94]；按 sub esp,0x6c + 4 保存寄存器 + 1 push 栈深推算为入口 +0x10（第 4 栈参数）；原始 7 字节 895628e8ceea1d。七构造该参数均为入口实参，无栈局部/全局/常量，C++ 类型未定。
-- 全局：0xabfd70 33 引用（17 写）、0xabfdb0 29 引用（17 写或增），错位 0xabfd71/0xabfdb1 零命中；0x5d7ce0 自写 0x5d7cfd 自读 0x5d7d1a，H1 成立；订正 0xabfdb0 为标量计数（0x5d7c14 inc dword ptr），元素数组来自 0x5d5ac0 对象 +4。
-- 子代理：卡 1136/1137 hy4flash-free/exec 实跑 19/18 轮交付 cardA.py/cardA.txt（438 行）与 cardB.py/cardB.txt（397 行）；主会话 lead_recalc.py 62/62 PASS。证据 _r291/r291h/EVIDENCE_R291H.md。
-- 未取得：第 7 构造 RTTI 归属、第 4 参数 C++ 类型、运行期值、0xabfd70 其余写入方语义。
-## R291I（2026-12-02）· 第7构造虚表 0x7ee5f4 的 RTTI 归属与工厂来源
-- 开局问题：0x5c93e0 所装虚表 0x7ee5f4 是否第七 Initializer，工厂来源为何；判据为 vftable-4/COL/pTD 名串与 PE/JSON 三源一致。
-- RTTI：vftable[-1]=0x8063f8，COL+0xc=0x82fce8，pTD+0xc=Megawealth@@；symbols.json 单类命中 Megawealth，bases=[Megawealth, MultiplayerGameMode]，vfunc_count=52，前7槽与 PE 逐字一致；六 Initializer 均为 Initializer 名串且 vfunc_count=2。裁决 H2：0x7ee5f4 属 Megawealth，非第七 Initializer。
-- 字节订正：0x5c9403 是 call 0x5d5b60，0x5c9408 mov [esi],0x7ee5f4 才安装虚表；同虚表另在 0x5c9420/0x5c9443 安装；错位 0x7ee5f5 引用为 0。
-- 工厂：三路扫描对 0x5c93e0 直接 call 为 0，六 Initializer 工厂 push 0x40×5+0x344/call 0x7c8e17/ret 0x18 同构，0x5c93e0 无同构工厂（H2）；slot0 0x5c9440 静态直接 call 为 0，运行期落点不可静态判定。
-- 子代理：卡 1140/1141 hy4flash-free/exec 实跑 17/35 轮交付 cardA/B；卡 1142 deepseek/audit 超 11 分无 audit.txt，按精确 PID 终止，未交付。主会话 lead_recalc.py 30/30 PASS。证据 _r291/r291i/EVIDENCE_R291I.md。
-- 未取得：调用方对象类型/new size、运行期虚调用落点、0x5c9420/0x5c9443 所属函数、第4参数 C++ 类型与运行期值。
-
-
 ## R291J（2026-12-02）· Megawealth 构造/析构三件套闭合 + 两处窗口越界订正
 - 问题与判据：承 R291I，0x5c9420/0x5c9443 是否属构造/析构三件套。0x5c9443 在 call 0x5d5d20 + delete 标志 + ret 4 函数体、0x5c9420 写虚表后 jmp 0x5d5d20、slot0=0x5c9440 三判据字节全中，H1 成立。
 - 字节：0x5c9403 call 0x5d5b60 → 0x5c9408 装 0x7ee5f4 → ret 0x18；0x5c9420 mov [ecx],0x7ee5f4 → jmp 0x5d5d20（位移实算）；0x5c9440 函数体 12 条，0x5c9461 c2 04 00 ret 4，0x5c9456 call operator delete。
@@ -253,3 +222,43 @@
 ## R293AN · 静态本体 + 跨家族审计
 
 - 0x40d1b2/0x40d1bc 双 vptr 写链闭合；S8 27/27 ecx=0x87e8b8。free 1289/1290 (7/10 轮)、audit 1291 (10 轮)，无 OVERTIME，主会话完整复算通过。证据 _r293/r293an/EVIDENCE_R293AN.md。
+
+
+## R293AO · 0x40d1b0 回调登记链与 0x7e1964 十六槽画像
+
+- 主攻：0x40d19a push 0x40d1b0 唯一，经 0x7c978a/0x7c970c 写 [0xb78bc0,0xb78bbc) 数组且游标 +4；0x7e1964 16 槽 16/16 .text、7 槽 E8 直调合计 163、9 槽零直调。
+- 子代理：free 1293/1294 申请80实跑6/13轮，audit 1295 申请50实跑33轮，均无 OVERTIME；主会话规则 D 复算数值 CONFIRMED、cardA “无法定位间接调用点”措辞 REFUTED 并订正。
+- 写入：四件套 2.415/§1468/TR/R293AO；FACT_INDEX V654→V655（568459 B / fa278da9），C16 新钉 406..415、MASTERSHA/C16SHA 重钉；三闸 exit 0。证据 _r293/r293ao/EVIDENCE_R293AO.md。
+
+## R293AP · 数组端点引用与零直调槽独立复核
+
+- 主攻：0xb78bc0/0xb78bbc 16 条操作数引用全为内存形式，call/jmp 0；.text LE32 disp32 10/6 与 TSV 逐条对齐，登记去向可见、消费点未定位。0x7e1964 16 槽 16/16 .text，E8 163、E9 0，九槽零仅称数据槽。
+- 子代理：free 1297 实跑 12 轮、1298 实跑 10 轮（OVERTIME 11.2 分 vs 8 分）、audit 1299 实跑 18 轮；主会话规则 D 全数值 CONFIRMED、REFUTED 一项、UNDETERMINED 一项。
+- 写入：四件套 2.416/§1469/TR/R293AP；wx 备份+sha/CR 断言+回读全过。证据 _r293/r293ap/EVIDENCE_R293AP.md。
+- 边界：0x7e1964=0x7e195c+8（基表槽 [2]），九张同族表十项全同六项覆写；“首 vptr/16 槽”命名维持 UNDETERMINED。
+
+## R293AQ · 同族表严格口径与数组消费点订正
+
+- 主攻：九张同族 16 槽表槽位矩阵复算一致（十项全同 0/1/2/6/9/11/12/13/14/15、六项覆写 3/4/5/7/8/10）；严格口径 call [reg+disp<=0x3c] 对表槽零命中，bracket 间接 call 23547、disp 限定 6032，维持静态数据槽。
+- 订正：数组消费点 0x7cbe73 call eax（0x7cbe1c 尾向头遍历 [0xb78bc0,0xb78bbc)），bracket 口径 0 成立但“不可定位”REFUTED；0x87f7e8 两处间接调用 0x42933e/0x6933b1。
+- 子代理：free 1301/1302 申请80轮、audit 1303 申请50轮，产物 DONE，实际轮次未回收（wait 轮询超时）；规则 D 主会话复算全 CONFIRMED；无 OVERTIME 归因、无孤儿。
+- 写入：四件套 2.417/§1470/TR/R293AQ；wx 备份+sha/CR 断言+回读全过；CR 1081/337/137/0 保持，BOARD 行数 < 300。证据 _r293/r293aq/EVIDENCE_R293AQ.md。
+
+## R293AR · 覆写槽消费扩展与上层调用链复算
+
+- 主攻：六项覆写槽非 bracket 消费 CAT1 54/CAT2 0/CAT3 24/CAT4 27347（call+jmp 合并口径，精确四分 22734/813/3797/3）；同值直接 call 27 条不证明槽读取，维持静态数据槽、字段名 UNDETERMINED。11 个上层调用点经 0x7cbddc（8）/0x7cbded（3）两跳到 0x7cbe1c，字面直连四调用者 REFUTED 0/11；数组循环与九表无静态关联。
+- 子代理：free 1305/1306 申请80轮、audit 1307 申请50轮；wait 600s 超时未回收实际轮次（无本体 OVERTIME 归因）；规则 D 主会话复算全 CONFIRMED、两处措辞/标签按审计收紧；无孤儿进程。
+- 写入：四件套 2.418/§1471/TR/R293AR；wx 备份+sha/CR 断言+回读全过。证据 _r293/r293ar/EVIDENCE_R293AR.md。
+
+
+## R293AS · 九表槽入口判据与槽外边界
+- 主攻：144 槽 P=46/Q=134/R>0=78（边和 1476），随机基线 55/47/10/1000；仅支持代码指针数据槽有入口样值与直接入边，虚表读取/对象命名 UNDETERMINED。
+- 边界：B+0x40/B+0x44/B+0x48 均 9/9 .text、入边 3/0/1；0x7e19ac 值 0x5bda80 有 12 入边但字面地址写/读/引用 0，同族扩展 REFUTED。
+- 子代理：free 1309 实跑8轮、1310 实跑9轮（申请80轮）DONE；audit 1311 申请50轮产物未回收；规则 D 主会话复算全数值 CONFIRMED，无孤儿进程。
+- 写入：四件套 2.419/§1472/TR/R293AS；wx 备份+sha/CR 断言+回读全过。证据 _r293/r293as/EVIDENCE_R293AS.md。
+
+## R293AT · 槽外同值调用与基址写链闭环
+- 取证：0x7e19ac 值 0x5bda80，12 条直接 call 入边全 E8；宿主块及 ±0x200 对九表基址字面引用 0，字面 dword .text 0，维持同值巧合不证运行期槽读取，偏移 0x48 超 16 槽窗口。
+- 取证：家族 imm32 写 28（九表24+辅助4），0x7e1964 四写点分四函数语境，三条 this+0 伴 this+0x5518 双 vptr，一条写全局 0x87f7e8；0x87f7e8 两处间接调用所在函数对九表字面引用 0，维持旁证无静态关联。
+- 子代理：free 1313实跑21轮、1314实跑44轮带 OVERTIME、audit 1315实跑34轮带 OVERTIME，10/10 PASS，规则 D 主会话复算 CONFIRMED，无孤儿。
+- 写入：四件套 2.420/§1473/TR/R293AT，wx 备份+sha/CR 断言+回读全过。证据 _r293/r293at/EVIDENCE_R293AT.md、_r293/r293au/EVIDENCE_R293AU.md、_r293/r293av/AUDIT_R293AV.md。

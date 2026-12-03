@@ -20588,3 +20588,43 @@ R293AL 静态本体：六个零 E8/E9 目标在 .rdata 的 31 处 4 字节对齐
 - 0x40d1b2 c705e8f7870064197e00 mov [0x87f7e8],0x7e1964 紧邻下一条指令 0x40d1bc c705004d88005c197e00 mov [0x884d00],0x7e195c，0x87f7e8+0x5518=0x884d00。与 0x40d295/0x5bda4a/0x5be0ad 三处 this 构造点同型：首字段 0x7e1964，+0x5518 为 0x7e195c。运行期对象类型与虚调用触发路径须 win-main。
 - S8 0x42a6d0/0x42ac00/0x42c1c0/0x42c900/0x42d170 E8 caller 分别 1/2/4/2/18=27，27/27 最近 ecx 写者为 b9b8e88700（mov ecx,0x87e8b8）；S7 正控 0x5bda80 的调用者均用 b9e8f78700。对象类型/间接分派仍须 win-main。
 - free 1289(A) 7 轮、1290(B) 10 轮、audit 1291(deepseek) 10 轮，均无 OVERTIME。证据 _r293/r293an/EVIDENCE_R293AN.md。
+
+
+## 2.415 · R293AO 静态本体：0x40d1b0 回调登记链与 0x7e1964 虚表槽画像
+
+- 0x40d19a push 0x40d1b0 全 TSV 唯一，0x40d19f call 0x7c978a（336 caller），0x7c978e call 0x7c970c；0x7c9712 push [0xb78bc0] → 0x7c9718 call 0x7d107d → 0x7c9776 mov [ecx],eax → 0x7c9778 add [0xb78bbc],4。回调指针静态登记去向可解出，具体间接调用点未定位，须 win-main。卡面 0x40d19e 笔误订正为指令起点 0x40d19a。
+- 0x7e1964 16 槽 dword 16/16 落 .text，E8 直接调用 7 槽非零（1/2/4/10/7/113/26，合计 163）、9 槽零，E9 全 0；0x7e195c 槽 18/19/23/24/26/28 六零直调只作基表负控，不约束 16 槽命题。
+- free 1293/1294 申请80实跑6/13轮，audit 1295 申请50实跑33轮，均无 OVERTIME；主会话规则 D 复算数值全 CONFIRMED、cardA 措辞 REFUTED（登记去向静态可见）。证据 _r293/r293ao/EVIDENCE_R293AO.md。
+
+## 2.416 · R293AP 静态本体：数组端点引用与零直调槽独立复核
+
+- 0xb78bc0 TSV 10 条、0xb78bbc 6 条，16/16 均为带方括号内存操作数，call/jmp 操作数 0；.text 内 LE32 disp32 字节串 c08bb700/bc8bb700 出现 10/6 与 TSV 逐条对齐。配置卡原字节序笔误与“裸 imm32”措辞已订正。静态登记去向可见，具体消费点仍不可定位，须 win-main。
+- 0x7e1964 起 16 槽 16/16 落 .text；E8 直调序列 0,0,0,0,0,1,0,2,0,4,0,0,10,7,113,26 合计 163，E9 全 0；操作数级引用逐槽与 E8 相同。九槽零只能称数据槽；cardB 小窗口中 1 槽序言、2 槽 ret 仅为启发式，不证运行期虚调用。
+- free 1297 申请 80 实跑 12 轮、1298 申请 80 实跑 10 轮（OVERTIME 11.2 分 vs 8 分），audit 1299 申请 50 实跑 18 轮；主会话规则 D 全数值 CONFIRMED，REFUTED “消费点已静态定位”，命名与边界 UNDETERMINED。证据 _r293/r293ap/EVIDENCE_R293AP.md。
+- 审计补充边界：0x7e1964 是 0x7e195c+8（基表槽 [2]），九张同族 16 槽表十项全同六项覆写，首 vptr/16 槽命名维持 UNDETERMINED。
+
+
+## 2.417 · R293AQ 同族表严格口径与数组消费点订正
+
+- 九张 16 槽数组起点 0x7e1964/0x7e6114/0x7ea6fc/0x7ed404/0x7edfb4/0x7eff54/0x7f0344/0x7f1094/0x7f3058，槽 0/1/2/6/9/11/12/13/14/15 九表全同、槽 3/4/5/7/8/10 六项覆写；严格口径 call [reg+disp<=0x3c] 对九表槽 0 命中，bracket 间接 call 总 23547、disp 限定 6032，均只作静态数据槽定性。
+- 数组消费点订正：0x7cbe56..0x7cbe7e 是从尾向头遍历 [0xb78bc0,0xb78bbc) 并在 0x7cbe73 执行 call eax 的静态可定位消费循环，四个直接调用者 0x7cbde4/7cbdf5/7cbe04/7cbe13；bracket 口径计数 0 成立，但“消费点不可定位”被 REFUTED。运行期触发留 win-main。
+- 0x87f7e8 两处间接调用旁证：0x429331 mov edx,[0x87f7e8]→0x42933e call [edx]，0x6933ac→0x6933b1 call [edx+0x48]；3698 条操作数引用。free 1301/1302 申请 80 轮、audit 1303 申请 50 轮，实际轮次未回收；规则 D 主会话复算全数值 CONFIRMED，证据 _r293/r293aq/EVIDENCE_R293AQ.md。
+
+
+## 2.418 · R293AR 覆写槽非 bracket 消费扩展与上层调用链复算
+
+- 六项覆写槽（3/4/5/7/8/10）非 bracket 消费扩展：CAT1 字面命中 54、CAT2 lea 槽地址 0、CAT3 表基址写入对象字段 24、CAT4 call+jmp 间接 27347（call bracket 22734 + jmp bracket 813 = 23547；call reg 3797 + jmp reg 3 = 3800）；40 个覆写值中 25 个作为直接 call 目标出现合计 27 条，仅同值代码地址，不证明槽内存读取。维持静态数据槽定性，字段是否 vptr 维持 UNDETERMINED。
+- 0x7cbe1c 消费循环上层链：11 个候选全是真实 call 站点，8 路经薄包装 0x7cbddc、3 路经 0x7cbded 两跳到达 0x7cbe1c；字面“直接连到四个调用者”为 REFUTED 0/11。该循环遍历 .data 数组 [0xb78bc0,0xb78bbc)，与九张 16 槽表无静态数据关联。
+- free 1305/1306 申请 80 轮、audit 1307 申请 50 轮；wait 600s 超时未回收轮次，规则 D 主会话复算全数值 CONFIRMED。证据 _r293/r293ar/EVIDENCE_R293AR.md。
+
+
+## 2.419 · R293AS 槽入口定量判据与槽外结构边界
+- 九表 144 槽经 P/Q/R 判据复算：P 46/144、Q 134/144、R>0 78/144（入边和 1476），随机基线 P 55/1000、Q 47/1000、R>0 10/1000，显著高于随机；只能称“代码指针数据槽且有函数入口样值/直接 call 入边”，运行期当虚表读取、对象类型命名仍 UNDETERMINED。
+- 九表 B+0x40/B+0x44/B+0x48 均 9/9 落 .text，直接入边分别 3/0/1；0x7e19ac 值 0x5bda80 12 入边但 TSV 字面地址写/读/引用均 0，同族扩展假设 REFUTED，纳入结构须 win-main 对象初始化/字段读取证据。
+- free 1309 实跑 8 轮、1310 实跑 9 轮（各申请 80 轮）均 DONE；规则 D 主会话复算全数值 CONFIRMED。证据 _r293/r293as/EVIDENCE_R293AS.md。
+
+
+## 2.420 · R293AT/AU 0x7e19ac 同值调用与九表基址写链闭环
+- 主会话实算复核：0x7e19ac 值 0x5bda80；.text 中直接 call 0x5bda80 恰好 12 条（全 E8 rel32，字面 dword 80 da 5b 00 在 .text 为 0），宿主函数族对九表基址字面引用 0（可达性块与 ±0x200 加宽口径均 0），维持同值巧合、不能证明运行期槽读取。slot[12] 偏移 0x48 超出 16 槽窗口 0x0..0x3c。
+- 基址写链：家族 imm32 写 28 条（九表 24 + 0x7e195c 4），0x7e1964 自身 4 条于 0x40d1b2/0x40d295/0x5bda4a/0x5be0ad；三条对象写均 this+0 且伴 this+0x5518 第二 vptr 写，一条写全局 0x87f7e8。0x87f7e8 间接调用点 0x42933e call [edx]、0x6933b1 call [edx+0x48] 所在函数九表字面引用 0，维持旁证但无静态关联。
+- 子代理：free 1313（S1047）实跑21轮、1314（S1048）实跑44轮并带 OVERTIME（10.58分对8分预算），申请80轮；audit 1315（S1049）实跑34轮带 OVERTIME（12.62分对8分预算），10/10 PASS；规则 D 主会话独立复算全数值 CONFIRMED，无孤儿。证据 _r293/r293at/EVIDENCE_R293AT.md、_r293/r293au/EVIDENCE_R293AU.md、_r293/r293av/AUDIT_R293AV.md。

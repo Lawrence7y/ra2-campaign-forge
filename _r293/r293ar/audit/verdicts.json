@@ -1,0 +1,169 @@
+{
+  "card": "R293AR-AUDIT",
+  "role": "audit",
+  "family": "deepseek",
+  "mode": "read-only cross-family review",
+  "baseline": {
+    "exe": "ra2bench/gamemd.exe",
+    "exe_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+    "exe_size": 4825360,
+    "tsv": "_r281_lead/insn.tsv",
+    "tsv_sha256": "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e",
+    "tsv_lines": 1392706,
+    "image_base": "0x400000",
+    "sections": [
+      {"name": ".text", "va": "0x1000", "vsize": "0x3df38d", "raw_ptr": "0x1000", "raw_size": "0x3e0000"},
+      {"name": ".rdata", "va": "0x3e1000", "vsize": "0x30074", "raw_ptr": "0x3e1000", "raw_size": "0x31000"},
+      {"name": ".data", "va": "0x412000", "vsize": "0x367be4", "raw_ptr": "0x412000", "raw_size": "0x6c000"},
+      {"name": ".rsrc", "va": "0x77a000", "vsize": "0x18128", "raw_ptr": "0x47e000", "raw_size": "0x19000"},
+      {"name": ".detour", "va": "0x793000", "vsize": "0x2718", "raw_ptr": "0x497000", "raw_size": "0x3000"}
+    ],
+    "va_to_file_offset": {
+      "0x7e195c": {"section": ".rdata", "file_off": "0x3e195c", "in_raw": true},
+      "0x7e1964": {"section": ".rdata", "file_off": "0x3e1964", "in_raw": true},
+      "0x7cbe1c": {"section": ".text", "file_off": "0x3cbe1c", "in_raw": true},
+      "0xb78bc0": {"section": ".data", "file_off": null, "in_raw": false, "reason": "in-section offset 0x366bc0 >= RawSize 0x6c000"}
+    }
+  },
+  "propositions": [
+    {
+      "id": "P1",
+      "title": "nine 16-slot tables: 6 overriding slots / 10 identical slots, 0x7e1964 == 0x7e195c + 8, per-table value sets recomputable from EXE bytes",
+      "verdict": "CONFIRMED",
+      "evidence": {
+        "alias_check": "0x7e1964 == 0x7e195c + 8 -> true; dword[2..17] at 0x7e195c == 16 dwords at 0x7e1964 -> true",
+        "header_18_dwords_at_0x7e195c": ["0x6d1770", "0x7fab38", "0x4f4240", "0x40d230", "0x40d240", "0x5656d0", "0x40d290", "0x5bdf30", "0x4f42b0", "0x5bdf50", "0x40d270", "0x4f4320", "0x5bddc0", "0x4f43f0", "0x4f4410", "0x4f4450", "0x4f42f0", "0x4f4480"],
+        "identical_slots": [0, 1, 2, 6, 9, 11, 12, 13, 14, 15],
+        "varying_slots": [3, 4, 5, 7, 8, 10],
+        "varying_slot_value_counts": {
+          "3": {"0x4c9150": 1, "0x5656d0": 8},
+          "4": {"0x40d290": 1, "0x4aebf0": 1, "0x4f4c00": 1, "0x588bf0": 1, "0x5be9e0": 1, "0x6404b0": 1, "0x6587a0": 1, "0x6938f0": 1, "0x6ac7f0": 1},
+          "5": {"0x4a8850": 1, "0x4f42a0": 1, "0x565800": 1, "0x5bdf30": 1, "0x63f7b0": 1, "0x652cf0": 1, "0x6a5000": 1, "0x6d0260": 2},
+          "7": {"0x4a88c0": 1, "0x4f42d0": 1, "0x5659f0": 1, "0x5bdf50": 1, "0x63f730": 1, "0x652de0": 1, "0x6a5030": 3},
+          "8": {"0x40d270": 2, "0x4a8930": 1, "0x4f42e0": 2, "0x653010": 2, "0x6a5310": 1, "0x6d03a0": 1},
+          "10": {"0x4a9700": 1, "0x4f4bb0": 2, "0x5bddc0": 1, "0x63fea0": 1, "0x653850": 1, "0x6922e0": 1, "0x6a7780": 1, "0x6d0680": 1}
+        },
+        "distinct_override_values": 40,
+        "all_144_slot_dwords_in_text": true
+      },
+      "caveat": "six slots vary but are NOT pairwise distinct across nine tables (slot 3 has only 2 values; 0x6a5030 appears 3 times in slot 7). Do not word it as mutually distinct.",
+      "reproduce_cmd": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();T=[0x7e1964,0x7e6114,0x7ea6fc,0x7ed404,0x7edfb4,0x7eff54,0x7f0344,0x7f1094,0x7f3058];R=[struct.unpack_from('<16I',d,b-0x400000) for b in T];print(0x7e1964==0x7e195c+8,list(struct.unpack_from('<18I',d,0x7e195c-0x400000))[2:]==list(R[0]));print('same',[i for i in range(16) if len(set(r[i] for r in R))==1]);print('vary',[(i,len(set(r[i] for r in R))) for i in range(16) if len(set(r[i] for r in R))>1])\"",
+      "reproduce_verified": true
+    },
+    {
+      "id": "P2",
+      "title": "non-bracket consumption: lea / mov / call-reg-indirect / direct-call-same-value counts; same-value direct call must not be written as slot read",
+      "verdict": "CONFIRMED",
+      "evidence": {
+        "CAT1_literal_slot_value_or_slot_va_or_base": 54,
+        "CAT1_breakdown": {"mov": 24, "call": 27, "jmp": 3},
+        "CAT2_lea_with_slot_va_or_base_disp": 0,
+        "CAT3_mov_source_containing_override_value_or_slot_va": 0,
+        "CAT3_note": "cardA CAT3=24 is mov [mem], <table base literal> (vtable-pointer-ish stores), not slot-value loads; slot VA appears as mov source 0 times",
+        "CAT4_indirect_call_or_jmp_total": 27347,
+        "CAT4_breakdown": {"call_bracket": 22734, "jmp_bracket": 813, "call_reg": 3797, "jmp_reg": 3},
+        "direct_call_edges": 68245,
+        "distinct_direct_call_targets": 6728,
+        "direct_call_parse_failures": 0,
+        "override_values_with_same_value_direct_call": 25,
+        "same_value_direct_call_edges": 27,
+        "override_values_without_any_same_value_direct_call": ["0x4c9150", "0x5656d0", "0x40d290", "0x4aebf0", "0x4f4c00", "0x588bf0", "0x5be9e0", "0x6404b0", "0x6587a0", "0x6938f0", "0x6ac7f0", "0x652cf0", "0x6a5000", "0x40d270", "0x5bddc0"],
+        "provenance_recheck_of_27_call_sites_prev6": {
+          "sites_with_slot_or_table_provenance": 5,
+          "all_5_are_mov_ecx_0x87f7e8_this_pointer": true,
+          "sites_without_any_provenance": 22,
+          "comment": "not one of the 27 sites has static evidence of loading the value from a table slot"
+        },
+        "qualifier_present_in_artifacts": "yes - cardA/report.txt per-line NOTE, cardA/summary.json direct_call_note, EVIDENCE_R293AR.md section 2"
+      },
+      "overreach_checked": "no artifact writes a same-value direct call as a slot read",
+      "reproduce_cmd": "python3 one-shot script recorded in report.txt section P2 (prints CAT1 54 / CAT2 0 / CAT4 27347 / directcall_edges 68245 / eq_override_edges 27 / distinct_vals 25)",
+      "reproduce_verified": true
+    },
+    {
+      "id": "P3",
+      "title": "the 11 upper addresses each reach 0x7cbe1c or its four direct callers 0x7cbde4/0x7cbdf5/0x7cbe04/0x7cbe13 by TSV direct call edges",
+      "verdict": "CONFIRMED",
+      "verdict_scope": "two-hop form ONLY: candidate -> thin wrapper entry (0x7cbddc x8 / 0x7cbded x3) -> call inside wrapper -> 0x7cbe1c",
+      "literal_form_verdict": "REFUTED",
+      "literal_form_detail": "0 of 11 candidates has a direct call edge to 0x7cbde4/0x7cbdf5/0x7cbe04/0x7cbe13 or to 0x7cbe1c; those four VAs are call-instruction addresses inside wrapper bodies and have 0 incoming edges each. The clause 'or its four direct callers' must be deleted from the proposition.",
+      "per_candidate": [
+        {"addr": "0x6bd718", "raw": "e8bfe61000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6bd718 -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x6bd92f", "raw": "e8a8e41000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6bd92f -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x6bdaf4", "raw": "e8e3e21000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6bdaf4 -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x6bdc8c", "raw": "e84be11000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6bdc8c -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x6bdd29", "raw": "e8aee01000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6bdd29 -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x6be1b0", "raw": "e827dc1000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6be1b0 -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x6bec51", "raw": "e886d11000", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x6bec51 -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x7cd8f3", "raw": "e8e4e4ffff", "exe_recomputed_target": "0x7cbddc", "tsv_operand": "0x7cbddc", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x7cd8f3 -> 0x7cbddc", "0x7cbddc contains 0x7cbde4 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x7cd912", "raw": "e8d6e4ffff", "exe_recomputed_target": "0x7cbded", "tsv_operand": "0x7cbded", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x7cd912 -> 0x7cbded", "0x7cbded contains 0x7cbdf5 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x7d4ad8", "raw": "e81073ffff", "exe_recomputed_target": "0x7cbded", "tsv_operand": "0x7cbded", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x7d4ad8 -> 0x7cbded", "0x7cbded contains 0x7cbdf5 call 0x7cbe1c"], "verdict": "CONFIRMED"},
+        {"addr": "0x7dc70c", "raw": "e8dcf6feff", "exe_recomputed_target": "0x7cbded", "tsv_operand": "0x7cbded", "match": true, "incoming_edges": 0, "heuristic_func_entry": false, "chain": ["0x7dc70c -> 0x7cbded", "0x7cbded contains 0x7cbdf5 call 0x7cbe1c"], "verdict": "CONFIRMED"}
+      ],
+      "incoming_edges_focus": {
+        "0x7cbe1c": ["0x7cbde4", "0x7cbdf5", "0x7cbe04", "0x7cbe13"],
+        "0x7cbde4": [],
+        "0x7cbdf5": [],
+        "0x7cbe04": [],
+        "0x7cbe13": [],
+        "0x7cbddc": ["0x6bd718", "0x6bd92f", "0x6bdaf4", "0x6bdc8c", "0x6bdd29", "0x6be1b0", "0x6bec51", "0x7cd8f3"],
+        "0x7cbded": ["0x7cd912", "0x7d4ad8", "0x7dc70c"],
+        "0x7cbdfe": [],
+        "0x7cbe0d": []
+      },
+      "new_finding_not_in_exec_cards": "wrapper entries 0x7cbdfe and 0x7cbe0d have zero callers in the whole TSV, and their wrapper entries 0x7cbdfe/0x7cbe0d (with 0x7cbe04/0x7cbe13 call sites) are statically unreachable via direct call",
+      "artifact_presentation_issue": "cardB/report.txt CHAIN lines print 'EDGE 0x7cbde4 | call 0x7cbe1c => 0x7cbe1c' right after '0x6bd718 -> 0x7cbddc', mixing a call-instruction address with a wrapper entry; misleading layout, not a factual error",
+      "reproduce_cmd": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();C=[0x6bd718,0x6bd92f,0x6bdaf4,0x6bdc8c,0x6bdd29,0x6be1b0,0x6bec51,0x7cd8f3,0x7cd912,0x7d4ad8,0x7dc70c];[print(hex(c),hex(c+5+struct.unpack_from('<i',d,c-0x400000+1)[0])) for c in C]\"",
+      "reproduce_verified": true
+    },
+    {
+      "id": "P4",
+      "title": "over-conclusion check: .text landing as runtime virtual call / same-value direct call as slot read / heuristic function entry as fact / unlocated trigger as closed / UNDETERMINED naming as fact",
+      "verdict": "UNDETERMINED",
+      "verdict_reason": "4a/4b/4d/4e clean; 4c has one naming overreach ('vptr') that is a role inference rather than a stated fact, so the composite proposition cannot be a flat CONFIRMED",
+      "checks": [
+        {"id": "4a", "claim": ".text landing written as runtime virtual call", "result": "NOT_FOUND", "note": "EVIDENCE and cardA both state 144/144 in .text only looks like code entries, no function naming or runtime virtual call evidence"},
+        {"id": "4b", "claim": "same-value direct call written as slot read", "result": "NOT_FOUND", "note": "three artifacts carry explicit negative qualifier"},
+        {"id": "4c", "claim": "heuristic function entry written as fact", "result": "PARTIAL", "note": "func_entry values are self-labelled heuristic and caveat 1 says not a runtime fact (acceptable); but EVIDENCE_R293AR.md section 2 calls the 24 base stores 'vptr stores', which names the field's role without static proof - judged UNDETERMINED, recommend rewording to 'table base written into an object field'"},
+        {"id": "4d", "claim": "unlocated trigger written as closed", "result": "NOT_FOUND", "note": "runtime trigger/frequency deferred to win-main in EVIDENCE section 5 and cardB caveat 3; BUT must add: the 0x7cbe56..0x7cbe7e loop walks .data array [0xb78bc0,0xb78bbc) which has no bytes in the EXE and has no static data relation to the nine 16-slot tables - stating 'the 0x7cbe1c consumer loop' next to the nine-table slot discussion invites misreading"},
+        {"id": "4e", "claim": "UNDETERMINED naming written as fact", "result": "NOT_FOUND", "note": "object type naming and 16-slot boundary kept UNDETERMINED"}
+      ],
+      "count_label_defects": [
+        {"id": "4f-i", "file": "cardA/summary.json + main/nonbracket_recalc.txt", "field": "scan_cat4_sub {bracket:23547, reg:3800} / 'CAT indirect_reg 3800'", "issue": "merged call+jmp bucket; exact split is call_bracket 22734 + jmp_bracket 813 = 23547, call_reg 3797 + jmp_reg 3 = 3800; reading it as 'call register-indirect 3800' overcounts by 3 (jmp eax/ebp)"},
+        {"id": "4f-ii", "file": "cardB/report.txt", "field": "PARSE_FAILURES 30", "issue": "the 30 listed FAIL entries are bracket and pure-register operands, not parse failures; main/main_recalc.txt reports PARSE_FAIL 0 and my independent recompute also gives 0 immediate-call parse failures; label is wrong"}
+      ],
+      "reproduce_cmd": "awk -F'\\t' '{m=tolower($3);o=$4;if(m~/^call/&&o~/\\[/)cb++;else if(m~/^jmp/&&o~/\\[/)jb++;else if(m~/^call/&&o~/^e[a-d]x$|^e[sd]i$|^e[bp]x$|^e[sb]p$/)cr++;else if(m~/^jmp/&&o~/^e[a-d]x$|^e[sd]i$|^e[bp]x$|^e[sb]p$/)jr++}END{print \"call_bracket\",cb,\"jmp_bracket\",jb,\"bracket_sum\",cb+jb,\"call_reg\",cr,\"jmp_reg\",jr,\"reg_sum\",cr+jr}' _r281_lead/insn.tsv",
+      "reproduce_verified": true
+    },
+    {
+      "id": "P5",
+      "title": "VA to file-offset conversion using ImageBase and section VirtualAddress",
+      "verdict": "CONFIRMED",
+      "evidence": {
+        "0x7e195c": "0x3e195c (.rdata)",
+        "0x7e1964": "0x3e1964 (.rdata)",
+        "0x7cbe1c": "0x3cbe1c (.text)"
+      },
+      "reproduce_verified": true
+    }
+  ],
+  "wrappers": {
+    "0x7cbddc": {"bytes": "6a006a00ff74240ce83300000083c40cc3", "call_site": "0x7cbde4", "call_site_delta": "0x8", "inner_target": "0x7cbe1c", "prev_insn": "ret", "callers": 8},
+    "0x7cbded": {"bytes": "6a006a01ff74240ce82200000083c40cc3", "call_site": "0x7cbdf5", "call_site_delta": "0x8", "inner_target": "0x7cbe1c", "prev_insn": "ret", "callers": 3},
+    "0x7cbdfe": {"bytes": "6a016a006a00e81300000083c40cc3", "call_site": "0x7cbe04", "call_site_delta": "0x6", "inner_target": "0x7cbe1c", "prev_insn": "ret", "callers": 0},
+    "0x7cbe0d": {"bytes": "6a016a016a00e80400000083c40cc3", "call_site": "0x7cbe13", "call_site_delta": "0x6", "inner_target": "0x7cbe1c", "prev_insn": "ret", "callers": 0}
+  },
+  "unresolved": [
+    "runtime trigger and frequency of the 0x7cbe1c loop and of the 11 upper call sites: UNDETERMINED, needs win-main",
+    "whether the six overriding slots are reached at runtime through any object dispatch: UNDETERMINED, static evidence only shows same-value code addresses and table-base stores",
+    "object type naming of the nine-table family and the 16-slot boundary: UNDETERMINED, not inferred from .text landing",
+    "the [0xb78bc0,0xb78bbc) array consumed by 0x7cbe56..0x7cbe7e has no bytes in the EXE (in-section offset beyond RawSize); its contents cannot be recomputed from file"
+  ],
+  "files_written": [
+    "_r293/r293ar/audit/report.txt",
+    "_r293/r293ar/audit/verdicts.json",
+    "_r293/r293ar/audit/_calc2.txt .. _calc9.txt (raw one-shot evidence logs)",
+    "_r293/r293ar/audit/_raw.json (raw edge/table dump)"
+  ],
+  "repo_files_modified": "none (read-only audit; no R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE touched)"
+}

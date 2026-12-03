@@ -1,0 +1,297 @@
+R293AP 跨家族只读审计报告（角色=audit，家族=deepseek，model=work/cn:deepseek-v4.1-flash）
+审计对象：卡 R293AP-AUDIT.md 转述的 R293AP-A 静态数组消费命题 与 R293AP-B 零槽命题
+审计方式：独立 python3 一次 here-doc 直读 EXE 与 TSV，全部数字实测，未照抄 lead_recalc/report.json 与 EVIDENCE_R293AO.md
+产物：本文件 + verdicts.json；未修改任何仓库既有文件
+
+================================================================================
+0. 基线核验（全部命中）
+================================================================================
+EXE   ra2bench/gamemd.exe  sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  4825360 B
+TSV   _r281_lead/insn.tsv  sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  1392706 行（实测 wc -l = 1392706）
+TSV 列格式：地址 TAB 裸字节 TAB 助记 TAB 操作数；首行 401000 / 末行 7e038c，VA 升序，覆盖 .text 原始 4063232 B
+
+PE 头（raw header 直读，非 pefile 转述）：
+  e_lfanew=0x50  NumberOfSections=5  SizeOfOptionalHeader=0xe0  ImageBase=0x400000
+  SizeOfImage=0x796000  SizeOfHeaders=0x1000
+  .text   VA=0x00401000 VSz=4060045 RawPtr=0x001000 RawSz=4063232
+  .rdata  VA=0x007e1000 VSz=196724  RawPtr=0x003e1000 RawSz=200704
+  .data   VA=0x00812000 VSz=3570660 RawPtr=0x00412000 RawSz=442368
+  .rsrc   VA=0x00b7a000 VSz=98600   RawPtr=0x0047e000 RawSz=102400
+  .detour VA=0x00b93000 VSz=10008   RawPtr=0x00497000 RawSz=12288
+  末节末端 0x796000 恰等于 SizeOfImage，段表自洽
+
+关于 lead_recalc/report.json 的 sections 元组：五元组为 [name, VA, VA+VSz, RawPtr, RawSz]，
+逐项复算一致（例 .text 4096+4060045=4064141；.data 4268032+3570660=7838692），非错误。
+
+================================================================================
+1. VA -> 文件偏移换算（用 ImageBase + 节 VirtualAddress，禁用固定 +0x1000 公式）
+================================================================================
+off = RawPtr + (VA - ImageBase - VirtualAddress)
+
+  0x007e1964 -> 节 .rdata  节内 RVA 0x000964  文件偏移 0x3e1964 (4069732)
+  0x00b78bc0 -> 节 .data   节内 RVA 0x366bc0  文件偏移 0x778bc0 (7834560)
+  0x00b78bbc -> 节 .data   节内 RVA 0x366bbc  文件偏移 0x778bbc (7834556)
+
+本二进制 .text/.rdata/.data 三节的 VirtualAddress 与 PointerToRawData 相等（0x1000/0x3e1000/0x412000），
+故这三节内 off = VA - 0x400000。对照错误公式 VA-0x400000+0x1000：
+  0x7e1964 -> 0x3e2964（错 0x1000，落入 .rdata 后段）
+  0xb78bc0 -> 0x779bc0（错 0x1000，落入 .data 后段，非该变量）
+两处均会读到无关字节，故 A/B 两卡第 1 条纪律要求成立且必要。
+
+================================================================================
+2. 命题 A 逐条复算
+================================================================================
+A-1  0xb78bc0 操作数级引用 = 10 条，0xb78bbc = 6 条。CONFIRMED
+  逐条（地址 / 裸字节 / 助记 / 操作数）：
+    0x7c9712 ff35c08bb700 push  dword ptr [0xb78bc0]
+    0x7c971d 8b15c08bb700 mov   edx, dword ptr [0xb78bc0]
+    0x7c973f ff35c08bb700 push  dword ptr [0xb78bc0]
+    0x7c975b 2b0dc08bb700 sub   ecx, dword ptr [0xb78bc0]
+    0x7c9761 a3c08bb700   mov   dword ptr [0xb78bc0], eax
+    0x7c97a9 a3c08bb700   mov   dword ptr [0xb78bc0], eax
+    0x7c97b7 a1c08bb700   mov   eax, dword ptr [0xb78bc0]
+    0x7c97c0 a1c08bb700   mov   eax, dword ptr [0xb78bc0]
+    0x7cbe56 a1c08bb700   mov   eax, dword ptr [0xb78bc0]
+    0x7cbe78 3b35c08bb700 cmp   esi, dword ptr [0xb78bc0]
+    0x7c9724 8b0dbc8bb700 mov   ecx, dword ptr [0xb78bbc]
+    0x7c9755 8b0dbc8bb700 mov   ecx, dword ptr [0xb78bbc]
+    0x7c976c 890dbc8bb700 mov   dword ptr [0xb78bbc], ecx   (实际裸字节 890dbc8bb7 00 -> 见注)
+    0x7c9778 8305bc8bb70004 add dword ptr [0xb78bbc], 4
+    0x7c97c5 a3bc8bb700   mov   dword ptr [0xb78bbc], eax
+    0x7cbe5f 8b0dbc8bb700 mov   ecx, dword ptr [0xb78bbc]
+  助记分布 0xb78bc0：mov 6 / push 2 / sub 1 / cmp 1；0xb78bbc：mov 5 / add 1。
+  全部 16 条均为内存寻址形式（方括号），无一条是裸立即数操作数。
+
+A-2  16 条引用中无 call / jmp 操作数。CONFIRMED
+  mnemonic == call 且操作数文本 == 0xb78bc0 者 0；== 0xb78bbc 者 0。
+  mnemonic == jmp 且操作数文本命中者 0 / 0。
+  即不存在 call [0xb78bc0] 形式，也不存在 call 0xb78bc0 / jmp 0xb78bc0 形式。
+
+A-3  .text 裸 LE32 imm32 出现次数 10 与 6，与 TSV 计数一致。CONFIRMED
+  0xb78bc0 在 .text 内 LE32（c0 8b b7 00）出现 10 次，VA：
+    0x7c9714 0x7c971f 0x7c9741 0x7c975d 0x7c9762 0x7c97aa 0x7c97b8 0x7c97c1 0x7cbe57 0x7cbe7a
+  0xb78bbc 在 .text 内 LE32（bc 8b b7 00）出现 6 次，VA：
+    0x7c9726 0x7c9757 0x7c976e 0x7c977a 0x7c97c6 0x7cbe61
+  两串 VA 与上面的 TSV 指令地址逐条错位对齐（差值 = 该指令内 disp32 字段偏移），一一对应，
+  无多余、无遗漏。0xb78bc0/0xb78bbc 在 .data / .rdata 内 LE32 出现 0 次；全文件同样 10/6 次。
+  结论：.text 内不存在“未被 TSV 记为操作数”的隐藏装载点。
+
+  【审计发现·卡面缺陷】卡 R293AP-A 任务第 2 条把该字节串写成 “b78cbc00” 与 “bcb78b00”，
+  字节序被颠倒。实测正确串为 c08bb700 与 bc8bb700。若执行员照卡面字面检索，两串均 0 命中，
+  会误得“裸 imm32 计数 0”与命题 A-3 冲突。此为执行卡文本错误，不影响 A-3 本身的数值成立。
+
+A-4  0x7c9718 的 call 目标 = 0x7d107d。CONFIRMED
+  0x7c9718 e860790000 call 0x7d107d（裸字节 e8 60 79 00 00；0x7c971d + 0x7960 = 0x7d107d）。
+
+A-5  0x7c9778 的 add 操作数 = 0xb78bbc。CONFIRMED
+  0x7c9778 8305bc8bb70004 add dword ptr [0xb78bbc], 4
+
+A-6  0x7c978a 直接 E8 caller 数 = 336。CONFIRMED
+  TSV 中 mnemonic=call 且操作数 == 0x7c978a 的行 = 336，336 个互不相同的指令地址，裸字节首字节全为 e8。
+  独立交叉验证：.text 全裸字节线性扫 E8（含假阳性）= 336 条相对位移命中 0x7c978a，与 TSV 完全一致。
+  指向 0x7c978a 的 jmp/jcc = 0。
+
+A-7  0xdeadbeef 裸字节 = 0。CONFIRMED
+  全文件 LE32（ef be ad de）出现 0 次；.text / .rdata / .data 各 0；TSV 操作数级引用 0 条。
+  该负控有效。
+
+A-8  0x7c970c 的函数边界（命题使用“0x7c970c 区间”措辞）。CONFIRMED（附边界说明）
+  0x7c970c 56 push esi 起，0x7c9789 c3 ret 止，共 37 条指令，区间内无其它 ret。
+  0x7c978a 是紧随其后的独立函数（0x7c978a push [esp+4] / 0x7c978e call 0x7c970c /
+  0x7c9793 neg / 0x7c9795 sbb / 0x7c9797 pop / 0x7c9798 neg / 0x7c979a dec / 0x7c979b ret），
+  即对 0x7c970c 的布尔型包装。0x7c970c 的 E8 caller 仅 1 个（即 0x40d19f 侧经 0x7c978a 转发；
+  实测直接 call 0x7c970c 的只有 0x7c978e 一处）。
+  注：EVIDENCE_R293AO.md 三-1 提到 free 卡“33 条指令窗口”，本审计实测该函数 37 条，
+  两者窗口定义不同，不属于本次四条待复核命题，列为非实质性差异。
+
+A-9  登记链写入与游标推进静态可见（支撑 A 的定性为“登记去向可见”）。CONFIRMED
+  栈帧核算（不是启发式）：入口 esp=E 指向返回地址，E+4 为 arg1。
+    0x7c970c push esi                        -> esp=E-4
+    0x7c970d call 0x7cbec1                   -> 返回后 esp=E-4
+    0x7c9712 push [0xb78bc0]                 -> esp=E-8
+    0x7c9718 call 0x7d107d                   -> 返回后 esp=E-8
+    0x7c9723 pop ecx                         -> esp=E-4
+    ... 重分配分支 0x7c9735..0x7c974a add esp,0xc 后 esp 同样回到 E-4
+  故 0x7c9772 mov eax,[esp+8] 取到的是 E+4 = arg1（= 0x40d1b0），
+  0x7c9776 mov [ecx],eax 把 arg1 写入写游标，0x7c9778 add [0xb78bbc],4 推进游标。
+  ecx 在 jae 短路分支（0x7c9733 -> 0x7c9772）保持为 0x7c9724 装入的 [0xb78bbc]，亦为写游标。
+  两条路径一致，push_back 语义静态可证。
+
+A-10 “消费点已静态定位” —— REFUTED（即：不成立，且证据文件未如此宣称）
+  未找到任何 call/jmp 以 0xb78bc0 / 0xb78bbc 为操作数（A-2 已证 0 条）。
+  两处写点 0x40d1a5 窗口与 0x5bda40 / 0x5be0ad 窗口均把表地址写入对象字段，
+  该对象是 0x87f7e8 及堆对象（[ebx]/[esi]/[ebp]），非全局静态数组，故无法用“表基址 + 下标”
+  唯一反推消费点。结论：消费点不可静态定位，与 EVIDENCE 措辞一致。
+
+================================================================================
+3. 命题 B 逐条复算
+================================================================================
+B-1  0x7e1964 的 16 个 dword 全落 .text。CONFIRMED
+  0x7e1964..0x7e19a0 逐项（含节判定）：
+    [ 0] 0x004f4240 .text      [ 1] 0x0040d230 .text      [ 2] 0x0040d240 .text
+    [ 3] 0x005656d0 .text      [ 4] 0x0040d290 .text      [ 5] 0x005bdf30 .text
+    [ 6] 0x004f42b0 .text      [ 7] 0x005bdf50 .text      [ 8] 0x0040d270 .text
+    [ 9] 0x004f4320 .text      [10] 0x005bddc0 .text      [11] 0x004f43f0 .text
+    [12] 0x004f4410 .text      [13] 0x004f4450 .text      [14] 0x004f42f0 .text
+    [15] 0x004f4480 .text
+  16/16 落 .text，且 16 个目标全部落在 .text 的 VirtualSize 内（非填充区）。
+
+B-2  直接 E8 call 计数序列 0,0,0,0,0,1,0,2,0,4,0,0,10,7,113,26，合计 163。CONFIRMED
+  e8_run  = [0,0,0,0,0,1,0,2,0,4,0,0,10,7,113,26]   合计 163
+  七槽非零：  [5]=0x5bdf30 1 / [7]=0x5bdf50 2 / [9]=0x4f4320 4 / [12]=0x4f4410 10
+              [13]=0x4f4450 7 / [14]=0x4f42f0 113 / [15]=0x4f4480 26
+  九槽零：    [0]=0x4f4240 [1]=0x40d230 [2]=0x40d240 [3]=0x5656d0 [4]=0x40d290
+              [6]=0x4f42b0 [8]=0x40d270 [10]=0x5bddc0 [11]=0x4f43f0
+
+B-3  E9 全 0。CONFIRMED
+  e9_run = [0]*16，合计 0。指向这 16 个目标的 jcc 亦为 0。
+
+B-4  操作数级引用计数与直接 E8 计数一致。CONFIRMED（并给出更强的形式）
+  逐槽 call 操作数命中数 = [0,0,0,0,0,1,0,2,0,4,0,0,10,7,113,26]，与 e8_run 逐位相同，合计 163。
+  更强结论：每槽“操作数文本命中该 VA 的行数”也恰等于 e8_run（合计 163），
+  即除这 163 条 call 之外，不存在任何非 call 的操作数级引用（无 push imm32 装载、无 mov reg,imm32）。
+  交叉验证：16 个槽地址在 .text 内裸 LE32 出现次数均为 0（call 用的是相对位移 e8，不是 imm32），
+  在 .rdata 内的出现全部来自各虚表自身的槽位本体，非代码侧装载。
+
+B-5  “九槽零是否有可静态定位的间接调用点仍未决”。CONFIRMED（维持未决，但审计给出更强的反向约束）
+  未决成立的理由（实测）：0x7e1964 只被 4 处 mov [x],imm32 装载（0x40d1b2 / 0x40d295 /
+  0x5bda4a / 0x5be0ad），装载目标是对象字段（0x87f7e8 与 [ebx]/[esi]/[ebp]），
+  没有任何 ff /2、ff /3、ff /4 指令的操作数以 0x7e1964/0x7e1960 为基址形式出现
+  （TSV 中 call [0x7e1xxx] 绝对形式共 3839 条，逐条检查无一条落在 0x7e1964..0x7e19a3 区间）。
+  也就是说不存在“表地址直接内联在间接调用指令里”的静态证据。
+  但不能据此推断零槽运行期未使用，审计实测到两条反对“未使用”的解释：
+  (a) 全文件共 9 份同族虚表：0x7e1964 0x7e6114 0x7ea6fc 0x7ed404 0x7edfb4 0x7eff54
+      0x7f0344 0x7f1094 0x7f3058，每份 16 槽且 16/16 均落 .text。
+  (b) 槽位逐位比对：槽 [0][1][2][6][9][11][12][13][14][15] 在九份表中完全相同，
+      差异只出现在槽 [3][4][5][7][8][10]。即 0x7e1964 是某类基类实例，
+      其余八份是派生类实例，覆写点恰在 [3][4][5][7][8][10]。
+      而九槽零集合 {[0][1][2][3][4][6][8][10][11]} 与覆写点集合 {[3][4][5][7][8][10]} 大量重叠
+      （[3][4][8][10] 同时属于两者）。覆写槽零直接调用的形态，正是虚分派槽的形态。
+  (c) 全文件 call dword ptr [reg+disp]（disp 0..0x3c）共 9165 条，分派机件规模充足，
+      足以承载通过对象 vptr 的间接调用；但具体调用点须 points-to 分析或 win-main 才能定。
+  故“静态未定位”是取证能力的边界，不是“运行期未使用”的证据。EVIDENCE 的措辞
+  （“运行期用途与间接 ff /2 分派：须 win-main”）与此一致，无过度结论。
+
+B-6  “0x7e1964 首 vptr 16 槽”这一命名/边界框定。UNDETERMINED
+  数值部分（16 个 dword、全 .text、E8 分布、E9 全 0、操作数引用与 E8 一致）全部 CONFIRMED；
+  但“首 vptr”“16 槽”属启发式边界选择，本次审计指出三点需保留：
+  (a) 0x7e1964 与 0x7e195c 相差 8 字节。四个构造点各成对写两次 vptr，偏移差恒为 0x5518：
+      0x40d1b2 写 [0x87f7e8]=0x7e1964 / 0x40d1bc 写 [0x884d00]=0x7e195c（0x884d00-0x87f7e8=0x5518）
+      0x40d295 写 [ebx]=0x7e1964      / 0x40d29b 写 [ebx+0x5518]=0x7e195c
+      0x5bda4a 写 [esi]=0x7e1964      / 0x5bda68 写 [esi+0x5518]=0x7e195c
+      0x5be0ad 写 [ebp]=0x7e1964      / 0x5be0b4 写 [ebp+0x5518]=0x7e195c
+      四构造点形态完全一致，是「主 vptr + 次 vptr（多重继承/接口子对象）」的强结构旁证。
+  (b) 0x7e195c 的槽 [2] 起 = 0x4f4240 0x40d230 0x40d240 ...，即 0x7e195c+8 == 0x7e1964。
+      也就是说 0x7e1964 是 0x7e195c 表向前偏移两槽后的次 vptr，16 槽窗口只是从次 vptr 起算的切片，
+      不是该表的自然起点。若从 0x7e195c 起算应为 18 槽，且其中 0x7e195c[0]=0x6d1770 在 .text、
+      0x7e195c[1]=0x7fab38 在 .rdata（非代码目标）。
+  (c) 二进制中不存在任何符号/名称可佐证“vptr”或“16 槽”这两个标签；TSV 无符号列，
+      lead_recalc/report.json 亦无任何 name/symbol/prologue 类键。
+  因此：数值命题 CONFIRMED；命名与槽数框定 UNDETERMINED，须以“0x7e1964 起连续 16 个 dword”
+  这种纯位置表述记账，不得升级为“该类有 16 个虚函数”。
+
+================================================================================
+4. 对执行卡可能过度结论的逐条判定
+================================================================================
+判定对象包括：本目录 cardA/ 与 cardB/（实测两者均为空目录，执行员未落盘任何产物）、
+lead_recalc/report.json、EVIDENCE_R293AO.md。
+
+O-1  是否把“静态登记去向可见”误写成“消费点已静态定位”？ —— 未出现（NO_OVERCLAIM / CLEAN）
+  证据：EVIDENCE_R293AO.md 一节末句为“静态登记去向可解出，但消费该数组的间接调用点未定位，
+  运行期是否触发须 win-main”；未决项 1 复述“具体间接调用点与触发时机：须 win-main”。
+  全文 grep：“消费点已静态定位” 0 次，“已静态定位” 0 次。
+  lead_recalc/report.json 的 indirect_array_call 字段为 list[0]（空），与“未定位”自洽，无伪填充。
+  审计结论：该定性正确，且被审计实测 A-2/A-10 支持。
+
+O-2  是否把“九槽零”误写成“运行期未使用”？ —— 未出现（NO_OVERCLAIM / CLEAN）
+  证据：EVIDENCE 二节只写“7 槽非零、9 槽零，E9 jmp 全 0”，属计数事实；
+  未决项 2 写“9 个零直接调用槽的运行期用途与间接 ff /2 分派：须 win-main”。
+  全文 grep：“运行期未使用” 0 次，“未使用” 0 次。
+  审计另见 B-5：计数为真，但“零”与“未使用”之间隔着虚分派，八份派生表覆写槽即反例场景。
+
+O-3  是否把启发式序言当作函数定名？ —— 未出现（NO_OVERCLAIM / CLEAN）
+  证据：lead_recalc/report.json 顶层键仅 exe_sha/tsv_sha/imagebase/sections/tsv_lines/tsv_refs/
+  raw_imm/slots/slots_sections/e8/e9/slotrefs/indirect_array_call/pos_ctrl_7c978a_calls/
+  neg_ctrl_deadbeef_raw，实测不存在任何匹配 name|func|sym|prologue|callconv|semant 的键。
+  EVIDENCE 中“定名”“函数名”均 0 次；TSV 无符号列。
+  审计另见 B-6：唯一带命名色彩的是“首 vptr”“虚表”，且“虚表”仅出现在“区分观察”的判据
+  假设句中，未出现在实测结论句；但四构造点 +0/+0x5518 双写仍是“vptr”标签的强结构旁证，
+  建议今后统一改为“0x7e1964 起 16 dword 表”这类位置表述。
+
+O-4  附带的卡面缺陷（非过度结论，但会让执行员直接算错）
+  (a) R293AP-A.md 任务 2 的小端字节串 b78cbc00 / bcb78b00 字节序颠倒，正确为 c08bb700 / bc8bb700。
+      按卡面字面检索将得 0 命中，与命题 A-3 的 10/6 直接冲突。
+  (b) R293AP-AUDIT.md 命题 1 沿用同一措辞“裸 imm32”，但 0xb78bc0/0xb78bbc 在代码侧从不以
+      裸立即数出现，只以内存操作数 disp32 形式出现（A-1 已证 16/16 带方括号）。
+      “裸 imm32 出现次数 10 与 6”在数值上成立（disp32 的 LE32 字节计数），但语义应写作
+      “.text 内 LE32 disp32 字段出现次数”，否则易被读成 push 0xb78bc0 之类。
+
+================================================================================
+5. 汇总
+================================================================================
+CONFIRMED 共 14 项：A-1 A-2 A-3 A-4 A-5 A-6 A-7 A-8 A-9 B-1 B-2 B-3 B-4 B-5
+REFUTED   共 1 项：A-10「消费点已静态定位」（该主张本身不成立；注：证据文件并未作此主张）
+UNDETERMINED 共 1 项：B-6「首 vptr / 16 槽」命名与边界框定
+另：O-1/O-2/O-3 三项过度结论判定均 NO_OVERCLAIM（chean）；附带卡面缺陷 2 项
+待复核命题整体：数值层面全部成立，措辞层面无需下调（证据文件已自我限定），
+  但“九槽零”与“消费点”两条都必须保留 win-main 未决位，不得升级为运行期结论。
+
+================================================================================
+6. 最小可复算命令（单条，一次输出全部证据；只读）
+================================================================================
+cd /home/t628/projects/ra2-campaign-forge && python3 - <<'PY'
+import pefile,struct,re,collections
+EXE="ra2bench/gamemd.exe"; TSV="_r281_lead/insn.tsv"
+pe=pefile.PE(EXE,fast_load=True); ib=pe.OPTIONAL_HEADER.ImageBase
+data=open(EXE,'rb').read()
+secs=[(s.Name.rstrip(b'\0').decode(),s.VirtualAddress,s.Misc_VirtualSize,
+       s.PointerToRawData,s.SizeOfRawData) for s in pe.sections]
+def va2off(va):
+    rva=va-ib
+    for n,sv,vs,pr,rs in secs:
+        if sv<=rva<sv+max(vs,rs): return n,rva-sv+pr
+    return None,None
+def buf(n0):
+    for n,sv,vs,pr,rs in secs:
+        if n==n0: return data[pr:pr+rs],ib+sv
+    return b'',0
+print("off 0x7e1964 =",hex(va2off(0x7e1964)[1]),va2off(0x7e1964)[0])
+print("off 0xb78bc0 =",hex(va2off(0xb78bc0)[1]),va2off(0xb78bc0)[0])
+calls=collections.Counter(); jumps=collections.Counter()
+refs=collections.defaultdict(list); dump=[]
+A=0x7c970c; B=0x7e1964
+with open(TSV,errors='replace') as f:
+    for line in f:
+        p=line.rstrip('\n').split('\t')
+        if len(p)<3: continue
+        va=int(p[0],16); mn=p[2].strip().lower(); ops=p[3] if len(p)>3 else ''
+        if A<=va<=0x7c979c or 0x7e1964<=va<=0x7e19a3: dump.append((va,mn,ops))
+        if ops.strip().lower().startswith('0x'):
+            v=int(ops,16)
+            if mn=='call': calls[v]+=1
+            elif mn.startswith('j'): jumps[v]+=1
+        for h in re.findall(r'0x[0-9a-fA-F]+',ops): refs[int(h,16)].append((va,mn,ops))
+for t in (0xb78bc0,0xb78bbc,0xdeadbeef):
+    r=refs.get(t,[])
+    print("0x%x TSV_refs=%d call=%d jmp=%d memform=%d bareimm=%d"%(
+        t,len(r),sum(1 for x in r if x[1]=='call'),sum(1 for x in r if x[1]=='jmp'),
+        sum(1 for x in r if '[' in x[2]),sum(1 for x in r if '[' not in x[2])))
+    for nm,(b,bv) in ((".text",buf(".text")),(".data",buf(".data")),(".rdata",buf(".rdata"))):
+        pat=struct.pack('<I',t); occ=[]; i=b.find(pat)
+        while i!=-1: occ.append(bv+i); i=b.find(pat,i+1)
+        print("   rawLE32 %-7s %d %s"%(nm,len(occ),["0x%x"%x for x in occ]))
+print("E8 callers 0x7c978a =",calls[0x7c978a],"  jumps =",jumps[0x7c978a])
+dw=[struct.unpack_from('<I',data,va2off(B)[1]+4*k)[0] for k in range(16)]
+e8=[calls[v] for v in dw]; e9=[jumps[v] for v in dw]
+op=[sum(1 for x in refs.get(v,[]) if x[1]=='call') for v in dw]
+print("slots =",["0x%x"%v for v in dw])
+print("sections =",[va2off(v)[0] for v in dw])
+print("e8 =",e8,"sum",sum(e8)); print("e9 =",e9,"sum",sum(e9)); print("callopref =",op,"sum",sum(op))
+print("table install sites (mov [x],imm32=0x7e1964):",
+      [(hex(x[0]),x[2]) for x in refs.get(0x7e1964,[])])
+PY
+# 期望输出：off 0x3e1964 / 0x778bc0；TSV_refs 10 与 6，call/jmp 0，memform 10/6，bareimm 0；
+# .text rawLE32 10 与 6；0xdeadbeef 三节 0；E8 callers 0x7c978a=336；e8 序列合计 163；e9 全 0；
+# callopref 与 e8 逐位相同；16/16 节为 .text；install sites 恰 4 处。
+
+DONE

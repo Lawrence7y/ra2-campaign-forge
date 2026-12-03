@@ -1,0 +1,232 @@
+R293AQ-AUDIT · 跨家族只读审计报告（家族=deepseek，角色=audit，provider=magpie-anthropic）
+生成时间：2026-12-03（本机 t628 静态）
+纪律声明：本审计只读。未启动 gamemd.exe，未做 detail 反汇编，未修改任何托管文件（R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE 均未触碰）。
+本产物目录 _r293/r293aq/audit/ 之外的任何文件均未写入。审计时 _r293/r293aq/cardA、cardB、lead_recalc 三个目录均为空（0 个文件），
+即执行卡 R293AQ-A / R293AQ-B 的 report.txt 与 summary.json 尚未落盘，审计对象只有调度卡正文的命题。
+
+=====================================================================
+0. 输入基线与自证
+=====================================================================
+exe   ra2bench/gamemd.exe  size=4825360
+      sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476   （与卡一致）
+TSV   _r281_lead/insn.tsv   size=41996367  lines=1392706
+      sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e   （与卡一致，行数一致）
+TSV 覆盖：首行地址 0x401000，末行地址 0x7e038c，1392706 行，全部落在 .text 的 RVA 区间 [0x1000,0x3e038d) 内。
+段表（PE, Machine=0x14c, Magic=0x10b, ImageBase=0x400000, 5 节）：
+  .text    VirtualAddress=0x00001000 VirtualSize=0x003df38d RawPtr=0x00001000 RawSize=0x003e0000
+  .rdata   VirtualAddress=0x003e1000 VirtualSize=0x00030074 RawPtr=0x003e1000 RawSize=0x00031000
+  .data    VirtualAddress=0x00412000 VirtualSize=0x00367be4 RawPtr=0x00412000 RawSize=0x0006c000
+  .rsrc    VirtualAddress=0x0077a000 VirtualSize=0x00018128 RawPtr=0x0047e000 RawSize=0x00019000
+  .detour  VirtualAddress=0x00793000 VirtualSize=0x00002718 RawPtr=0x00497000 RawSize=0x00003000
+
+VA 到文件偏移换算（公式：rva = VA - ImageBase = VA - 0x400000；file_off = 节RawPtr + (rva - 节VirtualAddress)；
+若 rva - 节VirtualAddress >= 节RawSize 则该 VA 落在该节未初始化尾部，文件内无字节，不得给出文件偏移）：
+  0x7e195c  rva=0x3e195c  在 .rdata（rva 区间 [0x3e1000,0x411074)）file_off = 0x3e195c + 0 = 0x3e195c
+  0x7e1964  rva=0x3e1964  在 .rdata                           file_off = 0x3e1964
+  0x7fab38  rva=0x3fab38  在 .rdata                           file_off = 0x3fab38
+  0xb78bc0  rva=0x778bc0  在 .data（rva 区间 [0x412000,0x779be4)，节内偏移 0x366bc0 > RawSize 0x6c000）
+            => 文件内无字节（.data 未初始化尾部 / BSS 式），文件偏移 = 无
+  0xb78bbc  rva=0x778bbc  节内偏移 0x366bbc > RawSize 0x6c000 => 同上，文件偏移 = 无
+最小复算命令（一次到位，输出段表与四个换算）：
+  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();pe=struct.unpack_from('<I',d,0x3c)[0];n=struct.unpack_from('<H',d,pe+6)[0];o=pe+24;os_=struct.unpack_from('<H',d,pe+20)[0];IB=struct.unpack_from('<I',d,o+28)[0];S=[(d[o+os_+40*i:o+os_+40*i+8].rstrip(b'\0').decode(),*struct.unpack_from('<IIII',d,o+os_+40*i+8)) for i in range(n)];[print(n_,hex(va),hex(vs),hex(rp),hex(rs)) for n_,va,vs,rp,rs in S];f=lambda t:[(hex(rp+(t-IB-va)),n_) for n_,va,vs,rp,rs in S if va<=t-IB<va+vs][0];[print(hex(t),f(t)) for t in (0x7e195c,0x7e1964,0xb78bc0,0xb78bbc)]"
+
+=====================================================================
+1. 命题 1（九张同族表结构）——逐条实测
+=====================================================================
+1.1 0x7e1964 是否等于 0x7e195c 加 8：是。0x7e195c + 8 = 0x7e1964。
+1.2 0x7e195c 起 18 dword 中槽[1]：0x7e195c+4 = 0x7e1960，实测值 0x7fab38，落 .rdata（file_off 0x3fab38）。是。
+    0x7e195c 处 18 dword 实测：006d1770 007fab38 004f4240 0040d230 0040d240 005656d0 0040d290 005bdf30
+                              004f42b0 005bdf50 0040d270 004f4320 005bddc0 004f43f0 004f4410 004f4450
+                              004f42f0 004f4480
+    交叉校验：0x7e195c 的 dword[2..17]（16 个）与 0x7e1964 整张表逐值相等（实测 True），
+    证实 0x7e1964 是 0x7e195c 头结构的槽[2]别名，不是独立对象。
+1.3 0x7e1964 表 16 dword 是否全落 .text：是，16/16。九张表逐表亦 16/16 全落 .text（实测 [True]*9）。
+1.4 九张表（0x7e1964、0x7e6114、0x7ea6fc、0x7ed404、0x7edfb4、0x7eff54、0x7f0344、0x7f1094、0x7f3058）矩阵：
+    槽 0 : 004f4240  全同（uniq=1）
+    槽 1 : 0040d230  全同（uniq=1）
+    槽 2 : 0040d240  全同（uniq=1）
+    槽 3 : uniq=2  {004c9150(仅0x7ea6fc), 005656d0(其余8表)}
+    槽 4 : uniq=9  0040d290 004aebf0 004f4c00 00588bf0 005be9e0 006404b0 006587a0 006938f0 006ac7f0
+    槽 5 : uniq=8  004a8850 004f42a0 00565800 005bdf30 0063f7b0 00652cf0 006a5000 006d0260
+    槽 6 : 004f42b0  全同（uniq=1）
+    槽 7 : uniq=7  004a88c0 004f42d0 005659f0 005bdf50 0063f730 00652de0 006a5030
+    槽 8 : uniq=6  0040d270 004a8930 004f42e0 00653010 006a5310 006d03a0
+    槽 9 : 004f4320  全同（uniq=1）
+    槽 10: uniq=8  004a9700 004f4bb0 005bddc0 0063fea0 00653850 006922e0 006a7780 006d0680
+    槽 11: 004f43f0  全同（uniq=1）
+    槽 12: 004f4410  全同（uniq=1）
+    槽 13: 004f4450  全同（uniq=1）
+    槽 14: 004f42f0  全同（uniq=1）
+    槽 15: 004f4480  全同（uniq=1）
+  实测全同槽集合 = {0,1,2,6,9,11,12,13,14,15}（10 项），实测变化槽集合 = {3,4,5,7,8,10}（6 项）。
+  与命题 1 陈述完全一致。
+  补充（对"覆写"一词的限定）：槽 3 只有 2 个不同值（0x5656d0 出现 8 次、0x4c9150 出现 1 次，仅 0x7ea6fc 表），
+  并非九表两两不同；槽 5 与槽 7 各有 8 项里 7 个不同值（存在跨表复用，如 0x6a5030 同现于槽 7 的 0x7edfb4 与 0x7f1094… 实测槽7 0x6a5030 出现于 0x7edfb4/0x7f1094/0x7f3058 三表）。
+  因此"六项随表变化"成立，但"每表每槽各不相同"不成立，报告措辞不得升级为互异。
+1.5 表基址步长（非等距，注意不得假设固定 stride）：
+  0x7e1964→0x7e6114 = 0x47b0；→0x7ea6fc = 0x45e8；→0x7ed404 = 0x2d08；→0x7edfb4 = 0xbb0；
+  →0x7eff54 = 0x1fa0；→0x7f0344 = 0x3f0；→0x7f1094 = 0xd50；→0x7f3058 = 0x1fc4。
+最小复算命令：
+  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();T=[0x7e1964,0x7e6114,0x7ea6fc,0x7ed404,0x7edfb4,0x7eff54,0x7f0344,0x7f1094,0x7f3058];R=[struct.unpack_from('<16I',d,b-0x400000) for b in T];print('hdr',struct.unpack_from('<18I',d,0x7e195c-0x400000));print('alias',list(struct.unpack_from('<18I',d,0x7e195c-0x400000))[2:]==list(R[0]));print('same',[i for i in range(16) if len(set(r[i] for r in R))==1]);print('diff',[i for i in range(16) if len(set(r[i] for r in R))>1]);print('uniq',[len(set(r[i] for r in R)) for i in range(16)])"
+
+结论 P1：CONFIRMED（1.1-1.4 全部逐值复算通过；唯一需限定的措辞是"覆写槽并非逐表互异"）。
+
+=====================================================================
+2. 命题 2（严格口径 call 寄存器间接交叉引用）
+=====================================================================
+2.1 规模（一次流式扫描 insn.tsv，助记字段 strip+lower 后以 call 开头且操作数字段含 '['）：
+  助记以 call 开头且操作数含 '[' 的行 = 22734
+  助记以 jmp  开头且操作数含 '[' 的行 = 813
+  二者合计 = 23547（此数与卡 B 引用的"背景 23547 行"口径相同：call 或 jmp 且操作数含方括号）
+  call 开头且操作数不含 '[' 的行 = 72042；call 开头总行数 = 94776（72042 + 22734，自洽）
+2.2 严格子口径 A：操作数文本直接出现九张表任一基址数值（精确等值）。命中 0 条（call 与 jmp 合计 0）。
+  子口径 A'：操作数出现"基址 + d（d ∈ {0,4,…,0x3c}）"精确等值。命中 0 条（十张表逐表 0）。
+2.3 子口径 B：操作数数值与某表基址差值 |Δ| ≤ 0x80 且 ≠ 基址。命中 1 条：
+  0x4f3f0e  call  dword ptr [0x7ea6cc]   （0x7ea6cc = 0x7ea6fc - 0x30）
+  取证：0x7ea6cc 本身是另一张 16 dword 结构的起点（实测 0x7ea6cc 起 16 dword =
+  004f3fc0 004f3ff0 004f4000 00000000 404e0000 a2529d39 3f91df46 96f02ec7 11d16fe8 a000fdb6 d1afdd24 008027f0
+  004f4240 0040d230 0040d240 004c9150），即它是同族结构前一张表（3 有效槽 + 公共常量头 + 衔接九表簇），
+  不是九张表的槽位移引用。故它不构成"指向九表某槽"的证据，但它是"近邻位移命中 = 1"的唯一实体。
+2.4 无操作数含基址的引用形态说明：十张表基址在 TSV 中的操作数引用（含所有助记）分别只有
+  0x7e195c:4、0x7e1964:4、0x7e6114:2、0x7ea6fc:4、0x7ed404:3、0x7edfb4:2、0x7eff54:2、0x7f0344:4、
+  0x7f1094:1、0x7f3058:2 条，且全部是 mov 形式的"把基址立即数写进内存/寄存器"（装载），
+  其助记全部为 mov，无一为 call/jmp。示例：
+    0x40d1b2 mov dword ptr [0x87f7e8], 0x7e1964     0x40d1bc mov dword ptr [0x884d00], 0x7e195c
+    0x40d295 mov dword ptr [ebx], 0x7e1964          0x5bda4a mov dword ptr [esi], 0x7e1964
+    0x5be0ad mov dword ptr [ebp], 0x7e1964          0x4f4231 mov dword ptr [eax], 0x7ea6fc
+    0x6922c5 mov dword ptr [esi], 0x7f1094          0x6a4edf mov dword ptr [edi], 0x7f3058
+2.5 关键反证（本审计新增，卡 A 未涵盖）：表是否被槽间接调用，不经过"基址字面量"而经过全局指针 0x87f7e8。
+  全 TSV 中 0x87f7e8 的引用行 = 3698 条；分解：
+    写入 dword ptr [0x87f7e8] 的静态写：1 条（0x40d1b2，写 0x7e1964）
+    读取 dword ptr [0x87f7e8] 的静态读：2 条，且两条都是紧接间接槽调用的模式：
+      0x429331 mov edx, dword ptr [0x87f7e8]   →   0x42933e call dword ptr [edx]        槽内偏移 +0x00（= 槽 0）
+      0x6933a4 mov edx, dword ptr [0x87f7e8]   →   0x6933b1 call dword ptr [edx + 0x48]  槽内偏移 +0x48（= 字节 0x48）
+    其余 3691 条为"mov ecx, 0x87f7e8"（取地址当 this），紧随 2002 条直接 call（175 个不同被调方）。
+  对 175 个被调方函数体（共 88217 条指令，窗口 ≤ 0x2000 字节）扫 call/jmp dword ptr [reg+disp≤0xa0]：命中 0 条。
+  即：0x87f7e8 取址后的 175 个被调方体内不存在内联的槽间接调用。
+  对 0x42933e 与 0x6933b1 的槽落点换算：
+    +0x00 → 0x7e1964 + 0x00 = 0x7e1964 → 实测值 0x4f4240（= 九表槽 0 全同值）
+    +0x48 → 0x7e1964 + 0x48 = 0x7e19ac → 实测该处值 0x5bda80（已越出 16 dword 表尾 0x7e19a4，
+            属紧邻对象/表后字段，不得当作"槽 18 属于九表族"当作事实，只能标注为邻接对象推断）
+  另测：基址 + d（d ∈ {0,4,…,0x3c}）作为"直接 call 直接目标"（call 立即数）出现的次数为 0；
+        九表 50 个不同槽值中，有 30 个在 TSV 中作为某条直接 call 的目标出现过，20 个从未作为直接 call 目标出现
+        （未出现的 20 个：0040d230 0040d240 0040d270 0040d290 004aebf0 004c9150 004f4240 004f42b0 004f43f0
+         004f4c00 005656d0 00588bf0 005bddc0 005be9e0 006404b0 00652cf0 006587a0 006938f0 006a5000 006ac7f0）。
+        该 30/20 是"直接调用可见性"，与槽分派无关，不得解释为运行期调用关系。
+2.6 对"能否区分基类共享入口与派生覆写入口"的判定：
+  对六项覆写槽（槽 3/4/5/7/8/10 对应字节偏移 0x0c/0x10/0x14/0x1c/0x20/0x28）的槽间接调用：
+  经基址字面量 0 条；经 0x87f7e8 全局路径只有 +0x00 与 +0x48 两处，均不覆盖上述六个偏移。
+  故"能否用静态 call 寄存器间接区分共享入口与覆写入口"的答案是：不能。
+  但这不等于"这些槽是运行期未使用的数据"——0x87f7e8 存在 1 个静态写 + 2 个静态槽间接调用读，
+  说明该对象确实被以虚表方式使用过；六个覆写槽的消费点静态不可定位，属于 UNDETERMINED，不是"未使用"。
+最小复算命令：
+  awk -F'\t' 'BEGIN{t=0;j=0}{m=tolower($3);if(m~/^call/&&$4~"\\[")t++;if(m~/^jmp/&&$4~"\\[")j++}END{print "call[",t,"jmp[",j,"sum",t+j}' _r281_lead/insn.tsv
+  awk -F'\t' 'BEGIN{c=0}{m=tolower($3);if((m~/^call/||m~/^jmp/)&&$4~"\\["){if($4~"0x7e195c|0x7e1964|0x7e6114|0x7ea6fc|0x7ed404|0x7edfb4|0x7eff54|0x7f0344|0x7f1094|0x7f3058")c++}}END{print "exact-base-in-calljmp",c+0}' _r281_lead/insn.tsv
+  grep -n -E '^(429331|42933e|6933a4|6933b1|40d1b2)\b' _r281_lead/insn.tsv
+
+结论 P2a（规模 22734 / 23547 与精确基址命中 0）：CONFIRMED。
+结论 P2b（"无法静态定位到某槽的间接调用"）：REFUTED——槽 0（+0x00，0x42933e）与 +0x48（0x6933b1）两处
+  经全局 0x87f7e8 可静态定位；但六项覆写槽仍不可定位（该子结论成立）。
+
+=====================================================================
+3. 命题 3（0x7c970c 装载链）
+=====================================================================
+3.1 逐条指令与裸字节（file_off = VA - 0x400000，均在 .text）：
+  0x7c9712  ff35c08bb700        push  dword ptr [0xb78bc0]         （ff /6 绝对寻址 push，非 call/jmp）通过
+  0x7c9718  e860790000          call  0x7d107d                    rel32 = 0x00007960，0x7c9718+5+0x7960 = 0x7d107d 通过
+  0x7c971d  8b15c08bb700        mov   edx, dword ptr [0xb78bc0]   （call 返回后立即回读，做容量比较）
+  0x7c9724  8b0dbc8bb700        mov   ecx, dword ptr [0xb78bbc]   （读末游标）
+  0x7c972c  2bf2 / 0x7c972e 83c604  sub esi,edx ; add esi,4 ; 0x7c9731 cmp eax,esi ; 0x7c9733 jae 0x7c9772
+  0x7c9761  a3c08bb700          mov   dword ptr [0xb78bc0], eax   （写入新基值，来源是 0x7c9745 call 0x7d0f45 的 eax）通过
+  0x7c9766  c1f902              sar   ecx, 2
+  0x7c9769  8d0c88              lea   ecx, [eax + ecx*4]
+  0x7c976c  890dbc8bb700        mov   dword ptr [0xb78bbc], ecx
+  0x7c9772  8b442408            mov   eax, dword ptr [esp + 8]
+  0x7c9776  8901                mov   dword ptr [ecx], eax        通过（ecx 来源：0x7c976c 的槽尾游标 / 0x7c9724）
+  0x7c9778  8305bc8bb70004      add   dword ptr [0xb78bbc], 4     通过（imm8 = 0x04）
+  0x7c977f  8bf0                mov   esi, eax
+  0x7c9781  e844270000          call  0x7cbeca
+  0x7c9786  8bc6 / 0x7c9788 5e / 0x7c9789 c3   mov eax,esi ; pop esi ; ret
+3.2 0x7c9776 的 ecx 来源链实测（这是卡 B 第 3 条要问的）：ecx 在 0x7c9724 由 [0xb78bbc] 装入，
+  0x7c9755 再次由 [0xb78bbc] 装入，0x7c976c 被写回为 eax + (old_ecx>>2)*4；两条分支（0x7c9733 jae 走 0x7c9772、
+  0x7c974f/0x7c9753 走 0x7c9772 或 0x7c9781）都使得到 0x7c9776 时 ecx = 当前槽尾游标。结论：ecx 有唯一确定来源，
+  0x7c9776 的写入目标是 [ecx] = 数组尾槽，写入值 = 0x7c9772 取自 [esp+8] 的参数（调用方压入的函数指针，见 0x40d19a push 0x40d1b0）。
+3.3 0xb78bc0 / 0xb78bbc 的操作数级引用：实测 10 条 / 6 条，与卡列地址完全一致：
+  0xb78bc0：7c9712 7c971d 7c973f 7c975b 7c9761 7c97a9 7c97b7 7c97c0 7cbe56 7cbe78
+  0xb78bbc：7c9724 7c9755 7c976c 7c9778 7c97c5 7cbe5f
+  其中助记以 call 或 jmp 开头且操作数含 0xb78bc0/0xb78bbc 的行 = 0 条（awk 实测 cnt=0）。
+3.4 背景 23547 行中含 0xb78bc0 或 0xb78bbc 的 = 0 条（与卡一致）。
+3.5 关键反证（本审计新增）："消费点静态不可定位"不成立。数组消费者在同一 .text 内可静态定位：
+  函数 0x7cbe1c（前置 0x7cbe1b ret 截断边界，0x7cbe1c push edi / call 0x7cbec1 起）：
+    7cbe56 a1c08bb700   mov  eax, dword ptr [0xb78bc0]      ; 基
+    7cbe5b 85c0         test eax, eax
+    7cbe5d 7422         je   0x7cbe81
+    7cbe5f 8b0dbc8bb700 mov  ecx, dword ptr [0xb78bbc]      ; 尾
+    7cbe66 8d71fc       lea  esi, [ecx - 4]
+    7cbe69 3bf0         cmp  esi, eax
+    7cbe6b 7213         jb   0x7cbe80
+    7cbe6d 8b06         mov  eax, dword ptr [esi]
+    7cbe6f 85c0         test eax, eax
+    7cbe71 7402         je   0x7cbe75
+    7cbe73 ffd0         call eax                            ; <== 静态可定位的消费点
+    7cbe75 83ee04       sub  esi, 4
+    7cbe78 3b35c08bb700 cmp  esi, dword ptr [0xb78bc0]
+    7cbe7e 73ed         jae  0x7cbe6d
+  该循环自尾向头逐个取出注册的函数指针并在非零时 call eax。故装载链的消费点不是"静态不可定位"。
+  注意形态：此处为 call eax（寄存器间接、操作数无方括号），因此按卡的严格口径"操作数含 '['"确实计为 0，
+  这是口径与事实的分叉点，报告必须写清：严格计数 0 成立，"不可定位"不成立。
+  0x7cbe1c 的静态调用者（实测）：0x7cbde4、0x7cbdf5、0x7cbe04、0x7cbe13（四个薄包装 0x7cbddc/0x7cbded/0x7cbdfe/0x7cbe0d）；
+  再上一层静态调用者：0x6bd718、0x6bd92f、0x6bdaf4、0x6bdc8c、0x6bdd29、0x6be1b0、0x6bec51、0x7cd8f3、0x7cd912、0x7d4ad8、0x7dc70c。
+  运行时是否真的触发、何时触发：UNDETERMINED（静态不可判，需 win-main 动态采样）。
+3.6 0x7d107d 入口前 24 条指令（实测 0x7d107d..0x7d10c1）：无 call [reg] 形式的寄存器间接调用；
+  存在 0x7d10b6 ff15a0127e00 call dword ptr [0x7e12a0]（绝对间接，指向 IAT/函数表，另一张表），
+  以及 0x7d1080/0x7d108a/0x7d109d/0x7d10a7 四条直接 call。故"入口前 24 条内出现 call [reg]"= 否（0 条寄存器间接）。
+最小复算命令：
+  awk -F'\t' '($1>="7c970c"&&$1<="7c97c8")||($1>="7cbe56"&&$1<="7cbe7e"){print}' _r281_lead/insn.tsv
+  awk -F'\t' '$4~/0xb78bc0/{a++}$4~/0xb78bbc/{b++}END{print a,b}' _r281_lead/insn.tsv
+  awk -F'\t' 'tolower($3)~/^(call|jmp)/ && $4~/0xb78bc0|0xb78bbc/{c++}END{print c+0}' _r281_lead/insn.tsv
+
+结论 P3a（五条指令、两处计数 10/6、call/jmp 操作数 0、23547 背景含端点 0）：CONFIRMED。
+结论 P3b（"消费点静态不可定位"）：REFUTED —— 消费点为 0x7cbe73 call eax（数组逆向遍历），调用者链见 3.5。
+
+=====================================================================
+4. 命题 4（过度结论检查）
+=====================================================================
+审计时 _r293/r293aq/cardA、cardB、lead_recalc 均为空目录，执行卡 A/B 的 report.txt / summary.json 不存在，
+因此"是否已把下列五类过度结论写进产物"这一事实层面检查为 UNDETERMINED（无可检查文本）。
+本审计对五类表述的实测立场（供主会话裁定执行卡报告时比对，均为可复算结论）：
+  4.1 "九槽零 = 运行期未使用"：不得写。九张表的槽值全为 .text 内地址，且 0x87f7e8 有 1 写 2 读槽间接调用，
+      只能写"覆写槽 3/4/5/7/8/10 的消费点静态不可定位（UNDETERMINED）"。
+      另 0x884d00（= 0x7e195c 头基址）全 TSV 仅 1 条引用（0x40d1bc 的写入），静态无任何读取；
+      这仍只能说"静态未见读取"，不得写"该头结构运行期无用"。
+  4.2 "静态数据槽 = 函数入口/运行期虚调用"：不得写。槽值是 .text 内地址这一点只能证明"看起来像入口地址"，
+      本审计未做入口验证（无 push ebp/mov ebp,esp 序言校验、无调用目标完整性校验），不得据此定名或断言虚调用。
+      实测反例提示同族槽值可跨表复用（槽 0 九表同为 0x4f4240；槽 3 仅 2 值），更像共享实现指针，仍需动态确认。
+  4.3 "启发式序言 = 函数定名"：本次审计未做任何函数定名；文中出现的 0x7cbe1c、0x7c970c 等一律以 VA 指称，
+      不定名。执行卡报告若给名，需附序言与调用者证据，否则按过度结论驳回。
+  4.4 "未定位的消费点 = 已闭合"：不得写。3.5 已把数组消费点静态定位到 0x7cbe73，
+      但"运行时触发条件/频率"未定（UNDETERMINED）；六项覆写槽的消费点仍完全未定位。
+  4.5 "UNDETERMINED 当事实"：不得写。本报告所有 UNDETERMINED 均已显式标注。
+
+结论 P4：UNDETERMINED（执行卡产物缺失，无可检查文本）；本审计自身五类表述立场如上，未出现过度结论。
+
+=====================================================================
+5. 与主会话/执行卡数字的分歧一览（供裁定）
+=====================================================================
+  分歧 1：卡 B 结论"消费点静态不可定位" —— 反例 0x7cbe73 call eax，见 3.5。建议改为
+          "严格口径（操作数含方括号）计数 0 成立；数组消费点静态可定位到 0x7cbe73；运行时触发 UNDETERMINED"。
+  分歧 2：卡 A"若所有槽都无可静态定位的 call [reg+disp] 指向，则只能定性为静态数据槽" —— 前提不成立：
+          经 0x87f7e8 可静态定位 +0x00（0x42933e）与 +0x48（0x6933b1）两处槽间接调用；但六项覆写槽仍为 0。
+  分歧 3：近邻位移命中不是 0 而是 1（0x4f3f0e call dword ptr [0x7ea6cc]），该表是同族前一成员，不是九表槽位移。
+
+=====================================================================
+6. 未决项（需 win-main 动态确认）
+=====================================================================
+  U1：0x42933e（槽 0）与 0x6933b1（+0x48）在运行期是否被执行、执行时 0x87f7e8 是否仍为 0x7e1964。
+  U2：六项覆写槽 3/4/5/7/8/10 是否存在非 [reg+disp] 形态的消费（如先 lea 出槽地址再 call，或经 memcpy 到别处）。
+      本审计已限定的口径只覆盖"操作数含基址字面量"与"0x87f7e8 直接基址 + 位移"两种，其余形态未穷尽。
+  U3：0x7cbe1c 数组消费循环的触发时机（0x6bd718 等 11 个调用者所在路径）。
+  U4：0x7e19ac（+0x48 落点 0x5bda80）是否属于九表族邻接字段，需结构布局确认，当前仅为邻接推断。
+
+最后一行
+DONE
