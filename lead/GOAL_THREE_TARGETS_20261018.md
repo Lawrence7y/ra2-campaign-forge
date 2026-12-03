@@ -52675,3 +52675,24 @@ R295 round12 静态本体：八个共享槽函数体在指令边界与原始字�
 
 问题 A：gamemd.exe 中 80 条严格 COL 表基址立即数寄存器相对写各归属哪个对象，两处非帧 ebp 写 0x5cf987 与 0x76c3c1 是否同属一个构造器。free #1489 hy4flash-free 重建 23 表、121 槽值、80 条写，基寄存器直方图 esi 70、edi 5、ecx 2、ebp 2、ebx 1，分类 OTHER_REGISTER_BASE 76、THIS_MEMBER 4、STACK_FRAME 0、UNKNOWN 0。两处 ebp 写分别为 0x5cf987 c7450014eb7e00 写表 0x7eeb14 DynamicVectorClass PAVMapSelection，由 mov ebp,ecx 加 add ebp,0x54 建立；0x76c3c1 c7450054ea7e00 写表 0x7eea54 DynamicVectorClass PAVMSSfxEntry，由 lea ebp,[esi+0x494] 建立。OWNER_VERDICT DISTINCT_OBJECTS：函数、表、RTTI 名与成员偏移均不同。问题 B：章节 348/350 两处被编辑的字节串断言是否仍与二进制相符。free #1490 hy4flash-free 裁定 AUDIT_VERDICT MISQUOTED_BINARY：VA 0x81c320 的 Releasing percent-s 后仍是 0x0a 00，0x6be04b push 的 VA 0x840bdc 的 Main_Game 后仍是 0x0a 00，旧带 LF 引用正确、当前编辑错误；348 13708 到 13706 与 350 12676 到 12664 分别等于删除 1 对与 6 对换行转义。正确动作是恢复被删转义而非按缩水尺寸重钉 C16_FLOORS。DeepSeek 审计 #1491 21轮115秒无 OVERTIME，V1 至 V12 全 PASS，AUDIT_FINAL MISQUOTED_BINARY；指出 RTTI 短名归一化与 this 派生速记 74 宽于实测建立链。主会话复算 25/0，独立验证两处 ebp 原始字节与不同原始 RTTI 名、无 esp 到 ebp 帧建立、两条尾部 0a 字符串、节尺寸差与五行恢复位置；70 条 esi 写中 66 条有直接 mov esi,ecx 建立，审计 74 为宽口径速记、卡面 4 为严格分类标签，分开记录。未改实时门禁、不变量或 FACT_INDEX。证据 _r295/round19/EVIDENCE_R295_ROUND19.md。
 
+## §1516 R295 round20：0x7c8e17 分配器薄壳与 0xabfda0 派生 vptr 固定覆盖
+
+问题：共享容量辅助 0x7c8e17 是否实现与 vptr 无关的协议，0xabfda0 的 vptr 是否由运行期分支选择。free 1493 61轮734秒带 OVERTIME 失败且无产物；free 1494 14轮211秒无 OVERTIME 交付 FIXED_OVERRIDE 并订正 c705 锚点为实测 c706 写 esi；audit 1495 17轮223秒无 OVERTIME 报 AUDIT_FINAL PARTIAL，V1/V2/V3/V4/V6/V8/V9/V10/V11 确认、V5/V7/V12 否决并独立发现 0x7c8e62/0x7c8ea1 回调间接调用。子代理产物未落盘，所有结论均经主会话复算。主会话独立脚本 17/17 PASS，审计规则 D 复算 13/13 PASS。0x7c8e17 实测为六指令薄壳 6a01 ff742408 e820060000 59 59 c3，尾调 0x7c9442 且无对象 vptr 读和无间接调用；真实分配体 0x7c8e25 到 0x7c8eaf 在 0x7c8e62/0x7c8ea1 两处经调用方提供的 ebp+0x18 回调间接调用，零对象 vptr 读，HELPER_VERDICT=COMMON_PROTOCOL_CALLBACK_DEPENDENT。两个 setter 0x5d8730/0x5d8590 分别在 0x5d8752/0x5d85b6 直接调用该薄壳。0x5d86d0 窗内 0x5d86eb c70640ed7e00 写 0x7eed40 到 esi，0x5d8713 c70620ed7e00 写 0x7eed20 到 esi；0x5d86f1 je 0x5d8713、0x5d86f9 je 0x5d8700、0x5d86fe jmp 0x5d8713 两支汇合到派生写，VPTR_VERDICT=FIXED_OVERRIDE_WITH_ZERO_CAPACITY_BRANCH；两表 slot2 为 0x5d8730 与 0x5d8590。正反控与 round19 字节复验通过。门禁 exit 1 两组 FAIL 未动，FACT_INDEX 未动，运行期对象身份留 win-main。证据 _r295/round20/EVIDENCE_R295_ROUND20.md。
+
+## §1517 R296 capacity thunk 调用面普查与回调归属订正
+
+free 任务 1497（21 轮）与 1498（25 轮）交付：0x7c8e17 六指令薄壳调 0x7c9442，桥 16 指令不调 0x7c8e25；全语料 2832 个精确 E8 调用、伪目标零；两个 setter 主路径各压入 4 倍栈参。审计 1499 31 轮带 OVERTIME 报 PARTIAL，主会话规则 D 复算 20/20、9/9、6/6：首次 ret 前仅一次 [ebp+0x18] 调用；0x5d8704 属 0x5d86d0 而非 0x5d8590；171 是源表达式数，数值 133 或 137；6 条全局源表达式覆盖 5 地址；0x7c8e25 的两个静态调用者 0x4015d2/0x734e93 均 push 0x7c8d20。证据 _r296/EVIDENCE_R296_FINAL.md。
+
+
+## §1518 R297 0x7c8d20 语义闭合与分配释放配对
+
+R297 静态主攻：0x7c8d20 85 条真实函数体，大小写字串比较回调；527 个直接 E8 调用者，531 条字面操作数；0x4015d2/0x734e93 是 push 0x7c8d20 后调 0x7c8e25。0x7c8e17 薄壳与 0x7c8b3d 四指令释放器在 0x5d8730/0x5d8590/0x5c5990 中围绕 [esi+4] 与 [esi+0xd] 成对出现；三组直接调用者地址集两两交集为零但字段级配对成立。主会话 lead/followup 复算 150+193 cited 地址 PE 零失配，正反控全过。证据 _r297/EVIDENCE_R297_STATIC.md。
+
+## §1519 R298 0x7c93e8 释放体与 0x7c8e17 调用面订正
+
+R298 静态主攻：0x7c93e8 是 20 指令 47 字节游戏自有释放例程，单一指针实参、临界区编号 9、游戏堆表 0xb78b94/0xb78b98、全局堆句柄 0xb78b9c 与 IAT HeapFree 第二出口；全语料 172 个直接调用者，0x7c8b41 在集合内。0x7c8e17 精确 E8 调用者 2832，严格窗口直方图 1681/1039/22/2/9/26/53/0、136 个不同立即数、唯一全局 0xabed14 频次 2；无一窗口 push 0x7c8d20，0x7c8e25 仅两调用者 push 该回调。审计订正桥 0x7c9442 为 16 指令、卡 B 朴素窗口径错误。free #1505 20 轮、#1506 24 轮均无 OVERTIME，audit #1507 44 轮带 OVERTIME；主会话 lead/followup/audit-boundary 复算 3062+281 地址零失配。证据 _r298/EVIDENCE_R298_STATIC.md。
+
+
+## §1520 R299 静态本体：游戏堆描述符表与分配大小表达式归属
+
+R299 静态主攻：0xb78b94/0xb78b98/0xb78b9c 定为 0x14 字节描述符表后端，0x7cf6b1 经 HeapCreate 建堆、0x7cf77f 经 HeapAlloc 分配 0x140=16 个描述符，0x7cf7bd 以 count*0x14 步长与 +0xc 句柄字段扫描、跨度上界 0x100000，0x7cf7e8 以 +0xc/+0x10 字段与 0x44/0xc4 位图消费；审计订正 0x7cf7ac 存 eax 得 0 而非立即数 1，0x7cf7bd 是 14 指令而非 11。0x7c8e17 的 1681 个精确立即数调用者中前 12 个大小值与 954 个 vtable 地址零相等、构造器 vptr 写零命中，ALLOC_SIZE_PROVENANCE UNMAPPED，不主张类归属或运行期身份。free #1509 26轮218秒、#1510 48轮476秒无 OVERTIME，audit #1511 40轮686秒带 OVERTIME 且 AUDIT_FINAL PARTIAL，两处订正经主会话复算采纳；lead 46/46 PASS，433 地址零失配。证据 _r299/EVIDENCE_R299_STATIC.md。

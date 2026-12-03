@@ -1,0 +1,220 @@
+R297-B 独立取证报告
+语料 _r281_lead/insn.tsv 行数 1392706 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+二进制 ra2bench/gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 ImageBase 0x400000
+工具 capstone 5.0.7 pefile 已加载
+
+== 脚本自测 ==
+TSV 地址严格递增: True
+TSV 地址唯一: True
+七槽入口均为精确行: True
+正控地址 0x5d5fe6 存在: True
+正控指令 5d5fe6	394828	cmp	dword ptr [eax + 0x28], ecx 扫描结果 ('read', 'eax')
+正控函数首个 ret 终止: True 指令数 11
+
+== T1 函数体取证 ==
+
+槽 0x5d8900 入口 0x5d8900 首个ret终止 True 指令数 24
+全部 ret: 0x5d8946
+直接 call 目标(1): 0x7c8b3d
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+槽 0x5d8550 入口 0x5d8550 首个ret终止 True 指令数 26
+全部 ret: 0x5d8583
+直接 call 目标(0): 
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+槽 0x5d8730 入口 0x5d8730 首个ret终止 True 指令数 67
+全部 ret: 0x5d87d4
+直接 call 目标(2): 0x7c8b3d, 0x7c8e17
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+槽 0x5d8110 入口 0x5d8110 首个ret终止 True 指令数 19
+全部 ret: 0x5d8139
+直接 call 目标(1): 0x7c8b3d
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+槽 0x5d87e0 入口 0x5d87e0 首个ret终止 True 指令数 17
+全部 ret: 0x5d8803
+直接 call 目标(0): 
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+槽 0x5d8140 入口 0x5d8140 首个ret终止 True 指令数 5
+全部 ret: 0x5d8149
+直接 call 目标(0): 
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+槽 0x5d8160 入口 0x5d8160 首个ret终止 True 指令数 4
+全部 ret: 0x5d816a
+直接 call 目标(0): 
++0x28 访问(0 读/0 写):
+全局引用(0):
+
+T1 正控: 0x5d5fe6 5d5fe6	394828	cmp	dword ptr [eax + 0x28], ecx 判定=read（必须为 read）
+T1 反控: 随机七个同等大小函数 +0x28 写命中数应为 0
+  0x4ae57b 指令数 24 +0x28写 0
+  0x6135e2 指令数 26 +0x28写 0
+  0x71c664 指令数 19 +0x28写 0
+  0x4294ce 指令数 17 +0x28写 0
+  0x4eee3d 指令数 5 +0x28写 0
+  0x6b55b0 指令数 4 +0x28写 0
+T1 反控合计写命中 0 判定 PASS
+
+== T2 调用链取证 ==
+T2 健全性自测: 语料 call 总数 94776 直接目标可解析 68135 七槽直接调用者合计 0
+T2 说明: 七槽经虚表间接调用，语料中无直接 call 到槽入口，故无静态 ecx 来源可回溯。
+
+槽 0x5d8110 直接调用者数 0
+
+槽 0x5d8140 直接调用者数 0
+
+槽 0x5d8160 直接调用者数 0
+
+槽 0x5d8550 直接调用者数 0
+
+槽 0x5d8730 直接调用者数 0
+
+槽 0x5d87e0 直接调用者数 0
+
+槽 0x5d8900 直接调用者数 0
+
+T2 同源汇总:
+  0x5d8900 anchor同源调用证据数 0 
+  0x5d8550 anchor同源调用证据数 0 
+  0x5d8730 anchor同源调用证据数 0 
+  0x5d8110 anchor同源调用证据数 0 
+  0x5d87e0 anchor同源调用证据数 0 
+  0x5d8140 anchor同源调用证据数 0 
+  0x5d8160 anchor同源调用证据数 0 
+
+== T3 PE 原始字节复核 ==
+
+槽 0x5d8900 PE32字节 568bf18b4604c70640ed7e0085c074178a4e0d84c9741050e820021f0083c404
+TSV前32字节 568bf18b4604c70640ed7e0085c074178a4e0d84c9741050e820021f0083c404 一致=True
+  0x5d8900 56                       push esi
+  0x5d8901 8bf1                     mov esi, ecx
+  0x5d8903 8b4604                   mov eax, dword ptr [esi + 4]
+  0x5d8906 c70640ed7e00             mov dword ptr [esi], 0x7eed40
+  0x5d890c 85c0                     test eax, eax
+  0x5d890e 7417                     je 0x5d8927
+  0x5d8910 8a4e0d                   mov cl, byte ptr [esi + 0xd]
+  0x5d8913 84c9                     test cl, cl
+  0x5d8915 7410                     je 0x5d8927
+  0x5d8917 50                       push eax
+  0x5d8918 e820021f00               call 0x7c8b3d
+  0x5d891d 83c404                   add esp, 4
+
+槽 0x5d8550 PE32字节 53568b7108578b7c24103b7708752733d285f67e198b41048b4f042bc88b388b
+TSV前32字节 53568b7108578b7c24103b7708752733d285f67e198b41048b4f042bc88b388b 一致=True
+  0x5d8550 53                       push ebx
+  0x5d8551 56                       push esi
+  0x5d8552 8b7108                   mov esi, dword ptr [ecx + 8]
+  0x5d8555 57                       push edi
+  0x5d8556 8b7c2410                 mov edi, dword ptr [esp + 0x10]
+  0x5d855a 3b7708                   cmp esi, dword ptr [edi + 8]
+  0x5d855d 7527                     jne 0x5d8586
+  0x5d855f 33d2                     xor edx, edx
+  0x5d8561 85f6                     test esi, esi
+  0x5d8563 7e19                     jle 0x5d857e
+  0x5d8565 8b4104                   mov eax, dword ptr [ecx + 4]
+  0x5d8568 8b4f04                   mov ecx, dword ptr [edi + 4]
+  0x5d856b 2bc8                     sub ecx, eax
+  0x5d856d 8b38                     mov edi, dword ptr [eax]
+
+槽 0x5d8730 PE32字节 53558b6c240c5685ed578bf1747c8b5c2418c6460c0085db75148d04ad000000
+TSV前32字节 53558b6c240c5685ed578bf1747c8b5c2418c6460c0085db75148d04ad000000 一致=True
+  0x5d8730 53                       push ebx
+  0x5d8731 55                       push ebp
+  0x5d8732 8b6c240c                 mov ebp, dword ptr [esp + 0xc]
+  0x5d8736 56                       push esi
+  0x5d8737 85ed                     test ebp, ebp
+  0x5d8739 57                       push edi
+  0x5d873a 8bf1                     mov esi, ecx
+  0x5d873c 747c                     je 0x5d87ba
+  0x5d873e 8b5c2418                 mov ebx, dword ptr [esp + 0x18]
+  0x5d8742 c6460c00                 mov byte ptr [esi + 0xc], 0
+  0x5d8746 85db                     test ebx, ebx
+  0x5d8748 7514                     jne 0x5d875e
+
+槽 0x5d8110 PE32字节 53568bf133db8b4604895e103bc37411385e0d740c50e8120a1f0083c404895e
+TSV前32字节 53568bf133db8b4604895e103bc37411385e0d740c50e8120a1f0083c404895e 一致=True
+  0x5d8110 53                       push ebx
+  0x5d8111 56                       push esi
+  0x5d8112 8bf1                     mov esi, ecx
+  0x5d8114 33db                     xor ebx, ebx
+  0x5d8116 8b4604                   mov eax, dword ptr [esi + 4]
+  0x5d8119 895e10                   mov dword ptr [esi + 0x10], ebx
+  0x5d811c 3bc3                     cmp eax, ebx
+  0x5d811e 7411                     je 0x5d8131
+  0x5d8120 385e0d                   cmp byte ptr [esi + 0xd], bl
+  0x5d8123 740c                     je 0x5d8131
+  0x5d8125 50                       push eax
+  0x5d8126 e8120a1f00               call 0x7c8b3d
+  0x5d812b 83c404                   add esp, 4
+
+槽 0x5d87e0 PE32字节 8b511033c05685d27e158b7424088b49048b363931740b4083c1043bc27cf483
+TSV前32字节 8b511033c05685d27e158b7424088b49048b363931740b4083c1043bc27cf483 一致=True
+  0x5d87e0 8b5110                   mov edx, dword ptr [ecx + 0x10]
+  0x5d87e3 33c0                     xor eax, eax
+  0x5d87e5 56                       push esi
+  0x5d87e6 85d2                     test edx, edx
+  0x5d87e8 7e15                     jle 0x5d87ff
+  0x5d87ea 8b742408                 mov esi, dword ptr [esp + 8]
+  0x5d87ee 8b4904                   mov ecx, dword ptr [ecx + 4]
+  0x5d87f1 8b36                     mov esi, dword ptr [esi]
+  0x5d87f3 3931                     cmp dword ptr [ecx], esi
+  0x5d87f5 740b                     je 0x5d8802
+  0x5d87f7 40                       inc eax
+  0x5d87f8 83c104                   add ecx, 4
+  0x5d87fb 3bc2                     cmp eax, edx
+  0x5d87fd 7cf4                     jl 0x5d87f3
+
+槽 0x5d8140 PE32字节 8a410c84c0750533c0c204008b4424048b51042bc2c1e802c204009090909090
+TSV前32字节 8a410c84c0750533c0c204008b4424048b51042bc2c1e802c204009090909090 一致=True
+  0x5d8140 8a410c                   mov al, byte ptr [ecx + 0xc]
+  0x5d8143 84c0                     test al, al
+  0x5d8145 7505                     jne 0x5d814c
+  0x5d8147 33c0                     xor eax, eax
+  0x5d8149 c20400                   ret 4
+  0x5d814c 8b442404                 mov eax, dword ptr [esp + 4]
+  0x5d8150 8b5104                   mov edx, dword ptr [ecx + 4]
+  0x5d8153 2bc2                     sub eax, edx
+  0x5d8155 c1e802                   shr eax, 2
+  0x5d8158 c20400                   ret 4
+  0x5d815b 90                       nop 
+  0x5d815c 90                       nop 
+  0x5d815d 90                       nop 
+  0x5d815e 90                       nop 
+  0x5d815f 90                       nop 
+
+槽 0x5d8160 PE32字节 8b41048b4c24048b0488c204009090906a40e8a00c1f0083c40485c074288b4c
+TSV前32字节 8b41048b4c24048b0488c204009090906a40e8a00c1f0083c40485c074288b4c 一致=True
+  0x5d8160 8b4104                   mov eax, dword ptr [ecx + 4]
+  0x5d8163 8b4c2404                 mov ecx, dword ptr [esp + 4]
+  0x5d8167 8b0488                   mov eax, dword ptr [eax + ecx*4]
+  0x5d816a c20400                   ret 4
+  0x5d816d 90                       nop 
+  0x5d816e 90                       nop 
+  0x5d816f 90                       nop 
+  0x5d8170 6a40                     push 0x40
+  0x5d8172 e8a00c1f00               call 0x7c8e17
+  0x5d8177 83c404                   add esp, 4
+  0x5d817a 85c0                     test eax, eax
+  0x5d817c 7428                     je 0x5d81a6
+
+== T4 最小安全描述与裁决 ==
+槽 0x5d8900 指令数 24 直接callee 0x7c8b3d 特征指令 5d891d	83c404	add	esp, 4 | 5d8940	83c404	add	esp, 4
+槽 0x5d8550 指令数 26 直接callee 无 特征指令 5d855a	3b7708	cmp	esi, dword ptr [edi + 8] | 5d856b	2bc8	sub	ecx, eax | 5d8572	3bfb	cmp	edi, ebx | 5d8577	83c004	add	eax, 4
+槽 0x5d8730 指令数 67 直接callee 0x7c8b3d,0x7c8e17 特征指令 5d8757	83c404	add	esp, 4 | 5d8772	3be9	cmp	ebp, ecx | 5d8782	3bc1	cmp	eax, ecx | 5d879e	83c404	add	esp, 4
+槽 0x5d8110 指令数 19 直接callee 0x7c8b3d 特征指令 5d811c	3bc3	cmp	eax, ebx | 5d8120	385e0d	cmp	byte ptr [esi + 0xd], bl | 5d812b	83c404	add	esp, 4
+槽 0x5d87e0 指令数 17 直接callee 无 特征指令 5d87f3	3931	cmp	dword ptr [ecx], esi | 5d87f8	83c104	add	ecx, 4 | 5d87fb	3bc2	cmp	eax, edx
+槽 0x5d8140 指令数 5 直接callee 无 特征指令 无
+槽 0x5d8160 指令数 4 直接callee 无 特征指令 无
+
+裁决 H2（理由见 T2 同源汇总与 T1 语义特征）：七个槽函数无唯一可证语义；调用者未在 call 前 8 条内给出指向 0xa8b238/0xa8b23c/0xabfda4 的 ecx 赋值证据。
+缺失证据类型：函数内已知类直接 call 或 RTTI 引用、>=2 个调用者 ecx 同源回溯、虚表间接调用点的静态解析。

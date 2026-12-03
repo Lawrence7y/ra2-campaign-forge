@@ -1,31 +1,3 @@
-- 规则 D 主会话 10/10 PASS；free 1332 H1_PARTIAL（matching_writes 空且未建模 ret-N，主会话订正）、free 1333 EXCLUDED 41 PASS/0 FAIL；审计 1334 状态待回收。运行期对象类/间接调用目标留 win-main，F23/F35 禁止预估回填。
-## R293CC/CE · 0x5d7590 入参 EDX 构造物 vptr 链
-- 问题一 H1：六个 0x5d7590 调用点均在 0x5d7d3c..0x5d7e4a；六对 vptr 写 0x7eeebc/0x7eeeb0/0x7eeea4/0x7eee98/0x7eee8c/0x7eee80 与 EDX lea 槽位完全相等，分属六种 Initializer；0x7b4630 为 ret 4 使栈规一化成立。
-- 问题二 H2：0x7eee74 九处 vptr 存储、两 vfunc 零直接入边、.rdata 零命中，相关函数三处间接槽调用无静态绑定，运行期目标留 win-main。
-- 子代理：free 1336（卡 A，ECX 槽口径 H2 由主会话按 EDX 槽订正为 H1）、free 1337（卡 B，H2 与九处存储经复算确认）；规则 D 全通过。
-- 控制：正控 0x5d7d45/0x5d7582 命中，负控 0x5d7d4d/0x7eee78 零；CR 1081/337/137/0/2952 全绿，未启动游戏。
-- 证据：_r293/r293ce/EVIDENCE_R293CE.md。
-- 审计订正：deepseek 1338 审计 C3 FAIL 系 capstone 线性扫描失步；主会话原始 E8 rel32 扫描独立复算得 6 处落点 0x5d7d5a/86/db2/de/e0a/e36，与其 C3span/C4/C5/C6/C7/C8/C9/C10 PASS 一致。
-- 子代理轮次补记（后台 wait 回收）：free 1336 实跑 31 轮/5.88 分、free 1337 实跑 11 轮/3.08 分（各申请80轮，均无 OVERTIME）；audit 1338 实跑 25 轮/11.12 分（申请50轮，budget_min 8 触发 OVERTIME 标记），最终 audit.txt 10/10 PASS。
-## R293CF/CG/CH · 六 Initializer 虚表槽布局 + saved EDX 链
-- 问题一 H1：0x7eeebc/0x7eeeb0/0x7eeea4/0x7eee98/0x7eee8c/0x7eee80 六表各 2 槽，PE 槽值与 symbols.json vfuncs 全等，TD 名一一对应，12 槽 .text 合法；0x7eee8c 为 FreeForAll，负控 0x7eee7c/0x7eee78 零。
-- 问题二 H2：0x5d759a 8954246c saved EDX 槽 -176 全窗唯一写；0x5d7655 字面同 disp 读不同槽；0x5d79d0/0x5d7b16/0x5d7bcc 三间接调用无链到 saved EDX。
-- 审计 1342：C1/C2/C3/C5/C6/C7/C8 PASS，C4 FAIL 经主会话按 lea 实参非写订正，结论维持。free 1340 实跑9轮、1341 实跑11轮，audit 1342 超13分钟 OVERTIME。
-- 控制：正控 0x7eee74 六表符号/TD 全匹配、三间接调用字节命中；负控 0x7eee7c/0x7eee78、r16、0x7fffffff 零。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。
-- 证据：_r293/r293cf/EVIDENCE_R293CF.md。
-## R293CF ERRATUM · Q2 改判 H1 与闭式 ESP 模型
-- 最终审计 1342（41 轮/16.0 分 OVERTIME）回收后，主会话复算闭式 ESP：delta@ret=0，间接弹栈唯一解 24/8/8 与压栈数 6/2/2 一致，循环平衡；卡 B 旧模型 delta@ret=-212 不闭合。
-- 0x5d759a 8954246c 写槽 -176 与 0x5d79b5 8b4c2478 读同槽 -176，中间无同槽写；0x5d79be 8b11 → 0x5d79d0 ff5204 call [edx+4] 数据流成立，Q2 改判 H1；另两处间接调用仍不连 saved EDX。
-- 0x5d7655 规一化值订正 -292/-184，旧 -312/-204 作废；先前「C4 FAIL 为 lea 口径订正」的说法作废，以最终审计 C1/C2/C3/C4/C7/C8 PASS、C5/C6 FAIL 为准。
-- 证据：_r293/r293cf/EVIDENCE_R293CF.md、_r293/r293cf/audit/audit.txt、_r293/r293cf/audit/r293_final.py；CR 1081/337/137/0/2952 不变，未启动游戏。
-## R293CI · saved EDX 虚分派不可锁 + 0xabfda0 容器定名 + 门禁现态
-- Q1 H2：六 Initializer vptr 常量在 0x5d7590..0x5d7cc8 内写 0、到安装区 E8 0；slot1 六值符号相等但 E8 边 0 ⇒ 运行期分派。四地址字节 8954246c/8b4c2478/8b11/ff5204 实测。
-- Q2 H1：0x5d5af1 十字节写 [0xabfda0]=0x7eed20，0x5d79f5/0x5d7a05 重载；symbols.json 定名 DynamicVectorClass<MultiplayerGameMode*>，slot2(+8)=0x5d8730；订正直接 E8 边 0。负控 0xabfdfc 零。
-- 门禁现态：exit 1、2 FAIL（C16 2.348 缺 2 / 2.350 缺 12 字节；C16b 未钉 416..428 共 13 节）；C11 ok=0/fail=0/frozen=12/claims-none=19，旧五 FAIL 已过期。自然真实行 UNDETERMINED，本轮不重钉。
-- 子代理：free 1344/1345/1346 实跑 15/45/13 轮，audit 1347 实跑 13 轮 8/8 PASS CONFIRMED；规则 D 主会话复算 12 项全 PASS；卡 C 路径移正。开局看板 262 行先归档最早两段降到 247 行。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。
-- 证据：_r293/r293ci/EVIDENCE_R293CI.md。
-- R293CJ 静态本体两问：Q1 H1 0x5d8730 Set_Capacity（字段 {0,4,8,0xc,0xd,0x10}，E8 0x7c8e17/0x7c8b3d，E8/E9 边 0）；Q2 H2 0x5d8590 完整三 ret 字段缺 +0x10，与派生版实质不同，订正首 ret 截断。写点 8×0x7eed20+1×0x7eed40 全在 0xabfda0。free 1349 16 轮、1350 13 轮、audit 1351 21 轮 PARTIAL；规则 D 复算全 PASS，无 OVERTIME。CR 1081/337/137/0/2952 全绿，未启动游戏，无孤儿。
-- 证据：_r293/r293cj/EVIDENCE_R293CJ.md。
 ## R293CK/CL (2026-12-03) · 容器 vptr 写点触发链与 slot2 双实现
 
 - Q1 H1：0xabfda0 引用 29 = 立即写 9（7eed20 八/7eed40 一）+ reg 写 8（源均 7eed20，语义写 16）+ 地址装 10 + 真读 2。八立即写点中 0x5d604d/0x5d6181 经 0x5d89f0（0x5d609b/0x5d61cf）到 0x5d8a25 call 0x7c8e17，判静态容量分配候选；订正 0x5d89f0 与 0x7c93e8 首 ret 截断。
@@ -251,3 +223,37 @@
 - free #1490 hy4flash-free：AUDIT_VERDICT MISQUOTED_BINARY，0x81c320 与 0x840bdc 两串在二进制中尾部均 0a 00，旧带 LF 引用正确；348 -2、350 -12 等于 1 对与 6 对转义删除；建议恢复转义而非重钉 floor。18轮143秒无 OVERTIME。
 - DeepSeek 审计 #1491 21轮115秒无 OVERTIME，V1 至 V12 全 PASS，AUDIT_FINAL MISQUOTED_BINARY；主会话复算 25/0，记录审计 74 与严格分类 4 的口径差异、66/70 esi 建立链。无实时门禁、不变量、FACT_INDEX 改动，无游戏启动、无整段 detail、无孤儿。证据 _r295/round19/EVIDENCE_R295_ROUND19.md。
 - 下轮待办：静态继续 80 条写中 66 条 mov esi,ecx 建立链的 this 对象身份与跨函数构造器归属；门禁恢复 348 行 19909 与 350 行 19983/19985/19987/19995 的 LF 转义以自然回到已钉 floor，另处理 C16b 48 节 416..463、C10 GATE_VER 现态与 C11 十二永不 FAIL id；台账 F24/F29 精度审计与 F23/F35 grade 裁定，coverage.tsv/function_atlas.tsv 不可读禁止预估；运行期值留 win-main，禁止元审计待办。
+## R295 round20 · 0x7c8e17 薄壳与派生 vptr 固定覆盖
+- 主问：0x7c8e17 是否 vptr 无关，0xabfda0 的 vptr 是否分支选择。0x7c8e17 六指令薄壳尾调 0x7c9442；真实体 0x7c8e25 至 0x7c8eaf 两处 ebp+0x18 回调间接调用、零对象 vptr 读，HELPER_VERDICT COMMON_PROTOCOL_CALLBACK_DEPENDENT。
+- 0x5d86eb c70640ed7e00 写 0x7eed40、0x5d8713 c70620ed7e00 写 0x7eed20 到 esi；三分支汇合派生写，VPTR_VERDICT FIXED_OVERRIDE_WITH_ZERO_CAPACITY_BRANCH。slot2 0x5d8730 与 0x5d8590 不同。
+- 主会话 17/17 PASS、审计规则 D 复算 13/13 PASS；free 1493 61轮12.23分带 OVERTIME 失败无产物，free 1494 14轮3.52分交付 FIXED_OVERRIDE 并订正 c706 写 esi，audit 1495 17轮3.72分 AUDIT_FINAL PARTIAL。门禁 exit 1 两组 FAIL、FACT_INDEX 未改；看板开局 262 行已归档两段到 253 行，本条后 256 行。证据 _r295/round20/EVIDENCE_R295_ROUND20.md。
+
+## R296 第二轮 · 0x7c8e17 调用面普查与回调归属订正
+- 开局问题：setter 是否给 0x7c8e25 传固定回调；全程序是否只有两个调用者。判据为实参建立指令、精确 E8/E9 目标、PE 原字节回读。
+- free #1497 21 轮与 #1498 25 轮均无 OVERTIME：薄壳 0x7c8e17 六指令；桥 0x7c9442 16 指令且不调 0x7c8e25；2832 个直接调用，伪目标零；setter 压入 4 倍栈参。
+- DeepSeek 审计 #1499 31 轮 740 秒带 OVERTIME，AUDIT_FINAL PARTIAL，11 PASS/5 FAIL；主会话规则 D 复算 20/20、9/9、6/6。订正：首次 ret 前仅一次 [ebp+0x18] 调用；0x5d8704 属 0x5d86d0；171 为源表达式数（数值 133/137）；6 条全局表达式覆盖 5 地址。
+- 0x7c8e25 的两个静态调用者 0x4015d2/0x734e93 均 push 0x7c8d20，该入口无名；与 0x7c8e17 容量实参属不同数据流，不主张运行期身份。
+- 门禁 exit/FACT_INDEX 未改；无 gamemd 启动、无整段 detail、无孤儿。看板开局 258 行无需归档；证据 _r296/EVIDENCE_R296_FINAL.md。
+- 下轮待办：静态继续追 0x7c8d20 的函数体与调用协议、0x7c8e17 与 0x7c8b3d 释放器配对，以及 171 源表达式中 5 个全局地址的语义；次优先处理 C16/C16b 自然真实行、C11 十二永不 FAIL id、F24/F29 精度审计与 F23/F35 grade 裁定；运行期值留 win-main，禁止元审计待办。
+
+
+## R297 · 静态本体：0x7c8d20 回调语义与分配释放配对
+- 开局两问：0x7c8d20 是否真实函数；0x7c8e17 与 0x7c8b3d 是否同一容器字段的分配释放配对。判据为 ret 界内字节、回调参数消费、[esi+4]/[esi+0xd] 字段共现。
+- 复算结论：0x7c8d20 85 指令大小写不敏感字串比较函数，527 直接 E8 调用者；0x4015d2/0x734e93 push 0x7c8d20 后调 0x7c8e25。0x7c8e17 薄壳与 0x7c8b3d 释放器在两 setter 与析构中围绕 [esi+4] 成对出现；直接调用者集合不相交但字段级配对成立。
+- 子代理：free 卡 #1501 39轮/412秒 BODY_VERDICT REAL_FUNCTION、#1502 35轮/340秒 PAIR_VERDICT INDEPENDENT_UTILITIES，均无 OVERTIME；deepseek 审计 #1503 规则 D 复算 10/10 PASS、457 cited 地址零失配。raw LE 四处订正：0x4013b2/0x4015c4/0x7348d3/0x734e8a。
+- 控制：lead/followup 复算 150+193 cited 地址 PE 零失配，正负控全过；无 gamemd 启动、无整段 detail、无孤儿。开局看板 266 行已归档最早两段到 252 行。门禁 exit 1、2 FAIL（C16 348/350、C16b 53 unpinned），FACT_INDEX 不动。证据 _r297/EVIDENCE_R297_STATIC.md。
+
+## R298 · 静态本体：0x7c93e8 释放体与 0x7c8e17 调用面订正
+- 开局两问：0x7c93e8 是否游戏自有释放例程；0x7c8e17 的 2832 调用者是否共享可绑定类族或 0x7c8d20 回调的模式。判据为 ret 界内体、单一指针参数、临界区/堆表/HeapFree，以及精确 E8 调用者窗口分类。
+- free #1505 20轮290秒、#1506 24轮227秒均无 OVERTIME；deepseek 审计 #1507 44轮831秒带 OVERTIME，AUDIT_FINAL PARTIAL，V5/V7/V8 REFUTED。
+- 0x7c93e8 20 指令 47 字节，唯一指针实参，临界区 #9，游戏堆表 0xb78b94/0xb78b98、全局堆句柄 0xb78b9c、IAT HeapFree；172 直接调用者含 0x7c8b41。
+- 0x7c8e17 2832 调用者严格窗口直方图 1681/1039/22/2/9/26/53/0，136 立即数，唯一全局 0xabed14 频次 2；0 个窗口 push 0x7c8d20，0x7c8e25 两调用者 0x4015d2/0x734e93 不重叠。订正桥 0x7c9442 为 16 指令、卡 B 朴素窗跨函数错误。
+- 主会话 lead/followup/audit-boundary 复算 3062+281 地址 PE 零失配；无 gamemd 启动、无整段 detail、无孤儿。门禁 exit 未改、FACT_INDEX 不动。证据 _r298/EVIDENCE_R298_STATIC.md。
+
+## R299 · 静态本体：游戏堆描述符表与分配大小表达式归属
+- 开局两问：0xb78b94/0xb78b98 是否字节级描述符表；0x7c8e17 的 1681 个精确立即数是否静态映射到容器类。判据是 0x14 步长/字段偏移/Win32 堆 API 链，以及严格窗口 top-12 值与 vtable/构造器字段写的比对。
+- free #1509 26轮218秒、#1510 48轮476秒均无 OVERTIME；audit #1511 40轮686秒带 OVERTIME，AUDIT_FINAL PARTIAL。
+- 0x7cf6b1 HeapCreate 到 0xb78b9c；0x7cf77f HeapAlloc 0x140 到 0xb78b98，清零 0xb78b90/0xb78b94、设 0xb78b84=0x10；0x7cf7bd 14 指令 43 字节，count*0x14、+0xc 句柄、0x100000 上界；0x7cf7e8 +0xc/+0x10 与位图/链字段。HEAP_TABLE_VERDICT STRIDE_DESCRIPTOR_ARRAY。
+- 严格窗口基线 2832、1681/1039/22/2/9/26/53/0、136 立即数、0xabed14×2、窗口内 push 0x7c8d20 为零；top-12 值零 vtable 相等、零构造器 vptr 写，ALLOC_SIZE_PROVENANCE UNMAPPED。
+- 审计订正 0x7cf7ac 存 eax 得 0 而非 1、0x7cf7bd 为 14 指令；主会话 lead 46/46 PASS、433 地址 PE 零失配，无 gamemd 启动、无整段 detail、无孤儿。开局看板 265 行已归档最早两段到 251 行，本条后 257 行。门禁 exit 与 FACT_INDEX 未改。证据 _r299/EVIDENCE_R299_STATIC.md。
+- 下轮待办：静态追 0x7cf6ed 清理体与 0x7cf7e8 释放链的 16 描述符生命周期、0x87c584 阈值读写点，以及 0xb78b8c/0xb78b90 两全局的消费者；次优先门禁 C16/C16b 自然真实行、C11 十二永不 FAIL id 与 C20 realpath/inode，台账 F24/F29 精度审计与 F23/F35 裁定，coverage.tsv/function_atlas.tsv 不可读禁止预估；运行期身份留 win-main，禁止元审计待办。

@@ -1,0 +1,154 @@
+=== CONTROLS ===
+POSCTRL_1 thunk@0x7c8e17 bytes=6a01 expected=6a01 result=PASS
+POSCTRL_2 base@0x5d8590 E8->0x7c8e17 sites=['0x5d85b6']; derived@0x5d8730 E8->0x7c8e17 sites=['0x5d8752']; result=PASS
+NEGCTRL fake 0x7c8e18 in TSV=False is_call_target=False raw=01ff treated_as_function_start=False result=PASS
+
+=== RET-BOUNDED BODIES ===
+--- 0x7c8e17 thunk (6 instructions) ---
+007c8e17	6a01	push	1
+007c8e19	ff742408	push	dword ptr [esp + 8]
+007c8e1d	e820060000	call	0x7c9442
+007c8e22	59	pop	ecx
+007c8e23	59	pop	ecx
+007c8e24	c3	ret	
+--- 0x7c9442 bridge (16 instructions) ---
+007c9442	837c2404e0	cmp	dword ptr [esp + 4], -0x20
+007c9447	7722	ja	0x7c946b
+007c9449	ff742404	push	dword ptr [esp + 4]
+007c944d	e81c000000	call	0x7c946e
+007c9452	85c0	test	eax, eax
+007c9454	59	pop	ecx
+007c9455	7516	jne	0x7c946d
+007c9457	39442408	cmp	dword ptr [esp + 8], eax
+007c945b	7410	je	0x7c946d
+007c945d	ff742404	push	dword ptr [esp + 4]
+007c9461	e882720000	call	0x7d06e8
+007c9466	85c0	test	eax, eax
+007c9468	59	pop	ecx
+007c9469	75de	jne	0x7c9449
+007c946b	33c0	xor	eax, eax
+007c946d	c3	ret	
+--- 0x7c8e25 body through 2nd [ebp+0x18] call (57 instructions) ---
+007c8e25	55	push	ebp
+007c8e26	8bec	mov	ebp, esp
+007c8e28	8b4510	mov	eax, dword ptr [ebp + 0x10]
+007c8e2b	53	push	ebx
+007c8e2c	56	push	esi
+007c8e2d	57	push	edi
+007c8e2e	8d78ff	lea	edi, [eax - 1]
+007c8e31	8b4d0c	mov	ecx, dword ptr [ebp + 0xc]
+007c8e34	0faf7d14	imul	edi, dword ptr [ebp + 0x14]
+007c8e38	03f9	add	edi, ecx
+007c8e3a	894d0c	mov	dword ptr [ebp + 0xc], ecx
+007c8e3d	3bcf	cmp	ecx, edi
+007c8e3f	774b	ja	0x7c8e8c
+007c8e41	8bd8	mov	ebx, eax
+007c8e43	d1eb	shr	ebx, 1
+007c8e45	7450	je	0x7c8e97
+007c8e47	894510	mov	dword ptr [ebp + 0x10], eax
+007c8e4a	8bc3	mov	eax, ebx
+007c8e4c	83651001	and	dword ptr [ebp + 0x10], 1
+007c8e50	7503	jne	0x7c8e55
+007c8e52	8d43ff	lea	eax, [ebx - 1]
+007c8e55	0faf4514	imul	eax, dword ptr [ebp + 0x14]
+007c8e59	03450c	add	eax, dword ptr [ebp + 0xc]
+007c8e5c	8bf0	mov	esi, eax
+007c8e5e	56	push	esi
+007c8e5f	ff7508	push	dword ptr [ebp + 8]
+007c8e62	ff5518	call	dword ptr [ebp + 0x18]
+007c8e65	59	pop	ecx
+007c8e66	85c0	test	eax, eax
+007c8e68	59	pop	ecx
+007c8e69	7428	je	0x7c8e93
+007c8e6b	7d10	jge	0x7c8e7d
+007c8e6d	2b7514	sub	esi, dword ptr [ebp + 0x14]
+007c8e70	837d1000	cmp	dword ptr [ebp + 0x10], 0
+007c8e74	8bfe	mov	edi, esi
+007c8e76	750d	jne	0x7c8e85
+007c8e78	8d43ff	lea	eax, [ebx - 1]
+007c8e7b	eb0a	jmp	0x7c8e87
+007c8e7d	8b4514	mov	eax, dword ptr [ebp + 0x14]
+007c8e80	03f0	add	esi, eax
+007c8e82	89750c	mov	dword ptr [ebp + 0xc], esi
+007c8e85	8bc3	mov	eax, ebx
+007c8e87	397d0c	cmp	dword ptr [ebp + 0xc], edi
+007c8e8a	76b5	jbe	0x7c8e41
+007c8e8c	33c0	xor	eax, eax
+007c8e8e	5f	pop	edi
+007c8e8f	5e	pop	esi
+007c8e90	5b	pop	ebx
+007c8e91	5d	pop	ebp
+007c8e92	c3	ret	
+007c8e93	8bc6	mov	eax, esi
+007c8e95	ebf7	jmp	0x7c8e8e
+007c8e97	85c0	test	eax, eax
+007c8e99	74f1	je	0x7c8e8c
+007c8e9b	ff750c	push	dword ptr [ebp + 0xc]
+007c8e9e	ff7508	push	dword ptr [ebp + 8]
+007c8ea1	ff5518	call	dword ptr [ebp + 0x18]
+COUNTS thunk=6 bridge=16 body=57 indirect_calls_seen=2 caps=250
+
+=== STACK MAPPING (from bytes) ===
+thunk entry: [esp]=ret, [esp+4]=caller dword X
+0x7c8e17 push 1        -> [esp]=1, [esp+4]=ret, [esp+8]=X
+0x7c8e19 push [esp+8]  -> [esp]=X, [esp+4]=1, [esp+8]=ret, [esp+0xc]=X
+0x7c8e1d call 0x7c9442 -> bridge entry [esp+4]=X, [esp+8]=1, [esp+0xc]=ret_to_thunk, [esp+0x10]=X
+bridge uses [esp+4] (X) as arg to 0x7c946e and [esp+8] (constant 1) as retry/flag;
+ret-bounded bridge body contains NO call to 0x7c8e25 (calls only 0x7c946e and 0x7d06e8).
+body 0x7c8e25: push ebp; mov ebp,esp -> [ebp+8]=arg1, [ebp+0xc]=arg2, [ebp+0x10]=arg3, [ebp+0x14]=arg4, [ebp+0x18]=arg5 (own caller, NOT the setter/thunk path).
+CONCLUSION: setter dword X never reaches 0x7c8e25 [ebp+0x18]; the claimed bridge is absent in bytes.
+
+=== SETTER CALL-SITE WINDOWS (12 instructions before E8) ===
+--- derived 0x5d8730: 12 instructions before E8 at 0x5d8752 (E8 shown last) ---
+--- derived 0x5d8730 (13 instructions) ---
+005d8732	8b6c240c	mov	ebp, dword ptr [esp + 0xc]
+005d8736	56	push	esi
+005d8737	85ed	test	ebp, ebp
+005d8739	57	push	edi
+005d873a	8bf1	mov	esi, ecx
+005d873c	747c	je	0x5d87ba
+005d873e	8b5c2418	mov	ebx, dword ptr [esp + 0x18]
+005d8742	c6460c00	mov	byte ptr [esi + 0xc], 0
+005d8746	85db	test	ebx, ebx
+005d8748	7514	jne	0x5d875e
+005d874a	8d04ad00000000	lea	eax, [ebp*4]
+005d8751	50	push	eax
+005d8752	e8c0061f00	call	0x7c8e17
+--- base 0x5d8590: 12 instructions before E8 at 0x5d85b6 (E8 shown last) ---
+--- base 0x5d8590 (13 instructions) ---
+005d8592	8b6c240c	mov	ebp, dword ptr [esp + 0xc]
+005d8596	56	push	esi
+005d8597	85ed	test	ebp, ebp
+005d8599	57	push	edi
+005d859a	8bf1	mov	esi, ecx
+005d859c	0f848c000000	je	0x5d862e
+005d85a2	8b5c2418	mov	ebx, dword ptr [esp + 0x18]
+005d85a6	c6460c00	mov	byte ptr [esi + 0xc], 0
+005d85aa	85db	test	ebx, ebx
+005d85ac	7514	jne	0x5d85c2
+005d85ae	8d04ad00000000	lea	eax, [ebp*4]
+005d85b5	50	push	eax
+005d85b6	e85c081f00	call	0x7c8e17
+
+=== CALLBACK SOURCE PER SETTER ===
+derived 0x5d8730: source=lea eax,[ebp*4] at 0x5d874a (8d04ad00000000) -> push eax at 0x5d8751 -> E8 0x5d8752; ebp defined by mov ebp,[esp+0xc] at 0x5d8732 = setter stack arg1 (capacity). Value = 4 * caller argument, NOT a fixed function address; no push imm32 of a code address.
+base 0x5d8590: source=lea eax,[ebp*4] at 0x5d85ae (8d04ad00000000) -> push eax at 0x5d85b5 -> E8 0x5d85b6; ebp defined by mov ebp,[esp+0xc] at 0x5d8592 = setter stack arg1 (capacity). Value = 4 * caller argument, NOT a fixed function address; no push imm32 of a code address.
+
+=== IMMEDIATE CANDIDATE LOOKUPS ===
+callers of 0x7c8e25 found: ['0x4015d2', '0x734e93'] (count=2)
+immediate pushes in 12-instr windows before 0x7c8e25 calls: [('0x4015d2', '0x4015c3', '0x7c8d20'), ('0x4015d2', '0x4015c8', '0x24'), ('0x734e93', '0x734e89', '0x7c8d20'), ('0x734e93', '0x734e8e', '0x28')]
+push 1 in thunk literal=1 is not a code address (excluded).
+CAND 0x24 in_TSV=False is_call_target=False symbols=none
+CAND 0x28 in_TSV=False is_call_target=False symbols=none
+CAND 0x7c8d20 in_TSV=True is_call_target=True symbols=none
+
+=== BYTE SELFCHECK ===
+SELFCHECK cited=105 mismatch=0 details=[]
+
+=== HASHES ===
+binary_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+script_sha256=233bea63a3a549c6758683fc29bb77e418985822f7b9f0874a3e9ae95f167e4b
+
+CALLBACK_VERDICT: CALLER_DEPENDENT
+Rationale: both setter call sites feed the thunk with lea eax,[ebp*4] from the setter incoming stack argument; no fixed function address is pushed. Moreover the asserted thunk->0x7c9442->0x7c8e25 bridge does not exist in the ret-bounded bytes, so 0x7c8e25 [ebp+0x18] is supplied by its own caller, not by these setters. H1 is refuted; H2 holds.

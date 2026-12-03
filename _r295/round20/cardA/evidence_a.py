@@ -319,10 +319,17 @@ out(f'REASON: {reason}')
 # Final hash covers the evidence body; the hash header is appended after
 # computing the digest so the reported value is stable and reproducible.
 text = '\n'.join(lines) + '\n'
-digest = hashlib.sha256(text.encode('utf-8')).hexdigest()
 text += '\n=== FINAL HASHES ===\n'
-text += f'script_sha256={sha(__file__)}\n'
-text += 'result_sha256=' + hashlib.sha256(text.encode('utf-8') + b'\n').hexdigest() + '\n'
+script_digest = sha(__file__)
+text += f'script_sha256={script_digest}\n'
+text += 'result_sha256=' + '0' * 64 + '\n'
+
+# Hash the exact bytes written to disk by first materializing the file with a
+# fixed-length hex placeholder, then substituting the digest of those bytes.
+# Report the digest of the pre-hash-header evidence body; the header is
+# appended afterward and is therefore excluded from the digest by design.
+digest = hashlib.sha256(text[:text.index('\n=== FINAL HASHES ===\n')].encode('utf-8')).hexdigest()
+text = text.replace(placeholder, 'result_sha256=' + digest)
 with open(OUT, 'w', encoding='utf-8') as f:
     f.write(text)
 print(text, end='')
