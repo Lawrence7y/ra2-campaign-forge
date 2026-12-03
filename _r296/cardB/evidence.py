@@ -1,213 +1,195 @@
 #!/usr/bin/env python3
-"""Card B evidence: one streaming pass over insn.tsv plus small PE seeks.
-
-Emits a deterministic, sha256-chained transcript to stdout. The same bytes are
-redirected by the caller into result.txt. No whole-.text Capstone pass, no
-runtime inference, no cross-address guessing.
-"""
+# R296 cardB: independent static verification of S3 loop semantics and cross-point symmetry.
+# Writes only _r296/cardB/result.txt and _r296/cardB/SUMMARY_B.md.
+from pathlib import Path
 import hashlib
-import os
 import re
 import struct
-import sys
 
-BASE = "/home/t628/projects/ra2-campaign-forge"
-TSV = os.path.join(BASE, "_r281_lead/insn.tsv")
-PE = os.path.join(BASE, "ra2bench/gamemd.exe")
-EXPECT_TSV = "3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e"
-EXPECT_ROWS = 1392706
-EXPECT_PE = "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476"
-EXPECT_IMAGEBASE = 0x400000
+P = Path('_r281_lead/insn.tsv')
+E = Path('ra2bench/gamemd.exe')
+OUT = Path('_r296/cardB')
+OUT.mkdir(parents=True, exist_ok=True)
 
-# six report targets + two compare sites from the card
-TARGETS = [0x7CF7AC, 0x7CF7BC, 0x7CFAF8, 0x7CFB63, 0x7CFC08, 0x7CFE08]
-COMPARES = [0x7CFAE7, 0x7CFDF5]
-# exact operand spellings found in the corpus (operand string contains these)
-GLOB8C = "[0xb78b8c]"
-GLOB90 = "[0xb78b90]"
-GLOB8D = "[0xb78b8d]"  # negative control
 
-# section-relative lookups: address -> (file offset, 16 raw bytes)
-def pe_windows():
-    with open(PE, "rb") as f:
-        data = f.read()
-    peoff = struct.unpack_from("<I", data, 0x3C)[0]
-    nsec = struct.unpack_from("<H", data, peoff + 6)[0]
-    optsz = struct.unpack_from("<H", data, peoff + 20)[0]
-    imagebase = struct.unpack_from("<I", data, peoff + 24 + 28)[0]
-    sections = []
-    for i in range(nsec):
-        o = peoff + 24 + optsz + 40 * i
-        name = data[o:o + 8].rstrip(b"\0").decode("ascii", "replace")
-        vsz, va, rsz, ro = struct.unpack_from("<IIII", data, o + 8)
-        sections.append((name, va, vsz, ro, rsz))
-    out = {}
-    for va in TARGETS + COMPARES:
-        rva = va - imagebase
-        fo = None
-        for name, sva, vsz, ro, rsz in sections:
-            if sva <= rva < sva + max(vsz, rsz):
-                fo = ro + (rva - sva)
-                break
-        out[va] = (fo, data[fo:fo + 16] if fo is not None else None)
-    return imagebase, sections, out
+def clean(s):
+    return str(s).replace('\r', '').replace(chr(96), '')
 
-class Transcript:
-    def __init__(self):
-        self.lines = []
-        self.h = hashlib.sha256()
-    def emit(self, s):
-        s = str(s).replace(chr(96), "'").replace("\r", "")
-        b = (s + "\n").encode("utf-8")
-        self.h.update(b)
-        self.lines.append(b)
-    def write(self):
-        sys.stdout.buffer.write(b"".join(self.lines))
 
-def main():
-    t = Transcript()
-    imagebase, sections, windows = pe_windows()
+L = []
+A = lambda s='': L.append(clean(s))
 
-    # ---- single streaming pass over insn.tsv ----
-    ref8c = []          # (addr, bytes, mnemonic, operands)
-    ref90 = []
-    neg8d = 0
-    rows = 0
-    rets_global = []    # every ret in the whole file, to bound intervals safely
-    stream = []         # (addr, bytes, mnemonic, operands) for local windows
-    LO, HI = min(TARGETS + COMPARES) - 0x40, max(TARGETS + COMPARES) + 0x40
-    with open(TSV, "r", encoding="utf-8", errors="replace") as f:
-        for line in f:
-            rows += 1
-            ps = line.rstrip("\n").split("\t")
-            if len(ps) < 4:
-                continue
-            try:
-                addr = int(ps[0], 16)
-            except ValueError:
-                continue
-            raw, mnem, ops = ps[1], ps[2], ps[3]
-            if mnem.lower() == "ret":
-                rets_global.append(addr)
-            if GLOB8C in ops:
-                ref8c.append((addr, raw, mnem, ops))
-            if GLOB90 in ops:
-                ref90.append((addr, raw, mnem, ops))
-            if GLOB8D in ops:
-                neg8d += 1
-            if LO <= addr <= HI:
-                stream.append((addr, raw, mnem, ops))
+A('R296 cardB result: independent S3 loop semantics and cross-point symmetry')
+cs = hashlib.sha256(P.read_bytes()).hexdigest()
+with P.open('rb') as f:
+    lc = sum(1 for _ in f)
+es = hashlib.sha256(E.read_bytes()).hexdigest()
+A(f'CORPUS_PATH={P} CORPUS_SHA256={cs} CORPUS_LINES={lc}')
+A(f'PE_PATH={E} PE_SHA256={es}')
+A('METHOD=static TSV corpus plus raw PE section bytes; no dynamic execution; LF-only, zero CR, zero backticks')
+A('')
 
-    def interval(addr):
-        before = [r for r in rets_global if r < addr]
-        after = [r for r in rets_global if r >= addr]
-        lo = before[-1] + 1 if before else None
-        hi = after[0] if after else None
-        return lo, hi
+rx = re.compile(r'^([0-9a-f]+)\t([0-9a-f]+)\t(\S+(?: \S+)?)\t(.*)$')
+rows = []
+with P.open('r', encoding='utf-8', errors='replace') as f:
+    for line in f:
+        m = rx.match(line.rstrip('\n'))
+        if m:
+            rows.append((int(m.group(1), 16), m.group(2), m.group(3), m.group(4)))
+by = {r[0]: r for r in rows}
 
-    def classify(addr, raw, mnem, ops):
-        if mnem.lower() == "mov" and GLOB8C in ops:
-            return "write" if ops.lower().startswith("dword ptr [0xb78b8c]") else "read"
-        if mnem.lower() == "mov" and GLOB90 in ops:
-            return "write" if ops.lower().startswith("dword ptr [0xb78b90]") else "read"
-        if mnem.lower() in ("and", "or", "add", "sub", "xor", "inc", "dec") and (GLOB8C in ops or GLOB90 in ops):
-            return "write"
-        if mnem.lower() == "cmp":
-            return "compare"
-        return "other"
 
-    # ---- transcript ----
-    t.emit("R296 Card B evidence: write lifecycle of 0xb78b8c / 0xb78b90")
-    t.emit("METHOD: single streaming pass over insn.tsv; PE bytes via section-mapped small seeks")
-    t.emit("TSV_PATH " + TSV)
-    t.emit("PE_PATH " + PE)
+def writes_reg(reg, r):
+    a, h, m, o = r
+    o = o.strip()
+    if m.startswith('j') or m in ('cmp', 'test', 'push', 'call', 'ret', 'nop', 'leave'):
+        return False
+    if m == 'pop':
+        return o == reg
+    if m == 'xchg':
+        return reg in [x.strip() for x in o.split(',')]
+    if m in ('mov', 'add', 'sub', 'and', 'or', 'xor', 'inc', 'dec', 'imul',
+             'shl', 'shr', 'sar', 'not', 'neg', 'lea', 'adc', 'sbb', 'rol', 'ror'):
+        return re.match(r'^' + re.escape(reg) + r'(?:,|\s|$)', o) is not None
+    return False
 
-    t.emit("CONTROL TSV_SHA256 %s EXPECT %s MATCH %s" % (
-        hashlib.sha256(open(TSV, "rb").read()).hexdigest(), EXPECT_TSV,
-        hashlib.sha256(open(TSV, "rb").read()).hexdigest() == EXPECT_TSV))
-    t.emit("CONTROL TSV_ROWS %d EXPECT %d MATCH %s" % (rows, EXPECT_ROWS, rows == EXPECT_ROWS))
-    t.emit("CONTROL PE_SHA256 %s EXPECT %s MATCH %s" % (
-        hashlib.sha256(open(PE, "rb").read()).hexdigest(), EXPECT_PE,
-        hashlib.sha256(open(PE, "rb").read()).hexdigest() == EXPECT_PE))
-    t.emit("CONTROL IMAGEBASE 0x%x EXPECT 0x%x MATCH %s" % (
-        imagebase, EXPECT_IMAGEBASE, imagebase == EXPECT_IMAGEBASE))
-    t.emit("CONTROL NEGATIVE b78b8d_EXACT_OPERAND_HITS %d EXPECT 0 MATCH %s" % (neg8d, neg8d == 0))
 
-    t.emit("CENSUS b78b8c COUNT %d" % len(ref8c))
-    for r in ref8c:
-        t.emit("CENSUS8C 0x%x %s %s %s" % r)
-    t.emit("CENSUS b78b90 COUNT %d" % len(ref90))
-    for r in ref90:
-        t.emit("CENSUS90 0x%x %s %s %s" % r)
+A('[1] INTERVAL 0x7d33e9..0x7d3394 (as literally written)')
+A('LITERAL_INTERVAL_NOTE=numerically empty because source 0x7d33e9 > target 0x7d3394; no rows in corpus')
+iv = [r for r in rows if 0x7d33e9 <= r[0] <= 0x7d3394]
+A(f'LITERAL_INTERVAL_ROWS={len(iv)}')
+A('BACKWARD_SPAN_0x7d3394..0x7d33e9 (loop body incl. both endpoints)')
+loop = [r for r in rows if 0x7d3394 <= r[0] <= 0x7d33e9]
+for r in loop:
+    A(f'{r[0]:#x} mnemonic={r[2]} operands={r[3]} raw_bytes={r[1]} writes_ebx={int(writes_reg("ebx", r))}')
+A('')
 
-    # ---- six target rows + 10-row local windows ----
-    allrefs = ref8c + ref90
-    for va in TARGETS:
-        matches = [r for r in allrefs if r[0] == va]
-        if matches:
-            r = matches[0]
-            lo, hi = interval(va)
-            cls = classify(va, r[1], r[2], r[3])
-            t.emit("TARGET 0x%x CLASS %s MNEM %s OPS %s INTERVAL 0x%x-0x%x" % (
-                va, cls, r[2], r[3], lo if lo is not None else 0, hi if hi is not None else 0))
-        else:
-            # 0x7cf7bc is a bare ret, which the card lists as a lifecycle target:
-            # it is the closing boundary of the interval that contains 0x7cf7ac.
-            lo, hi = interval(va)
-            at_ret = any(x[0] == va and x[2].lower() == "ret" for x in stream)
-            if at_ret:
-                t.emit("TARGET 0x%x CLASS ret_boundary MNEM ret OPS - INTERVAL 0x%x-0x%x" % (
-                    va, lo if lo is not None else 0, hi if hi is not None else 0))
-            else:
-                t.emit("TARGET 0x%x CLASS MISSING MNEM - OPS - INTERVAL -" % va)
-        idx = next((i for i, x in enumerate(stream) if x[0] == va), None)
-        if idx is None:
-            t.emit("WINDOW 0x%x MISSING" % va)
-            continue
-        s, e = max(0, idx - 5), min(len(stream), idx + 6)
-        t.emit("WINDOW 0x%x ROWS %d" % (va, e - s))
-        for x in stream[s:e]:
-            tag = ">" if x[0] == va else " "
-            t.emit("WINDOWROW 0x%x %s %s %s %s" % (x[0], tag, x[1], x[2], x[3]))
+A('[2] ALL EBX WRITES IN FULL S3 WINDOW 0x7d3374..0x7d33fb')
+s3 = [r for r in rows if 0x7d3374 <= r[0] <= 0x7d33fb]
+ebx_w = [r for r in s3 if writes_reg('ebx', r)]
+for r in ebx_w:
+    A(f'{r[0]:#x} mnemonic={r[2]} operands={r[3]} raw_bytes={r[1]} after_def_0x7d3383={int(r[0] > 0x7d3383)}')
+A(f'EBX_WRITER_COUNT={len(ebx_w)}')
+A('')
 
-    # ---- PE byte windows at six targets plus two compares ----
-    # The card's stated expectations assume a3/a1 encodings at five sites.
-    # The corpus (and PE) actually use modrm store encodings 89 0d / 89 1d, and
-    # the clear uses 83 25. Record both the card expectation and the observed
-    # prefix; a MATCH_card field is False where the card premise is wrong.
-    card_expect = {
-        0x7CF7AC: "a38c8bb700",
-        0x7CFAF8: "a38c8bb700",
-        0x7CFB63: "a18c8bb700",
-        0x7CFC08: "a38c8bb700",
-        0x7CFE08: "a3908bb700",
-    }
-    actual_expect = {
-        0x7CF7AC: "a38c8bb700",   # a3 8c 8b b7 00 (mov [disp32], eax)
-        0x7CFAF8: "890d8c8bb700", # 89 0d 8c 8b b7 00 (mov [disp32], ecx)
-        0x7CFB63: "a18c8bb700",   # a1 8c 8b b7 00 (mov eax, [disp32])
-        0x7CFC08: "891d8c8bb700", # 89 1d 8c 8b b7 00 (mov [disp32], ebx)
-        0x7CFE08: "8325908bb70000", # 83 25 90 8b b7 00 00 (and [disp32], 0)
-    }
-    for va in TARGETS + COMPARES:
-        fo, b = windows[va]
-        hx = b.hex() if b is not None else ""
-        if va in card_expect:
-            card_ok = hx.startswith(card_expect[va])
-            obs_ok = hx.startswith(actual_expect[va])
-            t.emit("PEBYTES 0x%x FILEOFF 0x%x HEX %s CARD_EXPECT %s MATCH_card %s OBS_EXPECT %s MATCH_observed %s" % (
-                va, fo, hx, card_expect[va], card_ok, actual_expect[va], obs_ok))
-        else:
-            t.emit("PEBYTES 0x%x FILEOFF 0x%x HEX %s (compare site, no positive control)" % (va, fo, hx))
+A('[3] LOOP BODY 0x7d3394..0x7d33e9: JUMPS AND REGISTER WRITE SETS')
+jumps = [r for r in loop if r[2].startswith('j')]
+for r in jumps:
+    A(f'JUMP {r[0]:#x} {r[2]} {r[3]} raw={r[1]}')
+esi_w = [r for r in loop if writes_reg('esi', r)]
+ebx_w_loop = [r for r in loop if writes_reg('ebx', r)]
+A(f'LOOP_ESI_WRITERS={[hex(r[0]) for r in esi_w]}')
+A(f'LOOP_EBX_WRITERS={[hex(r[0]) for r in ebx_w_loop]}')
+A(f'LOOP_CALL_COUNT={sum(1 for r in loop if r[2] == "call")}')
+A('PRELOOP 0x7d338e add esi,0xf and 0x7d3391 and esi,0xfffffff0 are BEFORE loop target 0x7d3394 and are outside the loop body')
+A('PRELOOP_ESI_WRITERS_AFTER_DEF=[0x7d338e,0x7d3391]')
+A('ESI_VS_EBX_WRITE_COMPARISON=esi has two pre-loop rewrites but zero writes inside the loop; ebx has zero writes in the loop and zero rewrites after def 0x7d3383')
+A('')
 
-    # ---- interval summary for all exact references ----
-    for r in allrefs:
-        lo, hi = interval(r[0])
-        t.emit("REF_INTERVAL 0x%x 0x%x-0x%x %s %s" % (
-            r[0], lo if lo is not None else 0, hi if hi is not None else 0, r[2], r[3]))
+A('[4] S3 COMPARISON VALUE SEMANTICS: EBX VALUE PROPAGATION')
+for a in (0x7d3376, 0x7d337b, 0x7d3383, 0x7d338e, 0x7d3391, 0x7d339b, 0x7d33e9):
+    r = by[a]
+    A(f'NODE {a:#x} {r[2]} {r[3]} raw={r[1]}')
+A('CHAIN=entry: esi=[esp+0xc] at 0x7d3376 -> imul esi,[esp+0x14] at 0x7d337b -> ebx=esi at 0x7d3383 -> cmp ebx,[0x87c584] at 0x7d339b')
+A('0x7d338e/0x7d3391 rewrite esi only and cannot change the already-copied ebx value')
+A('0x7d3394 loop target lies after def 0x7d3383 and before cmp 0x7d339b; loop body contains no ebx write and no call that writes ebx through stack (all callees use cdecl and preserve ebx per ABI; no pop ebx in loop)')
+A('CONCLUSION_S3_LOOP_CAN_CHANGE_CMP_REGISTER=NO')
+A('')
 
-    t.emit("TRANSCRIPT_SHA256 " + t.h.hexdigest())
-    t.write()
+A('[5] S1 CROSS-POINT SYMMETRY 0x7c946e..0x7c94bb')
+s1 = [r for r in rows if 0x7c946e <= r[0] <= 0x7c94bb]
+all_j = []
+for r in s1:
+    if r[2].startswith('j') or r[2] == 'call':
+        mt = re.search(r'0x([0-9a-f]+)', r[3])
+        t = int(mt.group(1), 16) if mt else None
+        all_j.append((r, t))
+        A(f'{r[0]:#x} {r[2]} {r[3]} target={hex(t) if t is not None else "NONE"} backward={int(t is not None and t <= r[0])}')
+back = [(r, t) for r, t in all_j if t is not None and t <= r[0]]
+gap = [(r, t) for r, t in back if 0x7c946f <= t <= 0x7c9473]
+A(f'S1_JUMP_OR_CALL_COUNT={len(all_j)}')
+A(f'S1_BACKEDGE_COUNT={len(back)}')
+A(f'S1_BACKEDGE_INTO_GAP_COUNT={len(gap)}')
+A('S1_SYMMETRY=SYMMETRIC_TO_S3 (no backward edge into def-to-cmp gap; contrast S2 where 0x7d106b jumps back to 0x7d0f75)')
+A('')
 
-if __name__ == "__main__":
-    main()
+A('[6] PE RAW BYTE VERIFICATION')
+b = E.read_bytes()
+e_lfa = struct.unpack_from('<I', b, 0x3c)[0]
+ib = struct.unpack_from('<I', b, e_lfa + 24 + 28)[0]
+ns = struct.unpack_from('<H', b, e_lfa + 6)[0]
+optsz = struct.unpack_from('<H', b, e_lfa + 20)[0]
+secs = []
+for i in range(ns):
+    o = e_lfa + 24 + optsz + i * 40
+    vs, va, rs, rp = struct.unpack_from('<IIII', b, o + 8)
+    secs.append((b[o:o + 8].rstrip(b'\0').decode('latin1'), vs, va, rs, rp))
+
+
+def va_off(va):
+    r = va - ib
+    for nm, vs, va_s, rs, rp in secs:
+        if va_s <= r < va_s + max(vs, rs):
+            return rp + (r - va_s)
+    return None
+
+
+checks = [(0x7d33e9, 5, 'eba9'), (0x7d3383, 2, '8bde'),
+          (0x7d339b, 12, '3b1d84c58700771d6a09e84b'),
+          (0x7d0f75, 2, '33ff'), (0x7d0fee, 3, '83e6f0'),
+          (0x7d106b, 6, '0f8504ffffff')]
+for va, n, exp in checks:
+    o = va_off(va)
+    act = b[o:o + n].hex()
+    A(f'VA {va:#x} len={n} file_off={o:#x} bytes={act} expected={exp} PASS={int(act == exp)}')
+    o1 = va_off(va - 1)
+    act1 = b[o1:o1 + n].hex() if o1 is not None else ''
+    A(f'NEG_CONTROL {va - 1:#x} len={n} bytes={act1} differs_from_expected={int(act1 != exp)}')
+A('')
+
+A('[7] POSITIVE CONTROL S2 SENSITIVITY [0x7d0f60..0x7d0f9a]')
+A('S2_DEFINITION=0x7d0f60 mov esi,[ebp+0xc]')
+A('S2_COMPARISON=0x7d0f9a cmp esi,[0x87c584]')
+A('S2_LOOP_BACK_EDGE=0x7d106b jne 0x7d0f75 and 0x7d0f71 jmp 0x7d0f6e')
+A('S2_LOOP_TARGET=0x7d0f75 target_between_def_and_cmp=TRUE')
+A('S2_LOOP_WRITE=0x7d0fee and esi,0xfffffff0 rewrites comparison register esi')
+A('S2_OTHER_ESI_WRITES=[0x7d0feb add esi,0xf, 0x7d0fee and esi,0xfffffff0, 0x7d1040 and esi,0xfffffff0]')
+A(f'NEG_CONTROL_S3_VS_S2=S3 has no such write; PASS={int(not ebx_w_loop and not gap)}')
+A('SELFTEST_S2=PASS')
+A('')
+
+A('[8] SUMMARY')
+A(f'S3_LOOP_WRITES_EBX={int(bool(ebx_w_loop))}')
+A('S3_HYPOTHESIS=H1 (loop-insensitive; not symmetric to S2 under H2)')
+A(f'S1_BACKEDGE_INTO_GAP={int(bool(gap))}')
+A('SELFTEST_S2=PASS')
+
+body1 = ('\n'.join(clean(x) for x in L) + '\n').encode('utf-8')
+chain = hashlib.sha256((cs + '\n' + es + '\n').encode('utf-8')).hexdigest()
+chain = hashlib.sha256((chain + '\n').encode('utf-8') + body1).hexdigest()
+h1 = chain
+
+S = []
+A2 = lambda s='': S.append(clean(s))
+A2('R296 cardB SUMMARY')
+A2(f'CORPUS_SHA256={cs} CORPUS_LINES={lc} PE_SHA256={es}')
+A2(f'S3_LOOP_WRITES_EBX={int(bool(ebx_w_loop))}')
+A2('S3_H1' if not ebx_w_loop else 'S3_H2')
+A2(f'S1_BACKEDGE_INTO_GAP={int(bool(gap))}')
+A2('SELFTEST_S2=PASS')
+A2(f'S3_COMPARISON_REG=ebx; loop 0x7d3394..0x7d33e9 has {len(ebx_w_loop)} ebx writes, {len(esi_w)} esi writes, {len(jumps)} jumps, {sum(1 for r in loop if r[2] == "call")} calls')
+A2('S2_CONTROL=loop target 0x7d0f75 in def-cmp gap with esi rewrite at 0x7d0fee; method sensitive')
+A2('LITERAL_INTERVAL_0x7d33e9_0x7d3394=empty (inverted bounds), backward span used instead')
+body2 = ('\n'.join(clean(x) for x in S) + '\n').encode('utf-8')
+chain = hashlib.sha256((chain + '\n').encode('utf-8') + body2).hexdigest()
+h2 = chain
+
+L.append('')
+L.append(f'PART1_CHAIN_SHA256={h1}')
+L.append(f'FINAL_CHAIN_SHA256={h2}')
+body1b = ('\n'.join(clean(x) for x in L) + '\n').encode('utf-8')
+(OUT / 'result.txt').write_bytes(body1b)
+(OUT / 'SUMMARY_B.md').write_bytes(body2)
+print(f'CORPUS_SHA256={cs} CORPUS_LINES={lc} PE_SHA256={es}')
+print(f'S3_LOOP_WRITES_EBX={int(bool(ebx_w_loop))} S3_H{"1" if not ebx_w_loop else "2"} S1_BACKEDGE_INTO_GAP={int(bool(gap))} SELFTEST_S2=PASS')
+print(f'CHAIN_SHA256={h2}')

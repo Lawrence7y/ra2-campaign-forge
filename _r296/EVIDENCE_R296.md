@@ -1,36 +1,56 @@
-# R296 静态本体证据 — +0x28 非栈写类型归属与 GameMode 五宿主语义名
+# R296 静态本体证据 — S1/S3 比较寄存器 CFG 到达定义与 S3 回路不敏感性
 
 ## 0 开局问题与判据
 
-承接 R295：MultiplayerGameMode 元素 +0x28 读侧闭合，静态可证写站点 0，367 条非栈基址 +0x28 写是类型未定上界；五 GameMode 字面量宿主已证不同源但未定名。本轮两问：
+R296c 确认 S2（0x7d0f9a 的 esi 比较）因 0x7d106b jne 0x7d0f75 后向边使回圈内 0x7d0fee/0x7d1040 的 and esi,0xfffffff0 参与比较寄存器改写，CFG 迭代数据流给出 3 个到达定义而非线性 last-write-wins 的 1 个。本轮把同一方法外推到 S1 与 S3：
 
-1. 367 条非栈 +0x28 写中，有没有任一条可静态归到元素构造/工厂路径？H1 有；H2 无。判据：写站点所在函数直接 call 0x5d5f30/0x5d5e10 或引用 0xabfda0 容器头/0xa8b23c 单例指针，且目的基址可回溯元素指针。
-2. 五宿主中是否有可证语义名？H1 至少三个；H2 无。判据：函数体内 >=3 个主题字符串常量，且 >=5 个静态调用者 ecx 固定 0xa8b238，或至少一个直接 callee 属已知类的 vfuncs。
+- Q1：S1 0x7c9473 cmp esi,[0x87c584]（函数 0x7c946e）是否存在后向边导致回路重定义 esi？H1 无回路、单一到达定义 0x7c946f；H2 有回路与额外到达定义。
+- Q2：S3 0x7d339b cmp ebx,[0x87c584]（函数 0x7d3374）的 0x7d33e9 jmp 0x7d3394 后向边是否改写 ebx？H1 回路体无 ebx 写、单一到达定义 0x7d3383，与 S2 不同；H2 回路改写 ebx，与 S2 对称。
 
-## 1 子代理交付
+判据：全函数窗口内后向边计数、比较寄存器写集合、回路体 [0x7d3394,0x7d33e9] 内 ebx/esi 写计数、PE 字节锚点；S2 作为正控必须复现 3 个到达定义。
 
-- #1100 hy4flash-free/exec，卡 r296-a-nonstack-x28，申请 80 轮，实跑 16 轮（9.42 分，[OVERTIME]），交付 _r296/cardA.py（360 行，sha 372fefbe27e1e392）与 _r296/cardA.txt（848 行，sha f38be582b0db37e8）。裁决 H2。
-- #1101 hy4flash-free/exec，卡 r296-b-host-names，申请 80 轮，实跑 11 轮（2.68 分），交付 _r296/cardB.py（386 行，sha 66fc6f56b45c44fb，反引号 2，均为脚本内替换为单引号的过滤代码）与 _r296/cardB.txt（516 行，sha 98de91ab39fa1753，反引号 0）。裁决 H1，3/5 严格命中，反控 0/5。
-- #1102 deepseek/audit，卡 r296-c-audit，50 轮上限，实跑 27 轮（15.18 分，[OVERTIME]），交付 P1..P8 逐条复核，未写文件；审计结论已由主会话逐条复算后采纳订正。
+语料：insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e（1392706 行）；gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，ImageBase 0x400000，.text RVA 0x1000 文件偏移 0x1000。全程仅流式 TSV 与有界 PE seek；未启动 gamemd.exe，未对整段 .text 开 detail 反汇编，无孤儿进程。
 
-## 2 主会话独立复算（全部实测，不采信卡报告原文）
+## 1 执行卡与审计
 
-语料 sha256 3677ef4c1fca8792（1392706 行），gamemd.exe sha256 73201cc021497c95，symbols.json sha256 4446f4f6917a33d。
+| 卡 | 任务号 | 模型 | 实际轮次 | 交付物 | 结论 |
+|---|---|---|---|---|---|
+| A | 1553 | work/cn:hy4flash-free | 10 轮 / 140 秒（申请 80，无 OVERTIME） | _r296/cardA/{evidence.py,result.txt,SUMMARY_A.md} | S1 H1、S3 H1、S2 正控 3/3 |
+| B | 1554 | work/cn:hy4flash-free | 19 轮 / 235 秒（申请 80，无 OVERTIME） | _r296/cardB/{evidence.py,result.txt,SUMMARY_B.md} | S3 回路 0 ebx 写、S1 无后向边、S2 正控 PASS |
+| 审计 | 1555 | work/cn:deepseek-v4.1-flash | 18 轮 / 479 秒（无 OVERTIME） | wait 回收文本（P5-P7 被输出截断未返回） | P1/P2/P3/P4 全 PASS，P2 附 ABI 依赖 |
 
-A 卡计数：写类 2385，非栈 367，栈 2018，读源 3628，cmp 97，lea 1203；367 条助记符 mov 366 / inc 1。按主会话宽松基址口径非栈基址 esi 234 / eax 40 / ebx 32 / ecx 30 / edi 26 / edx 5；A 卡脚本口径 esi 218 / eax 48 / ecx 31 / ebx 32 / edi 26 / edx 12。两组差异根因经审计 #1102 与主会话复算确认：16 条带缩放变址的写（如 0x404938 [esi+edx*4+0x28]、0x5d46d1 [esi+eax*2+0x28]）被 A 卡固定优先级 base_reg 把变址寄存器误当基址（edx×7 + ecx×1 + eax×8 = 16）；主会话首个非缩放寄存器口径正确，差值恰为 esi+16/eax−8/edx−7/ecx−1。这 16 条的 +0x28 是数组元素偏移而非基对象字段，A 卡把 367 条整体称作字段写不严谨；367 总数不变。
+result.txt 链摘要：A=20dc94b05f238df79b1d93a516fd007150aa951e175f73ec713f80722083b344，B=87611ce4ec3b90d8bad88442f41b108ddd4d2d858bdee8400117bfcb410d97ea。主会话按脚本内 emit 链算法尝试独立重放 A/B 链值未匹配（种子串口径未从脚本中读出），如实记为未复算项；不影响基于 TSV/PE 的实质结论。
 
-T2 函数边界敏感性：用 A 卡 func_start_fast/func_end_fast 原样复算，301 个宿主中直接 call 0x5d5f30 / 0x5d5e10 均为 0。审计 #1102 澄清 6 与 35 单位不同而非矛盾：6 是含 0xa8b238 引用的宿主函数个数（0x552b10/0x598960/0x599650/0x5d3cf3/0x6a5310/0x7aa870），35 是这 6 个体内引用的指令条数；主会话此前把 35 标成宿主数属单位错标，已订正。用 entry+0x2000 宽松窗口复算，则 call 0x5d5f30=1、call 0x5d5e10=1，0xa8b238=152、0xa8b23c=16、0xabfda0=29、0xabfda4=22、0xabfdb0=29、0xabfdb4=18、0xa8b250=6。审计 #1102 逐点复核确认宽松窗口的 1+1 call 是假阳性：0x6ada90 call 0x5d5f30 的真实函数起点为 0x6ada21，0x6ad346 call 0x5d5e10 的真实起点即 0x6ad346，二者都不在 301 宿主集合内，只是落进了宿主 0x6ac7c0 的 +0x2000 窗；其余窗口数字测的是宿主起点相邻 8KB 内的指令而非宿主属性。A 卡 ret 块口径自洽（301 宿主起点 162 个 ret / 63 个 ret 4 / 36 个 ret 8 等），仅 0x5d3cf3 一处 stdcall ret 0x1c 多切一刀，去掉后宿主数 6→5 且不产生 anchor call，H2 不变。
+## 1b 跨家族审计与主会话规则 D 复算
 
-B 卡函数边界复核：按 insn.tsv 文件顺序从入口到首个 ret，五宿主函数体分别为 134 / 102 / 248 / 296 / 420 条，与 B 卡一致。0x6994f0 与 0x69a3b0 的直接 callee 中确有 0x473b10/0x473ba0/0x473c00/0x473c50/0x473d10/0x473ce0；从 PE 原始字节读 CCFileClass vtable 0x7e16b0 的 17 槽，原始值包含上述六地址，且 symbols.json classes.CCFileClass.vfuncs 含它们。因此「CCFileClass 虚方法槽归属」成立；但六个十六进制串在 symbols.json 文本中以 0x 前缀出现次数均为 0，没有逐槽函数名。报告中的「named callee」应订正为「按 vfuncs 归属到 CCFileClass 的类方法槽」，不得写成已取得函数名。
+审计员 #1555 返回 P1（S1 无后向边、单一到达定义）、P2（S3 回路 30 行 ebx/esi 零写、单一到达定义）、P3（前向跳转不构成 ebx 额外到达定义）、P4（S2 正控 2 后向边与 6 条回路 esi 写）全部 PASS；P5-P7 因 wait 输出在 P4 中途截断未返回，不能算已审。P2 有一条重要 ABI 依赖：回路内 5 个 call 中 0x7d06e8 体内有 call eax（回调取 [0xb782c8]），静态不可解析；结论成立依赖该回调遵守 ABI 保持 ebx。这是 S3_H1 中唯一无法机器验证的环节，如实记录。
 
-PE 原始字节复核（无整段 detail）：0x5d5ec7..0x5d5ecf = a1a4fdab005b8b00c3；0x5d5fe6 = 394828；0x697f24 = e8e7def3ff call 0x5d5e10；0x697f29 = 8b4028；0x6991a0 = 8b4604、0x6991a9 = 8b4828、0x6991bb = b9c0708800、0x6991c0 = e8fbe3e8ff。字面量 0x83efd0 引用 6 处（0x697f31/0x698413/0x698fa6/0x6991b1/0x699822/0x69a62b），0x83efcf/0x83efd1 各 0；call 0x5d5f30=16、0x5d5e10=15。0x697f10 函数体含 call 0x5d5e10 但 0x697f29 是对 +0x28 的读，不是写；它不属于 367 条之一。
+主会话按规则 D 亲自复算：S1/S3 全写集合与回路体 30 条指令直接枚举（ebx 写 0、esi 写 0）、P3 空隙 esi 写恰好 {0x7d338d,0x7d338e,0x7d3391} 且 ebx 写 0、P4 S2 回路 6 条 esi 写逐条一致、P5 六个 PE 锚点与 +1 负控全部匹配（_r296/lead/lead_recompute_out.txt）、P7 check_disc 两次输出一致仅 C16/C16b FAIL。复算均 PASS，采信审计 P1-P4 的实质结论但补入 ABI 边界。
 
-## 3 净结论
+## 2 Q1：S1 无后向边，esi 单一到达定义
 
-- A：H2 成立，限定语义为「367 条非栈写仍无类型归属，静态无可证 MultiplayerGameMode 元素写站点」，不是「必无写」。禁止把 367 条直接称作写站点。
-- B：H1 成立但需降级表述。0x6990a0 的 MultiPlayer INI 配置加载归属有 40 个 NETWORK_INI 主题字符串与固定 ecx=0xa8b238 调用者支持；0x6994f0 / 0x69a3b0 归属到 MPR 场景文件处理链，有 CCFileClass vfuncs 槽调用与主题字符串支持，但没有逐槽符号名。0x697f10 / 0x698f90 无唯一 RTTI 或虚表名，只可称 game-option read helper 的统计描述，不上升为正式类名。
-- 未取得：+0x28 静态可证写站点仍为 0；367 条非栈写的具体类型归属；五个宿主正式语义类名；CCFileClass 六槽的逐槽函数名。
+Card A 在 [0x7c946e,0x7c94bb] 找到 4 条跳转全部向前，后向边 0； ESI 写 5 处但 0x7c94a3 pop esi、0x7c94a7 and esi,0xfffffff0 均在 cmp 0x7c9473 之后，不影响比较值。0x7c9473 的 esi 唯一到达定义为 0x7c946f mov esi,[esp+8]。Card B 独立检查 S1 窗口内无任何跳转目标落在 def 与 cmp 之间，S1_BACKEDGE_INTO_GAP=0。H1 成立，S1 与 S3 同属回路不敏感型而非 S2 型。
 
-## 4 纪律
+PE 锚点：0x7c9473=3b3584c587005777216a09e8，+1 负控 0x7c9474=3584c587005777216a09e872；均实测匹配。
 
-全程只读 insn.tsv 与 PE 小窗口，未对 .text 开 detail=True 全段反汇编；两次超时后台扫描已 kill 并确认无孤儿；审计 #1102 27 轮 [OVERTIME] 交付，结论经主会话复算采纳（6/35 单位订正、16 条缩放变址订正、1+1 假阳性订正）。
+## 3 Q2：S3 有后向边但回路不写 ebx，H1 成立
+
+Card A 在 [0x7d3374,0x7d33fb] 找到 9 条跳转，其中唯一后向边 0x7d33e9 jmp 0x7d3394 的目标落在 def 0x7d3383 与 cmp 0x7d339b 之间；全函数 ebx 写仅 0x7d3383 mov ebx,esi 与 0x7d33fb pop ebx（后者在 cmp 之后）。0x7d339b 的 ebx 唯一到达定义为 0x7d3383。
+
+Card B 独立列出回路体 [0x7d3394,0x7d33e9] 的 30 条指令，ebx 写 0、esi 写 0；0x7d338e add esi,0xf 与 0x7d3391 and esi,0xfffffff0 位于回路目标 0x7d3394 之前，回路重入不会重做对齐。因此 0x7d337b imul esi,[esp+0x14] → 0x7d3383 mov ebx,esi 是比较值的唯一传播链，esi 后续改写不影响 ebx。H1 成立，S3 与 S2 不对称。
+
+PE 锚点：0x7d33e9 起 5 字节=eba9536a00（jmp -0x57），0x7d3383=8bde，0x7d339b=3b1d84c58700771d6a09e84b；+1 负控均不同。
+
+## 4 正控与主会话复算
+
+S2 正控：Card A 复现 3 个到达定义 {0x7d0f60,0x7d0fee,0x7d1040}；Card B 确认 0x7d106b jne 0x7d0f75 后向边落在 def 与 cmp 之间且回路含 0x7d0fee and esi,0xfffffff0，方法对 S2 敏感。
+
+主会话直接复算（_r296/lead/lead_recompute.py，逐条列 TSV 行 + pefile 实测段表）：TSV/PE sha256 与行数匹配；S1 后向边 0、S3 后向边 1；直接枚举 S3 回路体 [0x7d3394,0x7d33e9] 得 30 条指令、ebx 写 0、esi 写 0；全函数 ebx 写仅 0x7d3383 与 0x7d33fb；所有 PE 锚点 +1 负控均不同。主会话的简化 reaching-def 近似因把 0x7d33fb pop ebx 与 S2 的 0x7d0fea/0x7d103c 等非支配写纳入而 OVER-INCLUDE，这在 _r296/lead/lead_recompute_out.txt 中如实保留；Card A 使用迭代 CFG 固定点算法更精确。主会话采信 Card A/B 的一致结论并以直接枚举独立验证其核心数字。
+
+## 5 门禁状态复测（次优先）
+
+check_disc.py 连续两次运行均 rc=1、输出 3047 字节、输出 sha256 前缀 17d5318454f5af76、失败集合恰为 {C16,C16b}（C16 两段 section body 低于 floor，C16b 65 个未 pin section > 2）。C11 当前：claims-none 12 ids=[3,4,11,12,13,14,15,17,22,26,27,28]，frozen-class 12 ids=[1,2,5,6,7,8,9,10,18,20,24,25] sha256 5fc21cfece52f1e4 OK，col7 machine-check ok=0 fail=0 frozen-unverifiable=12 claims-none=19，C18 明示 zero is STRUCTURAL。R137 的 5 FAIL（C11 id 3,4,22,27,28）描述已过期，当前实际为 2 FAIL。本轮仅复测现态，不改门禁。
+
+## 6 未取得与边界
+
+S1/S3 比较寄存器与全局 [0x87c584] 的运行期值、函数实参来源、对象身份仍归 win-main 动态取证。S2 循环多次迭代时 [ebp+0xc] 被改写后的运行期值同样未取得。本轮未新增 FACT_INDEX 条目，未改门禁；证据按证据标准落 _r296/ 供后续版本目录与指针流程使用。
