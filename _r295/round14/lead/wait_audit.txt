@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1470,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 22,
+      "elapsed_sec": 725,
+      "elapsed_min": 12.08,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 12.08' vs 预算 8.0']",
+      "result": "审计完成，只写了一个文件：`_r295/round14/audit/AUDIT.md`（105 行、0 反引号、sha256 3342419…eb23）。托管文件未动。\n\n**结论：AUDIT_VERDICT PASS**，两张卡的 H2 都独立复现。\n\n复算数字（自写解析器，一次跑完）：\n- 表枚举：0x7ee800..0x7eebfc 中 86 个「七槽全在 .text」地址，加严格 RTTI 谓词后剩 **23** 表 / **161** 槽目标，零重叠、全在区间内。谓词非空转：0x7eebd4（.?AVMSEngine@@）过全部 RTTI 子句但第 3 槽是 .rdata 的 0x806c50，被七槽条件正确剔除。\n- 语料：1392706 行、sha 3677ef4c…bd6e、ret 边界 31082、.text 字节覆盖 **4060045/4060045 = 100%**，所以零命中是全集结论而非抽样。\n- 绝对立即数写内存 889 条，落在 0x7ee800 区间的 **0** 条；区间内 6 条括号绝对操作数全是读（fdiv/fld/fmul @0x5cb1c6/0x5cb200/0x5cb220/0x5cb240/0x5ce12a/0x5ce222），无一是槽地址。\n- 编码旁证：.text 内 `c7 05+槽` 0 次、`a3+槽` 0 次（全量 c7 05 = 1971、a3 = 7731）。\n- 对照：0x87e848 两条源指令字节核验一致；0x5cbd8d = `c7 06 38 e9 7e 00` → `mov dword ptr [esi], 0x7ee938`；0x5d0626 rel32 复算 = 0x7c8b3d；0x7eeb00 严格谓词 FAIL、命中 0。\n\n**需要记录的四处矛盾（均不改变裁决）：**\n- **C1（记账缺陷，建议入台账时纠正）**：两个 `result_*.txt` 内部记录的自身 sha256 与磁盘字节不符，SUMMARY 的则相符。A 记录的是脚本追加报告块之前的旧流；B 记录的正是文件前 6330 字节（之后又 emit 了一次）。下游若引用这两个哈希会校验失败。\n- **C2（一处检查是恒真式）**：`lead_recompute.py:159` 断言 hits 的 target_kind 等于循环里唯一赋的那个字面量，永不可能失败；`:161` 在零命中下同样空转。A/B 卡有结构相同的零命中恒真检查，属家族性问题。真正支撑 FAILED_CHECKS 0 的是强制目标回收、负控 RTTI 失败、调用目标算术、负控零命中这四项，它们都独立通过。\n- **C3（负控选点偏弱）**：0x7eeb00 恰是已接受表 0x7eeaf4 + 12，落在目标集内部；仍 FAIL 且零命中，但作为「集外」对照不如真集外地址强。\n- **C4（89 出现两次非独立）**：卡 A 的 raw-byte 89 行与 round13 的 89 条是同一批寄存器间接 store，不是两次独立测量。\n\n另注：按 23 个已接受基址统计「以表地址为立即值」的 store 恰为 **89**；若按整个 0x7ee800..0x7eec00 区间放宽则是 **91**，多出的 0x5d1b01、0x5d1b39 都写 0x7eebd4（即被剔除的 MSEngine）。两个口径下的实质结论一致：89/91 条目的地全是寄存器间接（71 esi、5 edi、2 ecx、2 ebp、2 ebx、2 esi+0x44 及若干带位移），绝对目的地为 0。\n\nAUDIT.md 里的复算命令我已亲自跑过，输出与文件中「Expected」行逐项一致：`23 161 1392706 0 89 3677ef4c…bd6e`。",
+      "error": null
+    }
+  ]
+}

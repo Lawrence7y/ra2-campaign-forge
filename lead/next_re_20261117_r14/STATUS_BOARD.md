@@ -1,41 +1,3 @@
-## R293AM · 家族虚表窗口零写点与两族 E8 目标集合
-
-- 主攻：12 个家族窗口 imm32 零写点零装载，DATA ONLY；基表 0x7e195c 四条写点保留。mov ecx 3691/28 装载，S7=212/S8=5 交集 0，0x42d170 18 caller；cardB 循环失效产出无效；审计 1287 REFUTED 主会话 ff 口径标注，复算 k=9 为 543/4、k=5 为 182/0。
-- 子代理：free 1285 成功8轮、1286 OVERTIME 14.65分失败(-9)，审计 1287 申请50轮；cardB 无效由主会话 lead_recalc 9 POS/3 NEG 全 PASS 订正。
-- 写入：四件套 2.413/§1466/TR/R293AM；归档 2 段，wx 备份+sha/CR 断言+回读全过。证据 _r293/r293am/EVIDENCE_R293AM.md。
-
-## R293AN · 静态本体 + 跨家族审计
-
-- 0x40d1b2/0x40d1bc 双 vptr 写链闭合；S8 27/27 ecx=0x87e8b8。free 1289/1290 (7/10 轮)、audit 1291 (10 轮)，无 OVERTIME，主会话完整复算通过。证据 _r293/r293an/EVIDENCE_R293AN.md。
-
-
-## R293AO · 0x40d1b0 回调登记链与 0x7e1964 十六槽画像
-
-- 主攻：0x40d19a push 0x40d1b0 唯一，经 0x7c978a/0x7c970c 写 [0xb78bc0,0xb78bbc) 数组且游标 +4；0x7e1964 16 槽 16/16 .text、7 槽 E8 直调合计 163、9 槽零直调。
-- 子代理：free 1293/1294 申请80实跑6/13轮，audit 1295 申请50实跑33轮，均无 OVERTIME；主会话规则 D 复算数值 CONFIRMED、cardA “无法定位间接调用点”措辞 REFUTED 并订正。
-- 写入：四件套 2.415/§1468/TR/R293AO；FACT_INDEX V654→V655（568459 B / fa278da9），C16 新钉 406..415、MASTERSHA/C16SHA 重钉；三闸 exit 0。证据 _r293/r293ao/EVIDENCE_R293AO.md。
-
-## R293AP · 数组端点引用与零直调槽独立复核
-
-- 主攻：0xb78bc0/0xb78bbc 16 条操作数引用全为内存形式，call/jmp 0；.text LE32 disp32 10/6 与 TSV 逐条对齐，登记去向可见、消费点未定位。0x7e1964 16 槽 16/16 .text，E8 163、E9 0，九槽零仅称数据槽。
-- 子代理：free 1297 实跑 12 轮、1298 实跑 10 轮（OVERTIME 11.2 分 vs 8 分）、audit 1299 实跑 18 轮；主会话规则 D 全数值 CONFIRMED、REFUTED 一项、UNDETERMINED 一项。
-- 写入：四件套 2.416/§1469/TR/R293AP；wx 备份+sha/CR 断言+回读全过。证据 _r293/r293ap/EVIDENCE_R293AP.md。
-- 边界：0x7e1964=0x7e195c+8（基表槽 [2]），九张同族表十项全同六项覆写；“首 vptr/16 槽”命名维持 UNDETERMINED。
-
-## R293AQ · 同族表严格口径与数组消费点订正
-
-- 主攻：九张同族 16 槽表槽位矩阵复算一致（十项全同 0/1/2/6/9/11/12/13/14/15、六项覆写 3/4/5/7/8/10）；严格口径 call [reg+disp<=0x3c] 对表槽零命中，bracket 间接 call 23547、disp 限定 6032，维持静态数据槽。
-- 订正：数组消费点 0x7cbe73 call eax（0x7cbe1c 尾向头遍历 [0xb78bc0,0xb78bbc)），bracket 口径 0 成立但“不可定位”REFUTED；0x87f7e8 两处间接调用 0x42933e/0x6933b1。
-- 子代理：free 1301/1302 申请80轮、audit 1303 申请50轮，产物 DONE，实际轮次未回收（wait 轮询超时）；规则 D 主会话复算全 CONFIRMED；无 OVERTIME 归因、无孤儿。
-- 写入：四件套 2.417/§1470/TR/R293AQ；wx 备份+sha/CR 断言+回读全过；CR 1081/337/137/0 保持，BOARD 行数 < 300。证据 _r293/r293aq/EVIDENCE_R293AQ.md。
-
-## R293AR · 覆写槽消费扩展与上层调用链复算
-
-- 主攻：六项覆写槽非 bracket 消费 CAT1 54/CAT2 0/CAT3 24/CAT4 27347（call+jmp 合并口径，精确四分 22734/813/3797/3）；同值直接 call 27 条不证明槽读取，维持静态数据槽、字段名 UNDETERMINED。11 个上层调用点经 0x7cbddc（8）/0x7cbded（3）两跳到 0x7cbe1c，字面直连四调用者 REFUTED 0/11；数组循环与九表无静态关联。
-- 子代理：free 1305/1306 申请80轮、audit 1307 申请50轮；wait 600s 超时未回收实际轮次（无本体 OVERTIME 归因）；规则 D 主会话复算全 CONFIRMED、两处措辞/标签按审计收紧；无孤儿进程。
-- 写入：四件套 2.418/§1471/TR/R293AR；wx 备份+sha/CR 断言+回读全过。证据 _r293/r293ar/EVIDENCE_R293AR.md。
-
-
 ## R293AS · 九表槽入口判据与槽外边界
 - 主攻：144 槽 P=46/Q=134/R>0=78（边和 1476），随机基线 55/47/10/1000；仅支持代码指针数据槽有入口样值与直接入边，虚表读取/对象命名 UNDETERMINED。
 - 边界：B+0x40/B+0x44/B+0x48 均 9/9 .text、入边 3/0/1；0x7e19ac 值 0x5bda80 有 12 入边但字面地址写/读/引用 0，同族扩展 REFUTED。
@@ -253,3 +215,40 @@
 - lead 8/8 PASS：0x889f64 在 .data 虚拟范围但超 raw end 48996 字节，朴素偏移落 .rsrc；有效 dword 0x00000000（BSS 零填充），非节内 VA、非串指针。语料引用 695 = 631 push + 46 立即数送寄存器 + 18 方括号；对齐 dword 出现 205 处。
 - 0x528c00 有 67 个直接 E8 caller，0x526d90 有 3 个。0x5d76a9（e85215f5ff，0x5d76a1 push esi）非唯一：0x4f1fe1 亦 push esi，但 esi 最后写 [esp+0x24] 对 [esp+0x6c]，共 32 组来源。ret 0x10 帧模拟确认 0x528c13/0x528c23/0x528c35 三次 0x7b5440 分别吃 arg3/arg2/arg1，round7 arg1 结论保留；卡 B 摘要措辞精度缺陷经主会话复算订正。
 - free #1444 22轮262秒/#1445 25轮326秒无 OVERTIME；audit #1446 21轮466秒 OVERTIME 0.77 分、P1..P8 8/8 PASS，主会话脚本复算字节一致、独立复算 8/8 PASS。门禁 2 FAIL 现态不回填，FACT_INDEX 不动；未启动游戏、无孤儿。证据 _r295/round8/EVIDENCE_R295_ROUND8.md。
+
+
+## R295-round9（2026-12-03）· 静态本体：vt 写族分化与消费映射方法证伪
+
+- 待答问题：0x528c00 的 10 个写 0x7eeb54/0x7eeb34/0x7eeb14/0x7eea54 的 caller 是否与 0x5c1470 初始化器同族；0x7b5440 三次消费映射能否用 push 计数独立复现。
+- 主会话复算：67 个 E8 caller；九个封闭函数 0x5cf8e0（0x5cf94e/0x5cf967/0x5cf987）加一个 0x76c393（0x76c3c1 写 0x7eea54 到 [ebp]）。0x5c1470/0x5d5b60/0x5c5a30 均不写四值，FAMILY_VERDICT=H2；四处 vt 写字节精确，伪值 0x7eeb00 零命中。
+- esi 末写 0x5d7655 8b74246c [esp+0x6c] 与 0x4f1fcf 8b742424 [esp+0x24]，操作数不同但同为内存位移类，组级 H2 不推进。0x528c00 有三处 0x7b5440 调用 0x528c13/23/35、末 ret c21000 @0x528dbd。push 计数法漏算 sub esp,0x418 与 0x528c12 push edi，映射错；ESP 增量模拟 arg3/arg2/arg1 保持。S1071 卡面负控前提为假：0x526da0 e89be62800 确有 call 0x7b5440，卡 B 正确抑制判定。
+- free #1448 16轮194秒/#1449 18轮149秒无 OVERTIME；audit #1450 25轮460秒无 OVERTIME PARTIAL P1..P6 PASS P7..P8 FAIL，主会话审计脚本复算字节一致（sha cd0782357...）。门禁与 FACT_INDEX 不动；未启动游戏、无孤儿。证据 _r295/round9/EVIDENCE_R295_ROUND9.md。
+
+
+## R295-round10（2026-12-03）· 静态本体：vt 表槽与 RTTI 链闭合
+
+- 待答问题：0x7eeb54/0x7eeb34/0x7eeb14/0x7eea54 是否各自起始一张七函数槽表并具 RTTI COL 链；伪值 0x7eeb00 是否结构失败。区分观察为八 dword 原始窗、vt-4 COL、TD 名与 28 槽直接调用画像。
+- 主会话复算：slot0 为 0x5d1710/0x5d17b0/0x5d1850/0x5d1a30，28 槽值全异且 E8/E9 全零。COL 为 0x806a88/0x806b58/0x806af0/0x806990，RTTI 名为 DynamicVectorClass<Point2D/MSTextEntry/MapSelection/MSSfxEntry>；伪值 vt-4 0x5d14a0 在 .text，6/7 个 .text 槽。扩展 23 表、16 共享槽、8 个触及四目标，表身份改用 slot0 加 COL 前导判据。
+- free #1452 21轮217秒/#1453 19轮142秒无 OVERTIME；audit #1454 50轮375秒达到上限但产物完整，AUDIT_VERDICT=PASS Q_A/Q_B H2，主会话复跑审计脚本字节一致 sha 225195c48be90c90。lead 29/0、family 5/0。先归档最早两段至 BOARD_ARCHIVE，现看板 252 行。门禁与 FACT_INDEX 不动；无游戏启动、无孤儿。证据 _r295/round10/EVIDENCE_R295_ROUND10.md。
+
+
+## R295-round11（2026-12-03）· 静态本体：共享槽函数体与兄弟 vt 初始化家族
+
+- 待答问题：八个共享槽函数是否形成按槽位与 RTTI 区分的两个语义家族；三个 VectorClass 兄弟 vt 是否与 round10 四目标同属 canonical 构造函数家族。
+- 主会话复算：首 ret 计数 10/4/4/4/35/26/26/26，slot 6 四个 FIELD_ACCESSOR、slot 1 四个 COMPARISON_HELPER，每函数恰入 23 表家族中的两表；E8/E9 直接调用者全零。兄弟 vt 为 VectorClass nbase 1，四目标为 DynamicVectorClass nbase 2；兄弟写 9/3/3 处，canonical 窗口 0x5cf8d7..0x5cf98e 内为 0，但 0x6ac8d0 是同时写两类 vt 的次级家族。
+- free #1456 31轮183秒/#1457 34轮342秒无 OVERTIME；audit #1458 33轮406秒无 OVERTIME AUDIT_VERDICT=PASS，D1/D2/D3 精度注记由主会话复算确认（0x652c61/0x658801 为立即数字段，真实指令 0x652c5b/0x6587fb；0x5d0070 与 0x5cf7d2 窗口重叠；0x7eeaf4 为第四兄弟）。主会话 66 PASS 0 FAIL。先看板 259 行未达归档阈值，四件套写入后实测 266 行。门禁/FACT_INDEX 不动；无游戏启动、无孤儿。证据 _r295/round11/EVIDENCE_R295_ROUND11.md。
+## R295-round12（2026-12-03）· 静态本体：共享槽函数体无内部共享调用
+
+- 待答问题：八个共享槽函数是否有真实指令边界 E8/E9 调用与共享 helper；判据为完整函数体解码与窗口原始字节的对照。
+- 主会话复算：八函数体内零 E8/E9 字节、零边界调用，HELPER_VERDICT 与 CALLGRAPH_VERDICT 均 H1；字段偏移可读但不是共享调用图。审计订正四个最终 ret 与完整体指令数 41/31/31/31，533 口径不可复现，SUMMARY_B 自哈希过期；lead 41/1 与 28/0。
+- free #1460 41轮333秒/#1461 53轮468秒无 OVERTIME；audit #1462 31轮829秒带 OVERTIME 注记。先归档最早两段至 BOARD_ARCHIVE，四件套写入后行数不超过 300。门禁/FACT_INDEX 不动；无游戏启动、无孤儿。证据 _r295/round12/EVIDENCE_R295_ROUND12.md。
+## R295-round13（2026-12-03）· 静态本体：COL 表构造器写站点与调用链
+
+- 待答问题：23 张 COL 前导七槽表是否由单一 canonical 构造器初始化，构造器样体是否共享 helper 或直呼 round11 共享槽函数。
+- 主会话复算：严格 raw 加 RTTI 得 23 表；89 条写、55 体、4 个构造器样体、覆盖 12/23；canonical 窗三写，CONSTRUCTOR_VERDICT=H2。跨体共享 callee 均无三表写、round11 直呼零，CALLGRAPH_VERDICT=H2；审计 C1 体起点精度缺陷复算确认但计数不变；lead 22/0。
+- free #1464 30轮269秒无 OVERTIME、#1465 33轮560秒带 OVERTIME 注记；audit #1466 27轮310秒 PASS 无 OVERTIME。先归档最早两段至 BOARD_ARCHIVE，四件套写入后行数不超过 300。门禁/FACT_INDEX 不动；无游戏启动、无孤儿。证据 _r295/round13/EVIDENCE_R295_ROUND13.md。
+## R295-round14（2026-12-03）· 静态本体：COL 虚表槽原位写扫描
+
+- 待答问题：23 张严格 COL 七槽表的 table+0..24 槽目标是否被解码立即数指令原位改写；round13 的 89 条表地址写是否其实是槽写。
+- 主会话复算：23 表、161 槽目标；全语料 889 条绝对立即数写内存指令中槽命中为零、text 立即数入槽为零；89 条 round13 写全为寄存器间接目的地；SLOT_REWRITE_VERDICT=H2、SLOT_CONTEXT_VERDICT=H2。正控 0x87e848/0x5cbd8d/0x5d0626 有效，负控 0x7eeb00 失败，c7 05 与 a3 编码旁证为零；审计四项矛盾复算确认不阻断；lead 18/0 与 12/0。
+- free #1468 15轮225秒无 OVERTIME、#1469 48轮343秒无 OVERTIME；audit #1470 22轮725秒带 OVERTIME 注记 PASS。当前看板 249 行无需归档。门禁/FACT_INDEX 不动；无游戏启动、无整段 detail 反汇编、无孤儿。证据 _r295/round14/EVIDENCE_R295_ROUND14.md。

@@ -52622,3 +52622,36 @@ Q2 分配/释放器宿主界面：主会话复算 0x7c8e17 2832 call/1672 宿主
 - Free #1444 22 turns and #1445 25 turns (hy4flash-free, no OVERTIME) delivered independent default-dword and caller-provenance evidence; DeepSeek audit #1446 21 turns OVERTIME 0.77 min, P1..P8 8/8 PASS. Lead rerun byte-identical, lead recompute 8/8 PASS.
 - 0x889f64 is a virtual-only .data tail dword 48996 bytes past raw end, loader zero-filled to 0x00000000. It is not a string pointer. The 695 corpus refs classify as 631 pushes, 46 immediate-to-register, 18 bracketed.
 - 0x528c00 has 67 direct E8 callers; 0x5d76a9 is not unique. A second caller 0x4f1fe1 pushes esi from [esp+0x24], distinct from [esp+0x6c] at 0x5d76a9. The callee calls 0x7b5440 three times with arg3, arg2, arg1 respectively; round7 arg1 claim is retained. Evidence _r295/round8/EVIDENCE_R295_ROUND8.md.
+
+
+## §1505 R295 round9: vt family split and push-count refutation
+
+- Free #1448 16 turns and #1449 18 turns (hy4flash-free, no OVERTIME) plus DeepSeek audit #1450 25 turns no OVERTIME, PARTIAL P1..P6 PASS P7..P8 FAIL. Rule D lead rerun byte-identical.
+- The 67 direct E8 callers of 0x528c00 include 10 whose enclosing functions write 0x7eeb54/0x7eeb34/0x7eeb14/0x7eea54; nine in 0x5cf8e0 and one in 0x76c393. The 0x5c1470/0x5d5b60/0x5c5a30 path writes none of these values: distinct object family H2. Four vt-write sites are byte-exact and the fake-vt negative control is clean.
+- Card B control gate correctly withheld a verdict: 0x526d90 does call 0x7b5440 at 0x526da0, and push-count alone mis-maps the three consumer calls because it ignores sub esp,0x418 and push edi at 0x528c12. ESP-increment simulation keeps 0x528c13:arg3 0x528c23:arg2 0x528c35:arg1. Evidence _r295/round9/EVIDENCE_R295_ROUND9.md.
+
+
+## §1506 R295 round10: vt 表槽与 RTTI 链实证
+
+- 四目标 0x7eeb54/0x7eeb34/0x7eeb14/0x7eea54 各为 COL 前导的七函数槽表，slot0 分别 0x5d1710/0x5d17b0/0x5d1850/0x5d1a30，28 槽值全异，全部零直接 E8/E9。RTTI 名分别为 DynamicVectorClass<Point2D/MSTextEntry/MapSelection/MSSfxEntry>，COL 0x806a88/0x806b58/0x806af0/0x806990。伪值 0x7eeb00 的 vt-4 为 .text 0x5d14a0，结构失败。
+- 扩展窗口 0x7ee800..0x7eec00 有 23 张 COL 前导七槽表，16 个共享槽值、8 个触及四目标；表身份判据订正为 slot0 不同加 COL 前导，不用全局槽互斥。
+- free #1452 21轮/#1453 19轮无 OVERTIME，audit #1454 50轮375秒达到上限标记 truncated_at_max_turns 但产物完整，AUDIT_VERDICT=PASS；主会话规则 D 复跑审计脚本字节一致。证据 _r295/round10/EVIDENCE_R295_ROUND10.md。门禁/FACT_INDEX 不动。
+
+
+## §1507 R295 round11：共享槽函数体与兄弟 vt 初始化家族
+
+- Q-A H2：八个共享槽函数首 ret 指令数 10/4/4/4/35/26/26/26；0x5d05f0/0x5d0660/0x5d06c0/0x5d07e0 为 slot 6 的元素访问器，0x5d07f0/0x5d0ae0/0x5d0d40/0x5d1460 为 slot 1 的比较辅助器。每个函数在 0x7ee800..0x7eec00 的 23 张 COL 前导七槽表中恰入两表，分别为同元素类型的 DynamicVectorClass 与 VectorClass。语料 E8/E9 直接调用者全零，仅为语料实测缺位，不断言运行期不调用。
+- Q-B H2：0x7eeb74/0x7eeb94/0x7eebb4 的 RTTI 为 VectorClass 且 nbase 1，四目标为 DynamicVectorClass 且 nbase 2。兄弟 vt 立即写分别为 9/3/3 处，canonical 构造窗 0x5cf8d7..0x5cf98e 内兄弟写为 0；另有 0x6ac8d0 同时写 0x7eeb74 与 0x7eeb54 的次级家族，所以结论是不同于 canonical 构造函数，非绝对写隔离。
+- free #1456 31轮183秒/#1457 34轮342秒无 OVERTIME；audit #1458 33轮406秒无 OVERTIME，AUDIT_VERDICT=PASS 且提出三条精度注记；主会话复算三条全部属实并补入证据。规则 D 复算 66 PASS 0 FAIL。证据 _r295/round11/EVIDENCE_R295_ROUND11.md。门禁/FACT_INDEX 不动。
+
+## §1508 R295 round12：共享槽函数体无内部共享调用
+
+R295 round12 静态本体：八个共享槽函数体在指令边界与原始字节层面均无 E8/E9 调用，HELPER_VERDICT 与 CALLGRAPH_VERDICT 均为 H1。字段偏移可读但无共享 callee；0x5d0611 到 0x7c8b3d 的真实调用作为灵敏度正控。审计确认四个函数 final ret 应为 0x5d083f/0x5d0b1b/0x5d0d7b/0x5d149b，完整体指令数 41/31/31/31；SUMMARY_A 的 533 无法复现，实测八窗 475、控制窗 59、合计 534；SUMMARY_B 自哈希过期。free #1460/#1461 与 audit #1462 均完成，主会话两轮复算 41/1 与 28/0。证据 _r295/round12/EVIDENCE_R295_ROUND12.md。
+
+## §1509 R295 round13：COL 表构造器写站点与调用链
+
+严格 raw 七槽加 RTTI 判据得 0x7ee800..0x7eec00 内 23 张有效 COL 前导七槽表；89 条解码立即数写内存指令覆盖全部 23 表，分布于 55 个 ret 边界体。四个含三张以上不同表写入的构造器样体为 0x5cedd0 到 0x5cee55、0x5cee60 到 0x5ceee3、0x5cf8d5 到 0x5d006c、0x5d006d 到 0x5d0188，覆盖 12/23 表。CONSTRUCTOR_VERDICT=H2：canonical 窗 0x5cf8d7..0x5cf98e 仅三写 0x5cf94e/0x5cf967/0x5cf987，但只是四个构造器样体之一。CALLGRAPH_VERDICT=H2：跨体共享 callee 0x7b4620/0x7b46f0/0x7b6760/0x7c8b3d 均无三表写入，构造器体直呼 round11 八共享槽函数为零。审计 C1 精度缺陷由主会话复算确认：0x5cf8d5 与 0x5d006d 是 ret 尾字节加一，真实语义入口为 0x5cf8e0 与 0x5d0070；计数不变。free #1464 30轮/#1465 33轮带 OVERTIME 注记，audit #1466 27轮 PASS，主会话复算 22/0。证据 _r295/round13/EVIDENCE_R295_ROUND13.md。门禁/FACT_INDEX 不动。
+
+## §1510 R295 round14：COL 虚表槽原位写扫描
+
+严格 raw 七槽加 RTTI 判据在 0x7ee800..0x7eec00 得 23 表、161 个 table+0..24 槽目标地址。语料 1392706 行、889 条解码绝对立即数写内存指令，但命中槽目标者为零，写 text 立即数入槽者为零。round13 的 89 条表地址写全为寄存器间接目的地，是把 vt 指针写入对象字段，不是写槽。SLOT_REWRITE_VERDICT=H2，SLOT_CONTEXT_VERDICT=H2。正控 0x87e848 强制目标回收两条真实绝对写、0x5cbd8d c7 06 38 e9 7e 00 写值 0x7ee938 入 esi 相对字段、0x5d0626 e8 12 85 1f 00 目标 0x7c8b3d；负控 0x7eeb00 RTTI 失败零命中。原始编码 c7 05 加槽目标与 a3 加槽目标均为零。审计 C1 结果文件自哈希过期、C2 零命中恒真式、C3 负控在目标集内、C4 两个 89 非独立均由主会话复算确认且不改裁决。free #1468 15轮225秒无 OVERTIME、#1469 48轮343秒无 OVERTIME；audit #1470 22轮725秒带 OVERTIME 注记，AUDIT_VERDICT=PASS。主会话复算 18/0 与 12/0。证据 _r295/round14/EVIDENCE_R295_ROUND14.md。门禁/FACT_INDEX 不动。
