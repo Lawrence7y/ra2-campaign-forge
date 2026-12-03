@@ -13899,3 +13899,48 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 - 主会话 lead_recalc 29 PASS/1 期望值笔误、audit_recalc 26 PASS/0 FAIL；卡 1248 实跑 2 轮、1249 实跑 11 轮、审计 1250 实跑 16 轮均无 OVERTIME；卡面 0x567196 字节期望笔误订正为 8d8eec000000。
 - C16_FLOORS 378→391 项重钉（ids 391..403），norm sha db5ea861，check_disc.py exit 0；四件套 2.404/§1457/XX/R293AD。证据 _r293/r293ad/EVIDENCE_R293AD.md。
 
+## R293AE（2026-12-03）
+- 静态本体：0x87e8b8 28 处 this 装载聚类订正为 0x42d170 18/0x42c1c0 4/0x42ac00 2/0x42c900 2/0x42a6d0 1/jmp 0x42a900 1；0x42d170 两处 ff /2，0x685120 唯一调用者 0x67e685 且 eax 静态为 0。free 卡 1252/1253 实跑 4/10 轮、审计 1254 实跑 18 轮无 OVERTIME，主会话 20 PASS。证据 _r293/r293ae/EVIDENCE_R293AE.md。
+## R293AF · 静态本体 + 跨家族审计
+
+- 主攻：0x42d170 两处 ff /2 前置对象：0x42d18e 的 esi=this+0x74 3 元素步长 0x18 数组，0x42d204 的 edx=[edi]，edi 来自 caller 栈出参 [esp+0x24]（0x583180 两次调用）。审计订正：0x42d1d2/0x42d1e9 读 caller 栈出参首 dword，非返回对象；0x42c1c0/0x42a624 [ecx+0x4c] 三数组步长为 4，0x18 属 0x42d182 另一循环。0x87f810 引用 2 处、0x87e8b8 的 28 条 mov ecx,imm 无写链。
+- 子代理：free 1256/1257 实跑 6/5 轮无 OVERTIME，审计 1258 实跑 36 轮 OVERTIME（14.93' vs 8'）；C2/C5 CONFIRMED，C3/C4 两处实质订正由主会话复算采纳。lead_recalc 84 PASS/0 FAIL。四件套 CR 1081/337/137/0，看板 255 行，归档 CR=2952。证据 _r293/r293af/EVIDENCE_R293AF.md。
+
+## R293AG · 静态本体 + 跨家族审计
+
+- 主攻：0x42d170 循环 3×0x18 数组 [this+0x74] 元素仅首 dword 作虚调用分派；审计 M1 订正 18 caller 最近 ecx 写者全为 mov ecx,0x87e8b8（imm=18，非 14/4），this 恒 0x87e8b8，元素首址 0x87e92c/944/95c 字面引用 0。0x87f7e8 写链 1 处 0x40d1b2→0x7e1964（与 0x87e8b8 不同对象）。0x87f810 两读无写、0x42a624 无 E8/E9 入口仅 0x42a611 js，三数组步长 4 宽 4。
+- 子代理：free 1260/1261 实跑 16/9 轮（1260 OVERTIME 12.83'），审计 1262 实跑 44 轮 OVERTIME 15.63'，C3/C9 PARTIAL 的 M1-M4 由主会话复算采纳。lead_recalc 83+12+10 PASS/0 FAIL。四件套 2.407/§1460/AAA/R293AG，看板行数 <=300，归档 CR=2952。证据 _r293/r293ag/EVIDENCE_R293AG.md。
+
+## R293AH · 静态本体：0x7e1964 虚表 16 项闭合 + 0x42d204 的 0x84 不可直接归因
+
+- 主攻：0x7e1964 16 项目标全落 .text，raw/TSV 双路闭合；imm32 64197e00 共 4 处，0x40d1b2 写全局 0x87f7e8，另 3 处为构造写 this 首字段并同写 0x7e195c，证明可复用类 vptr。E8 到目标共 163、E9 0；6 处 ff51 候选最近 ecx 写者全为 mov ecx,[reg]，严格 vptr 分派 0。0x583180 出参写静态不可闭合；0x84 超出 16 项表 disp 0..0x3c。
+- 子代理：free 1264/1265 申请80实跑10/14轮（1264 OVERTIME 8.37' vs 8.0'）；审计 1266 申请50轮本轮预算内未交付，结论一律以主会话复算为准。主会话 lead_recalc 116 PASS/0 FAIL，订正 E8 rel32 小端回算误报全 0 为实测 163。
+- 写入：四件套 2.408/§1461/ABB/R293AH，看板归档最早两段；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0/2952。证据 _r293/r293ah/EVIDENCE_R293AH.md。
+
+## R293AI · 静态本体：0x7e195c 32 项表与 0x7e1964 共享前 16 虚函数
+
+- 主攻：raw 0x3e195c 起 128 字节解 32 dword，31 项落 .text、slot1 0x7fab38 落 .rdata；slot2..17 与 0x7e1964 16 项全等，slot18..31 扩 14 槽。imm32 5c197e00 共 4 处写、64197e00 共 4 处写，[0x884d00] 引用仅 1 无装载、第二 vptr 分派链 0。初始踏勘首 dword 0x7fa9b8 与算术 0x5518/0x84 错均被两卡独立订正。
+- 子代理：free 1268/1269 申请80实跑14/5轮无 OVERTIME；审计 1270 申请50实跑28轮 OVERTIME 8.03 vs 8.0，C2/C3/C4/C5/C6/C7/C8 CONFIRMED，C1/C9/C10 PARTIAL 为子代理报告文字瑕疵经主会话复算。主会话 lead_recalc 100 PASS/0 FAIL + 审计清单 12/13 PASS（自算窗口错重算订正）。
+- 写入：四件套 2.409/§1462/ABC/R293AI，wx 备份+sha/CR 断言，CR 1081/337/137/0/2952。证据 _r293/r293ai/EVIDENCE_R293AI.md。
+
+
+
+## R293AJ · 静态本体：0x7e195c 扩展槽调用者与三处双 vptr 写
+
+- 主攻：14 扩展槽中 8 目标 41 条 E8 直接引用（0x5bda80=12/0x5bdc80=11/0x654490=8/0x565b00=3/0x5bdaa0=2/0x577920=2/0x653f50=2/0x56bbe0=1），E9=0，全部 ecx=0x87f7e8；6 目标零直接引用。三处 [this]=0x7e1964 与 [this+0x5518]=0x7e195c 写为同一 this 连续双 vptr 写，三入口 E8 caller 0/1/1，0x42d170 的 18 caller 全为 ecx=0x87e8b8。
+- 子代理：free 1272/1273 申请80实跑16/23轮（1273 OVERTIME 8.6'），审计 1274 申请50实跑26轮 OVERTIME 14.18'；C2/C3/C4/C5/C6/C7/C9/C10 CONFIRMED、C1/C8/C11 PARTIAL 文字瑕疵经主会话复算订正。lead_recalc 43 PASS/0 FAIL。
+- 写入：四件套 2.410/§1463/ABD/R293AJ；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0，看板 257 行，归档 CR=2952。证据 _r293/r293aj/EVIDENCE_R293AJ.md。
+
+## R293AK · 静态本体：六目标零静态引用与两族 imm 引用画像
+
+- 主攻：六个零 E8/E9 扩展目标在 TSV 裸字节/操作数文本 0 命中、槽地址 imm 装载 0 处、EXE .text 内 0 处，.rdata 对齐虚表指针命中 3/9/1/8/8/2；0x87f7e8/0x87e8b8 的 mov ecx 为 3691/28、ff /2 伴随 182/0、全局写 1/0、.data 初值 0x310030/0x409，函数边界重合 10 处。cardB 把无全局写误标 FAIL 并写 CANNOT_TYPE，主会话复算订正为引用画像可区分但非函数级互斥。
+- 子代理：free 1276/1277 申请80实跑13/14轮（1277 OVERTIME 10.2'），审计 1278 申请50轮；主会话 lead_recalc 50 PASS/0 FAIL、audit_recalc 33 PASS/0 FAIL。
+- 写入：四件套 2.411/§1464/ABE/R293AK；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0，看板 255 行，归档 CR=2952。证据 _r293/r293ak/EVIDENCE_R293AK.md。
+
+
+## R293AL · .rdata 虚表数组归属与 ret 边界核验
+
+- 主攻：六目标 31 处 4 字节对齐出现全落 .rdata，0x7e195c 基表槽号 18/19/23/24/26/28，0x7edff4/0x7f10d4 等窗口仅部分槽重合且无写点/操作数引用；静态只固化虚表数据用途。10 处 ret 近似边界全为真 ret 类指令边界，E8/E9 落点 0，不能声称符号级函数入口；0x87f7e8/0x87e8b8 画像 3691/28、写点 1/0 可区分但不完全互斥。
+- 子代理：free 1280/1282 申请80实跑7/23轮（1282 OVERTIME 8.25 分），审计 1283 无产物；主会话 lead_recalc 14 PASS/0 FAIL。
+- 写入：四件套 2.412/§1465/ABF/R293AL；wx 备份+sha/CR 断言+回读全过，CR 1081/337/137/0，看板 266 行，归档 CR=2952。证据 _r293/r293al/EVIDENCE_R293AL.md。
+

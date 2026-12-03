@@ -52571,3 +52571,54 @@ Q2 分配/释放器宿主界面：主会话复算 0x7c8e17 2832 call/1672 宿主
 - 静态 Q1：0x5c5990 属 0x7ee350 slot0，析构器内写 0x7ee3b0 为另一虚表，H1 否证、跨虚表 H2 成立；0x7ee3b0 96B 无 0x5c5990。
 - 静态 Q2：0x5d5f30/0x5d6130 入边 16/1 为真入口；计入 callee 0x5d89f0 写 0xabfda4 后四写顺序与已证三入口一致；0x5d86d0 arg1=元素数、arg2=已有缓冲，分配条件 arg1 非零且 arg2 为零。
 - free #1412 18轮、#1413 32轮无 OVERTIME；audit #1414 35轮 OVERTIME 0.87 分，8 项 7 PASS/1 REFUTED；主会话 25/25 PASS 加 B3/B1 复算。证据 _r298/EVIDENCE_R298.md。门禁/FACT_INDEX 不回填。
+## §1497（R295）· 虚表族独立性与容器族扩展
+
+- 静态 Q1：0x7ee350 与 0x7ee3b0 两虚表向量仅 2/24 槽相等、写回点 1 vs 4、slot0 0x5c5990 vs 0x5c5940，H2 sibling 成立、H1 否证。
+- 静态 Q2：0x5d7e50/0x5d7590 四全局写簇 4/4、E8 入边 1/6、E9 伪边 0，均为真入口；0x5d5b20 为 .text 回调入口（字节匹配、16 条到 ret、注册于 0x5d7d0d→0x5d7d12 call 0x7c978a）。
+- free #1416 24轮、#1417 10轮无 OVERTIME；审计 #1418 deepseek/audit 51轮751秒 error_max_turns（OVERTIME 4.52 分，任务标 failed），但产物 audit.py/audit.txt 9/9 PASS、自测 0 失败，主会话已复算全部 9 项底层数字一致。 主会话 A 17/17、B 25/25 PASS。证据 _r295/new295/EVIDENCE_R295_NEW.md。门禁/FACT_INDEX 不回填。
+
+
+## §1498（R295 第二轮）· 虚表槽分发判据与回调消费否定
+
+- Q1：0x7ee350 槽偏移全 24 个均有间接 call/jmp 命中（10998/26），但唯一写回 0x5c1530 目标是 [esi] 位移 0x0；817 个 offset-0 间接 call 中仅 0x7ac571 用 esi，属另一对象上下文，故只成立位移级条件 H2，不绑定对象身份。
+- Q2：0x5d7e50/0x5d7590 直接入边 1/6 不对称，四全局间接派发到 0x5d5b20 为 0；回调字面以 LE 字节 push 形式出现 17 处，注册语义成立、消费未证。
+- free #1420 23轮、#1421 13轮，审计 #1422 32轮；主会话 9 组 PASS 并订正 B5 标签。证据 _r295/round2/EVIDENCE_R295_ROUND2.md。门禁/FACT_INDEX 不回填。
+
+
+## §1499 R295 round3: 0x7ee350 store/call non-link and 0x5d7590 six-caller unrolled cluster
+
+- 0x7ee350 has exactly one immediate store (0x5c1530) but the 0x7ac571 call uses esi freshly reloaded from [edi+0x80]; no shared direct caller between initializer and call-site function; H1 refuted, H2 holds at the static-path level.
+- 0x5d7590 six direct E8 callers share one enclosing body, spacing 44 bytes, five repeated 0x7b4630/0x5d7590/0x7b46f0 helper triples; literal function start 0x5d7cd7 is nop padding, semantic prologue 0x5d7ce0. H1 holds as one unrolled dispatcher body.
+- free #1424 35 turns / #1425 13 turns, audit #1426 28 turns (all no OVERTIME), lead recalc 35/35 PASS. Evidence _r295/round3/EVIDENCE_R295_ROUND3.md. Gate 2 FAIL not backfilled, FACT_INDEX unchanged, V657 not rolled back.
+
+## §1500 R295 round4: six dispatcher triples strata and vtable correspondence
+- Six 0x7b4630/0x5d7590/0x7b46f0 triples inside 0x5d7ce0 body are six distinct mode registrations in Battle to Cooperative order. Push labels strictly descending 0x830c00, 0x830bf4, 0x830bec, 0x830be4, 0x830bd8, 0x830bcc; vtable pointers strictly descending 0x7eeebc to 0x7eee80 step 0xc; slot0 and slot1 each six distinct dwords.
+- Card A H2 flags a real first-triple offset deviation: vtable store [esp+0x10] versus edx source [esp+0xc] and ecx [esp+0xc]; card B H1 holds for sequence ordering and one-to-one correspondence. Both verdicts coexist; no measured number conflicts. 0x830bf0 is trailing e of Siege, not a pushed label.
+- Free #1428 35 turns, #1429 21 turns, audit #1430 28 turns all no OVERTIME; lead recalc 27/27 PASS. Audit B3 REFUTED (cardA.txt missing DONE) confirmed by main session, data verdict unaffected. Evidence _r295/round4/EVIDENCE_R295_ROUND4.md. Gate 2 FAIL (C16/C16b) not backfilled.
+
+## §1501 R295 round5: helper slot alignment and vptr consumption
+
+- Six triples in the 0x5d7ce0 unrolled body are distinct registrations but not a clean template: T1 vtable store [esp+0x10] versus edx source [esp+0xc], while T2..T6 align. Helper ecx slot is 0xc for T1 and 0x8 for T2..T6. Card A H2.
+- 0x5d7590 consumes edx only as an opaque argument: 472-instruction body, three indirect calls none from saved edx, zero references to the six mode vtables. Card B H2.
+- Free #1432 26 turns, #1433 15 turns no OVERTIME; audit #1434 7/8 PASS plus one precision REFUTED item verified by main-session recompute; lead 23/23 PASS. Evidence _r295/round5/EVIDENCE_R295_ROUND5.md.
+
+
+## §1502 R295 round6: saved-edx provenance refuted, shared esi operand retained
+
+- Free #1436 14 turns and #1437 12 turns (hy4flash-free, no OVERTIME) delivered shared-operand and callee-profile evidence; audit #1438 21 turns no OVERTIME refuted the edx provenance and fallthrough narrative. Lead recompute 15/15 PASS.
+- 0x5d759a writes edx to absolute slot -0xb0 and 0x5d75aa writes ecx-derived esi to -0xb8; the two slots are distinct. 0x5d7655 is entered only by jl from 0x5d7c7a because 0x5d7653 is a two-byte jmp. The saved-edx claim is REFUTED; the same esi value being pushed to both callees is retained.
+- E8 byte rel32 at 0x5d766b and 0x5d76a9 resolves to 0x526d90 and 0x528c00. Callee profiles are 84 instructions/6 E8/ret 0xc and 146/11/ret 0x10; whole-text callers are 3 and 67. Semantic role names remain unproven. Evidence _r295/round6/EVIDENCE_R295_ROUND6.md.
+
+
+## §1503 R295 round7: back-edge stack slot aliases esi store, not saved edx
+
+- Free #1440 36 turns with OVERTIME 10.08 min and #1441 31 turns no OVERTIME (hy4flash-free) delivered independent ESP-depth and callee-argument evidence; DeepSeek audit #1442 25 turns no OVERTIME, P1..P7 12/12 PASS. Lead rerun of audit.py reproduces 12/12 and lead recompute is 24/24 PASS.
+- With depth = entry_esp minus current_esp and first-ret call compensation, 0x5d759a has depth 0x11c and slot -0xb0, 0x5d75aa depth 0x120 and slot -0xb8, 0x5d7655 depth 0x124 and slot -0xb8. The 0x5d7655 read therefore aliases the ecx-derived esi slot, not the saved-edx slot.
+- 0x526d90 and 0x528c00 consume the shared operand as an object pointer through 0x7b5440, whose [ecx] field is a string pointer with NULL fallback 0x889f64. Concrete INIClass naming and runtime object identity are not promoted. Evidence _r295/round7/EVIDENCE_R295_ROUND7.md.
+
+
+## §1504 R295 round8: zero-fill fallback and second 0x528c00 caller
+
+- Free #1444 22 turns and #1445 25 turns (hy4flash-free, no OVERTIME) delivered independent default-dword and caller-provenance evidence; DeepSeek audit #1446 21 turns OVERTIME 0.77 min, P1..P8 8/8 PASS. Lead rerun byte-identical, lead recompute 8/8 PASS.
+- 0x889f64 is a virtual-only .data tail dword 48996 bytes past raw end, loader zero-filled to 0x00000000. It is not a string pointer. The 695 corpus refs classify as 631 pushes, 46 immediate-to-register, 18 bracketed.
+- 0x528c00 has 67 direct E8 callers; 0x5d76a9 is not unique. A second caller 0x4f1fe1 pushes esi from [esp+0x24], distinct from [esp+0x6c] at 0x5d76a9. The callee calls 0x7b5440 three times with arg3, arg2, arg1 respectively; round7 arg1 claim is retained. Evidence _r295/round8/EVIDENCE_R295_ROUND8.md.

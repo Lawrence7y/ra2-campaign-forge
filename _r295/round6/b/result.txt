@@ -1,0 +1,79 @@
+R295 ROUND6 CARD B - INDEPENDENT STATIC VERIFICATION
+PE: ra2bench/gamemd.exe
+PE sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PE size: 4825360 bytes; image base 0x400000; .text VA 0x401000 raw 0x1000 size 0x3e0000
+Method: VA->file offset by VA-0x400000 within .text; raw rel32 little-endian signed arithmetic;
+        disasm_lite for callee bodies; detail decode only on the 107-byte caller window.
+
+=== TASK 1: raw E8 rel32 decode at call sites ===
+0x5d766b: bytes=e820f7f4ff rel32=-723168 (0xfff4f720) target=0x5d766b + 5 + rel32 = 0x526d90
+0x5d76a9: bytes=e85215f5ff rel32=-715438 (0xfff51552) target=0x5d76a9 + 5 + rel32 = 0x528c00
+
+=== TASK 2: detail decode window 0x5d7655..0x5d76b2, esi def-use ===
+address   bytes          mnemonic  operands                     esi-role
+0x5d7655  8b74246c       mov      esi, dword ptr [esp + 0x6c] WRITE
+0x5d7659  8b4c2438       mov      ecx, dword ptr [esp + 0x38] -
+0x5d765d  8d542420       lea      edx, [esp + 0x20]           -
+0x5d7661  51             push     ecx                         -
+0x5d7662  56             push     esi                         READ
+0x5d7663  52             push     edx                         -
+0x5d7664  8d8c2484000000 lea      ecx, [esp + 0x84]           -
+0x5d766b  e820f7f4ff     call     0x526d90                    -
+0x5d7670  8d4c2420       lea      ecx, [esp + 0x20]           -
+0x5d7674  e807ec1d00     call     0x7b6280                    -
+0x5d7679  8d4c2410       lea      ecx, [esp + 0x10]           -
+0x5d767d  8bf8           mov      edi, eax                    -
+0x5d767f  e89ccf1d00     call     0x7b4620                    -
+0x5d7684  8d4c2448       lea      ecx, [esp + 0x48]           -
+0x5d7688  68649f8800     push     0x889f64                    -
+0x5d768d  e89ecf1d00     call     0x7b4630                    -
+0x5d7692  8d442410       lea      eax, [esp + 0x10]           -
+0x5d7696  8d4c2448       lea      ecx, [esp + 0x48]           -
+0x5d769a  50             push     eax                         -
+0x5d769b  8d542424       lea      edx, [esp + 0x24]           -
+0x5d769f  51             push     ecx                         -
+0x5d76a0  52             push     edx                         -
+0x5d76a1  56             push     esi                         READ
+0x5d76a2  8d8c2488000000 lea      ecx, [esp + 0x88]           -
+0x5d76a9  e85215f5ff     call     0x528c00                    -
+0x5d76ae  8d4c2448       lea      ecx, [esp + 0x48]           -
+0x5d76b2  8bf0           mov      esi, eax                    WRITE
+decoded instructions in window (inclusive): 27
+esi WRITES: 0x5d7655 mov esi, dword ptr [esp + 0x6c]; 0x5d76b2 mov esi, eax
+esi READS : 0x5d7662 push esi; 0x5d76a1 push esi
+push esi addresses: 0x5d7662; 0x5d76a1
+esi writes strictly between push at 0x5d7662 and push at 0x5d76a1: 0
+shared operand reachability: CONFIRMED - one esi value loaded at 0x5d7655 feeds both pushes
+
+=== TASK 3: callee bounds via disasm_lite forward scan to first ret, byte-anchored E8 pass ===
+callee 0x526d90: first ret at 0x526e6f (op_str=0xc, bytes=c20c00); instructions including ret=84; span 0x526d90..0x526e72 (226 bytes)
+  raw 0xE8 byte occurrences in body: 6 -> 0x526da0(lite-call), 0x526dd9(lite-call), 0x526df5(lite-call), 0x526e05(lite-call), 0x526e1c(lite-call), 0x526e62(lite-call)
+  byte-anchored + disasm_lite-confirmed direct E8 calls: 6
+  of those, also on linear-sweep instruction boundaries: 6
+  targets: 0x526da0 -> 0x7b5440, 0x526dd9 -> 0x4a1de0, 0x526df5 -> 0x52b600, 0x526e05 -> 0x52b620, 0x526e1c -> 0x52b430, 0x526e62 -> 0x7b4630
+  card A comparison: instructions 84 vs 84 MATCH; E8 6 vs 6 MATCH; ret 0xc vs 0xc MATCH
+callee 0x528c00: first ret at 0x528dbd (op_str=0x10, bytes=c21000); instructions including ret=146; span 0x528c00..0x528dc0 (448 bytes)
+  raw 0xE8 byte occurrences in body: 11 -> 0x528c13(lite-call), 0x528c23(lite-call), 0x528c35(lite-call), 0x528c8e(lite-call), 0x528cb7(lite-call), 0x528cce(lite-call), 0x528d04(lite-call), 0x528d20(lite-call), 0x528d30(lite-call), 0x528d47(lite-call), 0x528dac(lite-call)
+  byte-anchored + disasm_lite-confirmed direct E8 calls: 11
+  of those, also on linear-sweep instruction boundaries: 11
+  targets: 0x528c13 -> 0x7b5440, 0x528c23 -> 0x7b5440, 0x528c35 -> 0x7b5440, 0x528c8e -> 0x4a1de0, 0x528cb7 -> 0x52b4f0, 0x528cce -> 0x52b170, 0x528d04 -> 0x4a1de0, 0x528d20 -> 0x52b600, 0x528d30 -> 0x52b620, 0x528d47 -> 0x52b390, 0x528dac -> 0x7b48d0
+  card A comparison: instructions 146 vs 146 MATCH; E8 11 vs 11 MATCH; ret 0x10 vs 0x10 MATCH
+
+=== TASK 4: ret widths and minimum stack arguments vs caller pushes ===
+0x526d90: ret 0xc -> callee pops 12 bytes -> minimum 3 dword stack args; caller pushes 3 dwords at 0x5d7661, 0x5d7662, 0x5d7663 -> CONSISTENT
+0x528c00: ret 0x10 -> callee pops 16 bytes -> minimum 4 dword stack args; caller pushes 4 dwords at 0x5d769a, 0x5d769f, 0x5d76a0, 0x5d76a1 -> CONSISTENT
+role separation: 0x526d90 has 84 instructions / 6 direct calls; 0x528c00 has 146 instructions / 11 direct calls; distinct bodies and ret widths.
+
+=== TASK 5: positive and negative controls ===
+POS rel32 at 0x5d766b -> 0x526d90; expected 0x526d90 -> PASS
+POS prologue bytes at 0x5d7590: actual=81ec14010000 expected=81ec14010000 -> PASS
+NEG corrupt rel32 00000000 at 0x5d766b -> target 0x5d7670; equals 0x526d90? False -> PASS
+NEG fabricated function 0x59999999: VA->offset=None, bytes read=0, decoded instructions=0 -> PASS
+
+=== VERDICT ===
+Independent method confirms shared esi operand feeding both callees: YES
+Independent method confirms distinguishable static callee roles: YES
+All controls and card A count agreement: PASS
+OUTPUT BODY SHA256: b3f0b617ea0f7e416107633d7e89f382aff0dc27d2af8eca7547c75003f823e3
+SCRIPT SHA256: 95522bd4d88776237768cafacc3e27b8fd5c2ffa532c48db13a8e26c17c0f093
+DONE

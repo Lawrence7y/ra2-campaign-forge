@@ -1,0 +1,136 @@
+================================================================================
+R295 round8 CROSS-FAMILY AUDIT  (auditor=deepseek-v4.1-flash, role=audit, read-only)
+cards: a/SUMMARY_A.md (task1444)  b/SUMMARY_B.md (task1445)
+================================================================================
+
+## P1  PE / corpus identity
+PE  ra2bench/gamemd.exe  size=4825360  sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+TSV _r281_lead/insn.tsv  newline_count=1392706 (== 'wc -l' iff file ends in LF)  LF_only=True  sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+expect PE  = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+expect TSV = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+expect lines = 1392706
+[P1] PASS PE sha MATCH ; corpus sha MATCH ; lines 1392706 vs 1392706 ; LF-only True
+SEC .text    virtVA=[0x00401000,0x007e038d) VS=0x3df38d rawVA=[0x00401000,0x007e1000) rsz=0x3e0000
+SEC .rdata   virtVA=[0x007e1000,0x00811074) VS=0x030074 rawVA=[0x007e1000,0x00812000) rsz=0x031000
+SEC .data    virtVA=[0x00812000,0x00b79be4) VS=0x367be4 rawVA=[0x00812000,0x0087e000) rsz=0x06c000
+SEC .rsrc    virtVA=[0x00b7a000,0x00b92128) VS=0x018128 rawVA=[0x0087e000,0x00897000) rsz=0x019000
+SEC .detour  virtVA=[0x00b93000,0x00b95718) VS=0x002718 rawVA=[0x00897000,0x0089a000) rsz=0x003000
+ImageBase=0x400000 SizeOfImage=0x796000 SizeOfHeaders=0x1000
+
+## P2  VA 0x889f64 placement + bytes-beyond-raw delta
+.data virtVA=[0x00812000,0x00b79be4)  rawVA=[0x00812000,0x0087e000)  raw_sz=0x6c000  virt_sz=0x367be4
+0x889f64 in .data VIRTUAL range = True
+0x889f64 in .data RAW     range = False
+delta = 0x889f64 - 0x87e000 = 0xbf64 = 48996 decimal
+card A claim = 48996 decimal (0xbf64) -> equal = True
+cross-check: virtual size delta past VA = 0x2efc80 = 3079296 decimal (not the card's figure)
+naive file offset = VA - ImageBase = 0x489f64 ; raw section at that offset = .rsrc rawVA=[0x0087e000,0x00897000)
+naive offset < file size = True ; raw bytes there = 9000640080000d0029056d0073006300
+[P2] PASS .data virtual-only at 0x889f64 (raw ends 0x87e000), delta=48996 decimal (card A 48996, equal); naive off 0x489f64 in .rsrc
+
+## P3  effective load-time dword at 0x889f64 under loader zero-fill
+VA beyond SizeOfRawData backing but inside VirtualSize -> loader zero-fills to 0x00
+effective loaded dword = 0x00000000
+bytes physically at naive file offset (belong to .rsrc, NOT to the loaded page) = 0x00640090
+V=0x00000000  in any section VIRTUAL range: None  in any section RAW range: None
+V interpreted as NUL-terminated printable ASCII -> NOT_FILE_BACKED (no raw backing -> cannot be a string pointer target) (sample=None)
+[P3] PASS effective dword=0x00000000; not a mapped section VA (None); not a printable string (NOT_FILE_BACKED (no raw backing -> cannot be a string pointer target)) => card A H2 stands
+
+## corpus single pass
+lines parsed=1392706 bad=0 ; E8 calls decoded=68245
+E8 callers: 0x528c00=67  0x526d90=3  0x7b5440=123
+
+## P4  references to literal 0x889f64
+total=695   push=631   immediate-to-register(mov/lea reg,0x889f64)=46   bracketed-memory=18   other=0
+sum of classes=695 == total 695 -> True
+second opinion by operand shape: {'bare_imm': 631, 'imm_to_reg': 46, 'bracket': 18}
+[P4] PASS refs=695 (695) push=631 (631) imm2reg=46 (46) mem=18 (18) other=0 (0)
+
+## P5  rel32 re-decode for 0x528c00 / 0x526d90 callers
+0x528c00 callers=67, rel32 mismatches=0
+0x526d90 callers=3, rel32 mismatches=0
+0x526d90 call sites: 0x5cf479(e81279f5ff), 0x5d766b(e820f7f4ff), 0x76caab(e8e0a2dbff)
+0x528c00 caller VAs: 4f1d7b 4f1fe1 4f208e 4f2ced 4f2d5c 4f32a4 4f32e9 4f332e 4f337c 4f33ca 4f38f9 4f39c1 4f3bf3 5cefc9 5cf10e 5cf162 5cf284 5cf2e0 5cf42c 5cf4c7 5cf9f0 5cfa65 5cfaf0 5cfb63 5cfbef 5cfcf4 5cfd69 5cfe50 5cffb5 5d76a9 69a659 768236 768287 7682dc 768343 768643 768713 7687a0 76881a 7688d8 768a21 768ae1 768b84 768bc9 768c0f 768c7e 768cc3 768dd9 768f91 76c555 76cae0 76cc4b 76ccbb 76cd0d 770655 770774 77089d 771114 7711fd 77884f 77890c 778956 778bcf 778dd1 778e24 779c3d 779ebd
+[P5] PASS 0x528c00 direct E8 callers=67 (card 67); 0x526d90=3 (card 3); rel32 mismatch=0
+
+## P6  byte/structural anchors
+0x5d76a9 corpus line = (6125225, 'e85215f5ff', 'call', '0x528c00')
+  0x5d76a9 bytes == 'e85215f5ff' -> True ; decoded target=0x528c00
+0x5d76a1 corpus line = (6125217, '56', 'push', 'esi') -> push esi = True
+first ret at/after 0x528c00 = (5410237, 'c21000', 'ret', '0x10') (VA=0x528dbd bytes=c21000) -> c21000@0x528dbd = True
+caller 0x5d76a9: push esi at 0x5d76a1 ; last write of esi = 0x5d7655: mov esi, dword ptr [esp + 0x6c]
+caller 0x4f1fe1: push esi at 0x4f1fde ; last write of esi = 0x4f1fcf: mov esi, dword ptr [esp + 0x24]
+last-write operands differ -> True
+[P6] PASS e85215f5ff@0x5d76a9=True ; push esi@0x5d76a1 ; ret c21000@0x528dbd ; 0x4f1fe1 push esi@0x4f1fde ; esi last-writes differ=True (mov esi, dword ptr [esp + 0x6c] vs mov esi, dword ptr [esp + 0x24])
+
+## P7  stack-argument order under 'ret 0x10' (4 stack args)
+push sequence before the E8 at 0x5d76a9 (address order, earliest first):
+  push#1 0x005d769a  push eax                      bytes=50
+  push#2 0x005d769f  push ecx                      bytes=51
+  push#3 0x005d76a0  push edx                      bytes=52
+  push#4 0x005d76a1  push esi                      bytes=56
+=> last push (arg1, first stack slot)  = 0x5d76a1 push esi
+=> second-to-last push (arg2)          = 0x5d76a0 push edx
+=> third-from-last push (arg3)         = 0x5d769f push ecx
+=> callee ret = 0x10 -> 4 dwords popped by ret; no caller-side add esp for args
+
+callee prologue simulation (argN is at [E+4N]; esp = E - consumed):
+  0x00528c00  sub  esp,0x418            esp_before=0x0 -> esp_after=0x418
+  0x00528c06  push ebx                  esp_before=0x418 -> esp_after=0x41c
+  0x00528c07  push ebp                  esp_before=0x41c -> esp_after=0x420
+  0x00528c0a  push esi                  esp_before=0x420 -> esp_after=0x424
+  0x00528c0b  mov  ecx, dword ptr [esp + 0x430] base=0x424  [esp+0x430] = arg3
+  0x00528c12  push edi                  esp_before=0x424 -> esp_after=0x428
+  0x00528c13  call 0x7b5440 (ecx = arg3)
+  0x00528c18  mov  ecx, dword ptr [esp + 0x430] base=0x428  [esp+0x430] = arg2
+  0x00528c23  call 0x7b5440 (ecx = arg2)
+  0x00528c28  mov  ecx, dword ptr [esp + 0x42c] base=0x428  [esp+0x42c] = arg1
+  0x00528c35  call 0x7b5440 (ecx = arg1)
+base after sub+push ebx/ebp/esi (0x424): arg1=[esp+0x428] arg2=[esp+0x42c] arg3=[esp+0x430] arg4=[esp+0x434]
+base after additional push edi (0x428): arg1=[esp+0x42c] arg2=[esp+0x430] arg3=[esp+0x434] arg4=[esp+0x438]
+0x528c0b/0x528c18 -> mov ecx, dword ptr [esp + 0x430] / mov ecx, dword ptr [esp + 0x430]
+0x528c28        -> mov ecx, dword ptr [esp + 0x42c] ; 0x528c35 -> call 0x7b5440
+0x528c13        -> call 0x7b5440 ; 0x528c23 -> call 0x7b5440
+
+sub-assertions of P7:
+  A) final push before E8 (0x5d76a1 push esi) is stack arg1  -> TRUE
+  B) second-to-last push (0x5d76a0 push edx) is stack arg2   -> TRUE
+  C) arg1 maps to [esp+0x42c], loaded at 0x528c28            -> TRUE
+  D) arg2 maps to [esp+0x430], loaded at 0x528c18            -> TRUE
+  0x7b5440 call sites, the ecx load that feeds each, and the arg it carries:
+    0x00528c13  ecx from 0x00528c0b = arg3
+    0x00528c23  ecx from 0x00528c18 = arg2
+    0x00528c35  ecx from 0x00528c28 = arg1
+  => 0x528c0b loads [esp+0x430] with base 0x424 (push edi at 0x528c12 has NOT run yet) = arg3 -> call@0x528c13
+  => 0x528c18 loads [esp+0x430] with base 0x428 (post push edi)                = arg2 -> call@0x528c23
+  => 0x528c28 loads [esp+0x42c] with base 0x428                                = arg1 -> call@0x528c35
+  => arg1, arg2 and arg3 are each passed to 0x7b5440 once; 'the one passed' is non-unique
+[P7] PASS REQUIRED FACTS CONFIRMED: final push esi@0x5d76a1 = arg1 = [esp+0x42c] (mov ecx at 0x528c28, call 0x528c35); second-to-last push edx@0x5d76a0 = arg2 = [esp+0x430] (mov ecx at 0x528c18, call 0x528c23). CARD IMPRECISION (not fatal): card B presents arg2 as 'the one' passed to 0x7b5440 and says 0x528c0b loads the 2nd arg; in fact 0x7b5440 is called 3x (arg3@0x528c13, arg2@0x528c23, arg1@0x528c35) and 0x528c0b loads arg3 (pre-push-edi base 0x424)
+
+## P8  exec-card verdict support
+card A verdict H2 (0x889f64 holds neither a section VA nor a printable-string pointer):
+  P2=PASS P3=PASS -> effective dword 0x00000000 via zero-fill, 48996 bytes past raw end.
+card B verdict H2 (>=2 direct 0x528c00 call sites with distinct arg1 provenance):
+  P5=PASS: 0x528c00 callers=67 (>=2) ; P6=PASS: 0x4f1fe1 pushes esi with last write 'mov esi, dword ptr [esp + 0x24]' vs 0x5d76a9 'mov esi, dword ptr [esp + 0x6c]'
+checkpoints NOT supported: none
+card-B claims not supported (list):
+  1. SUMMARY_B.md line 'at 0x528c0b loads [esp+0x430] (the 2nd stack argument) into ecx' -> that slot is arg3 at that
+     program point (push edi at 0x528c12 has not executed yet, base=0x424). The 2nd-argument load is at 0x528c18.
+  2. SUMMARY_B.md 'the second-to-last push is stack arg2 ... the one passed to 0x7b5440 as ecx' -> arg2 is passed
+     (0x528c23) but arg3 (0x528c13) and arg1 (0x528c35) are passed too; the 0x528c35 call is fed by arg1.
+  3. Hence round7's original 'arg1 is passed to 0x7b5440' is NOT refuted: it holds at 0x528c28/0x528c35.
+card-A claims not supported: none (all 695/631/46/18, 48996, and zero-fill numbers reproduce exactly).
+[P8] PASS both verdicts H2/H2 stand on their own evidence (P2/P3, P5/P6); 0 unsupported checkpoint(s): []
+
+================================================================================
+CHECKPOINT SUMMARY
+P1 PASS | PE sha MATCH ; corpus sha MATCH ; lines 1392706 vs 1392706 ; LF-only True
+P2 PASS | .data virtual-only at 0x889f64 (raw ends 0x87e000), delta=48996 decimal (card A 48996, equal); naive off 0x489f64 in .rsrc
+P3 PASS | effective dword=0x00000000; not a mapped section VA (None); not a printable string (NOT_FILE_BACKED (no raw backing -> cannot be a string pointer target)) => card A H2 stands
+P4 PASS | refs=695 (695) push=631 (631) imm2reg=46 (46) mem=18 (18) other=0 (0)
+P5 PASS | 0x528c00 direct E8 callers=67 (card 67); 0x526d90=3 (card 3); rel32 mismatch=0
+P6 PASS | e85215f5ff@0x5d76a9=True ; push esi@0x5d76a1 ; ret c21000@0x528dbd ; 0x4f1fe1 push esi@0x4f1fde ; esi last-writes differ=True (mov esi, dword ptr [esp + 0x6c] vs mov esi, dword ptr [esp + 0x24])
+P7 PASS | REQUIRED FACTS CONFIRMED: final push esi@0x5d76a1 = arg1 = [esp+0x42c] (mov ecx at 0x528c28, call 0x528c35); second-to-last push edx@0x5d76a0 = arg2 = [esp+0x430] (mov ecx at 0x528c18, call 0x528c23). CARD IMPRECISION (not fatal): card B presents arg2 as 'the one' passed to 0x7b5440 and says 0x528c0b loads the 2nd arg; in fact 0x7b5440 is called 3x (arg3@0x528c13, arg2@0x528c23, arg1@0x528c35) and 0x528c0b loads arg3 (pre-push-edi base 0x424)
+P8 PASS | both verdicts H2/H2 stand on their own evidence (P2/P3, P5/P6); 0 unsupported checkpoint(s): []
+AUDIT_VERDICT=SUPPORTED
+DONE-AUDIT

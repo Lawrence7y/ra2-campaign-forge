@@ -1,0 +1,113 @@
+
+=== R295 round3 cross-family audit (read-only) ===
+audit time: 2026-12-03T16:49:24
+PE        : /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+CORPUS    : /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+PE size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+CORPUS size=41996367 sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+CORPUS lines=1392706
+PE ImageBase=0x400000 sections: .text rva=0x1000 vs=0x3df38d raw=0x1000/0x3e0000; .rdata rva=0x3e1000 vs=0x30074 raw=0x3e1000/0x31000; .data rva=0x412000 vs=0x367be4 raw=0x412000/0x6c000; .rsrc rva=0x77a000 vs=0x18128 raw=0x47e000/0x19000; .detour rva=0x793000 vs=0x2718 raw=0x497000/0x3000
+
+CLAIM A1: PASS
+  PE sha256 measured=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 MATCH
+  corpus sha256 measured=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e MATCH
+  corpus lines measured=1392706 expected=1392706 MATCH
+  cardA.py: exists size=14893 lines=349 CR=0 sha256=03bbcb7f65cdfdb27ad2067b155ca4136e8a2cc85f3750b20b55a14f0a68376e mtime=2026-12-03T16:46:05
+  cardA.txt: exists size=7046 lines=133 CR=0 sha256=b5eb875b21edfcb58c467793fe248cff1baf3ddc61faf8d5700e5fdf5713b5a3 mtime=2026-12-03T16:46:43
+  cardB.py: exists size=12140 lines=277 CR=0 sha256=66ef8b8f6689b242aac5e227fe3fd87223213c17a2a643e66a4490a8b0760563 mtime=2026-12-03T16:43:42
+  cardB.txt: exists size=11431 lines=137 CR=0 sha256=74ec085f2b92428963d969affdabfa8da47dacd197e68a944df7d717b33a0d2a mtime=2026-12-03T16:43:57
+
+CLAIM A2: PASS
+  corpus lines at VA 0x5c1530 = 1 [630477]
+  corpus bytes at 0x5c1530 = c70650e37e00 (expect c70650e37e00)
+  corpus operand line 630477 (verified by awk): "mov dword ptr [esi], 0x7ee350"
+  PE VA 0x7ee350 -> file offset 0x3ee350 (section .rdata rva=0x3e1000 raw=0x3e1000 delta 0); 24 dwords read, 96 bytes
+  dword[0] @0x7ee350 = 0x005c5990 (expect 0x005c5990) MATCH
+  first 4 dwords = 0x005c5990 0x005c55f0 0x005c5770 0x005c50d0
+
+CLAIM A3: PASS
+  corpus lines at VA 0x7ac571 = 1 [1313947]
+  corpus bytes at 0x7ac571 = ff16 (expect ff16, operand dword ptr [esi])
+  window = corpus lines 1313868..1313947 (80 lines ending at the call)
+  literal "7ee350" occurrences in window = 0
+  direct E8 edges to 0x5c1470 inside window = 0 []
+  E8 to 0x5c1470 corpus-wide = 1
+
+CLAIM A4: PASS
+  corpus lines at fabricated VA 0x12345678 = 0
+  PE aligned (off%4==0) dword == 0x78563412 : 0 ; unaligned occurrences: 0
+  corpus lines at fabricated VA 0x7ee354 = 0 ; any line containing literal "7ee354" = 0
+
+CLAIM B1: PASS
+  E8 edges total=68245 E9 edges total=3293 (linear corpus scan)
+  E8 edges to 0x5d7590 = 6 at callers 0x5d7d5a(line 666034), 0x5d7d86(line 666043), 0x5d7db2(line 666052), 0x5d7dde(line 666061), 0x5d7e0a(line 666070), 0x5d7e36(line 666079)
+  E9 edges to 0x5d7590 = 0 []
+  decoded target of each caller: 0x5d7d5a->0x5d7590, 0x5d7d86->0x5d7590, 0x5d7db2->0x5d7590, 0x5d7dde->0x5d7590, 0x5d7e0a->0x5d7590, 0x5d7e36->0x5d7590
+  target 0x5d7590 present as exact corpus VA: lines [665507]
+
+CLAIM B2: PASS
+  caller VAs = 0x5d7d5a, 0x5d7d86, 0x5d7db2, 0x5d7dde, 0x5d7e0a, 0x5d7e36
+  deltas = [44, 44, 44, 44, 44] (hex ['0x2c', '0x2c', '0x2c', '0x2c', '0x2c'])
+  all equal: True value=0x2c (decimal 44)
+
+CLAIM B3: PASS
+  PE file offset for VA 0x5d7590 = 0x1d7590 (VA-ImageBase, .text raw delta 0)
+  first 8 corpus insns at 0x5d7590: 665507:0x5d7590 81ec14010000 sub esp, 0x114 | 665508:0x5d7596 53 push ebx | 665509:0x5d7597 56 push esi | 665510:0x5d7598 8bf1 mov esi, ecx | 665511:0x5d759a 8954246c mov dword ptr [esp + 0x6c], edx | 665512:0x5d759e 68180a8300 push 0x830a18 | 665513:0x5d75a3 8d8c24b4000000 lea ecx, [esp + 0xb4] | 665514:0x5d75aa 89742468 mov dword ptr [esp + 0x68], esi
+  corpus bytes concat = 81ec1401000053568bf18954246c68180a83008d8c24b400000089742468
+  PE bytes          = 81ec1401000053568bf18954246c68180a83008d8c24b400000089742468
+  match=True (length 30 bytes)
+  fabricated VA 0x5d7591 corpus lines=0 ; decoded E8/E9 edges touching it=0 []
+
+CLAIM B4: PASS
+  caller 0x5d7d5a (line 666034): prev ret 0x5d7cd6 bytes=c3 (line 665987) -> start 0x5d7cd7 (line 665988, bytes=90)
+  caller 0x5d7d86 (line 666043): prev ret 0x5d7cd6 bytes=c3 (line 665987) -> start 0x5d7cd7 (line 665988, bytes=90)
+  caller 0x5d7db2 (line 666052): prev ret 0x5d7cd6 bytes=c3 (line 665987) -> start 0x5d7cd7 (line 665988, bytes=90)
+  caller 0x5d7dde (line 666061): prev ret 0x5d7cd6 bytes=c3 (line 665987) -> start 0x5d7cd7 (line 665988, bytes=90)
+  caller 0x5d7e0a (line 666070): prev ret 0x5d7cd6 bytes=c3 (line 665987) -> start 0x5d7cd7 (line 665988, bytes=90)
+  caller 0x5d7e36 (line 666079): prev ret 0x5d7cd6 bytes=c3 (line 665987) -> start 0x5d7cd7 (line 665988, bytes=90)
+  cluster count = 1
+  clusters = {'0x5d7cd7': ['0x5d7d5a', '0x5d7d86', '0x5d7db2', '0x5d7dde', '0x5d7e0a', '0x5d7e36']}
+  function end probe: 0x5d7e49 corpus lines=[666085] bytes=c3
+  card B self-reported numbers: cardB.txt: 'function start=0x5d7cd7' present=True; cardB.txt: 'cluster_count=1' present=True; cardB.txt: 'deltas=0x2c,0x2c,0x2c,0x2c,0x2c' present=True; cardB.txt: '0x5d7cd6' present=True; cardB.txt: '0x5d7e49' present=True; SUMMARY_B.md: '0x5d7cd7' present=True; SUMMARY_B.md: 'cluster count = **1**' present=True; SUMMARY_B.md: '44, 44, 44, 44, 44' present=True
+  extended rule (ret c3 + ret-imm16 c2xxxx, start=byte after ret): clusters={'0x5d7cd7': ['0x5d7d5a', '0x5d7d86', '0x5d7db2', '0x5d7dde', '0x5d7e0a', '0x5d7e36']}
+  extended rule agrees with card B rule: True
+  ret-like instructions between boundary line 665987 and last caller: 0 []
+  leading byte after ret 0x5d7cd6 = 90 ; first non-pad instruction VA per caller: 0x5d7d5a->0x5d7ce0 0x5d7d86->0x5d7ce0 0x5d7db2->0x5d7ce0 0x5d7dde->0x5d7ce0 0x5d7e0a->0x5d7ce0 0x5d7e36->0x5d7ce0
+  strict (skip 90/cc padding) clusters = 1 {'0x5d7ce0': 6}
+  NOTE: 0x5d7cd7 is nop padding per the card B rule (next instruction after ret); the real prologue begins at 0x5d7ce0. Cluster count is 1 under both readings.
+
+CLAIM B5: PASS
+  cardA.txt: size=7046 lines=133 last_line='DONE-A H2' has_DONE_marker=True has_H_verdict=True
+  cardB.txt: size=11431 lines=137 last_line='DONE-B VERDICT=H1' has_DONE_marker=True has_H_verdict=True
+  SUMMARY_A.md: exists=True size=2407 CR=0
+  SUMMARY_B.md: exists=True size=3270 CR=0
+
+=== SELF-TESTS ===
+P1 PASS : positive: PE@0x1d7590 starts 81ec14010000 and corpus agrees (81ec14010000 / 81ec14010000)
+P2 PASS : positive: known caller 0x5d7d5a decodes to 0x5d7590
+P3 PASS : positive: PE dword slot0 at 0x7ee350 = 0x5c5990 as claimed
+N1 PASS : negative: fabricated VA 0x12345678 has 0 corpus lines and 0 aligned PE dwords
+N2 PASS : negative: fabricated vtable 0x7ee354 has 0 corpus references
+N3 PASS : negative: 0 E9 edges to 0x5d7590 and 0 edges at fabricated 0x5d7591
+N4 PASS : negative: 80-line window before 0x7ac571 holds no 0x7ee350 literal and no E8->0x5c1470
+
+=== SUMMARY ===
+claims PASS: 8
+claims REFUTED: 0 []
+self-tests: 7/7 PASS
+
+=== DELIVERABLE SNAPSHOT (re-read at end of run) ===
+cardA.py: exists size=14893 lines=349 CR=0 sha256=03bbcb7f65cdfdb27ad2067b155ca4136e8a2cc85f3750b20b55a14f0a68376e mtime=2026-12-03T16:46:05 changed_during_audit=False
+cardA.txt: exists size=7046 lines=133 CR=0 sha256=b5eb875b21edfcb58c467793fe248cff1baf3ddc61faf8d5700e5fdf5713b5a3 mtime=2026-12-03T16:46:43 changed_during_audit=False
+SUMMARY_A.md: exists size=2407 lines=21 CR=0 sha256=4471ae3e3887eefea7cff1cddd5dddd163559ee34aca43a1102a06a3bcf7b461 mtime=2026-12-03T16:46:49 changed_during_audit=False
+cardB.py: exists size=12140 lines=277 CR=0 sha256=66ef8b8f6689b242aac5e227fe3fd87223213c17a2a643e66a4490a8b0760563 mtime=2026-12-03T16:43:42 changed_during_audit=False
+cardB.txt: exists size=11431 lines=137 CR=0 sha256=74ec085f2b92428963d969affdabfa8da47dacd197e68a944df7d717b33a0d2a mtime=2026-12-03T16:43:57 changed_during_audit=False
+SUMMARY_B.md: exists size=3270 lines=28 CR=0 sha256=1c493d4921e09c8fdf1110c0fbba5ed23d3697f94d98861b1a88301b4f36b477 mtime=2026-12-03T16:44:06 changed_during_audit=False
+
+REPRODUCE (single command each):
+  sha256sum ra2bench/gamemd.exe _r281_lead/insn.tsv
+  awk -F"\t" '$1=="5c1530"' _r281_lead/insn.tsv
+  grep -c 7ee354 _r281_lead/insn.tsv
+  python3 _r295/round3/audit/audit.py
+DONE-AUDIT R295-ROUND3
+DONE

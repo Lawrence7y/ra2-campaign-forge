@@ -112,8 +112,8 @@ WINDOWS = [
     ('A_body_0x5c5990', 0x5c5900, 0x5c5b80),
     ('B3_0x5d5b20', 0x5d5b00, 0x5d5ba0),
     ('B5_0x5d7000', 0x5d6c80, 0x5d7080),
-    ('B2_0x5d7590', 0x5d7500, 0x5d7d00),
     ('B4_registrar', 0x5d7ce0, 0x5d7d24),
+    ('B2_0x5d7590', 0x5d7500, 0x5d7ce0),
     ('B1_0x5d7e50', 0x5d7e00, 0x5d7f60),
     ('BAND_0x5d6000_0x5d8000', 0x5d6000, 0x5d8000),
 ]
@@ -374,6 +374,7 @@ def classify(mnem, ops, gw):
 
 def cluster(wname, lo, hi):
     writes = {gw: [] for gw in GLOB}
+    write_lines = {gw: [] for gw in GLOB}
     refs = []
     for va, ln, h, mnem, ops in window(wname, lo, hi):
         for gw in GLOB:
@@ -383,7 +384,8 @@ def cluster(wname, lo, hi):
             refs.append((ln, va, gw, h, mnem, ops, k))
             if k in ('W', 'M'):
                 writes[gw].append(va)
-    return writes, refs
+                write_lines[gw].append((ln, va))
+    return writes, refs, write_lines
 
 def edges(fva):
     return sorted(direct_edges[fva]), sorted(interior_edges[fva])
@@ -397,16 +399,27 @@ p('PREV_TERMINATOR before 0x5d7e50: %s' %
 bstart = (term[0] + len(term[1]) // 2) if term else None
 p('DERIVED_BOUNDARY_START 0x%08x (card claimed 0x5d7e4a) present_in_corpus=%s'
   % (bstart, bstart in win['B1_0x5d7e50']))
+pad = 0
+for va in sorted(win['B1_0x5d7e50']):
+    if va < bstart:
+        continue
+    ln, h, mnem, ops = win['B1_0x5d7e50'][va]
+    if va >= 0x5d7e50:
+        break
+    pad += len(h) // 2
+p('BOUNDARY_PADDING bytes=%d all_nop=%s -> real entry 0x5d7e50 (boundary_start is post-ret padding)'
+  % (pad, all(win['B1_0x5d7e50'][v][1] == '90' for v in win['B1_0x5d7e50']
+              if bstart <= v < 0x5d7e50)))
 fr, frh = first_ret('B1_0x5d7e50', 0x5d7e50, 0x5d8000)
 p('FIRST_RET from 0x5d7e50: 0x%08x bytes=%s (card claimed 0x5d7f1e)' % (fr, frh))
 for va, ln, h, mnem, ops in window('B1_0x5d7e50', 0x5d7e40, 0x5d7e60):
     p('  HDR line=%d VA=0x%08x bytes=%-16s %s %s' % (ln, va, h, mnem, ops))
 for va, ln, h, mnem, ops in window('B1_0x5d7e50', 0x5d7f18, 0x5d7f30):
     p('  TAIL line=%d VA=0x%08x bytes=%-16s %s %s' % (ln, va, h, mnem, ops))
-w1, refs1 = cluster('B1_0x5d7e50', bstart, fr + 1)
+w1, refs1, wl1 = cluster('B1_0x5d7e50', bstart, fr + 1)
 p('WRITE_CLUSTER coverage=%d/4' % sum(1 for gw in GLOB if w1[gw]))
 for gw in GLOB:
-    p('  G%08x writes=%s' % (gw, ','.join('0x%08x' % x for x in w1[gw]) or 'NONE'))
+    p('  G%08x writes=%s' % (gw, ','.join('0x%08x@line%d' % (va, ln) for ln, va in wl1[gw]) or 'NONE'))
 for ln, va, gw, h, mnem, ops, k in refs1:
     if k == 'R':
         p('  READREF line=%d VA=0x%08x %s %s [0x%08x]' % (ln, va, mnem, ops, gw))
@@ -441,17 +454,24 @@ p('PREV_TERMINATOR before 0x5d7590: %s' %
 bstart2 = (term[0] + len(term[1]) // 2) if term else None
 p('DERIVED_BOUNDARY_START 0x%08x (card claimed 0x5d7589) present_in_corpus=%s'
   % (bstart2, bstart2 in win['B2_0x5d7590']))
+pad2 = 0
+for va in sorted(win['B2_0x5d7590']):
+    if bstart2 <= va < 0x5d7590:
+        pad2 += len(win['B2_0x5d7590'][va][1]) // 2
+p('BOUNDARY_PADDING bytes=%d all_nop=%s -> real entry 0x5d7590'
+  % (pad2, all(win['B2_0x5d7590'][v][1] == '90' for v in win['B2_0x5d7590']
+               if bstart2 <= v < 0x5d7590)))
 fr2, frh2 = first_ret('B2_0x5d7590', 0x5d7590, 0x5d8000)
 p('FIRST_RET from 0x5d7590: 0x%08x bytes=%s (card claimed 0x5d7cc8)' % (fr2, frh2))
 for va, ln, h, mnem, ops in window('B2_0x5d7590', 0x5d7580, 0x5d75a0):
     p('  HDR line=%d VA=0x%08x bytes=%-16s %s %s' % (ln, va, h, mnem, ops))
 for va, ln, h, mnem, ops in window('B2_0x5d7590', 0x5d7cc0, 0x5d7cd8):
     p('  TAIL line=%d VA=0x%08x bytes=%-16s %s %s' % (ln, va, h, mnem, ops))
-w2, refs2 = cluster('B2_0x5d7590', bstart2, fr2 + 1)
+w2, refs2, wl2 = cluster('B2_0x5d7590', bstart2, fr2 + 1)
 p('WRITE_CLUSTER coverage=%d/4 window_insns=%d' % (sum(1 for gw in GLOB if w2[gw]),
                                                    len(window('B2_0x5d7590', bstart2, fr2 + 1))))
 for gw in GLOB:
-    p('  G%08x writes=%s' % (gw, ','.join('0x%08x' % x for x in w2[gw]) or 'NONE'))
+    p('  G%08x writes=%s' % (gw, ','.join('0x%08x@line%d' % (va, ln) for ln, va in wl2[gw]) or 'NONE'))
 for ln, va, gw, h, mnem, ops, k in refs2:
     p('  REF line=%d VA=0x%08x %s %s [0x%08x] kind=%s' % (ln, va, mnem, ops, gw, k))
 e8_2, int_2 = edges(0x5d7590)
@@ -502,8 +522,28 @@ for va in sorted(win['B3_0x5d5b20']):
     if mnem == 'ret':
         retva = va
         break
-p('EXACT_ENTRY_WALK from 0x5d5b20: ret at 0x%08x, ret is instruction #%d (card: 16)'
+p('EXACT_ENTRY_WALK from 0x5d5b20: ret at 0x%08x, ret is instruction #%d LINEAR COUNT (card: 16)'
   % (retva, cnt))
+# resolve branch-taken path lengths from the corpus bytes
+b3 = win['B3_0x5d5b20']
+def walk_taken(start):
+    va, n, seen = start, 0, set()
+    while va in b3 and va not in seen:
+        seen.add(va)
+        ln, h, mnem, ops = b3[va]
+        n += 1
+        if mnem == 'ret':
+            return va, n
+        t = insn_target(va, h, mnem, ops)
+        if t is not None and mnem.startswith('j'):
+            va = t
+        else:
+            va = va + len(h) // 2
+    return None, n
+t1, n1 = walk_taken(0x5d5b20)
+p('BRANCH_MODEL fallthrough-only=16  full-taken-model at 0x5d5b20 -> ret 0x%08x in %d insns'
+  % (t1, n1))
+p('BRANCH_MODEL je at 0x5d5b34/0x5d5b3c target 0x5d5b4d (skips the 3-insn call block 0x5d5b3e..0x5d5b47)')
 e8_3, int_3 = edges(0x5d5b20)
 ext3 = external_hits[0x5d5b20]
 p('E8_INCOMING_to_exact_entry=%d E9_INCOMING_to_exact_entry=%d'
@@ -564,7 +604,7 @@ bstart5 = (term[0] + len(term[1]) // 2) if term else 0x5d7000
 fr5, frh5 = first_ret('B5_0x5d7000', 0x5d7000, 0x5d7200)
 p('DERIVED_BOUNDARY_START 0x%08x (card 0x5d6d7a) FIRST_RET 0x%08x (card 0x5d701a)'
   % (bstart5, fr5))
-w5, refs5 = cluster('B5_0x5d7000', bstart5, (fr5 or 0x5d701a) + 1)
+w5, refs5, wl5 = cluster('B5_0x5d7000', bstart5, (fr5 or 0x5d701a) + 1)
 p('WINDOW_INSNS %d' % len(window('B5_0x5d7000', bstart5, (fr5 or 0x5d701a) + 1)))
 p('GLOBAL_REFS_IN_WINDOW (hex-substring scan): %d' % len(glob_window_hits['B5_0x5d7000']))
 for ln, va, gw, h, mnem, ops in glob_window_hits['B5_0x5d7000']:
