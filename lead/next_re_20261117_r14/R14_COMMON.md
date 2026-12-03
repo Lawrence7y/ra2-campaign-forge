@@ -20765,3 +20765,39 @@ R293AL 静态本体：六个零 E8/E9 目标在 .rdata 的 31 处 4 字节对齐
 - Q1 闭合：0x5c1470 首个 ret 0x5c163c；edi 承接 this（0x5c147c mov edi,ecx）；五条 lea esi,[edi+disp] 映射 vt 写 +0x58/0x7ee370、+0xc4/0x7e4e78、+0x1a4/0x7e4e78、+0x264/0x7e4e78、+0x324/0x7ee350，本体 vt +0x0/0x7ee27c。两组 8 元素数组步长 0xc/0x18。末元素订正 0x118/0x24c/0x30c（卡 A 硬写 0x130/0x230/0x330 错误）。
 - Q2 闭合：0x7c9442/0x7c93e8 为 CRT 式通用分配/释放内核；下层 IAT 0x7e1278 KERNEL32.HeapAlloc 5 处、0x7e127c HeapFree 4 处；两入口体零字段写，无类 vt 常量写。
 - 证据 _r295/r295lead/EVIDENCE_R295.md；主会话 audit_recalc.py 19/19 PASS；审计 P1/P2 精度缺陷实测确认。
+
+## 2.441（R295C）· 嵌入容器初始化器两族语义与 0x344 布局
+
+- 0x5c5a30/0x477be0/0x5c5a80 三体各 18 指令，写内部 vt 0x7ee390/0x7e4db8/0x7ee3b0 到 [esi]，读 [esp+4]/[esp+0xc] 栈参数；0x53ecb0 13 指令仅写 [eax+0..9]=0xff，为纯字节填充族。构造体在四个初始化调用后把 vt 覆盖为 0x7ee370/0x7e4e78/0x7e4e78/0x7ee350，本体 vt 0x7ee27c。+0xc4 循环无 vt 覆盖，故为四覆盖。
+- 工厂 0x5d82b0 20 指令，push 0x344 唯一分配尺寸，call 0x5c1470；+0x324 为单向量（0x5c1521..0x5c1546 无 dec ebp/jne），最高字节 0x340 < 0x344，卡 B 所称 160 字节越界 REFUTED。详见 _r295c/EVIDENCE_R295C.md。
+
+## 2.442（R295D）· 三初始化体双 ret 分支与工厂静态注册链
+
+- Q1 闭合 H1：0x5c5a30/0x477be0/0x5c5a80 三体各 27 条指令，归一化（地址相对化、vt 0x7ee390/0x7e4db8/0x7ee3b0 统一 VT、call 0x7c8e17 统一 CALL、体内 je 目标相对化）后差异 0，属同一函数族三份 vt 特化。首 ret 0x5c5a5e/0x477c0e/0x5c5aae 前置条件 [esp+4]!=0 且 [esp+0xc]!=0；第二 ret 0x5c5a77/0x477c27/0x5c5ac7 两路径：首参 0 直跳公共尾，或首参非 0 且次参 0 走 shl eax,2 / push eax / call 0x7c8e17 / add esp,4 / mov [esi+4],eax 分配链。PE 27/27 ×3。0x5c5a4e 是 je 非 vt 写，vt 写在 0x5c5a48（卡 A 公开订正）。
+- Q2 闭合 H2 侧：工厂 0x5d82b0 入口到首 ret 0x5d82e6 共 20 条，唯一 push 0x344，call {0x7c8e17,0x5c1470}，无 mov [绝对地址],reg 写；分配指针经 0x5d82df mov ecx,eax 成为构造 this。注册器窗 0x5d7ce0..0x5d8200 456 指令/15 全局，0xabfd70/0xabfda0/0xabfda4/0xabfda8/0xabfdac/0xabfdad/0xabfdb0/0xabfdb4 为 .data BSS 虚拟区（RVA 0x6bfd70..0x6bfdb4，无文件字节），卡 B 的 UNMAPPABLE 措辞由主会话与 deepseek 审计共同订正。0x5d7ce0 唯一 E8 入边 0x52caf6（e8e5b10a00）。
+- 子代理 free #1396（26 轮）/#1397（16 轮）无 OVERTIME；审计 #1398（30 轮）OVERTIME 且 P6 REFUTED；主会话 lead_recalc.py 68/68 PASS。证据 _r295d/EVIDENCE_R295D.md。门禁 exit 1、2 FAIL（C16/C16b）；运行期对象身份与容器值留 win-main；F23/F35 禁止预估。
+
+## 2.443（R295E）· 初始化调用实参来源与全局容器四槽画像
+
+- Q1：三个直接调用者中，0x5c14a0 与 0x69bd77 均由 xor reg,reg 后在 call 前两次 push 同一寄存器，静态证明给初始化体传入 (arg1,arg2)=(0,0)；0x5c152b 在 30 条静态窗内 push ebx 无定义写，只能判 UNKNOWN，不能声称已证零；无站点支持 (n,0) 或 (0,n)。PE 原始字节按 ImageBase 0x400000 对三窗口 42/42 ×3 与两个函数入口 1/1 ×2 全一致，正反控 3/3 PASS。
+- Q2：0xabfda0/0xabfda4/0xabfdb0/0xabfdb4 共 98 条静态引用（29/22/29/18），0xabfda0 写入 vt 立即数 0x7eed20/0x7eed40 共 9 次、0xabfdb4 写 0xa 共 8 次，20 行内 vt/reserve 配对 14 次；H1 单一容器头（vptr/count/capacity/reserve）受支持，H2 偶然并列被拒。四址属 .data BSS 虚拟区（RVA 0x6bfda0..0x6bfdb4，无文件字节），不推断运行期值。0x5d7ce0 直调 1 处（0x52caf6），0x5d82b0 直调 0，两窗对四槽零写。free #1400/#1401、audit #1402；审计 P4/P8 系陈述失准卡片正确，P10 cardB.py 两反引号已清除。证据 _r295e/EVIDENCE_R295E.md。"
+
+## 2.444（R295G）· 调用点 ebx 支配清零与分配写回字段消费边界
+
+- Q1：0x5c152b 所在函数静态入口 0x5c1470（边界 ret 0x5c1465），入口至调用点 63 条；唯一支配性 ebx 定义写 0x5c147e 字节 33db xor ebx,ebx，三个 jne 目标均高于定义地址，故 0x5c1527/0x5c1528 两连 push ebx 实参定型 (0,0)。本轮 H1 覆盖 R295E 基于 30 条窗的 UNKNOWN 表述。PE 19/19、正反控与 6 项自测全 PASS。
+- Q2：0x5c5a30/0x477be0/0x5c5a80 三体各 27 条，各有 1 条 call 0x7c8e17（0x5c5a65/0x477c15/0x5c5ab5），返回后均为 894604 mov dword ptr [esi+4],eax（0x5c5a6d/0x477c1d/0x5c5abd）；同函数及一层 callee 0x7c8e17 窗内 [esi+4] 读 0，H2：只证写回对象字段，未证消费。0x5c5993 窗外读属另一函数，不计入。
+- free #1404 14轮273秒无 OVERTIME、#1405 55轮500秒 OVERTIME 0.33 分钟，deepseek #1406 13轮237秒无 OVERTIME，P8 因脚本反引号解释措辞 REFUTED，主会话独立复算 P1-P8 全 PASS。证据 _r295g/EVIDENCE_R295G.md。门禁 exit 1、2 FAIL（C16/C16b）不回填。
+
+
+
+## 2.445（R296H）· +4 分配指针析构配对与四全局容器头的真实入口簇
+
+- Q1 H1（仅字段级）：0x5c5990 入口至首 ret 0x5c59d6 共 24 指令、PE 24/24；0x5c5993 读 [esi+4]（8b4604）→ test/eax 条件 → 0x5c59a7 push eax → 0x5c59a8 call 0x7c8b3d → 0x5c59b0 mov [esi+4],0，构成同一 +4 字段的分配指针释放-清零链。三写入点 0x5c5a6d/0x477c1d/0x5c5abd 均为 894604。第二处 0x5c59cb call 0x7c8b3d 的参数是 0x5c59ca push esi（this），不是 [esi+4]。直接 call/jmp 入边 0，无入边可证 this 来自 0x5c1470 嵌入成员偏移；对象同一性未推断。
+- Q2 H1（有入口有效性订正）：四全局槽引用 29/22/29/18 共 98；真入口函数 0x5d5ac0/0x5d5e10/0x5d5ed0 各一组 count→vt(0x7eed20)→reserve(0xa)→capacity 四写簇，12/12 集群指令字节与 PE 匹配。0x5d5e73/0x5d6000 是 ret 后无 call/jmp 入边的伪入口，须以入边检验剔除。注册器 0x5d7ce0 两引用（0x5d7d03 &header 传参、0x5d7d1a 容量比较），工厂 0x5d82b0 零引用零直接调用者，唯一注册入口 0x52caf6（e8e5b10a00）。
+- free 执行卡 #1408 15轮303秒无 OVERTIME、#1409 40轮634秒 OVERTIME 2.57 分钟；deepseek 审计 #1410 42轮627秒 OVERTIME 2.45 分钟，15/15 PASS 并指出两处措辞/入口模型缺陷；主会话独立复算 17/17 PASS。证据 _r296h/EVIDENCE_R296H.md。门禁与台账不回填，V657 保持；运行期身份/容器值留 win-main。
+
+## 2.446（R298）· 0x5c5990 虚表槽归属与四全局容器初始化参数语义
+
+- Q1 H1 否证、H2 成立：PE 字面量 0x005c5990 全文件仅 1 处于 .rdata VA 0x7ee350（文件 0x3ee350），是 vtable 0x7ee350 的 slot0；析构器 0x5c5990 内写 [esi]=0x7ee3b0 是另一张虚表（slot0=0x5c5940），24 dword 96 字节映像内无 0x5c5990；corpus 5c5990 字面 1 行、E8/E9 入边 0、push 立即数 0；0x7ee3b0 立即数写 4 处 0x5c16e9/0x5c5946/0x5c5996/0x5c5a98 均 c706b0e37e00 写 [esi]。跨虚表对象模型成立，不推断运行期身份。
+- Q2 H1 成立附口径订正：0x5d5f30（16 入边）与 0x5d6130（1 入边）为真入口，四全局簇引用 8/6 条；0x5d5f62/0x5d617c 以 ecx=0xabfda0 调 0x5d89f0，callee 0x5d89fb 895604 写 0xabfda4=0，计入后两入口四写顺序与三个已证入口一致（原 cardB 只统计直接写导致「顺序不同」误判）。0x5d86d0 栈参 arg1 存 [esi+8]，arg2 非零存 [esi+4]，arg1 非零且 arg2 为零时 shl eax,2 调 0x7c8e17 分配；arg1 为零时 0x5d86f1 je 跳过分配；终写 0x7eed20/[esi+0x14]=0xa/[esi+0x10]=0。0x5d7d08 调用实参 ecx=0xabfda0、arg1=0、arg2=0，后续 push 0x5d5b20 属 0x7c978a。
+- free #1412 18轮189秒、#1413 32轮227秒均无 OVERTIME；deepseek #1414 35轮532秒 OVERTIME 0.87 分，7 PASS/1 REFUTED（B3），主会话复算确认 B3 与 B1 分支订正，首轮 25/25 PASS。证据 _r298/EVIDENCE_R298.md。门禁 exit 1、2 FAIL（C16/C16b）不回填；V657 不回退。

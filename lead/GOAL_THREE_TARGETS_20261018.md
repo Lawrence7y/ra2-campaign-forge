@@ -52534,3 +52534,40 @@ Q2 分配/释放器宿主界面：主会话复算 0x7c8e17 2832 call/1672 宿主
 
 - 静态本体：0x5c1470 MPCooperative 五个嵌入成员 this 偏移 +0x58/+0xc4/+0x1a4/+0x264/+0x324 与本体 vt +0x0 全部字节实证；0x7c9442/0x7c93e8 通用堆 API 内核具名 IAT 闭合。
 - 门禁：check_disc exit 1，C16 2 FAIL（348/350 缺 12/12）、C16b 24 unpinned；C19/C20 绿。
+
+## §1491（R295C）· 两族初始化器与工厂 0x344 边界
+
+- 静态本体：MPCooperative 构造体 0x5c1470 的五个嵌入成员经两族初始化器建立：三体读栈参数并写内部 vt，另 1 体纯填充；随后四处外部 vt 覆盖。工厂 0x5d82b0 分配 0x344，所有成员末字节 0x340 在范围内。free 卡 #1392（20轮）/#1393（12轮）无 OVERTIME，审计 #1394（16轮）无 OVERTIME，P4 卡 B 越界主张 REFUTED。
+
+## §1492（R295D）· 初始化体双 ret 分支与工厂静态注册链
+
+- 静态本体 Q1 H1：三初始化体 0x5c5a30/0x477be0/0x5c5a80 各 27 指令，归一化差异 0；两条返回路径由第二条 je 与五条分配链（4*[esp+4]）区分，PE 27/27 ×3。
+- 静态本体 Q2 H2 侧：工厂 0x5d82b0 无绝对全局写，注册器 0x5d7ce0 全局组 0xabfdxx 属 .data BSS，无静态写链连接两者；卡 B 映射措辞订正。
+- free #1396 26 轮、#1397 16 轮无 OVERTIME；deepseek #1398 30 轮 OVERTIME、P6 REFUTED；主会话 68/68 PASS。门禁 exit 1、2 FAIL（C16/C16b）。证据 _r295d/EVIDENCE_R295D.md。
+
+## §1493（R295E）· 初始化调用实参来源与四全局槽角色
+
+- free #1400 29 轮（0.02 分钟 OVERTIME 标记）/#1401 30 轮，deepseek #1402 18 轮；主会话独立复算 11/11 项（清洗后）PASS。
+- 静态本体 Q1：0x5c14a0/0x69bd77 实参 (0,0) 由 xor reg,reg 直证；0x5c152b 的 push ebx 在静态窗内无定义写，判 UNKNOWN。
+- 静态本体 Q2：四全局槽 98 引用（A0 29/A4 22/B0 29/B4 18），vt 写 9 次、0xa 写 8 次、20 行内配对 14 次，H1 容器头受支持；四址为 BSS 无文件字节，不推断运行期值；工厂与注册器窗均无四槽写。
+- 门禁 exit 1、2 FAIL（C16/C16b）；证据 _r295e/EVIDENCE_R295E.md。
+
+## §1494（R295G）· 调用点 ebx 支配清零与分配写回字段消费边界
+
+- Q1 H1：0x5c1470 至 0x5c152b 完整窗 63 条，唯一支配性 xor ebx,ebx 位于 0x5c147e（33db），两个 push ebx 实参 (0,0)，覆盖 R295E 的 30 条窗 UNKNOWN 表述。
+- Q2 H2：三体各 27 条、call 0x7c8e17 与 894604 mov [esi+4],eax 三处齐全，但同函数及一层 callee 读 [esi+4] 为 0，只证写回不证消费。
+- free #1404 14轮/#1405 55轮（0.33 分钟 OVERTIME），audit #1406 13轮，主会话 P1-P8 8/8 PASS；门禁 exit 1、2 FAIL（C16/C16b），证据 _r295g/EVIDENCE_R295G.md。
+
+
+
+## §1495（R296H）· 析构配对字段与全局容器簇入口订正
+
+- 静态 Q1：0x5c5990 的 [esi+4] 读测后 push eax 调 0x7c8b3d 并清零，字段级析构配对成立；第二释放调用参数为 this 非 +4 指针；零直接入边，不推断对象同一性。
+- 静态 Q2：四全局槽 98 引用不变；真入口簇 0x5d5ac0/0x5d5e10/0x5d5ed0 三组，剔除 0x5d5e73/0x5d6000 两个 ret 后伪入口；注册器 2 引用、工厂 0 引用/0 调用者，唯一注册入口 0x52caf6。
+- free #1408 15轮、#1409 40轮 OVERTIME，audit #1410 42轮 OVERTIME；主会话 17/17 PASS。证据 _r296h/EVIDENCE_R296H.md，门禁/FACT_INDEX 不回填。
+
+## §1496（R298）· 虚表槽归属订正与容器初始化参数口径
+
+- 静态 Q1：0x5c5990 属 0x7ee350 slot0，析构器内写 0x7ee3b0 为另一虚表，H1 否证、跨虚表 H2 成立；0x7ee3b0 96B 无 0x5c5990。
+- 静态 Q2：0x5d5f30/0x5d6130 入边 16/1 为真入口；计入 callee 0x5d89f0 写 0xabfda4 后四写顺序与已证三入口一致；0x5d86d0 arg1=元素数、arg2=已有缓冲，分配条件 arg1 非零且 arg2 为零。
+- free #1412 18轮、#1413 32轮无 OVERTIME；audit #1414 35轮 OVERTIME 0.87 分，8 项 7 PASS/1 REFUTED；主会话 25/25 PASS 加 B3/B1 复算。证据 _r298/EVIDENCE_R298.md。门禁/FACT_INDEX 不回填。

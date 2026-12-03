@@ -1,58 +1,3 @@
-## R293W (2026-12-03)
-
-- 静态本体主攻：0x58bdc0 定为无 vptr 的 0x50 槽部分初始化器（28 条、ret c3、+0x38 清零、+0x4a=1、偏移并集 65），0x59d510 真边界订正为 0x59e62f（1077 条，+0x38 对象访存 14 处），+0x38 哨兵替换与网格槽读分离。free 卡 1217/1218 实跑 66/26 轮（1217 OVERTIME），审计 1219/1220 实跑 38/26 轮（1219 OVERTIME），主会话复算 57 PASS/0 FAIL；证据 _r293/r293w/EVIDENCE_R293W.md。
-
-## R293X（2026-12-03）· 0x58bdc0 口径订正（72字节/25写指令）+ 0x59e533 后段 +0x38 四网格槽二弹出对象分离
-
-- 静态本体主攻：0x58bdc0 最终 25 写指令/72 字节覆盖/缺口 8 字节（0x04..0x07、0x4c..0x4f），前一 ret 订正 0x58bda3（0x58bdbf 为 nop），4 E8 调用者无 jmp/指针落点；0x585d4e 函数缺口写 0，0x585d83 +0x4a 经 0x58c2c0 写网格槽非构造对象。0x59e533..0x59e62f 70 条，6 处 +0x38 中 4 处 ECX 基 [0xabed10]+idx*0x50、2 处 EAX 基 0x578290 环形头弹出；0x59e2f2 订正为 8b4838。
-- 子代理：free 卡 1222/1223 申请80实跑16/36轮无 OVERTIME；deepseek 审计 1224 申请50实跑29轮 OVERTIME，36 PASS/1 FAIL，4 CONFIRMED/3 PARTIAL/0 REFUTED；主会话 lead_recalc 37 PASS/0 FAIL、audit_recalc 21 PASS/0 FAIL，独立确认三处订正。
-- 四件套：R14_COMMON 2.398、台账 §1451、LEAD_LOCK XX、看板 R293X；CR 1081/337/137/0，看板 '+str(lines(files['BOARD'])+board.count('
-'))+' 行，归档 CR 2952（开轮已归档最老 2 段）。
-- 未取得：动态类型/运行期值须 win-main；门禁 C20/C7/C11、F23/F35 次优先。证据 _r293/r293x/EVIDENCE_R293X.md。
-
-## R293Y（2026-12-03）· 0x58bdc0 缺口四簇全未补齐·门禁 C11 现态
-
-- 静态本体主攻：0x58bdc0 缺口 +0x04..0x07 与 +0x4c..0x4f 在余下三个 E8 调用簇 0x578ea7/0x57a109/0x5856ff 写计数均为 0，对象来自 0x7c8e17 堆分配，0x58c2c0 网格槽返回值在调用点后与构造对象分离；全 TSV disp4 6858/disp4c 923 归因网格槽写 0，缺口类型静态不可判。窗口 0x59e533..0x59e62f 网格槽仅 +0x38/+0x4b、弹出对象 +0x24/+0x38/+0x11a/+0x11b，无别名。
-- 子代理：1226/1227/1228 hy4flash-free/exec 申请80实跑28/25/13轮无 OVERTIME；1229 deepseek/audit 申请50实跑23轮 OVERTIME，6 CONFIRMED/0 REFUTED，报 D1-D5 非阻断精度缺陷；主会话 lead_recalc 28 PASS/0 FAIL、audit_recalc 27 PASS/0 FAIL。
-- 门禁现态：check_disc exit 1，唯一 FAIL C16b（unpinned 8>2），C11 12 id claims-none/R128-R129 可失败；R137『5 FAIL』与 COMPACT_STATE 旧 exit 0 均过期。
-- 四件套：R14_COMMON 2.399、台账 §1452、LEAD_LOCK SS、看板 R293Y；CR 1081/337/137/0，看板 244 行，归档 CR 2952；wx 备份加 sha/CR 断言加回读全过，get_goal all_ok，无孤儿进程。
-- 未取得：缺口运行期值、0x578290 返回对象动态类型、[0xabed10] 别名须 win-main；F23/F35/F24/F29 次优先，禁止预估回填。证据 _r293/r293y/EVIDENCE_R293Y.md。
-
-
-## R293Z（2026-12-03）· 0x58bdc0 前置分配 dim²×0x50 不清零·C20 非 realpath/inode
-
-- 静态本体主攻：四个 0x7c8e17 分配点尺寸 = 0x50×dim²（dim 全局 0x89c2dc 运行期值），网格数组整体分配、每槽 0x50；分配至构造间缺口 +0x04..0x07/0x4c..0x4f 覆盖写 0；HeapAlloc dwFlags=0 运行时不清零。0x7c8e17 子串 2833 = call 2832 + 入口行 1。
-- 门禁：C20 零 realpath/inode/os.stat，仅 normpath 三方字面量比对，升版顺序绕过为脚本自登记盲区（1409..1415），链接 inode 变化不可见；R128/R129 为 claims-none 两道可失败口子，可自然触发。现态 exit 1 唯一 FAIL C16b，真差集 391..399 共 9 个（FAIL 文本 8 个为 repr 截断）。
-- 子代理：1231 hy4free 实跑 59 轮 OVERTIME 自检 52/0；1232 失败 61 轮 error_max_turns，退避重试 1233 实跑 27 轮无 OVERTIME 16/0；1234 deepseek 审计实跑 35 轮 OVERTIME，8 CONFIRMED/1 PARTIAL/0 REFUTED；主会话 lead_recalc 30 PASS/0 FAIL、audit_recalc 20 PASS/0 FAIL。
-- 四件套：R14_COMMON 2.400、台账 §1453、LEAD_LOCK TT、看板 R293Z；CR 1081/337/137/0，看板 <=300 行，归档 CR 2952；wx 备份加 sha/CR 断言加回读全过，get_goal all_ok，无孤儿进程。
-- 未取得：dim 运行期值、缺口实际堆内容、[0xabed10] 别名须 win-main；C16b 重钉与六节号空缺口径、F23/F35/F24/F29 次优先，禁止预估回填。证据 _r293/r293z/EVIDENCE_R293Z.md。
-## R293AA (2026-12-03) · dim 全局 0x89c2dc 写入来源闭合 + insn.tsv 失步订正
-
-- 静态本体主攻：写指令全表唯一 0x42ac60 a3dcc28900 mov [0x89c2dc],eax；函数入口 0x42ac00，eax 取 [esp+0xc]，dim=[obj+0xc]+[obj+8]+1；排除 H1 硬编码与 H3 多处写、支持 H2 运行期对象字段（字段名须 win-main）。同函数 0x7c8e17 四处调用 0x42ac70/79/82/8b（0x42ac75 是 push edi 非 call），返回存 esi+0x1c/0x18/0x24/0x20，四个 4×dim² 独立数组、无写循环；与 R293Z 80×dim² 槽数组两套体系。
-- 引用地面真值：写 1、mov 64（1 写+63 读）、imul 163、add 幻影 0；裸字节 dc c2 89 00 出现 227 次=227 条指令各 1 次、全在 .text、数据段 0。审计发现 insn.tsv 在 VA 0x5a0fff 解码失步（一条 imul eax,[0x89c2dc] 错分为 0f/af scasd/05dcc28900 add 三行伪指令，TSV 共 138 行点开头伪指令），主会话逐命中归属解码 audit_recalc.py 12 PASS/0 FAIL 确认，取代 lead_recalc.py 依赖 TSV 的 162/226 口径。
-- 门禁现态复测：exit 1 唯一 FAIL C16b，unpinned 10 个 ids 391..398（上轮记 9 个已过期）。
-- 子代理：free 卡 1236 实跑 27 轮、1237 实跑 21 轮均无 OVERTIME；deepseek 审计 1238 申请 50 实跑 24 轮 OVERTIME 13.33' vs 8.0'，6 CONFIRMED/2 PARTIAL；主会话 lead_recalc 19 PASS/0 FAIL、audit_recalc 12 PASS/0 FAIL。
-- 四件套：R14_COMMON 2.401、台账 §1454、LEAD_LOCK UU、看板 R293AA；CR 1081/337/137/0，看板 <=300 行，归档 CR 2952；wx 备份加 sha/CR 断言加回读全过，get_goal all_ok，无孤儿进程。
-- 未取得：dim 运行期数值、[obj+8]/[obj+0xc] 字段名、四个 4×dim² 数组运行期内容须 win-main；C16b 重钉与六节号空缺口径、F23/F35/F24/F29 次优先，禁止预估回填。证据 _r293/r293aa/EVIDENCE_R293AA.md。
-
-
-## R293AB（2026-12-03）· 静态本体：0x58xxxx TSV 失步局部化与 0x42ac00 两直接调用者闭环
-- 问题一：0x58xxxx dim 网格簇是否有大面积 TSV 解码失步影响 dim 引用计数。判据为分块 Capstone 地面真值与 TSV 同区间逐地址比对。结果：点开头伪指令 3 条，0x89c2dc 引用 66/66 无差；地面真指令总数因边界口径不稳不固化。
-- 问题二：0x42ac00 调用者如何传参、+8/+0xc 写入来源。两 E8 rel32 调用者 0x5671a5/0x6851a7 确认；参数对象源链一处静态未决一处含全局指针，字段名须 win-main。
-- 主会话 lead_recalc 14 PASS/0 FAIL；卡 1240/1241 产物已落盘，深审 1242 无产物按取消处理，实际轮次未回收。门禁 exit 1 唯一 FAIL C16b，unpinned ids 391..398。
-- 四件套 2.402/§1455/VV/R293AB；证据 _r293/r293ab/EVIDENCE_R293AB.md。
-## R293AC（2026-12-03）· 静态本体：0x42ac00 双调用者源链闭合与 dim 引用 66 口径订正
-- 问题一：0x42ac00 两个直接调用者的 this 与栈参数静态源链。结果：this 均为 .data 常量 0x87e8b8；栈参数分别 0x56719f push ecx（来自 0x567196 lea ecx,[esi+0xec]）与 0x685197 push 0x87f8d4；call 前 esp 偏移 -20/-8。
-- 问题二：0x58xxxx dim 引用 64 与 66 的差异成因。结果：0x58bda3 ret 后 0x58bda4 跳转表首字节 8c 使普通线性扫描中止，skipdata=True 与 TSV 均 66，差集地址 0x58be20/0x58bead 单点解码均为真实 mov eax,[0x89c2dc]。
-- 主会话 lead_recalc 19 PASS/0 FAIL、两卡一致性 14 PASS/0 FAIL、审计纠正复算 13 PASS/0 FAIL；卡 1244 实跑 10 轮、1245 实跑 28 轮 OVERTIME、审计 1246 实跑 16 轮 OVERTIME。门禁 exit 1 唯一 FAIL C16b（391..398）。
-- 四件套 2.403/§1456/WW/R293AC；证据 _r293/r293ac/EVIDENCE_R293AC.md。
-
-## R293AD（2026-12-03）· 静态本体：0x87e8b8 仅 this 装载无初始化写；0x87f8d4 同函数清零；上层对象源链静态未决；C16b 重钉门禁 exit 0
-- 问题一：0x87e8b8/0x87f8d4 静态初始化链。结果：87e8b8 引用 28 全为 mov ecx,imm、无写；87f8d4 引用 2（push 与 0x68554f 同函数清零），均在 .data 零填充区。
-- 问题二：0x567110 上层对象源链。结果：ecx ← ebx ← caller-provided 入口 ecx，[esi+0xec] 身份静态未决；上层 +0xec 写 2、+8 写 0、+0xc 写 4；13×90 nop 订正 prologue 0x565c10。
-- 主会话 lead_recalc 29 PASS/1 期望值笔误、audit_recalc 26 PASS/0 FAIL；卡 1248 实跑 2 轮、1249 实跑 11 轮、审计 1250 实跑 16 轮均无 OVERTIME；卡面 0x567196 字节期望笔误订正为 8d8eec000000。
-- C16_FLOORS 378→391 项重钉（ids 391..403），norm sha db5ea861，check_disc.py exit 0；四件套 2.404/§1457/XX/R293AD。证据 _r293/r293ad/EVIDENCE_R293AD.md。
-
 ## R293AE（2026-12-03）
 - 静态本体：0x87e8b8 28 处 this 装载聚类订正为 0x42d170 18/0x42c1c0 4/0x42ac00 2/0x42c900 2/0x42a6d0 1/jmp 0x42a900 1；0x42d170 两处 ff /2，0x685120 唯一调用者 0x67e685 且 eax 静态为 0。free 卡 1252/1253 实跑 4/10 轮、审计 1254 实跑 18 轮无 OVERTIME，主会话 20 PASS。证据 _r293/r293ae/EVIDENCE_R293AE.md。
 ## R293AF · 静态本体 + 跨家族审计
@@ -264,3 +209,39 @@
 - 子代理：free 卡 #1388 69 轮 OVERTIME、#1389 33 轮无 OVERTIME；deepseek 审计 #1390 21 轮 OVERTIME 输出截断于 P3；主会话 audit_recalc 19/19 PASS；审计发现三处硬写错字面量与两处截断由主会话复算订正。
 - 门禁：exit 1，2 FAIL（C16 348/350；C16b 24 unpinned）；C19/C20 绿，V657 未回退；开轮已归档看板最老 2 段。
 - 四件套 2.440/§1490/WW/R295LEAD；CR 1081/337/137/0/2952 全绿；备份 wx 独占 + 旧 sha/CR 断言 + 回读全过。证据 _r295/r295lead/EVIDENCE_R295.md。
+
+## 第 295 轮 · R295C 静态本体两族初始化器 + 0x344 边界
+
+- 静态本体主攻：0x5c5a30/0x477be0/0x5c5a80 三体各 18 指令写内部 vt 并读栈参数（H1），0x53ecb0 13 指令纯 0xff 填充（H3）；构造体四处外部 vt 覆盖 0x7ee370/0x7e4e78x2/0x7ee350，本体 vt 0x7ee27c。工厂 0x5d82b0 20 指令、分配 0x344、call 0x5c1470；+0x324 单向量最高字节 0x340，卡 B 的 160 字节越界主张 REFUTED。free #1392 20轮/#1393 12轮、audit #1394 16轮均无 OVERTIME，主会话复算 lead_recalc.py 24 行。
+- 门禁现态：check_disc exit 1，2 FAIL（C16 348/350、C16b 25 unpinned）；C11 12 个 claims-none id，F23/F35 禁止预估，V657 未回退。
+- 四件套：R14 2.441、台账 §1491、LEAD_LOCK XX、看板 R295C；开轮归档最老 2 段至 BOARD_ARCHIVE。CR 1081/337/137/0/2952 全绿，wx 备份加旧 sha/CR 断言加回读全过。证据 _r295c/EVIDENCE_R295C.md。未取得：工厂上层注册与运行期值留 win-main。
+## R295D（2026-12-03）· 初始化体双 ret 分支与工厂静态注册链
+
+- Q1 闭合 H1：0x5c5a30/0x477be0/0x5c5a80 三体各 27 指令、归一化差异 0；首 ret 条件 [esp+4]!=0 且 [esp+0xc]!=0，第二 ret 两路径由第二条 je 与五条分配链区分，尺寸 4*[esp+4]；PE 27/27 ×3。
+- Q2 闭合 H2 侧：工厂 0x5d82b0 20 指令、唯一 push 0x344、call 0x7c8e17/0x5c1470，无绝对全局写；注册器窗 456 指令/15 全局，0xabfdxx 为 .data BSS 虚拟区（无文件字节），与工厂返回值无静态写链。
+- 子代理：free #1396（26 轮/238 秒）/#1397（16 轮/212 秒）无 OVERTIME；deepseek 审计 #1398（30 轮/603 秒）标注 OVERTIME，P6 REFUTED。主会话 lead_recalc.py 68/68 PASS，独立确认 P6 订正。
+- 门禁：check_disc exit 1、2 FAIL（C16 348/350、C16b 26 unpinned），C11 12 claims-none，C19/C20 绿、V657 未回退。
+- 四件套：R14 2.442、台账 §1492、LEAD_LOCK YY、看板 R295D；开轮归档最老 2 段至 BOARD_ARCHIVE。CR 1081/337/137/0/2952 全绿；wx 备份加旧 sha/CR 断言加回读全过。证据 _r295d/EVIDENCE_R295D.md。未取得：工厂上层注册与运行期值留 win-main。
+## R295E（2026-12-03）· 初始化调用实参来源与全局容器四槽画像
+
+- Q1 静态调用者实参：0x5c14a0 -> 0x5c5a30 与 0x69bd77 -> 0x5c5a30 均由 xor reg,reg 后两次 push 同寄存器证明传入 (0,0)；0x5c152b -> 0x5c5a80 在 30 条静态窗内 push ebx 无定义写，判 UNKNOWN，不冒充已证零。三处均非 (n,0)/(0,n) 静态证据。PE 字节核验窗口 5/5，正反控 3/3。
+- Q2 四全局槽：98 条引用覆盖 0xabfda0/0xabfda4/0xabfdb0/0xabfdb4（29/22/29/18）；0xabfda0 的 vt 立即数写 9 次、0xabfdb4 的 0xa 写 8 次，20 行内配对 14 次，H1 单一容器头（vptr/count/capacity/reserve）受支持，H2 偶然并列被拒；四址为 .data BSS，无文件字节，不推断运行期值。0x5d7ce0 直调 1、0x5d82b0 直调 0，两窗对四槽零写。
+- 子代理：free #1400（29 轮/481 秒）有 0.02 分钟 OVERTIME 标记、#1401（30 轮/441 秒）无 OVERTIME；deepseek #1402（18 轮/375 秒）无 OVERTIME，P4/P8 为审计陈述失准而卡片正确，P10 cardB.py 两个反引号已由主会话清除。主会话 lead_recalc.py 11/11 项（清洗后）PASS。
+- 门禁：check_disc exit 1、2 FAIL（C16 348/350、C16b 27 unpinned），C11 12 claims-none，C19/C20 绿、V657 未回退。
+- 四件套：R14 2.443、台账 §1493、LEAD_LOCK ZZ、看板 R295E；开轮归档最老 2 段至 BOARD_ARCHIVE。CR 1081/337/137/0/2952 全绿，wx 备份加旧 sha/CR 断言加回读全过。证据 _r295e/EVIDENCE_R295E.md。未取得：0x5c152b 的 ebx 跨函数定义与容器运行期值，留后续静态或 win-main。
+## R295G（2026-12-03）· 静态本体：0x5c152b 完整窗支配清零与分配写回消费边界
+
+- Q1 H1：0x5c1470 入口至 0x5c152b 63 条，0x5c147e 33db xor ebx,ebx 支配两连 push ebx，实参 (0,0)，覆盖 R295E 的 30 条窗 UNKNOWN。
+- Q2 H2：三体 0x5c5a30/0x477be0/0x5c5a80 各 27 条、call 0x7c8e17 后 894604 mov [esi+4],eax 三处齐全；同函数与一层 callee 读取 0，只证写回不证消费。
+- free #1404 14轮273秒、#1405 55轮500秒（0.33 分钟 OVERTIME），deepseek #1406 13轮237秒；主会话 P1-P8 8/8 PASS。证据 _r295g/EVIDENCE_R295G.md。门禁 exit 1、2 FAIL（C16/C16b）不回填。
+
+## R296H（2026-12-03）· 静态本体：+4 析构配对与四全局容器真入口簇
+- Q1：0x5c5990 入口 0x5c5990 到首 ret 0x5c59d6 共 24 条，0x5c5993 读 [esi+4] 后经 push eax 于 0x5c59a8 call 0x7c8b3d，0x5c59b0 清零；第二 0x5c59cb 调用参数为 this；零直接入边，字段级配对成立但对象同一性未证。
+- Q2：四全局引用 29/22/29/18 = 98；真入口簇 0x5d5ac0/0x5d5e10/0x5d5ed0，伪入口 0x5d5e73/0x5d6000 剔除；注册器 2 引用、工厂 0 引用，唯一注册 E8 0x52caf6。
+- 子代理：free #1408 15轮303秒无 OVERTIME、#1409 40轮634秒 OVERTIME 2.57 分；deepseek #1410 42轮627秒 OVERTIME 2.45 分、15/15 PASS 并指出两处措辞缺陷；主会话 17/17 PASS。
+- 四件套：R14 2.445、台账 §1495、LEAD_LOCK ABB、看板 R296H；开轮未达归档阈值（237 行）。CR 1081/337/137/0/2952 全绿，wx 备份 + 旧 sha/CR 断言 + 回读全过。证据 _r296h/EVIDENCE_R296H.md。门禁 exit 1、2 FAIL（C16/C16b）现态不回填；V657 未回退。
+## R298（2026-12-03）· 静态本体：0x5c5990 虚表槽 0x7ee350 与容器初始化参数口径
+- Q1：0x005c5990 在 PE 中仅 1 处（.rdata 0x7ee350，slot0）；0x7ee3b0 96B 无此指针，slot0=0x5c5940；H1 否证、跨虚表 H2 成立；E8/E9 入边 0。
+- Q2：0x5d5f30/0x5d6130 真入口（16/1 入边）；计入 0x5d89f0 写 0xabfda4 后四写顺序与三已证入口一致；0x5d86d0 栈参 arg1 元素数、arg2 已有缓冲，分配需 arg1 非零且 arg2 零。
+- 子代理：free #1412 18轮189秒、#1413 32轮227秒无 OVERTIME；deepseek #1414 35轮532秒 OVERTIME 0.87 分，7 PASS/1 REFUTED（B3）；主会话 25/25 PASS 加 B3/B1 复算。
+- 四件套：R14 2.446、台账 §1496、LEAD_LOCK ABC、看板 R298；看板 246 行未达归档阈值。CR 1081/337/137/0/2952 全绿，wx 备份 + 旧 sha/CR 断言 + 回读全过。证据 _r298/EVIDENCE_R298.md。门禁 exit 1、2 FAIL（C16/C16b）不回填；V657 未回退。
