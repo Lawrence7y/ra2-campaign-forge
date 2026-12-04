@@ -1,132 +1,70 @@
-# S297-R22-B SUMMARY_B
+# S297-R40-B SUMMARY_B
 
 ## Verdict
 
-H1 is selected for the direct-call portion of the S3 loop, with one explicit boundary: the indirect call at 0x7d33c9 is not statically resolved by this card and requires the Card A slot-write analysis.
+H2. The four PAD-related vtable records resolve to four distinct class names, four distinct type descriptors, four distinct COL anchors, four distinct RTTI pointers at vtable-4, and four distinct base chains. The four store sites collapse into two distinct field-write templates, not one, so the shared slot-level collisions do not collapse the four classes into one type.
 
-Observations that distinguish H1 from H2:
+The exact distinguishing observation is the pair of facts that no two of the four vtables share a name, type_descriptor_va, col_va, RTTI pointer, or base chain (summary distinct counts all 4), while the store-site signature at 0x49eceb has 6 filtered elements including direct call 0x7c8e17 and writes to dword ptr [esi + 0x14] and dword ptr [esi + 0x10], versus 4 filtered elements at each of 0x49ee16, 0x49efa6 and 0x49eff6. That is 2 distinct signatures, so H1's single identical template is false.
 
-- The S3 loop 0x7d3394..0x7d33e9 contains exactly 30 indexed instructions and 0 writes to the EBX register, matching R296.
-- Direct call targets are 0x7cd9f5, 0x7cfb13, 0x7cda56 and 0x7d06e8. The first indexed segment of each target has EBX-register write counts 0, 18, 0 and 0 respectively.
-- 0x7cfb13 saves EBX at 0x7cfb24 (push ebx) before its 18 EBX writes and has 9 EBX restore candidates in the 256-instruction window. The window contains no ret, so this card does not claim a per-ret proof beyond the emitted window.
-- The chosen positive control 0x4072ea..0x407300 is a 12-instruction ret-free loop with 1 EBX write at 0x4072f0, detected by the same enumeration. This rules out the "method cannot detect a loop-internal EBX write" branch of H2.
-- The indirect call at 0x7d33c9 through dword ptr [0x7e1278] remains unresolved here. If its target writes EBX without restore and reaches loop reentry, that would support H2, but no such target is inferred in this card.
+## Class and base-chain table
 
-## Method
+| vtable | symbols.json class key / name | type_descriptor_va | col_va | bases as listed | resolved base chain | vfunc_count |
+|---|---|---|---|---|---|---|
+| 0x7e5bc4 | ?$DynamicVectorClass@PAD | 0x81f260 | 0x7ff560 | self, ?$VectorClass@PAD | ?$DynamicVectorClass@PAD -> ?$VectorClass@PAD | 7 |
+| 0x7e5be4 | ?$DynamicVectorClass@PAV?$DynamicVectorClass@PAD@@ | 0x81f2c8 | 0x7ff5c8 | self, ?$VectorClass@PAV?$DynamicVectorClass@PAD@@ | ?$DynamicVectorClass@PAV?$DynamicVectorClass@PAD@@ -> ?$VectorClass@PAV?$DynamicVectorClass@PAD@@ | 7 |
+| 0x7e5c04 | ?$VectorClass@PAV?$DynamicVectorClass@PAD@@ | 0x81f288 | 0x7ff5f8 | self only | ?$VectorClass@PAV?$DynamicVectorClass@PAD@@ | 7 |
+| 0x7e5c24 | ?$VectorClass@PAD | 0x81f240 | 0x7ff628 | self only | ?$VectorClass@PAD | 7 |
 
-- One streaming pass over /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv built an address index of 1392706 decoded rows.
-- Loop enumeration used the indexed rows from the inclusive start/end addresses.
-- EBX write detection counts writes to the EBX register itself (including pop ebx and xchg with ebx) and excludes cmp/test, push, and memory writes through [ebx].
-- For each direct call target, up to 256 instructions were emitted. Segments were split at ret boundaries so writes from later functions in the window are not attributed to the target entry segment.
-- PE reads used 17-byte small seeks at each direct target; 16 bytes are reported as the anchor and the 17th as the extra byte.
-- All emitted lines are in result.txt; sha256_of_all_emitted_lines in that file covers the payload before the hash line.
+Each target has exactly one symbols.json class record with that vtable_va. All six pairwise divergence checks report common_prefix_len=0 and identical=False. The self-referential base entry is the class's own name in each record; the cycle guard skips it, and no record links beyond the listed base before reaching a class with only itself as base. All vfunc lists are in result.txt, 7 per class.
 
-## S3 loop instruction list
+## RTTI anchors
 
-Range 0x7d3394..0x7d33e9, 30 instructions:
+ImageBase 0x400000. Each RTTI pointer was read with a 4-byte seek at vtable-4, resolved through the PE section table, then 48 bytes were read at the pointer with one small seek.
 
-| addr | bytes | mnemonic | operands |
+| vtable | pointer slot VA | pointer slot section | RTTI pointer VA | RTTI section | equals type_descriptor_va | ASCII fragment (restricted charset) |
+|---|---|---|---|---|---|---|
+| 0x7e5bc4 | 0x7e5bc0 | .rdata | 0x7ff560 | .rdata | True | ................P............................... |
+| 0x7e5be4 | 0x7e5be0 | .rdata | 0x7ff5c8 | .rdata | True | ....................x........................... |
+| 0x7e5c04 | 0x7e5c00 | .rdata | 0x7ff5f8 | .rdata | True | ................................................ |
+| 0x7e5c24 | 0x7e5c20 | .rdata | 0x7ff628 | .rdata | True | ............@...........8....................... |
+
+Full 48-byte hex for each anchor is in result.txt. The ASCII rendering deliberately restricts to alphanumerics and select punctuation to avoid emitting a literal backtick from arbitrary bytes. No RTTI name string was decoded from these 48 bytes: symbols.json has no explicit rtti_name field, and the byte windows do not contain a plain ASCII class name. The names in the class table come from symbols.json name fields, not from decoded RTTI strings.
+
+## Store-signature matrix
+
+Signature elements are the field writes to esi, direct calls, and the return mnemonic in the 24 rows after each store, stopping at the first ret.
+
+| store site | written vtable | filtered length | signature |
 |---|---|---|---|
-| 0x7d3394 | 33ff | xor | edi, edi |
-| 0x7d3396 | 83fee0 | cmp | esi, -0x20 |
-| 0x7d3399 | 773a | ja | 0x7d33d5 |
-| 0x7d339b | 3b1d84c58700 | cmp | ebx, dword ptr [0x87c584] |
-| 0x7d33a1 | 771d | ja | 0x7d33c0 |
-| 0x7d33a3 | 6a09 | push | 9 |
-| 0x7d33a5 | e84ba6ffff | call | 0x7cd9f5 |
-| 0x7d33aa | 53 | push | ebx |
-| 0x7d33ab | e863c7ffff | call | 0x7cfb13 |
-| 0x7d33b0 | 6a09 | push | 9 |
-| 0x7d33b2 | 8bf8 | mov | edi, eax |
-| 0x7d33b4 | e89da6ffff | call | 0x7cda56 |
-| 0x7d33b9 | 83c40c | add | esp, 0xc |
-| 0x7d33bc | 85ff | test | edi, edi |
-| 0x7d33be | 752b | jne | 0x7d33eb |
-| 0x7d33c0 | 56 | push | esi |
-| 0x7d33c1 | 6a08 | push | 8 |
-| 0x7d33c3 | ff359c8bb700 | push | dword ptr [0xb78b9c] |
-| 0x7d33c9 | ff1578127e00 | call | dword ptr [0x7e1278] |
-| 0x7d33cf | 8bf8 | mov | edi, eax |
-| 0x7d33d1 | 85ff | test | edi, edi |
-| 0x7d33d3 | 7522 | jne | 0x7d33f7 |
-| 0x7d33d5 | 833dc482b70000 | cmp | dword ptr [0xb782c4], 0 |
-| 0x7d33dc | 7419 | je | 0x7d33f7 |
-| 0x7d33de | 56 | push | esi |
-| 0x7d33df | e804d3ffff | call | 0x7d06e8 |
-| 0x7d33e4 | 85c0 | test | eax, eax |
-| 0x7d33e6 | 59 | pop | ecx |
-| 0x7d33e7 | 7414 | je | 0x7d33fd |
-| 0x7d33e9 | eba9 | jmp | 0x7d3394 |
+| 0x49eceb | 0x7e5c04 | 6 | DIRECT_CALL 0x7c8e17; FIELD_WRITE byte ptr [esi + 0xd]; FIELD_WRITE dword ptr [esi]; FIELD_WRITE dword ptr [esi + 0x14]; FIELD_WRITE dword ptr [esi + 0x10]; RET ret |
+| 0x49ee16 | 0x7e5c24 | 4 | DIRECT_CALL 0x7c8b3d; FIELD_WRITE byte ptr [esi + 0xd]; DIRECT_CALL 0x7c8b3d; RET ret |
+| 0x49efa6 | 0x7e5c24 | 4 | DIRECT_CALL 0x7c8b3d; FIELD_WRITE byte ptr [esi + 0xd]; DIRECT_CALL 0x7c8b3d; RET ret |
+| 0x49eff6 | 0x7e5c04 | 4 | DIRECT_CALL 0x7c8b3d; FIELD_WRITE byte ptr [esi + 0xd]; DIRECT_CALL 0x7c8b3d; RET ret |
 
-S3 EBX-register write count: 0. Call count: 5.
+Equality: 0x49eceb differs from each of the other three; 0x49ee16, 0x49efa6 and 0x49eff6 are pairwise equal. distinct_store_signatures=2. Note that the two sites writing the same vtable 0x7e5c04 have different templates (0x49eceb vs 0x49eff6), and the site 0x49ee16 writing 0x7e5c24 shares its template with 0x49eff6 writing 0x7e5c04. The template difference therefore does not align one-to-one with the vtable value; it is nonetheless a concrete difference from H1's claim of one identical template across all four sites.
 
-## Call table
+## Missing evidence
 
-| call site | operand | kind | target | callee entry-segment EBX writes | save evidence |
-|---|---|---|---|---|---|
-| 0x7d33a5 | 0x7cd9f5 | direct | 0x7cd9f5 | 0 in first segment (37 instructions) | none needed |
-| 0x7d33ab | 0x7cfb13 | direct | 0x7cfb13 | 18 in first segment (256 instructions) | push ebx at 0x7cfb24 before all 18 writes; 9 restore candidates in window |
-| 0x7d33b4 | 0x7cda56 | direct | 0x7cda56 | 0 in first segment (7 instructions) | none needed |
-| 0x7d33c9 | dword ptr [0x7e1278] | indirect | unresolved | not available | Card A slot-write analysis required |
-| 0x7d33df | 0x7d06e8 | direct | 0x7d06e8 | 0 in first segment (11 instructions) | none needed |
-
-## Callee EBX analysis
-
-- 0x7cd9f5: first segment 0x7cd9f5, 37 instructions, 0 EBX writes. Later segments in the 256-instruction window contain writes, but they begin after a ret and are not attributed to the call target entry segment.
-- 0x7cfb13: first segment 0x7cfb13, 256 instructions, 18 EBX writes; first save at 0x7cfb24 (push ebx) precedes every listed write. The 256-instruction window contains 9 EBX restore candidates and no ret. The emitted lines list every write address.
-- 0x7cda56: first segment 0x7cda56, 7 instructions, 0 EBX writes. Later segments begin after ret and are not attributed to the target entry segment.
-- 0x7d06e8: first segment 0x7d06e8, 11 instructions, 0 EBX writes. Later segments begin after ret and are not attributed to the target entry segment.
-- 0x7d33c9: indirect call through dword ptr [0x7e1278], unresolved by this card. Missing evidence: the target address stored at 0x7e1278 at the relevant program point, its callee body, and its EBX save/restore behavior. Card A slot-write analysis is required.
-
-## Positive control
-
-Selected loop: 0x4072ea..0x407300, 12 instructions, no ret in the body.
-
-| addr | bytes | mnemonic | operands |
-|---|---|---|---|
-| 0x4072ea | 8b36 | mov | esi, dword ptr [esi] |
-| 0x4072ec | 85f6 | test | esi, esi |
-| 0x4072ee | 7426 | je | 0x407316 |
-| 0x4072f0 | 8b5e08 | mov | ebx, dword ptr [esi + 8] |
-| 0x4072f3 | 3bf3 | cmp | esi, ebx |
-| 0x4072f5 | 741f | je | 0x407316 |
-| 0x4072f7 | 85f6 | test | esi, esi |
-| 0x4072f9 | 741b | je | 0x407316 |
-| 0x4072fb | 3bfb | cmp | edi, ebx |
-| 0x4072fd | 7e03 | jle | 0x407302 |
-| 0x4072ff | 40 | inc | eax |
-| 0x407300 | ebe8 | jmp | 0x4072ea |
-
-Positive-control EBX write count: 1 at 0x4072f0. Detected nonzero: YES. Call count in loop: 0.
-
-## PE anchors
-
-ImageBase: 0x400000. .text RVA: 0x1000, file offset: 0x1000.
-
-| call site | target | file offset | 16-byte anchor | extra byte |
-|---|---|---|---|---|
-| 0x7d33a5 | 0x7cd9f5 | 0x3cd9f5 | 558bec8b450856833c85a8c28700008d | 34 |
-| 0x7d33ab | 0x7cfb13 | 0x3cfb13 | 558bec83ec14a1948bb7008b15988bb7 | 00 |
-| 0x7d33b4 | 0x7cda56 | 0x3cda56 | 558bec8b4508ff3485a8c28700008d | 11 |
-| 0x7d33df | 0x7d06e8 | 0x3d06e8 | a1c882b70085c0740fff742404ffd085 | c0 |
+- symbols.json has no explicit RTTI name field: missing_evidence symbols_json_has_no_explicit_rtti_name_field=True. No RTTI class name was decoded from the 48-byte PE windows.
+- No base link exists beyond the listed bases for any chain; every chain terminates at a class whose only base is itself. missing_evidence no_base_link_beyond_listed_bases=True.
+- No runtime value or dynamic dispatch behavior was inferred, as required by the card.
 
 ## Controls
 
-- insn.tsv sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e, expected match: True.
-- insn.tsv rows: 1392706, expected match: True.
-- gamemd.exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476, expected match: True.
-- S3 loop instruction count: 30, expected match: True.
-- S3 EBX write count: 0, expected match: True.
-- Positive-control EBX write count: 1, nonzero expected: True.
-- Negative control: all four 16-byte PE windows are distinct; duplicate=False for each target.
+- PE sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476, expected match: True.
+- TSV sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e, expected match: True.
+- TSV rows read: 1392706, expected match: True.
+- Each of 0x7e5bc4, 0x7e5be4, 0x7e5c04, 0x7e5c24 has exactly one symbols.json vtable_va record: True for all four.
+- RTTI pointer at 0x7e5bc4-4 is nonzero and lies in .rdata: True.
+- Negative control fake vtable 0x7e5c08 has zero symbols.json vtable_va records: True.
+- Distinct-count summary: type_descriptor_va 4, col_va 4, names 4, RTTI pointers 4, base chains 4, store signatures 2.
 
 ## Artifact hashes
 
-- result.txt sha256: 6fe70de7c767067202538de47edf168017ee3563aaa831d3574dac99a25ebca1
-- result.txt bytes: 43149, lines: 1180, CR count: 0, backtick count: 0.
-- evidence.py sha256: d5dc072df647615a355309f2f00279bbb85924e678a1380be0f8d99b97396fe8, CR count: 0, backtick count: 0.
-- sha256_of_all_emitted_lines in result.txt: c0cdd13b88b34306239a90d668c1e9716e935b757ce6593c67317e631375bbff.
+- result.txt sha256: a17f3f171f58caa137d6ac523ce2f1756c8350df66e2b9d957836d404dc16c20, bytes 15369, lines 258, CR count 0, backtick count 0.
+- evidence.py sha256: 0df87e504924a99e1bf7db06ea5cbe237254aa3836b28c8c8279729f349b1263, bytes 13111, CR count 0, backtick count 0.
+- sha256_of_all_emitted_lines in result.txt: 267f713c187b444e6b13d3810d1fd64c1a8362ee817e150b3ebb58eb8c755e39.
 
 ## Turns
 
-Requested: 80. Actual: not available from the emitted evidence; no turn counter was printed by the card.
+Requested: 80. Actual: 8 assistant turns including this summary write; no turn counter was printed by the card, so this is a count of assistant turns in this session, not a machine-verified value.

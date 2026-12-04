@@ -1,0 +1,9 @@
+# R297 Card A - comparator caller provenance
+
+Goal: static-only binary evidence for the three decoded E8 direct calls to comparator 0x7d0f45 at 0x7c9745, 0x7daaba, 0x7daae2. Determine for each call: enclosing function entry if reachable from ret-bounded body, exact instruction bytes from that entry to the call, the last conditional branch before the call, and the two immediate instruction operands loaded into registers used as arguments at the call site. Decide whether the three share one enclosing body/gate or come from distinct bodies/gates.
+
+Target binary: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe. Use pefile only for section/file mapping; use capstone disasm_lite for any broad scan and disasm with detail=True only on small windows; never disasm the entire .text with detail=True.
+
+Method requirement: produce ONE consolidated Python3 command that emits all evidence, checks and self-tests together: PE section map; exact file offsets for the three call addresses; decoded windows around each call with raw bytes; backward search within a bounded window to the nearest ret/int3 and any plausible entry; forward listing of the final 20 instructions before each call; a hypothesis H1 shared gate versus H2 distinct gates with a verdict; positive control decode of the known E8 at 0x7cfbdf, and negative control decode of an aligned non-call byte pattern. Write your complete result to /home/t628/projects/ra2-campaign-forge/_r297/card_a_result.md. Print a compact final summary with sha256 of source evidence lines and counts.
+
+Do not modify any CR invariant file, FACT_INDEX, gate config, or four-piece files. Do not launch gamemd.exe or do dynamic analysis. Do not read harness/server.py, re_guardian.py, re-tool sources, COMPACT_STATE window bytes, mtime_ns or control-character meta topics. No backticks in the card body. Request 80 turns. Deliverable must be numeric and reproducible.

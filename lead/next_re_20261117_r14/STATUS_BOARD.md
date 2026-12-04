@@ -142,3 +142,33 @@ R305 审计终版订正：#1535 自订正 B4 由 FAIL 为 PASS/H1，global_termi
 59 条尾部分支仅一条跨 0x49db69，两出口均恢复 0x134 栈帧、零新帧，H1 单函数多出口；四个 slot0 体 24 行 73 字节，掩码后六对全等，H1 同模板。free #1644 17 轮无 OVERTIME、#1645 12.52 分 OVERTIME、audit #1646 13.02 分 OVERTIME，C1-C10 PASS，D1 已修；主会话复算关键数字全 PASS，门禁 C16/C16b 2 FAIL。证据 _r297v/EVIDENCE_R297V.md。
 ## 第 297 轮 R297W 静态本体收口
 47 处直调 17 个目标，10 个 c2 ret imm16、7 个 c3 ret，19 处调用点有即时栈清理，按 232 加权建模后残余仍非零，全函数 esp 不闭合；PAD 两 vptr 0x7e5c24 与 0x7e5c04 为不同 RTTI 类型，slot0 分别 0x49efa0 与 0x49eff0，代码模板同不等于对象类型同。free #1648 13 轮、#1649 26 轮无 OVERTIME；audit #1650 被重启中断 0 轮 9.2 分 OVERTIME 无产物，主会话规则 D 复算完成。门禁 rc=1 仍 C16/C16b 两 FAIL，C16b unpinned 89。证据 _r297w/EVIDENCE_R297W_STATIC.md。
+## 第 297 轮 R297X 静态本体收口
+四张 PAD 虚表 PE 七槽与 symbols.json 全部 7/7 一致，但槽级重合四项，整体数组身份判据 H2；TSV 命中 13/2/7/6，17 处 [esi] 存储；0x49eceb 上下文不同于三个 slot0 体，统一字段签名被否证。free #1653、#1654、#1655 派发 80 轮，写入证据时未回收且无产物，主会话规则 D 复算全部数字。证据 _r297x/EVIDENCE_R297X_STATIC.md。
+## 第 297 轮 R297Z 静态本体收口
+四项 PAD 虚表槽级重合均为逐字节相同的共享实现，但四个 vptr 安装体区间互不相交，1392706 行中仅 0x49dbde 一处直接调用指向 0x49ecd0，其余三段零直调；四组类名、type descriptor、COL 与 RTTI 指针均不同，安装体字段写模板为两种。free #1657 13 轮、#1658 16 轮无 OVERTIME，主会话规则 D 复算全部关键数字。门禁/FACT_INDEX 未改，无动态、无整段 detail、无孤儿。证据 _r297/EVIDENCE_R297Z_STATIC.md。
+## 第 297 轮 R298/R299 静态本体收口
+0x5c5990 归 0x7ee350 虚表族而非 0x7ee3b0，跨虚表对象模型；0x5d86d0 双栈参、arg1 非零且 arg2 为零才分配，0x5d7d08 为空容器初始化。堆后端为 0x14 步长 16 项描述符表，审计订正 0xb78b8c 存零、0x7cf7bd 14 指令 43 字节；2832 个分配大小立即数无法静态映射容器类或虚表。free #1412/#1413/#1509/#1510 均无 OVERTIME，audit #1414 0.87 分、#1511 11.43 分 OVERTIME；主会话规则 D 46/46 PASS。门禁 rc=1 仍 C16/C16b 2 FAIL。证据 _r298/ 与 _r299/。
+## 第 297 轮 R300 静态本体收口
+0x5c5940 与 0x5c5990 分属虚表 0x7ee3b0 和 0x7ee350，分别对应 VectorClass 与 DynamicVectorClass（后者基类含前者），体字节仅两处 E8 位移不同，均无直接代码入边。0x7cf6b1 与 0x7cf77f 各仅一个直接调用者，0x7cf6d1 无直接调用者，两个调用体互不相交；HeapCreate 返回值写 0xb78b9c 后调用 0x7cf77f。free #1661 24 轮、#1662 19 次工具调用、audit #1663 24 轮无 OVERTIME；规则 D 39/39 PASS，审计元数据缺陷已复算订正。门禁 rc=1 不变，无动态、无整段 detail、无孤儿。证据 _r300/。
+## 第 301 轮静态本体收口
+INoticeSink 与 INoticeSource 两张虚表同用 0x4c9150 空实现但 RTTI 身份不同，间距 0x8；LoadProgressMgr 与 ProgressScreenClass 派生虚表分别改用 0x554400、0x643e80 自有槽体和自有 COL。free #1665 10 轮、#1666 30 轮有 OVERTIME、audit #1667 22 轮；规则 D 10/10 PASS，审计订正间距笔误。门禁/FACT_INDEX 未改，无动态、无整段 detail、无孤儿。证据 _r301/。
+## 第 302 轮静态本体收口
+六处 INotice 虚表指针写入均为唯一命中行；六个界体内零配套 COL 写入，四个 COL 地址在 1392706 行解码表中零提及、零立即数写、零 rel32 边，H2 成立。审计订正三处 ret 4 字节形态，主会话流式复算与边界复算全 PASS。free #1669 52 轮、#1670 23 轮成功，#1671 无终态。门禁/FACT_INDEX 未改，无动态、无整段 detail、无孤儿。证据 _r302/EVIDENCE_R302_FINAL.md。
+## 第 302 轮收口订正
+审计 #1671 终态为成功 46 轮，OVERTIME 15.37 分，CONFIRMED 零数字差异；此前无终态与 ret 订正说法源于中途草稿。最终 result.txt OVERALL PASS，Card A 三处 ret imm16 4 标注原已正确，主会话自哈希复算 MATCH。H2 结论不变。证据 _r302/EVIDENCE_R302_FINAL.md。
+## R303 收口：setter 真实边界订正、描述符写而不读与审计超限
+
+- 两问：0x7cf768 setter 与 0x7d0f45 比较器是否共享调用者；0x7cfe1c 描述符是否在同函数消费字段 0/4/0xc。H2/H2 成立。
+- 0x7cf775 c3 是 jbe 跳过的提前退出 ret，setter 真实结尾 0x7cf77e；订正后 0 条直接 call 指向 setter，3 条指向比较器（0x7c9745/0x7daaba/0x7daae2），shared 0。
+- 描述符窗口 53 条指令，字段 0x0/0x4/0xc 各 1 写 0 次写后读；0x7cfec8 mov eax,esi 交出。全局 0xb78b94=16、0xb78b98=13，窗口外再入 call 在 0x7cfbdf。
+- free #1525 24轮271秒、#1526 31轮221秒（申请80，无 OVERTIME）；audit #1527 56/50轮536秒 [OVERTIME] truncated，AUDIT_FINAL PARTIAL 14/15，A2-range 标签 FAIL 由主会话 PE 字节复算订正。
+- lead 复算 22/22 PASS，主会话本轮再次独立复算 PE 锚点、哈希、调用边和字段事件全部一致；无 gamemd 启动、无整段 detail、无孤儿。门禁/FACT_INDEX 未改。证据 _r303/EVIDENCE_R303.md。
+## R304 静态本体：比较器三调用者守卫与 INotice 存储体直接入边
+
+- 两问：0x7d0f45 三调用者是否共享守卫、0x7cfbdf 到 0x7cfe1c 再入是否唯一；六个 INotice 虚表指针写入体是否有直接 E8/E9 入边。H2/H2 成立。
+- 三调用者守卫互不相同：0x7c9733 jae、0x7daaa4 je、0x7daad5 jge；再入唯一由 0x7cfbdd jne 控制。到 0x7d0f45 恰好 3 条 E8，到 0x7cfe1c 恰好 1 条。
+- 六个 store 地址 0x410174/41017b/4101c2/4101c9/5be9bd/6cfe3c 的 rel32 入边全为 0，伪控 3 个也为 0；71545 条 E8/E9 中 71538 条位移与解码操作数零不符。
+- free #1674 15轮231秒、#1675 31轮281秒、audit #1676 38轮437秒，均无 OVERTIME。审计 B2 报告 card B 对 0x5be9bd 体起点写作 0x5be9a5，实际 TSV 首行 0x5be9a7、前 ret 0x5be9a4；lead 规则 D 20/20 PASS 订正，判词不变。
+- lead 单遍复算 36/36 PASS；无 gamemd 启动、无整段 detail、无取证孤儿；门禁/FACT_INDEX 未改。开局 165 行，追加后 173 行。证据 _r304/EVIDENCE_R304.md。
+R297 | 2026-12-04 11:56:52 | 静态主攻收口：比较器 0x7d0f45 精确 3 个 E8 调用点 0x7c9745/0x7daaba/0x7daae2，三个不同门控判 H2；三个全局 0xB78B94/98/9C 在 .data BSS 尾，LE32 命中 16/13/17 全为代码引用，分布于 15 个 ret 界定体，判 H2。免费执行卡 1678 10 轮、1679 12 轮，审计 1680 13 轮，均无 OVERTIME；主会话规则 D 复算实质通过，线性指令总数争议值不采信；无 gamemd 启动、无整段 detail、无孤儿、门禁/FACT_INDEX 未改；开局 172 行，追加后 173 行。证据 _r297/EVIDENCE_R297.md。
+R297AA | 2026-12-04 | 静态主攻收口：比较器 0x7d0f45 三调用点实参来源互异，H2；三个全局 0xB78B94/98/9C LE32 16/13/17、15 体 29 条 E8/E9 入边且角色混合，H2。免费执行 #1683 5 轮、#1684 15 轮，审计 #1685 因格式口径判 REFUTED；主会话规则 D 核心复算通过，无动态、无整段 detail、无孤儿、门禁/FACT_INDEX 未改。开局 173 行，追加后 174 行。证据 _r297aa/EVIDENCE_R297AA.md。

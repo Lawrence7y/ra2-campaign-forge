@@ -52796,8 +52796,8 @@ Bridge 0x7c9442 has two exact direct call sites, 0x7c8e1d from thunk 0x7c8e17 an
 ## §1544 R296X 静态本体：初始化器旁路门与 vt==[esi] 安装器家族
 体 0x7dce61 至 0x7dd0f6 中 0x7dd095 与 0x7dd0a3 两条跳转可跳过 0x7dd0b7 的第二次 0x7d10c2 调用；前者测 ebx 来自 0x7dd08e 由 0x7dd089 返回值装入，后者测 eax 来自 0x7dd098 对 0x7c9430 的调用，两组八参数在位置 2 3 4 8 不同，H1；三处间接前调用使严格 callee-saved 证明未作出。c706 写 0x7e5b88 与 0x7e5ba0 到 [esi] 共 110 个 ret 界定体，分别 58 与 52，精确标记统计为 58 52 54 与 3，伪操作数零命中，两入口假说否证，H1。free #1605 13 轮 216 秒、#1606 26 轮 297 秒，均申请 80 无 OVERTIME；audit #1607 17 轮 525 秒，申请 50，记录 OVERTIME 8.75 分钟对 8.0 分钟，P1 至 P9 全 PASS 且有两处非致命缺陷；主会话规则 D 27/27 PASS。门禁 C16/C16b 两 FAIL，C16b unpinned 78；未改门禁或 FACT_INDEX，无动态取证、无整段 detail、无孤儿。证据 _r296x/EVIDENCE_R296X.md。
 
-## §1545 R297Y 静态本体：安装器可达性与共用 0x499da0 槽位
-110 个 c706 虚表写入体在 94776 条 call 与 68245 条 e8 行中没有任何直接 e8 调用命中，六个安装器入口精确操作数 token 全零，而 PE 虚表槽位引用安装器入口，直接调用假说否证，表间接假说成立，H2。0x7e5b88 与 0x7e5ba0 的 c706 写入分别位于 58 与 52 个互不相交的 ret 界定体，交集为零；PE 中 0x499da0 只有一处，文件偏移 0x3e5ba0，且 0x7e5ba0 减 0x7e5b88 为 0x18，因此 0x7e5b88 slot6 与 0x7e5ba0 slot0 是同一个存储 dword，汇聚仅在表值层，不存在单一代码体同时写两个虚表，H2。free #1609 4 轮 111 秒、#1610 16 轮 239 秒，均申请 80 无 OVERTIME；audit #1611 9 轮 206 秒，申请 50，P2 至 P8 PASS、P1 与 P9 账面 FAIL，审计结论均由主会话复算；lead 规则 D 34/34 PASS。门禁 rc=1，C16/C16b FAIL，追加前实测 C16b unpinned 79；无动态取证、无整段 detail、无门禁或 FACT_INDEX 改动、无孤儿。证据 _r297y/EVIDENCE_R297Y.md。
+## §1545 R297Z 静态本体：安装器可达性与共用 0x499da0 槽位
+110 个 c706 虚表写入体在 94776 条 call 与 68245 条 e8 行中没有任何直接 e8 调用命中，六个安装器入口精确操作数 token 全零，而 PE 虚表槽位引用安装器入口，直接调用假说否证，表间接假说成立，H2。0x7e5b88 与 0x7e5ba0 的 c706 写入分别位于 58 与 52 个互不相交的 ret 界定体，交集为零；PE 中 0x499da0 只有一处，文件偏移 0x3e5ba0，且 0x7e5ba0 减 0x7e5b88 为 0x18，因此 0x7e5b88 slot6 与 0x7e5ba0 slot0 是同一个存储 dword，汇聚仅在表值层，不存在单一代码体同时写两个虚表，H2。free #1609 4 轮 111 秒、#1610 16 轮 239 秒，均申请 80 无 OVERTIME；audit #1611 9 轮 206 秒，申请 50，P2 至 P8 PASS、P1 与 P9 账面 FAIL，审计结论均由主会话复算；lead 规则 D 34/34 PASS。门禁 rc=1，C16/C16b FAIL，追加前实测 C16b unpinned 79；无动态取证、无整段 detail、无门禁或 FACT_INDEX 改动、无孤儿。证据 _r297y/EVIDENCE_R297Z.md。
 
 ## §1546 R296Z 静态本体：vptr 写入体形态与 thunk 全局
 58 体 0x7e5b88 家族与 52 体 0x7e5ba0 家族无独占共同构造前序；唯一覆盖 58/58 与 52/52 的是共享后续签名 je 0x?、push esi、call 0x?、add esp 4、mov eax esi，该签名也在 1732 次非目标 c706 写 [esi] 中出现 82 次，判 H3；前缀直方图不同，最大共同前缀仅 36/58 对 33/52。0xb782c4 全 TSV 三处源读零写入且位于可写 .data 无文件支撑的零填充尾部，0xb782d8 一读一 AND 清零三写 1，判 H2；0x7c9430 与 0x7c8b3d 直接调用数 54 与 4498，PE thunk 分别六与四指令。free #1613 36 轮 544 秒记录 OVERTIME 9.07 对 8.0 分钟、#1614 39 轮 940 秒记录 OVERTIME 15.67 对 8.0 分钟，均申请 80；audit #1615 19 轮 518 秒申请 50，记录 OVERTIME 8.63 对 8.0 分钟，P1 至 P4、P6 至 P8 PASS，P5 聚合 PASS 但 38/110 逐体前缀资料不足，P9/P10 账面观察，结论均由主会话复算；规则 D 39/39 PASS。门禁 C16/C16b FAIL，追加前 C16b unpinned 80；未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296z/EVIDENCE_R296Z.md。
@@ -52832,3 +52832,42 @@ The branch arm 0x49db6a belongs to one 0x134 frame whose two exits are 0x49db69 
 
 ## §1555 R297W static body: stdcall premise refuted and PAD RTTI split
 The 0x49db00 region has 47 direct calls to 17 unique targets, not 18 stdcall-style callees. Ten targets have c2 ret imm16 and seven have c3 ret; 19 call sites have immediate post-call add esp or lea esp cleanup. Weighted c2 imm16 total 232 does not close the previously reported esp residuals, so no whole-function esp closure claim is made. The two PAD vptr immediates 0x7e5c24 and 0x7e5c04 are distinct vtables with distinct RTTI symbols ?$VectorClass@PAD and ?$VectorClass@PAV?$DynamicVectorClass@PAD@@, and slot0 values 0x49efa0 and 0x49eff0 respectively. Code-template identity does not imply object-type identity. No runtime construction or execution-order claim is made.
+
+## §1556
+R297X static main attack measured four PAD-related vtables. PE bytes agree with symbols.json for all four seven-slot arrays, but slot-level collisions exist: 0x7e5bc4 and 0x7e5c24 share slots 1 and 6, and 0x7e5be4 and 0x7e5c04 share slots 1 and 6. The exact TSV census found 13, 2, 7 and 6 operand-token hits for 0x7e5bc4, 0x7e5be4, 0x7e5c04 and 0x7e5c24. Seventeen [esi] store sites were found; three slot0 bodies share the field-write template while 0x49eceb has a distinct bounded context, so a uniform field-signature claim is refuted. No runtime or dynamic-dispatch claim. Evidence lead/next_re_20261117_r14/_r297x/EVIDENCE_R297X_STATIC.md.
+
+## §1557 R297Z static main attack: shared slot bodies and installer separation
+The four slot collisions between PAD vtables are genuine byte-identical shared bodies, but the four vptr installers are in four disjoint ranges with exactly one direct caller among them. RTTI and base chains are four-way distinct and the installer field-write contexts form two templates. Lead rule-D recomputation confirmed all substantive numbers from two free executors. Evidence _r297/EVIDENCE_R297Z_STATIC.md.
+
+## §1558 R298/R299 static body: cross-vtable slot ownership and heap descriptor table
+The 0x5c5990 slot belongs to vtable 0x7ee350, not 0x7ee3b0; its destructor writes a different vtable to [esi], so code-template identity does not imply one object model. The 0x5d5f30 and 0x5d6130 container entries share a four-write order after counting callee field writes, and 0x5d86d0 consumes exactly two stack args with allocation only when arg1 is nonzero and arg2 is zero, so the 0x5d7d08 call is an empty-container init. The game heap backend uses a 0x14-stride descriptor table rooted at 0xb78b98 with 16 descriptors, consumed by 0x7cf7bd and 0x7cf7e8 through field offsets +0xc and +0x10; the audit-corrected facts are eax-zero store at 0xb78b8c and a 14-instruction 43-byte 0x7cf7bd body. Allocator size immediates at 2832 0x7c8e17 callers cannot be statically mapped to any container class or vtable. No runtime claim. Gate rc=1 unchanged.
+
+## §1559 R300 static body: destructor class identity and init callers
+A same-template destructor pair is not one class: 0x5c5940 is slot0 of vtable 0x7ee3b0 for VectorClass at PAVCoopCampaignClass, while 0x5c5990 is slot0 of vtable 0x7ee350 for DynamicVectorClass at PAVCoopCampaignClass with VectorClass as a base. The two bodies are 24 instructions and 73 bytes each, raw unequal only at two E8 displacements, with zero decoded direct call in-edges. Heap init is reached from two disjoint caller bodies: 0x7cd868 calls 0x7cf6b1 after GetVersion-derived stores, and 0x7cf6d1 calls 0x7cf77f after HeapCreate stores EAX to global 0xb78b9c. There is no single ret-bounded path joining all three targets. Free cards 1661 and 1662 plus audit 1663; lead rule-D 39/39 PASS after hash-scope reconciliation and audit defect recomputation. No runtime claim.
+
+## §1560
+R301 measured two interface vtables with one shared no-op slot and distinct RTTI identities, plus two derived classes with distinct own slot bodies and own COLs. INoticeSink 0x7E1FBC and INoticeSource 0x7E1FB4 both have slot0 0x4C9150, body 33c0c3, while their TDs, COLs and vtable VAs differ by exact PE and symbols evidence. LoadProgressMgr 0x7ECF64 and ProgressScreenClass 0x7F0064 replace slot0 with 0x554400 and 0x643E80 respectively, both 14/40 and 3/10 instruction-byte counts under strict ret or ret 8 boundaries. The vtable gap is 0x8, not 0x40. Free cards 1665, 1666 and audit 1667 were dispatched with work/cn:hy4flash-free and 80 requested turns; card 1666 had an overtime note. Lead rule-D recomputation 10/10 PASS. No runtime claim. Evidence _r301/.
+
+## §1561 R302 INotice installer and COL census
+The six INotice-family vptr stores are exact one-hit rows in 1392706 decoded instructions. All six bodies write a vptr immediate and none writes a matching COL immediate; the four RTTI COL addresses have zero operand mentions, zero immediate stores and zero rel32 edges. The H2 verdict refutes paired vptr and COL installation in the decoded static code. Ret forms were corrected to c20400 for three bodies; boundaries and instruction counts are unchanged. Free executors 1669 and 1670 delivered 52 and 23 turns with no overtime; audit 1671 remained at 0 terminal turns and its streaming artifact was treated as non-terminal. Lead rule-D recomputation confirmed all substantive numbers. No runtime claim. Evidence _r302/EVIDENCE_R302_FINAL.md.
+
+## §1562 R302 audit close correction
+Free auditor #1671 terminal result is succeeded with 46 turns and an OVERTIME note of 15.37 min versus 8 min budget, CONFIRMED with zero numeric discrepancies. Its final result.txt reports OVERALL PASS and BODIES_ALL_MATCH_CARD_A True; the earlier ret-form correction note reflected a superseded intermediate draft. Lead rule-D recomputed the final audit prefix sha256 and the 10/10 boundary checks. No substantive R302 number changes. Evidence _r302/EVIDENCE_R302_FINAL.md.
+
+## §1524 R303 静态本体：setter 真实边界订正与描述符写而不读
+
+- 问题 A：0x7cf768 setter 与 0x7d0f45 比较器是否共享调用者。H2：0 条直接 call 指向 setter 真实范围 0x7cf768-0x7cf77e，3 条指向比较器（0x7c9745/0x7daaba/0x7daae2），shared 0。审计 A2-range 订正：0x7cf775 c3 是 jbe 跳过的提前退出 ret，真实末尾 0x7cf77e 且 0x7cf778 存储位于其后；PE 复算确认，H2 判词不变。
+- 问题 B：0x7cfe1c 描述符体字段消费。H2：窗口 53 条指令，字段 0x0/0x4/0xc 各 1 写 0 次写后读，0x7cfec8 mov eax,esi 交出指针；全局 0xb78b94=16、0xb78b98=13，窗口外再入 call 在 0x7cfbdf，不推断运行期身份。
+- free #1525 24轮、#1526 31轮，audit #1527 56/50 轮 [OVERTIME] 且 AUDIT_FINAL PARTIAL 14/15；lead 22/22 PASS、规则 D 34/34 PASS。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r303/EVIDENCE_R303.md。
+
+## §1563 R304 静态本体：比较器守卫与 INotice 存储体入边
+
+- 三调用者守卫互异（0x7c9733 jae、0x7daaa4 je、0x7daad5 jge），到 0x7d0f45 恰好 3 条 E8，到 0x7cfe1c 恰好 1 条 E8 于 0x7cfbdf，受 0x7cfbdd jne 门控，H2。
+- 六个 INotice vptr store 体的解码 E8/E9 直接入边全为 0；71545 条 E8/E9 中 71538 条位移与解码操作数零不符，三伪控零入边，H2。
+- free #1674 15轮、#1675 31轮、audit #1676 38轮均无 OVERTIME；审计 B2 的 0x5be9a5 体起点错误由 lead 规则 D 订正为 0x5be9a7，判词不变。lead 36/36 PASS，规则 D 20/20 PASS。证据 _r304/EVIDENCE_R304.md。
+
+## §1564
+R297 static main attack: comparator 0x7d0f45 has exactly three direct E8 callers 0x7c9745, 0x7daaba, 0x7daae2; decoded entries 0x7c9705 and 0x7daa39 and last branches jae 0x7c9733, je 0x7daaa4, jge 0x7daad5 reject one shared gate. Three globals 0xB78B94/98/9C sit in .data BSS tail; raw LE32 hits 16/13/17 are all code references over 15 ret-bounded bodies, rejecting one lifecycle body. Free tasks 1678, 1679 and audit 1680 used work/cn:hy4flash-free with no OVERTIME; lead rule-D recompute PASS; disputed instruction total not accepted. Evidence _r297/EVIDENCE_R297.md.
+
+## §1565
+R297AA static main attack: at 0x7c9745, 0x7daaba and 0x7daae2 the contiguous push templates are eax plus [0xb78bc0], eax plus [ebp-4], and eax plus edi; distinct producers reject shared provenance, H2. Globals 0xB78B94/98/9C raw LE32 hits 16/13/17 with negative 0xB78B9D zero; 15 bodies have 29 exact decoded E8/E9 in-edges and mixed byte-evidence roles, H2. Free executors #1683 and #1684, audit #1685; lead rule-D recomputed substantive numbers. Evidence _r297aa/EVIDENCE_R297AA.md.

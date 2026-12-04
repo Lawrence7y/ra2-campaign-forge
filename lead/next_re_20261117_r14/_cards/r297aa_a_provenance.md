@@ -1,0 +1,11 @@
+# R297AA Card A - comparator caller provenance
+
+Static binary evidence only. Target binary: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe. Corpus: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv (address-sorted decoded instruction rows). Never launch gamemd.exe. Never run capstone detail=True over the whole .text section; use disasm_lite or small windows only.
+
+Question: for the three decoded direct E8 call sites to comparator 0x7d0f45 at 0x7c9745, 0x7daaba and 0x7daae2, where do the immediate or register arguments come from, and do the three sites share one provenance chain?
+
+Discriminator: H1 one shared producer and one shared argument template across all three sites. H2 distinct immediate sources or distinct argument templates, or a shared source with divergent transformations.
+
+Method: issue ONE consolidated python3 command that performs the entire task and emits all results at once. Use pefile for section mapping and capstone safely. Read insn.tsv as text only, never as a full detail disassembly. For each call site print the ret-bounded enclosing body, the nearest preceding conditional branch, the full decoded 24-row window before the call, all writes to the registers used in that window, and any push or memory operand holding an immediate. Build an argument-template signature consisting of the sequence of push and immediate-generation ops. Compare the three signatures pairwise. Add positive control: decoded E8 at 0x7cfbdf targets 0x7cfe1c. Add negative control: byte 0x02 at 0x7daab5 is not E8. Add a second negative control using an address with no E8 target. Count exact E8 sources to 0x7d0f45 over the whole corpus and require exactly three. Write complete evidence to /home/t628/projects/ra2-campaign-forge/_r297aa/card_a_result.md. Print a compact final summary with sha256 of the evidence lines and all key counts.
+
+Deliverables: exact addresses, byte sequences, decoded instructions, body boundaries, argument provenance, H1/H2 verdict, controls and sha256. Numbers must be measured, not estimated. Request 80 turns. Do not modify CR invariant files, FACT_INDEX, gate config or four-piece files. Do not read harness/server.py, re_guardian.py, re-tool sources, COMPACT_STATE window bytes, mtime_ns or control-character meta topics. No backticks in the card body.

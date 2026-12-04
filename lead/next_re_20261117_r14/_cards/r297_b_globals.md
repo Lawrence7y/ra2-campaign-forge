@@ -1,0 +1,9 @@
+# R297 Card B - three global heap references
+
+Goal: static-only binary evidence for data references to globals 0xB78B9C, 0xB78B98 and 0xB78B94 in gamemd.exe. Determine which exact decoded instructions directly reference each global address or RIP-relative/absolute displacement resolving to it, and whether those references occur in ret-bounded bodies that look like creation, cleanup or free paths. Test hypothesis H1 all three globals are accessed by one lifecycle body versus H2 they belong to distinct bodies or only data tables.
+
+Target binary: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe. Use pefile for section/file mapping; capstone disasm_lite for broad scans and detail=True only for small hit windows. Never open detail=True over the whole .text.
+
+Method requirement: produce ONE consolidated Python3 command that emits all evidence and checks: PE section map; file offsets for the three global VA addresses; exact byte patterns for absolute addresses and for RIP-relative displacement references; a bounded decoded sweep for E8/E9 call edges into any body that contains a reference; for each hit print 12 preceding and 12 following decoded instructions and the nearest preceding ret/int3 boundary; classify each hit as code reference or data-only with byte-level reason; verdict H1 or H2; positive control with a known instruction that references a global in the same section, negative control with a nonmatching displacement. Write complete result to /home/t628/projects/ra2-campaign-forge/_r297/card_b_result.md. Print compact final summary with sha256 of evidence lines and counts.
+
+Do not modify any CR invariant file, FACT_INDEX, gate config, or four-piece files. Do not launch gamemd.exe or do dynamic analysis. Do not read harness/server.py, re_guardian.py, re-tool sources, COMPACT_STATE window bytes, mtime_ns or control-character meta topics. No backticks in the card body. Request 80 turns. Deliverable must be numeric and reproducible.
