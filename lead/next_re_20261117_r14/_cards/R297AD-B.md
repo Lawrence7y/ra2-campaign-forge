@@ -1,0 +1,11 @@
+# R297AD Card B - 0x7d3374 producer chain independent evidence
+
+Static binary forensic task on t628 only. Target binary: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe. Corpus: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv. Prior evidence _r297ab/EVIDENCE_R297AB.md identified 24 true entry-call target bodies among globals 0xB78B94, 0xB78B98 and 0xB78B9C; R297AC identified vtable installer body 0x6cfe20-0x6d024d.
+
+Question: does the body containing 0x7d3374 act as a producer feeding allocator or vtable-constructor inputs into the vtable installer body at 0x6cfe20, or is it unrelated to that installer?
+
+Discriminator: H1 if the ret-bounded body containing 0x7d3374 has at least one direct E8 or E9 edge into the installer body 0x6cfe20-0x6d024d, or directly calls a function that writes one of the three vtables 0x7e1fbc, 0x7edfac, 0x7edfb4, or writes a global later read as an argument by the installer; H2 if there are zero such edges and zero such shared global or vtable writes.
+
+Method: issue ONE consolidated python3 command that reads raw PE bytes and insn.tsv, finds the ret-bounded body containing 0x7d3374 from TSV rows and PE byte anchors, emits its instruction count, byte span and call inventory, enumerates all decoded E8/E9 targets from that body and checks which fall inside 0x6cfe20-0x6d024d, scans the body for immediate operands 0x7e1fbc, 0x7edfac and 0x7edfb4 and for writes to the three globals 0xB78B94, 0xB78B98, 0xB78B9C, and lists any global addresses read by the installer body from raw operand text. Use pefile and capstone small-window decoding only; never run detail=True over whole .text. Include positive control: global LE32 counts at 0xB78B94, 0xB78B98 and 0xB78B9C must be 16, 13 and 17; negative control at 0xB78B9D must be 0. Report each check PASS or FAIL with observed values, then a final verdict H1 or H2 with a short reason.
+
+Safety: static only. Do not launch gamemd.exe. Do not modify any CR invariant file, FACT_INDEX, gate config or four-piece file. Do not read harness/server.py, re_guardian.py, re-tool sources, COMPACT_STATE window bytes, mtime_ns or control-character meta topics. No backticks in card body. Request 80 turns. Write complete evidence to /home/t628/projects/ra2-campaign-forge/_r297ad/cardB/result.md and print a compact summary.

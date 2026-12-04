@@ -1,0 +1,11 @@
+# R297AB Card A - comparator callee structure
+
+Static binary evidence only. Target binary: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe. Corpus: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv (address-sorted decoded instruction rows, read as text only). Never launch gamemd.exe. Never run capstone detail=True over the whole .text section; use disasm_lite or tiny windows only.
+
+Question: what is the exact byte-level and decoded-instruction structure of the comparator body at 0x7d0f45 that is called from 0x7c9745, 0x7daaba and 0x7daae2, and does it use a single common comparison-and-return template or multiple templates?
+
+Discriminator: H1 one common comparison and return template with only data-dependent branches. H2 multiple structurally distinct comparison or return templates inside the same ret-bounded body.
+
+Method: issue ONE consolidated python3 command that emits all results at once. Use pefile for section mapping and capstone small-window decoding. Read insn.tsv as text. Recompute the three exact decoded E8 sources to 0x7d0f45 and their byte sequences. Determine the ret-bounded body containing 0x7d0f45 from the corpus. Print the complete decoded instruction window of that body with raw bytes. Identify every conditional branch, ret, call, comparison, arithmetic operation and memory operand. Build a normalized operation template over instruction mnemonics and branch targets, then compare code paths from body entry to each ret or tail jump. Add positive control: decoded E8 at 0x7cfbdf targets 0x7cfe1c. Add negative control: 0x7daab5 is byte 02 and is not an E8 call. Verify that exact E8 source count to 0x7d0f45 is three. Write complete evidence to /home/t628/projects/ra2-campaign-forge/_r297ab/card_a_result.md. Print a compact final summary with sha256 of the evidence lines and all key counts.
+
+Deliverables: exact body boundaries, raw bytes, decoded instructions, branch topology, normalized templates, path classification, H1/H2 verdict, controls and sha256. Numbers must be measured, not estimate. Request 80 turns. Do not modify CR invariant files, FACT_INDEX, gate config or four-piece files. Do not read harness/server.py, re_guardian.py, re-tool sources, COMPACT_STATE window bytes, mtime_ns or control-character meta topics. No backticks in the card body.

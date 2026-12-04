@@ -21107,3 +21107,27 @@ R297 static main attack: exact decoded E8 census to comparator 0x7d0f45 gives th
 
 ## 2.515
 R297AA static main attack: three direct E8 callers of comparator 0x7d0f45 have distinct argument provenance templates, H2; globals 0xB78B94/98/9C have 16/13/17 LE32 hits with 29 exact E8/E9 in-edges across mixed-role bodies, H2. Free #1683 5 turns, #1684 15 turns, audit #1685 REFUTED on format disputes; lead rule-D core recompute pass. Evidence _r297aa/EVIDENCE_R297AA.md.
+
+## 2.516
+R297AB static main attack: comparator 0x7d0f45 ret-bounded body (0x7d0f44, 0x7d107c] has 125 instructions, 312 bytes, 1 ret, 15 calls, 16 conditional branches, 5 jmp, 5 cmp and 11 test; all paths share one epilogue and ret suffix, H1. The 15 global-reference bodies have 29 edges split 24 ENTRY_CALL and 5 SELF_BODY_JUMP, four zero-edge and five zero-entry bodies, H2. Free #1687 13 turns, #1688 23 turns with OVERTIME 8.42 min, audit #1689 23 turns 119/119 PASS with OVERTIME 11.2 min; lead rule-D 26/26 PASS. Evidence _r297ab/EVIDENCE_R297AB.md.
+
+## 2.517 R297AC static main attack: capped window and unresolved indirect bodies
+Static main attack on gamemd.exe answered two items. The capped 65-row window at 0x6cfe26 lies mid-body: both PE bytes and TSV show ret at 0x6cfe19, the executor claim that TSV skips 0x6cfe18 and 0x6cfe19 was refuted by lead, and the TSV ret-bounded body spans 0x6cfe19 through 0x6d024d with 395 decoded instructions and 1076 bytes, H2. The four zero-decoded-E8/E9-in-edge bodies have 27342 register or memory-pointer call and jmp rows in the corpus, zero matching .rdata dwords for their entries, no resolvable static entry, and remain unresolved-indirect, H2. Free executors #1691 and #1692; lead rule-D recomputation 36/36 PASS from PE bytes and TSV. Evidence _r297ac/EVIDENCE_R297AC.md. No gamemd launch, no whole-text detail, no gate or FACT_INDEX change, no orphan forensic process.
+
+R297AC final artifact correction: executor 1691 succeeded with 7 turns and 278 seconds without OVERTIME. Executor 1692 ended failed with 0 reported turns and 938 seconds, OVERTIME 15.63 min versus 8 min, code 143 after writing the final compact result. The final card B artifact on disk is 3743 bytes with sha256 5e5821fe2ff506314fc2198ff85b402d8481ffce5d98693f0acaab511ae707e0 and omits the expanded candidate table, so lead rule-D reads the INDIRECT_ROWS_TOTAL aggregate instead of counting CAND rows. Final rule-D remains 36/36 PASS and no forensic orphan remains.
+
+R297AC audit close: free auditor #1693 succeeded with 26 turns and 322 seconds, no OVERTIME, REFUTED 98/101. Three Card A bookkeeping claims were refuted: 0x6cfe18 raw bytes are 40 c3, TSV contains rows at 0x6cfe18 and 0x6cfe19, and the backward window begins at 0x6cfdee. Lead audit rule-D recomputation is 9/9 PASS; substantive H2 verdicts are unchanged.
+
+
+## 2.518 R297AD static main attack: vtable installer object topology and 0x7d3374 producer check
+In installer body 0x6cfe20-0x6d024d, three vt-stores at 0x6cfe3c, 0x6cfe6e and 0x6cfe86 write 0x7e1fbc, 0x7edfac and 0x7edfb4 to roots THIS+0x5518, THIS+0x5518 and THIS+0x0 through esi=ecx at 0x6cfe24 and edi=esi+0x5518 at 0x6cfe30, with no intervening base redefinition. The body has exactly three direct E8 calls and zero allocator calls, so it constructs one multiply-inherited instance, H1. The body containing 0x7d3374 has 54 rows and sole ret at 0x7d33fc, five direct E8 calls plus one FF15 call, zero edges into the installer, zero vtable or three-global writes, and only a read of 0xb78b9c at 0x7d33c3; verdict H2 not a producer. Free executors #1696 and #1697, auditor #1698 CONFIRMED 52/52; lead rule-D 49/49 PASS. Evidence _r297ad/EVIDENCE_R297AD.md.
+
+## 2.519
+R297AE static main attack: installer callees 0x6a4e60 and 0x4a2350 are ecx-in-place initializers; 0x637060 publishes ecx to global 0xac4b80 (H2). Vtables 0x7e1fbc, 0x7edfac, 0x7edfb4 each have one installer-body immediate in-edge (H1) but zero validated COL or shared RTTI. Free executors 1700 14 turns and 1701 8 turns; auditor 1702 CONFIRMED 47/47; lead rule-D 43/43 PASS. Evidence _r297ae/EVIDENCE_R297AE.md.
+
+## 2.520
+R297AF static main attack: global 0xac4b80 has exactly one direct write at 0x637060 and two direct reads at 0x6379ec/0x637a80; both reader bodies are guarded and contain zero 0x5518 or three-vtable access, so H2 publication-only stands. Six external vtable write sites split into one three-vtable body at 0x5be9a5-0x5be9da and three small-layout bodies writing only 0x7e1fbc among the target vtables, so H2 no shared six-constructor layout. Free executors #1704 and #1705, auditor #1706; lead rule-D 41/41 PASS. Evidence _r297af/EVIDENCE_R297AF.md.
+
+
+## 2.521
+R297AG static main attack: body 0x5be9a5-0x5be9da has one exact decoded E8 call edge at 0x5be0a8 to its first real instruction 0x5be9b0, zero to 0x5be9a5; callee 0x6a4f20 has zero allocator or heap imports, 8 direct E8 calls, 11 ecx-derived memory writes and returns edi in eax, so it initializes the incoming object in place rather than supplying a fresh object. The two 0xac4b80 reader bodies use the global-loaded ecx only for mov edx,[ecx] and call dword ptr [edx] with event ids 0x11c7 or 0x11c8; the three callees are called before the global load and there is zero write-back, so H2 message preparation. Selection-cache versus event-flag is unresolved by static evidence. Free executors #1708 16 turns with OVERTIME 12.18 min and #1709 8 turns; auditor #1710 3 turns PASS; lead rule-D 36/36 PASS. Evidence _r297ag/EVIDENCE_R297AG.md.

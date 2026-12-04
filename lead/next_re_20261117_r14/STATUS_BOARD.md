@@ -171,4 +171,25 @@ INoticeSink 与 INoticeSource 两张虚表同用 0x4c9150 空实现但 RTTI 身�
 - free #1674 15轮231秒、#1675 31轮281秒、audit #1676 38轮437秒，均无 OVERTIME。审计 B2 报告 card B 对 0x5be9bd 体起点写作 0x5be9a5，实际 TSV 首行 0x5be9a7、前 ret 0x5be9a4；lead 规则 D 20/20 PASS 订正，判词不变。
 - lead 单遍复算 36/36 PASS；无 gamemd 启动、无整段 detail、无取证孤儿；门禁/FACT_INDEX 未改。开局 165 行，追加后 173 行。证据 _r304/EVIDENCE_R304.md。
 R297 | 2026-12-04 11:56:52 | 静态主攻收口：比较器 0x7d0f45 精确 3 个 E8 调用点 0x7c9745/0x7daaba/0x7daae2，三个不同门控判 H2；三个全局 0xB78B94/98/9C 在 .data BSS 尾，LE32 命中 16/13/17 全为代码引用，分布于 15 个 ret 界定体，判 H2。免费执行卡 1678 10 轮、1679 12 轮，审计 1680 13 轮，均无 OVERTIME；主会话规则 D 复算实质通过，线性指令总数争议值不采信；无 gamemd 启动、无整段 detail、无孤儿、门禁/FACT_INDEX 未改；开局 172 行，追加后 173 行。证据 _r297/EVIDENCE_R297.md。
-R297AA | 2026-12-04 | 静态主攻收口：比较器 0x7d0f45 三调用点实参来源互异，H2；三个全局 0xB78B94/98/9C LE32 16/13/17、15 体 29 条 E8/E9 入边且角色混合，H2。免费执行 #1683 5 轮、#1684 15 轮，审计 #1685 因格式口径判 REFUTED；主会话规则 D 核心复算通过，无动态、无整段 detail、无孤儿、门禁/FACT_INDEX 未改。开局 173 行，追加后 174 行。证据 _r297aa/EVIDENCE_R297AA.md。
+R297AA | 2026-12-04 | 静态主攻收口：比较器 0x7d0f45 三调用点实参来源互异，H2；三个全局 0xB78B94/98/9C LE32 16/13/17、15 体 29 条 E8/E9 入边且角色混合，H2。免费执行 #1683 5 轮、#1684 15 轮，审计 #1685 29 轮 OVERTIME 16.52 分钟对 8 分钟、112 PASS 与 4 FAIL 判 REFUTED，失败项涉及实体标签、计数口径和证据节缺失；主会话规则 D 核心复算通过，无动态、无整段 detail、无孤儿、门禁/FACT_INDEX 未改。开局 173 行，追加后 174 行。证据 _r297aa/EVIDENCE_R297AA.md。
+R297AB | 2026-12-04 | 静态主攻收口：比较器 0x7d0f45 的体 (0x7d0f44,0x7d107c] 有 125 条指令、312 字节、单一尾声和唯一 ret 后缀，H1；三个全局引用体 15 个、29 条边分为 24 真实入口 call 与 5 条体内 jump，4 体零入边、5 体零真实入口 call，H2。免费执行 #1687 13 轮、#1688 23 轮 OVERTIME 8.42 分钟，审计 #1689 23 轮 OVERTIME 11.2 分钟 119/119 PASS；主会话规则 D 26/26 PASS。无动态、无整段 detail、无孤儿、门禁/FACT_INDEX 未改。开局 174 行，追加后 175 行。证据 _r297ab/EVIDENCE_R297AB.md。
+## R297AC 静态本体收口
+0x6cfe26 的 65 行窗口不是函数入口：PE 与 TSV 均显示 0x6cfe19 为 ret，执行卡所称 TSV 缺行经主会话复算否证，ret 界体 (0x6cfe19,0x6d024d] 共 395 行 1076 字节，判 H2。四个零解码 E8/E9 入边体在 27342 条间接 call/jmp 与 .rdata dword 检查中无静态可解析入口，判 H2。免费执行 #1691 与 #1692，主会话规则 D 36/36 PASS；无 gamemd 启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297ac/EVIDENCE_R297AC.md。
+
+R297AC 终态订正：1691 成功 7 轮 278 秒无 OVERTIME，1692 失败 0 轮 938 秒 OVERTIME 15.63 分代码 143；最终卡 B 产物 3743 字节 sha256 5e5821fe2ff506314fc2198ff85b402d8481ffce5d98693f0acaab511ae707e0，规则 D 改为读取 INDIRECT_ROWS_TOTAL 后 36/36 PASS，无孤儿。
+
+R297AC 审计收口：#1693 审计 26 轮 322 秒无 OVERTIME，REFUTED 98/101；三项 Card A 账面错误经主会话 9/9 PASS 复算，H2 判词不变。
+
+## R297AD 静态本体收口
+0x6cfe20-0x6d024d 三处 vt-store 由 esi=ecx 与 edi=esi+0x5518 同根 THIS，body 内三次 E8 且零 allocator 调用，判单个多重继承实例构造 H1。0x7d3374 体 54 行、唯一 ret 0x7d33fc、五次 E8 加一次 FF15，到 installer 零边、零 vt 与三全局写，仅 0x7d33c3 读 0xb78b9c，判非 producer H2。免费执行 #1696/#1697，审计 #1698 CONFIRMED 52/52；主会话规则 D 49/49 PASS。无 gamemd 启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。开局 181 行，追加后 182 行。证据 _r297ad/EVIDENCE_R297AD.md。
+
+
+## R297AE 静态本体收口
+安装器三 callee：0x6a4e60 53 行 ret 0x6a4f10、0x4a2350 9 行 ret 0x4a2365 均只写 ecx 派生基址且零 allocator；0x637060 两行 mov dword ptr [0xac4b80],ecx 后 ret，判全局发布 H2，不改同根 THIS 构造结论。三个 vt 地址 0x7e1fbc/0x7edfac/0x7edfb4 各有 installer 体一条立即数写边，判 H1；正负 4096 字节窗口零有效 COL、零共享 RTTI，多重继承未由 RTTI 证实。免费执行 #1700 14 轮 295 秒、#1701 8 轮 243 秒，审计 #1702 24 轮 307 秒 CONFIRMED 47/47；主会话规则 D 43/43 PASS。开局 184 行，追加后 188 行。无 gamemd 启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297ae/EVIDENCE_R297AE.md。
+
+## R297AF 静态本体收口
+0xac4b80 全表 1 写 2 读，两个读体门控后无 0x5518 与三 vt 字段访问，判 H2 发布槽。六个外部 vt 写点仅 0x5be9a5-0x5be9da 具备 V1/V2/V3 与 0x5518/0x0 布局，其余三体只写小布局 V1，判 H2。免费执行 #1704 未回收、#1705 454 行，审计 #1706 25 行，主会话规则 D 41/41 PASS；无 gamemd 启动、无整段 detail、无取证孤儿，门禁/FACT_INDEX 未改。开局 188 行，追加后 191 行。证据 _r297af/EVIDENCE_R297AF.md。
+
+## R297AG 静态本体收口
+0x5be9b0 作为三虚表体首条真实指令，在 0x5be0a8 有一条精确 E8 调用边，0x5be9a5 零边。被调用的 0x6a4f20 从传入 ecx 取得 edi，8 条直接 E8 调用、零 allocator/heap import、11 条 ecx 派生内存写、eax=edi 返回，H2 原地初始化传入对象而非新建对象。
+0xac4b80 两个读体仅将全局 ecx 用于 mov edx,[ecx] 后间接调用，事件号 0x11c7/0x11c8；0x750920/0x4c66c0/0x6521c0 均在全局加载前且零写回，H2 消息准备；缓存与事件标志语义标签静态未决。免费执行 #1708 16 轮 OVERTIME 12.18 分、#1709 8 轮，审计 #1710 3 轮 PASS，主会话规则 D 36/36 PASS。无 gamemd 启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。开局 191 行，追加后 195 行。证据 _r297ag/EVIDENCE_R297AG.md。

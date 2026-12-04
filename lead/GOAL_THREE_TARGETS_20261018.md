@@ -52871,3 +52871,26 @@ R297 static main attack: comparator 0x7d0f45 has exactly three direct E8 callers
 
 ## §1565
 R297AA static main attack: at 0x7c9745, 0x7daaba and 0x7daae2 the contiguous push templates are eax plus [0xb78bc0], eax plus [ebp-4], and eax plus edi; distinct producers reject shared provenance, H2. Globals 0xB78B94/98/9C raw LE32 hits 16/13/17 with negative 0xB78B9D zero; 15 bodies have 29 exact decoded E8/E9 in-edges and mixed byte-evidence roles, H2. Free executors #1683 and #1684, audit #1685; lead rule-D recomputed substantive numbers. Evidence _r297aa/EVIDENCE_R297AA.md.
+
+## §1566
+R297AB static main attack: the three direct callers of comparator 0x7d0f45 converge on body (0x7d0f44,0x7d107c] with one shared epilogue 0x7d1078-0x7d107c and one ret suffix, H1. Globals 0xB78B94/98/9C raw LE32 hits 16/13/17 map to 15 bodies; 29 decoded E8/E9 edges classify 24 ENTRY_CALL and 5 SELF_BODY_JUMP, with four zero-edge and five zero-entry bodies, H2. Free #1687 13 turns, #1688 23 turns OVERTIME 8.42 min, audit #1689 23 turns OVERTIME 11.2 min 119/119 PASS; lead rule-D 26/26 PASS. Evidence _r297ab/EVIDENCE_R297AB.md.
+
+## §1567 R297AC 静态本体：封顶窗口与零入边体
+R297AC static main attack: the 0x6cfe26 capped window is a mid-body region after a PE-only predecessor ret and the physical body ends at 0x6d024d, H2. Four zero-decoded-in-edge global-reference bodies have no statically resolvable indirect entry, H2. Lead rule-D 36/36 PASS; no runtime claim and no gate or FACT_INDEX change. Evidence _r297ac/EVIDENCE_R297AC.md.
+
+R297AC 终态订正：执行卡 1691 成功 7 轮 278 秒无 OVERTIME；执行卡 1692 失败 0 轮 938 秒 OVERTIME 15.63 分，code 143，最终盘上产物为 3743 字节压缩版，sha256 5e5821fe2ff506314fc2198ff85b402d8481ffce5d98693f0acaab511ae707e0。主会话规则 D 按 INDIRECT_ROWS_TOTAL 复算仍 36/36 PASS。
+
+R297AC 审计收口：免费审计 #1693 成功 26 轮 322 秒无 OVERTIME，REFUTED 98/101，三项失败均为 Card A 账面错误；主会话审计规则 D 9/9 PASS，H2 判词不变。
+
+
+## §1568
+R297AD 静态主攻：installer 0x6cfe20-0x6d024d 三处 vt-store 经 esi=ecx 与 edi=esi+0x5518 同根 THIS，body 内三次 E8 且零 allocator 调用，判单个多重继承实例构造 H1；0x7d3374 体 54 行、唯一 ret 0x7d33fc、五次 E8 加一次 FF15，到 installer 零边、零 vt/三全局写，仅 0x7d33c3 读 0xb78b9c，判非 producer H2。免费执行 #1696/#1697，审计 #1698 CONFIRMED 52/52；主会话规则 D 49/49 PASS。证据 _r297ad/EVIDENCE_R297AD.md。
+
+## §1569
+R297AE 静态主攻：installer 三个 callee 中 0x6a4e60/0x4a2350 原地写 ecx 派生对象，0x637060 将 ecx 写入全局 0xac4b80，判 H2 全局发布；三个 vt 地址各有 installer 体内一条立即数写边，判 H1，但零有效 COL 与共享 RTTI，多重继承不可称 RTTI 证实。免费执行 #1700 14 轮与 #1701 8 轮，审计 #1702 CONFIRMED 47/47，主会话规则 D 43/43 PASS。证据 _r297ae/EVIDENCE_R297AE.md。
+
+## §1570
+R297AF 静态主攻：0xac4b80 全表仅 1 写 2 读，两个读体均有判空或比较门控且零 0x5518/三 vt 字段访问，判 H2 仅发布。六个外部 vt 写点中仅 0x5be9a5-0x5be9da 体具备 V1/V2/V3 与 0x5518/0x0 布局，其余三体只含目标 vt 0x7e1fbc，判 H2 非六个同布局构造器。免费执行 #1704/#1705，审计 #1706，主会话规则 D 41/41 PASS。证据 _r297af/EVIDENCE_R297AF.md。
+
+## §1571
+R297AG 静态主攻：三虚表体 0x5be9a5-0x5be9da 的首条真实指令 0x5be9b0 有且仅有 1 条精确 E8 调用边，来源 0x5be0a8，0x5be9a5 零边；0x6a4f20 零 allocator/heap import、8 条直接 E8、11 条 ecx 派生内存写且 eax=edi，判传入对象原地初始化而非新建对象。两个 0xac4b80 读体仅把全局 ecx 用于 mov edx,[ecx] 后 call dword ptr [edx]，事件号 0x11c7/0x11c8；三个 callee 均在全局加载前调用且零写回，判 H2 消息准备；缓存与事件标志的语义标签静态未决。免费执行 #1708 16 轮 OVERTIME 12.18 分、#1709 8 轮，审计 #1710 3 轮 PASS；主会话规则 D 36/36 PASS。证据 _r297ag/EVIDENCE_R297AG.md。
