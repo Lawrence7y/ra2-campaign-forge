@@ -13180,3 +13180,31 @@ R241 静态本体主攻：MSVC x86 RTTI 单元几何订正（COL=0x14）+ 记录
 - A：0x7cf762/0x7cf767 是 getter（c3 ret），0x7cf768 是 ret 后的独立 setter 入口，0x7cf77f 是另一分配函数，R303 fall-through 解释被证伪；0 条直接 call 指向 setter，3 条指向比较器且三调用者无 0x3f8/[0x87c584] guard。审计回退 cardA false fall-through 行。
 - B：0x7cfbdf 是 0x7cfe1c 唯一直接 call，由 cmp ebx,eax + jne 0x7cfbed gate，eax 源自 0xb78b8c 游标；不推断运行期值。
 - free #1529 16轮/#1530 9轮、audit #1531 19轮 15/15 PASS；lead 24/24、规则 D 25/25 PASS。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r304/EVIDENCE_R304.md。
+## 第 305 轮 · R305 静态本体：setter 间接进入普查 + 描述符 gate 数据流
+- 待答：0x7cf768 是否经间接调用从描述符表进入；0x7cfbdb 的 ebx 来源与 0x7cfbb4/0x7cfbd0 的 [ebx+8] 含义。H2/H1。
+- A：全 TSV 含 0x7cf768 立即数装入/存储 0 行、同体间接分派 0 关联、回调表存储 0；精确立即数路径整类排除，算术地址留待。
+- B：ebx 由 0xb78b98 经 edx（0x7cfb8f/0x7cfbc7）与 0xb78b8c 经 eax（0x7cfb63/68）派生，0x14 步长；两处 cmp [ebx+8],0 过滤同一描述符 +8 字段，非零才进入 gate 与 0x7cfbdf 唯一 call。
+- PE 锚点 0x7cf767=c3、0x7cf768=8b442404、0x7cfbdb=3bd8、0x7cfbdd=750e、0x7cfbdf=e838020000；call census 0x7cf768=0、0x7d0f45=3、0x7cfe1c=1。
+- free #1533/#1534（申请80）、audit #1535（申请50）已派，实际轮次待 wait 回收；主会话 20/20 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。开局看板 260 行，归档最早两段，追加后行数 <=300。证据 _r305/EVIDENCE_R305.md。
+- 元数据订正：free #1533 10轮363秒、#1534 25轮229秒（申请80，无 OVERTIME）；audit #1535 申请50未回收最终状态，产物 9 PASS/A4 INF/B4 FAIL，B4 由主会话全 ebx 切片复算反驳，rule-D 13/13 PASS。
+
+R305 审计终版订正：#1535 自订正 B4 由 FAIL 为 PASS/H1，global_terminators 0x7cfb1e:edx,[0xb78b98]，与主会话 rule-D 13/13 PASS 一致，B4 不再作为 finding。
+## 第 306 轮 · R306 静态本体：0x87c584 访问普查 + 0xb78b8c/0xb78b90 游标配对
+- 待答：0x87c584 是否单写单读？0xb78b8c/0xb78b90 是否在 0x7cfb13 函数内配对？H2/H1（限定口径）。
+- A：全 TSV 五处精确引用，一写 0x7cf778、四读 0x7c9473/0x7cf762/0x7d0f9a/0x7d339b，getter/setter 零直接 E8 调用；额外三读者为 cmp 比较链。
+- B：0xb78b8c 四引用、0xb78b90 二十一引用；(0x7cfb12,0x7cfe1b] 内 0x7cfb63 读起点、0x7cfdf5 比较边界，0x7cfb03 参数写在上一函数。
+- PE 锚点 0x7cf762=a184c58700、0x7cf778=a384c58700、0x7cfb03=a3908bb700、0x7cfb63=a18c8bb700、0x7cfdf5=3b1d908bb700；负控 0x87c585/0xb78b8d 零命中。
+- free #1537 19轮253秒、#1538 1轮778秒（OVERTIME），audit #1539 51轮 error_max_turns（OVERTIME）；主会话 14/14、规则 D 25/25 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。开局看板 256 行无需归档，追加后 <=300。证据 _r306/EVIDENCE_R306.md。
+## 第 296 轮 · R296 静态本体：0x87c584 三读者条件链 + 0xb78b8c/0xb78b90 写入生命周期
+- 待答：三处 0x87c584 额外读者是否共享同一 guard 源？两全局写入是否构成有界初始化与回收？判词 H1/H1。
+- A：0x7c9473/0x7d0f9a/0x7d339b 三个 compare 分支目标为 0x7c949d/0x7d0fe4/0x7d33c0；第三处比较 ebx，另两处比较 esi；上游形态不同。
+- B：0x7cf79c-0x7cf7bc、0x7cf7e8-0x7cfb12、0x7cfb13-0x7cfe1b 三段 ret 区间覆盖 0x7cf7ac/0x7cfaf8/0x7cfb63/0x7cfc08/0x7cfdf5/0x7cfe08；写入为 89 0d/89 1d/83 25 而非卡面预设 a3。
+- PE 锚点 0x7c9473=3b3584c58700、0x7d0f9a=3b3584c58700、0x7d339b=3b1d84c58700、0x7cfaf8=890d8c8bb700、0x7cfc08=891d8c8bb700、0x7cfe08=8325908bb70000。
+- free #1541 9轮143秒、#1542 17轮169秒（均申请80，无 OVERTIME）；audit #1543 未回收且未生成 audit_out.txt，按规则 D 不采信并停精确 PID；主会话 44/44 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r296/EVIDENCE_R296.md。
+
+## R296b · 静态本体：0x87c584 比较源与 0x7cfb03 写入源订正
+- 开局两问：三比较点寄存器是否同源？0x7cfb03 写入 eax 是否单源？窗口级 H1/H2，严格数据流 H1（单源位置加条件调整）。
+- A：64 行最近定义者 0x7c946f mov esi,[esp+8]、0x7d0f60 mov esi,[ebp+0xc]、0x7d3383 mov ebx,esi；比较字节 3b3584c58700/3b3584c58700/3b1d84c58700，首 ja 目标 0x7c949d/0x7d0fe4/0x7d33c0。
+- B：24 行窗口 7 处 eax 写入、最近 call 0x7cfad6 到 0x7ca090；审计与主会话规则 D 否证严格 H2：唯一入边 0x7cfafe，两个路径均从 [ebp+8] 重载 eax，差异仅 0x7cfaed 条件跳过 0x7cfaef sub eax,0x14。
+- free #1545 4轮137秒、#1546 17轮238秒无 OVERTIME；audit #1547 wait 超时但产物 205/205 PASS 经规则 D 21/21 采信；lead 60/60 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r296b/EVIDENCE_R296b.md。
+

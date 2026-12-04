@@ -52986,3 +52986,33 @@ The five outgoing targets of 0x7c970c are generic helper thunks with no allocato
 - 四个 0xb782c8 操作数分属三个 ret 段：0x7d06ca 与 0x7d06d2 同体，0x7d06e2 为 0x7d06e2..0x7d06e7 单指令 getter 体，0x7d06e8 在 0x7d06e8..0x7d06ff 的 gate 体。0x7d06d2 字节 a3c882b700 是对全局的写入，其余三处为读取。gate 严格体 11 行 24 字节，唯一间接调用为 0x7d06f5 ffd0 call eax，eax 由 0x7d06e8 从全局装入；对 gate 的原始 E8 入边恰三条，来自 0x7c9461、0x7d1063、0x7d33df。判 H2。
 - 0x7c9442 的第二直接调用者 0x7c8e1d 是 0x7c8e17..0x7c8e24 的 6 行 14 字节薄桩：push 1、push dword ptr [esp+8]、call 0x7c9442、pop ecx、pop ecx、ret。调用后零 eax 使用与零索引存储，四个 bounded-allocation 全局零引用，0x7c9442 原始 E8 入边仅两条来自 0x7c8e1d 与 0x7c943a。判 H2，第二消费者读法被否。
 - 免费执行 1790 25 轮带 OVERTIME 9.28 对 8 分钟、1791 16 轮无 OVERTIME；审计 1792 14 轮无 OVERTIME、C1 到 C6 全 PASS；主会话规则 D 45/45 PASS 并复现三条 gate 原始入边。证据 _r300j/EVIDENCE_R300J.md。
+
+
+## §1593 R300K static: callback-slot installer and dispatcher protocol
+- The 0x7d06be setter is a critical-section-protected installer for global 0xb782c8. It saves the old global in esi, writes the original [esp+4] argument into the global at 0x7d06d2, uses fixed index 9 through slot array 0x87c2a8, calls 0x7cd9f5 and 0x7cda56, and returns the old global. The three IAT slots resolve to KERNEL32 InitializeCriticalSection, EnterCriticalSection and LeaveCriticalSection. Verdict H2, with no runtime identity assertion.
+- The three dispatcher call sites have distinct register-push shapes and the 0x7c8e17 thunk does not consume the returned pointer in its own strict body, so the single-registration-protocol and second-consumer hypotheses are refuted. Exact raw E8 in-edges are 3 to 0x7d06e8, 2 to 0x7c9442 and 2832 to 0x7c8e17, with all fake targets zero.
+- Free executors 1794 10 turns and 1795 36 turns, auditor 1796 10 turns with a 600-second foreground wait timeout; lead rule-D recompute 65 of 65 PASS and audit-defect recompute 5 of 5 PASS. Evidence _r300k/EVIDENCE_R300K.md.
+
+
+## §1594 R300L static: installer reachability and independent lock helper
+- The 0x7d06be installer has zero exact operand-token hits and zero raw E8 or E9 in-edges in the decoded corpus, so no static pointer-taking body can be paired with an indirect call through the same register or stack slot. Verdict H2, body-only setter. No runtime reachability or callback identity is claimed.
+- The three 0x7d06e8 caller bodies show static allocation or reporting signatures through KERNEL32 HeapAlloc and HeapReAlloc IAT slots in two of them, but zero vtable-literal writes in all three. The four 0x87c2a8 hits are confined to 0x7cd9f5 and 0x7cda56 strict bodies, none of which contain 00b782c8; index 9 appears as push 9 in the caller bodies, not in the preceding windows of the slot hits. Verdict H2, independent lock-helper protocol.
+- Free executors 1798 44 turns and 1799 17 turns, auditor 1800 11 turns; lead rule-D recompute 76 of 76 PASS. Evidence _r300l/EVIDENCE_R300L.md.
+
+
+## §1595 R300M static: callback consumer and variable slot indices
+- The global 0xb782c8 has four exact operand-token hits. No strict ret-bounded body materializes it and then indirectly calls the same container before an intervening overwrite; 7d06f5 call eax belongs to a separate body beginning at 7d06e8. Verdict H2 with no runtime claim.
+- There are 126 decoded direct calls to lock helpers 0x7cd9f5 and 0x7cda56. The last preceding immediate is 9 in 15 cases, non-9 in 104 and unrecoverable in 7. The helpers index 0x87c2a8 by caller-supplied eax, so the protocol supports variable slot indices rather than only index 9. Verdict H1 with no runtime value inference.
+- Free executors 1804 25 turns with overtime and 1805 33 turns, auditor 1806 37 turns; lead rule-D 27 of 27 PASS and audit recompute 16 of 16 PASS. Evidence _r300m/EVIDENCE_R300M.md.
+
+
+## §1596 R300N static: caller call protocol and non-9 immediate clustering
+- The three direct callers of 0x7d06e8 do not share one argument protocol: 7c9461 pushes dword ptr [esp+4] whereas 7d1063 and 7d33df push esi, although all three test eax immediately. Zero vtable-literal writes and 0, 2, 1 heap IAT calls in their strict bodies give verdict H2, with no runtime claim.
+- The 126 direct lock-helper calls recompute to 15 index-9 sites, 100 non-9 immediate sites and 11 sites with no recoverable immediate under the card's 8-row rule; the previous 104/7 split is superseded while all 14 nonzero bucket counts agree. No non-9 immediate group shares a defined-range vtable literal write or Kernel32 heap allocation signature, verdict H2.
+- Free executors 1808 5 turns, 1809 20 turns and reruns 1811 6 turns, 1812 40 turns; auditors 1810 24 turns and 1813 13 turns; audit PARTIAL on self-hash and evidence.py checks; lead rule-D 22 of 22 PASS after hash repair. Evidence _r300n/EVIDENCE_R300N.md.
+
+
+## §1597 R300O static: caller argument provenance and none-site derivation
+- The divergent call at 0x7c9461 passes an untouched incoming stack argument E+4, unlike the two esi callers that materialize the value in-body. CFG path enumeration and stack-depth accounting support verdict H2 without runtime claims.
+- The 11 lock-helper sites with no recoverable 8-row immediate are all body-local register derivations, class a=0, b=11, c=0, verdict H1. No runtime table values are inferred.
+- Free executors 1815 3 turns and 1816 18 turns, auditor 1817 11 turns, no overtime; audit C1 to C9 all PASS and lead rule-D 26 of 26 PASS. Evidence _r300o/EVIDENCE_R300O.md.
