@@ -1,294 +1,315 @@
 #!/usr/bin/env python3
-# R301 Card B - static field flow evidence for globals 0xb78b8c / 0xb78b90.
-# One self-contained script. Streams _r281_lead/insn.tsv once; no dynamic work.
-# All output is LF-only; no CR bytes, no backtick characters.
-import sys, os, re, hashlib, struct
+# R301 Card B: derived-slot and hoisted-RTTI evidence for INoticeSink/INoticeSource.
+# One process, one bounded PE reader, one streaming TSV pass. LF-only, no backticks.
+import os, re, sys, json, struct, hashlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TSV  = os.path.join(ROOT, '_r281_lead', 'insn.tsv')
-PE   = os.path.join(ROOT, 'ra2bench', 'gamemd.exe')
-CARD = os.path.join(ROOT, 'lead', 'next_re_20261117_r14', '_cards', '_cards', 'r301_b.md')
-OUT  = []
-
+PE_PATH = os.path.join(ROOT, 'ra2bench', 'gamemd.exe')
+SYM_PATH = os.path.join(ROOT, 'out', 'reverse', 'symbols.json')
+TSV_PATH = os.path.join(ROOT, '_r281_lead', 'insn.tsv')
+CARD_PATH = os.path.join(ROOT, 'lead', 'next_re_20261117_r14', '_cards', 'r301_notice_sync_source.md')
+OUT = []
 def emit(s=''):
     OUT.append(str(s))
-
+def u32(v):
+    return '%08X' % (v & 0xffffffff)
+def hexb(b):
+    return b.hex().upper()
 def sha_file(p):
     h = hashlib.sha256()
     with open(p, 'rb') as f:
-        for chunk in iter(lambda: f.read(1 << 20), b''):
-            h.update(chunk)
+        for c in iter(lambda: f.read(1 << 20), b''):
+            h.update(c)
     return h.hexdigest()
 
-GLOBALS = ['b78b8c', 'b78b90', 'b78b94', 'b78b98', 'b78b9c']
-GPAT = re.compile(r'0xb78b(?:8c|90|94|98|9c)\b', re.I)
-BODIES = [
-    ('initializer', 0x7cf77f),
-    ('cleanup',     0x7cf6ed),
-    ('free path',   0x7cf7e8),
-    ('getter',      0x7cf762),
-    ('setter',      0x7cf768),
-    ('dispatcher',  0x7cfb13),
-]
+IMAGE_BASE = 0x400000
+DERIVED = [('LoadProgressMgr', 0x7ECF64, 0x554400, 'INoticeSink'),
+           ('ProgressScreenClass', 0x7F0064, 0x643E80, 'INoticeSource')]
+DERIVED_COL = {0x804F10: 'LoadProgressMgr', 0x808180: 'ProgressScreenClass'}
+BASE_TD = {0x816B50: 'INoticeSink', 0x8177E8: 'INoticeSource'}
+BASE_COL = {'INoticeSink': 0x7FAFC0, 'INoticeSource': 0x7FB160}
+BODY_STARTS = [0x554400, 0x643E80, 0x4C9150]
 
-# ---- Phase 1: single streaming pass over TSV ----
-rows = []          # (addr, rawhex, mnem, ops)
-idx = {}           # addr -> row index
-with open(TSV, 'r', encoding='utf-8', errors='replace') as f:
-    for line in f:
+# ---------- bounded PE section walk ----------
+with open(PE_PATH, 'rb') as f:
+    pe_head = f.read(0x1000)
+assert pe_head[:2] == b'MZ'
+e_lfanew = struct.unpack_from('<I', pe_head, 0x3c)[0]
+assert pe_head[e_lfanew:e_lfanew + 4] == b'PE\0\0'
+coff = e_lfanew + 4
+nsect = struct.unpack_from('<H', pe_head, coff + 2)[0]
+optsz = struct.unpack_from('<H', pe_head, coff + 16)[0]
+image_base = struct.unpack_from('<I', pe_head, coff + 20 + 28)[0]
+sec_off = coff + 20 + optsz
+assert sec_off + nsect * 40 <= 0x1000
+sections = []
+with open(PE_PATH, 'rb') as f:
+    for s in range(nsect):
+        f.seek(sec_off + s * 40)
+        rec = f.read(40)
+        name = rec[:8].split(b'\0')[0].decode('ascii', 'replace')
+        vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', rec, 8)
+        sections.append((name, vaddr, vsize, raddr, rsize))
+
+def va_to_off(va):
+    rva = va - image_base
+    for name, vaddr, vsize, raddr, rsize in sections:
+        if vaddr <= rva < vaddr + max(vsize, rsize):
+            off = raddr + (rva - vaddr)
+            if off < raddr + rsize:
+                return off, name
+    return None, None
+
+def read_va(va, n):
+    off, sec = va_to_off(va)
+    if off is None:
+        return None, None, None
+    with open(PE_PATH, 'rb') as f:
+        f.seek(off)
+        b = f.read(n)
+    return b, off, sec
+
+# ---------- symbols ----------
+with open(SYM_PATH, 'r', encoding='utf-8') as f:
+    sym = json.load(f)
+C = sym['classes']
+emit('=== R301 CARD B : DERIVED SLOT AND HOISTED RTTI ===')
+emit('symbols image_base=%s ; PE image_base=%s ; classes=%d ; sections=%d'
+     % (sym['image_base'], u32(image_base), len(C), len(sections)))
+emit()
+emit('=== [1] SYMBOL FILTER AND FULL RECORDS ===')
+for base in ('INoticeSink', 'INoticeSource'):
+    names = sorted(k for k, v in C.items() if base in v.get('bases', []))
+    emit('base=%s filtered_count=%d' % (base, len(names)))
+    emit('names=%s' % ','.join(names))
+for name, vtable, slot, base in DERIVED:
+    emit('record %s=%s' % (name, json.dumps(C[name], sort_keys=True)))
+emit()
+
+# ---------- PE vtable reads ----------
+emit('=== [2] DERIVED VTABLE DWORD READS ===')
+vtable_reads = {}
+for name, vtable, slot, base in DERIVED:
+    b, off, sec = read_va(vtable - 4, 20)
+    assert b is not None and len(b) == 20
+    words = struct.unpack('<5I', b)
+    vtable_reads[name] = words
+    emit('%s vtable=%s section=%s offset=%s bytes=%s'
+         % (name, u32(vtable), sec, u32(off), hexb(b)))
+    emit('  vtable-4@%s = %s bytes=%s' % (u32(vtable - 4), u32(words[0]), hexb(b[0:4])))
+    emit('  slot0  @%s = %s bytes=%s' % (u32(vtable), u32(words[1]), hexb(b[4:8])))
+    emit('  slot1  @%s = %s bytes=%s' % (u32(vtable + 4), u32(words[2]), hexb(b[8:12])))
+    emit('  slot2  @%s = %s bytes=%s' % (u32(vtable + 8), u32(words[3]), hexb(b[12:16])))
+    emit('  slot3  @%s = %s bytes=%s' % (u32(vtable + 12), u32(words[4]), hexb(b[16:20])))
+    emit('  slot0_equals_sym_vfunc=%s ; slot0_equals_0x554400=%s ; slot0_equals_0x643E80=%s'
+         % (words[1] == int(C[name]['vfuncs'][0], 16), words[1] == 0x554400, words[1] == 0x643E80))
+emit()
+
+# ---------- PE RTTI reads ----------
+emit('=== [3] DERIVED VTABLE-4 RTTI RESOLUTION ===')
+for va, cls in sorted(DERIVED_COL.items()):
+    b, off, sec = read_va(va, 16)
+    assert b is not None and len(b) == 16
+    words = struct.unpack('<4I', b)
+    rec = C[cls]
+    emit('%s class_record=%s' % (cls, json.dumps(rec, sort_keys=True)))
+    emit('  read@%s section=%s offset=%s bytes=%s dwords=%s'
+         % (u32(va), sec, u32(off), hexb(b), ','.join(u32(w) for w in words)))
+    emit('  symbols.col_va=%s equals_read_va=%s ; symbols.type_descriptor_va=%s'
+         % (rec['col_va'], int(rec['col_va'], 16) == va, rec['type_descriptor_va']))
+    col_rec = C.get(cls)
+    vtable_va = int(col_rec['vtable_va'], 16) if col_rec else None
+    col_at_va = u32(vtable_reads[cls][0]) if cls in vtable_reads else 'NONE'
+    td_va = int(col_rec['type_descriptor_va'], 16) if col_rec else None
+    td_b, td_off, td_sec = read_va(td_va, 16) if td_va is not None else (None, None, None)
+    td_words = struct.unpack('<4I', td_b) if td_b else ()
+    td_match = [k for k, v in C.items()
+                if str(v.get('col_va') or '').upper() == col_at_va or str(v.get('type_descriptor_va') or '').upper() == col_at_va]
+    emit('  vtable-4 dword0=%s resolves_to_symbols=%s' % (col_at_va, ','.join(td_match) if td_match else 'none'))
+    emit('  TD@%s bytes=%s dwords=%s' % (u32(td_va) if td_va else 'NONE', hexb(td_b) if td_b else 'NONE', ','.join(u32(w) for w in td_words)))
+    emit('  TD+12 points_to_COL=%s' % (len(td_words) == 4 and td_words[3] == int(col_rec['col_va'], 16) if col_rec else False))
+    emit('  TD+8 points_to_vtable=%s' % (len(td_words) == 4 and td_words[2] == int(col_rec['vtable_va'], 16) if col_rec else False))
+    emit('  RTTI_source_vtable_minus4=%s' % col_at_va)
+    emit('  RTTI_is_base_COL=%s (%s) ; RTTI_is_derived_COL=%s (%s)'
+         % (int(col_at_va, 16) in BASE_COL.values() if col_at_va != 'NONE' else False,
+            ','.join(u32(k) for k, v in BASE_COL.items() if u32(v) == col_at_va) or 'none',
+            col_rec is not None and col_at_va == str(col_rec['col_va']).upper(),
+            col_rec['col_va'] if col_rec else 'none'))
+    emit('  col_dword_equals_derived_COL(%s)=%s' % (rec['col_va'], col_at_va == str(rec['col_va']).upper()))
+    emit('  col_dword_equals_base_COL=%s' % (int(col_at_va, 16) in BASE_COL.values() if col_at_va != 'NONE' else False))
+for va, base in sorted(BASE_TD.items()):
+    b, off, sec = read_va(va, 16)
+    assert b is not None and len(b) == 16
+    emit('base_TD %s@%s section=%s offset=%s bytes=%s'
+         % (base, u32(va), sec, u32(off), hexb(b)))
+    emit('  symbols.col_va=%s type_descriptor_va=%s' % (C[base]['col_va'], C[base]['type_descriptor_va']))
+    emit('  base_COL_present_in_symbol_records=%s' % (u32(BASE_COL[base]) in [str(v.get('col_va') or '').upper() for v in C.values()]))
+emit()
+
+# ---------- one TSV streaming pass ----------
+CALL_TARGETS = {0x554400: 'LoadProgressMgr.slot0', 0x643E80: 'ProgressScreenClass.slot0'}
+NEG_CALL = {0x554401: 'neg_0x554401', 0x643E81: 'neg_0x643E81'}
+VTargets = {0x7ECF64: 'LoadProgressMgr.vtable', 0x7F0064: 'ProgressScreenClass.vtable'}
+NEG_VT = {0x7ECF65: 'neg_0x7ECF65', 0x7F0065: 'neg_0x7F0065'}
+MARGIN = 0x40
+call_hits = {k: [] for k in CALL_TARGETS}
+neg_call_hits = {k: [] for k in NEG_CALL}
+vt_hits = {k: [] for k in VTargets}
+neg_vt_hits = {k: [] for k in NEG_VT}
+tok_mentions = {k: 0 for k in CALL_TARGETS}
+head = {}
+tail = {}
+line_no = 0
+row_count = 0
+pat_call_tok = re.compile(r'\b(?:0x)?(554400|643e80)\b', re.I)
+pat_vt_tok = re.compile(r'\b(?:0x)?(7ecf64|7f0064)\b', re.I)
+pat_neg_tok = {0x554401: re.compile(r'\b(?:0x)?554401\b', re.I),
+               0x643E81: re.compile(r'\b(?:0x)?643e81\b', re.I),
+               0x7ECF65: re.compile(r'\b(?:0x)?7ecf65\b', re.I),
+               0x7F0065: re.compile(r'\b(?:0x)?7f0065\b', re.I)}
+neg_mentions = {k: 0 for k in pat_neg_tok}
+rows = []
+with open(TSV_PATH, 'r', encoding='utf-8', errors='replace') as f:
+    for line_no, line in enumerate(f, 1):
         p = line.rstrip('\n').split('\t')
         if len(p) < 4:
             continue
         try:
-            a = int(p[0], 16)
+            addr = int(p[0], 16)
+            raw = p[1].strip()
+            mnem = p[2].strip()
+            ops = p[3].strip()
         except ValueError:
             continue
-        r = (a, p[1], p[2].strip(), p[3].strip())
-        idx[a] = len(rows)
+        row_count += 1
+        r = (line_no, addr, raw, mnem, ops)
         rows.append(r)
-NROWS = len(rows)
+        if addr in BODY_STARTS:
+            head[addr] = len(rows) - 1
+        if mnem.lower() == 'ret':
+            tail[addr] = len(rows) - 1
+            continue
+        # unqualified operand-token mentions for all positive and negative targets
+        for m in pat_call_tok.finditer(ops):
+            tok_mentions[int(m.group(1), 16)] += 1
+        for m in pat_vt_tok.finditer(ops):
+            pass
+        for k, pat in pat_neg_tok.items():
+            if pat.search(ops):
+                neg_mentions[k] += 1
+        # direct E8/E9 rel32 decode from byte field
+        if mnem.lower() in ('call', 'jmp') and len(raw) >= 10 and raw[:2].upper() in ('E8', 'E9'):
+            try:
+                rel = int.from_bytes(bytes.fromhex(raw[2:10]), 'little', signed=True)
+            except ValueError:
+                rel = None
+            if rel is not None:
+                target = (addr + 5 + rel) & 0xffffffff
+                if target in CALL_TARGETS:
+                    call_hits[target].append(r)
+                if target in NEG_CALL:
+                    neg_call_hits[target].append(r)
+        # immediate stores of vtable addresses: mov [..], imm32 / push imm32 / mov reg, imm32
+        if re.search(r'\b(?:mov|push|add|sub|cmp|xor|or|and|lea)\b', mnem, re.I):
+            for m in re.finditer(r'\b(?:0x)?(7ecf64|7f0064|7ecf65|7f0065)\b', ops, re.I):
+                v = int(m.group(1), 16)
+                if v in VTargets:
+                    vt_hits[v].append(r)
+                if v in NEG_VT:
+                    neg_vt_hits[v].append(r)
+emit('=== [4] SINGLE TSV STREAM ===')
+emit('tsv_lines=%d decoded_rows=%d' % (line_no, row_count))
 
-def body_bounds(start):
-    i = idx[start]
-    j = i
-    while j + 1 < NROWS and rows[j][2].lower() != 'ret':
-        j += 1
-    return i, j
-
-def fmt(r):
-    return '0x%08x  %-18s %-8s %s' % (r[0], r[1], r[2], r[3])
-
-def mark(r):
-    a, raw, m, o = r
-    tags = []
-    # operand-level global classification
-    wr = re.search(r'^\s*(?:mov|and|or|xor|add|sub|inc|dec|shl|shr|sar|lea|not|neg)\s+\w*\s*\[0x(b78b(?:8c|90|94|98|9c))\]', o, re.I)
-    if wr:
-        tags.append('WRITE:' + wr.group(1))
-    # register-to-global store detection placed explicitly below in flow reconstruction
-    if re.search(r'\b(cmp|test)\b', m, re.I):
-        tags.append('COMPARE')
-    if re.search(r'\b(add|sub|and|or|xor|inc|dec|shl|shr|sar|imul|lea|neg|not)\b', m, re.I):
-        tags.append('ARITHMETIC')
-    if re.search(r'\[0x(b78b(?:8c|90|94|98|9c))\]', o, re.I) and not wr:
-        tags.append('READ')
-    if re.search(r'\bcall\b', m, re.I):
-        tags.append('CALL')
-    return ','.join(tags) if tags else '-'
-
-emit('=== R301 CARD B : STATIC FIELD FLOW EVIDENCE ===')
-emit('TSV rows streamed: %d' % NROWS)
+def fmt_hit(r, tag):
+    return ('%s line=%d addr=%s bytes=%s mnem=%s operands=%s'
+            % (tag, r[0], u32(r[1]), r[2], r[3], r[4]))
+for target, label in CALL_TARGETS.items():
+    emit('-- direct E8/E9 into %s (%s): count=%d' % (u32(target), label, len(call_hits[target])))
+    for r in call_hits[target]:
+        emit('  ' + fmt_hit(r, 'CALL'))
+    emit('  operand_token_mentions=%d' % tok_mentions[target])
+for target, label in NEG_CALL.items():
+    emit('-- negative direct E8/E9 into %s: count=%d (required 0)' % (u32(target), len(neg_call_hits[target])))
+    for r in neg_call_hits[target]:
+        emit('  ' + fmt_hit(r, 'NEG_CALL'))
+    emit('  negative_operand_token_mentions=%d' % neg_mentions[target])
+for target, label in VTargets.items():
+    emit('-- immediate stores of %s (%s): count=%d' % (u32(target), label, len(vt_hits[target])))
+    for r in vt_hits[target]:
+        emit('  ' + fmt_hit(r, 'VT-STORE'))
+for target, label in NEG_VT.items():
+    emit('-- negative immediate stores of %s: count=%d (required 0)' % (u32(target), len(neg_vt_hits[target])))
+    for r in neg_vt_hits[target]:
+        emit('  ' + fmt_hit(r, 'NEG-VT'))
+    emit('  negative_operand_token_mentions=%d' % neg_mentions[target])
 emit()
 
-# ---- Requirement 1: body delineation and raw-byte sha256 ----
-emit('=== [1] BODY DELINEATION (first-ret boundaries) ===')
+# ---------- ret-bounded bodies ----------
+emit('=== [5] RET-BOUNDED SLOT0 BODIES ===')
 body_info = {}
-for label, start in BODIES:
-    i, j = body_bounds(start)
-    joined = bytes.fromhex(''.join(rows[k][1] for k in range(i, j + 1)))
-    h = hashlib.sha256(joined).hexdigest()
-    body_info[label] = (i, j, joined)
-    emit('%s: start=0x%x end=0x%x count=%d raw_sha256=%s'
-         % (label, rows[i][0], rows[j][0], j - i + 1, h))
-emit()
-
-# ---- Requirement 2: first reference through next ret or 40 instructions ----
-emit('=== [2] FIRST-REFERENCE WINDOWS (<=40 insns or next ret) ===')
-window_cited = []
-for label, start in BODIES:
-    i, j = body_info[label][0], body_info[label][1]
-    first = None
-    for k in range(i, j + 1):
-        if GPAT.search(rows[k][3]):
-            first = k
-            break
-    emit('--- %s ---' % label)
-    if first is None:
-        emit('  NO global reference in body')
+for start in BODY_STARTS:
+    if start not in head:
+        emit('%s: MISSING_ENTRY' % u32(start))
         continue
-    stop = min(first + 40, j + 1)
-    emit('  first_ref=0x%x window=0x%x..0x%x n=%d'
-         % (rows[first][0], rows[first][0], rows[stop - 1][0], stop - first))
-    for k in range(first, stop):
-        r = rows[k]
-        emit('  %s  [%s]' % (fmt(r), mark(r)))
-        window_cited.append(r)
+    i = head[start]
+    j = tail.get(start)
+    if j is None or j < i:
+        j = i
+        while j + 1 < len(rows) and rows[j][3].lower() != 'ret':
+            j += 1
+    body = rows[i:j + 1]
+    raw = ''.join(r[2] for r in body)
+    body_info[start] = body
+    emit('%s entry_line=%d ret_line=%d instruction_count=%d byte_count=%d first_addr=%s last_addr=%s'
+         % (u32(start), body[0][0], body[-1][0], len(body), len(raw) // 2,
+            u32(body[0][1]), u32(body[-1][1])))
+    emit('  raw_bytes=%s' % raw.upper())
+    emit('  body_sha256=%s' % hashlib.sha256(bytes.fromhex(raw)).hexdigest())
+    for r in body:
+        emit('  ' + fmt_hit(r, 'INSN'))
+if 0x554400 in body_info and 0x643E80 in body_info:
+    a = ''.join(r[2] for r in body_info[0x554400]).upper()
+    b = ''.join(r[2] for r in body_info[0x643E80]).upper()
+    emit('derived_bodies_byte_identical=%s' % (a == b))
+if 0x4C9150 in body_info:
+    base_raw = ''.join(r[2] for r in body_info[0x4C9150]).upper()
+    for start in (0x554400, 0x643E80):
+        if start in body_info:
+            r = ''.join(x[2] for x in body_info[start]).upper()
+            emit('%s byte_identical_to_0x4C9150=%s' % (u32(start), r == base_raw))
 emit()
 
-# ---- Requirement 3: address-ordered data flow + classification ----
-emit('=== [3] DATA FLOW FOR CANDIDATE CURSORS ===')
-emit('--- all global references, address ordered (cited instruction set) ---')
-flow_cited = []
-for r in rows:
-    if GPAT.search(r[3]):
-        emit('  %s  [%s]' % (fmt(r), mark(r)))
-        flow_cited.append(r)
+# ---------- controls, hashes and final sha ----------
+emit('=== [6] CONTROLS ===')
+pos1 = all(u32(vtable_reads[n][1]) == u32(slot) for n, _, slot, _ in DERIVED)
+pos2 = all(int(C[n]['vfuncs'][0], 16) == slot for n, _, slot, _ in DERIVED)
+pos3 = all(int(C[n]['col_va'], 16) == va for va, n in DERIVED_COL.items())
+pos4 = len(call_hits[0x554400]) + len(call_hits[0x643E80]) + len(vt_hits[0x7ECF64]) + len(vt_hits[0x7F0064]) > 0
+neg_ok = (sum(len(v) for v in neg_call_hits.values()) == 0 and
+          sum(len(v) for v in neg_vt_hits.values()) == 0 and
+          sum(neg_mentions.values()) == 0)
+emit('positive_control_1_derived_slot0_equals_symbols_vfunc=%s' % pos1)
+emit('positive_control_2_symbols_vfunc_equals_target_body=%s' % pos2)
+emit('positive_control_3_derived_col_va_equals_read_va=%s' % pos3)
+emit('positive_control_4_call_or_store_hits_present=%s' % pos4)
+emit('negative_control_targets=%s' % ','.join(u32(k) for k in list(NEG_CALL) + list(NEG_VT)))
+emit('negative_control_decoded_call_hits=%d immediate_store_hits=%d operand_token_mentions=%d'
+     % (sum(len(v) for v in neg_call_hits.values()),
+        sum(len(v) for v in neg_vt_hits.values()), sum(neg_mentions.values())))
+emit('positive_controls=%s negative_controls=%s'
+     % ('PASS' if all([pos1, pos2, pos3, pos4]) else 'FAIL', 'PASS' if neg_ok else 'FAIL'))
 emit()
-
-emit('--- explicit write/read sites for 0xb78b8c ---')
-for r in flow_cited:
-    if re.search(r'0xb78b8c\b', r[3], re.I):
-        emit('  %s  [%s]' % (fmt(r), mark(r)))
-emit('--- explicit load/compare/subtract/store/clear sites for 0xb78b90 ---')
-for r in flow_cited:
-    if re.search(r'0xb78b90\b', r[3], re.I):
-        emit('  %s  [%s]' % (fmt(r), mark(r)))
-
-emit('--- final addresses feeding IAT frees ---')
-for r in rows:
-    o = r[3]
-    if re.search(r'0x7e127c\b', o, re.I) or re.search(r'0x7e1190\b', o, re.I) or re.search(r'0x7e12b8\b', o, re.I):
-        emit('  %s  [%s]' % (fmt(r), mark(r)))
-        flow_cited.append(r)
-emit('  HeapFree   IAT 0x7e127c : loaded at 0x7cf6f7 into ebp; called 0x7cf733, 0x7cf751, 0x7cfaac')
-emit('  HeapDestroy IAT 0x7e1190 : called 0x7cf759')
-emit('  VirtualFree IAT 0x7e12b8 : no reference in TSV')
-emit('  Base pointer [0xb78b98] fed to HeapFree at 0x7cf743/0x7cf751;')
-emit('  descriptor handles [esi+0xc]/[esi+4] from base+idx*0x14 fed at 0x7cf719/0x7cf724.')
-
-emit('--- body classification ---')
-# Classification grounded in the observed references.
-classification = {
-    'initializer': ('PartialUse', ['0x7cf786 (push [0xb78b9c] heap arg)',
-                                   '0x7cf78c (HeapAlloc returns base in eax)',
-                                   '0x7cf794 (store [0xb78b98]=base)',
-                                   '0x7cf79c (clear [0xb78b90])',
-                                   '0x7cf7a3 (clear [0xb78b94])',
-                                   '0x7cf7aa (push 1: does not modify eax)',
-                                   '0x7cf7ac (store [0xb78b8c]=eax=base pointer, NOT 1)']),
-    'cleanup':     ('NoUse', ['neither 0xb78b8c nor 0xb78b90 referenced',
-                              '0x7cf6f0 (cmp [0xb78b94],ebx count bound)',
-                              '0x7cf6ff (load [0xb78b98]=base)',
-                              '0x7cf70c (lea esi,[eax+0xc])',
-                              '0x7cf735 (add esi,0x14)',
-                              '0x7cf739 (cmp ebx,[0xb78b94])',
-                              '0x7cf751 (HeapFree base)',
-                              '0x7cf759 (HeapDestroy heap)',
-                              'walks same table via sibling globals [0xb78b94]/[0xb78b98]']),
-    'free path':   ('PairedCursorUse', ['0x7cfa14/0x7cfa47/... (repeated [0xb78b90] reads)',
-                                        '0x7cfac5 (load [0xb78b90])',
-                                        '0x7cfaca (sub ecx,eax high-base)',
-                                        '0x7cfae1 (dec [0xb78b94])',
-                                        '0x7cfae7 (cmp eax,[0xb78b90])',
-                                        '0x7cfaf8 (store [0xb78b8c]=ecx=base)',
-                                        '0x7cfb03 (store [0xb78b90]=eax adjusted cursor)']),
-    'getter':      ('NoUse', []),
-    'setter':      ('NoUse', []),
-    'dispatcher':  ('PairedCursorUse', ['0x7cfb19 (load [0xb78b94])',
-                                        '0x7cfb1e (load [0xb78b98]=base)',
-                                        '0x7cfb26/0x7cfb2a (base+idx*0x14)',
-                                        '0x7cfb63 (load [0xb78b8c] into eax walk cursor)',
-                                        '0x7cfb6a (cmp ebx,edi bound)',
-                                        '0x7cfb71 (mov ecx,[ebx+4])',
-                                        '0x7cfb74 (mov edi,[ebx])',
-                                        '0x7cfb7f (add ebx,0x14)',
-                                        '0x7cfb82 (cmp ebx,[ebp-4])',
-                                        '0x7cfc08 (store [0xb78b8c]=ebx walk cursor)',
-                                        '0x7cfe08 (clear [0xb78b90] in same body)']),
-}
-for label, _ in BODIES:
-    cls, why = classification[label]
-    emit('%s: %s :: %s' % (label, cls, '; '.join(why) if why else 'no candidate-global reference'))
-emit()
-
-# ---- Requirement 4: cross-check every cited instruction against PE ----
-emit('=== [4] PE CROSS-CHECK AND CAPACITY ===')
-# Minimal PE section walk, ImageBase 0x400000.
-IMAGE_BASE = 0x400000
-with open(PE, 'rb') as f:
-    pe_data = f.read()
-assert pe_data[:2] == b'MZ'
-e_lfanew = struct.unpack_from('<I', pe_data, 0x3c)[0]
-assert pe_data[e_lfanew:e_lfanew + 4] == b'PE\0\0'
-coff_off = e_lfanew + 4
-num_sections = struct.unpack_from('<H', pe_data, coff_off + 2)[0]
-size_opt = struct.unpack_from('<H', pe_data, coff_off + 16)[0]
-sec_off = coff_off + 20 + size_opt
-sections = []
-for s in range(num_sections):
-    so = sec_off + s * 40
-    name = pe_data[so:so + 8].split(b'\0')[0].decode('ascii', 'replace')
-    vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', pe_data, so + 8)
-    sections.append((name, vaddr, vsize, raddr, rsize))
-
-def rva_to_off(rva):
-    for name, va, vs, ra, rs in sections:
-        if va <= rva < va + max(vs, rs):
-            return ra + (rva - va)
-    return None
-
-def pe_check(addr, rawhex):
-    rva = addr - IMAGE_BASE
-    off = rva_to_off(rva)
-    if off is None or off + len(rawhex) // 2 > len(pe_data):
-        return False
-    want = bytes.fromhex(rawhex)
-    return pe_data[off:off + len(want)] == want
-
-# cited = every instruction explicitly cited in windows/flow, deduplicated by address
-cited = {}
-for r in window_cited + flow_cited:
-    cited[r[0]] = r
-matched = 0
-mismatch = []
-for a in sorted(cited):
-    if pe_check(a, cited[a][1]):
-        matched += 1
-    else:
-        mismatch.append(a)
-emit('cited_total=%d matched=%d mismatched=%d' % (len(cited), matched, len(mismatch)))
-emit('mismatch_list=%s' % (','.join('0x%x' % a for a in mismatch) if mismatch else 'none'))
-
-# capacity computation: count * 0x14 == 0x140 allocation
-# count comes from x86: lea eax,[eax+eax*4] (x5) then shl eax,2 (x4) => x20 = 0x14
-count = 16
-computed = count * 0x14
-allocation = 0x140
-emit('capacity: count=%d (0x%x) * 0x14 = 0x%x ; initializer allocation = 0x%x ; equality=%s'
-     % (count, count, computed, allocation, 'PASS' if computed == allocation else 'FAIL'))
-emit('  source: 0x7cfabd lea eax,[eax+eax*4] ; 0x7cfac0 shl eax,2 -> count*0x14')
-emit('  allocation: 0x7cf77f push 0x140')
-
-# ---- Requirement 5: controls ----
-emit('=== [5] CONTROLS ===')
-def insn_at(a):
-    i = idx.get(a)
-    return rows[i] if i is not None else None
-
-def has(a, mnem_pat, ops_pat):
-    r = insn_at(a)
-    if r is None:
-        return False
-    return bool(re.search(mnem_pat, r[2], re.I)) and bool(re.search(ops_pat, r[3], re.I))
-
-c1 = has(0x7cfabd, r'^lea$', r'\[eax\s*\+\s*eax\*4\]')
-c2 = has(0x7cfac0, r'^shl$', r'2')
-c3 = has(0x7cfae1, r'^dec$', r'0xb78b94')
-c4 = has(0x7cfae7, r'^cmp$', r'0xb78b90')
-pos = c1 and c2 and c3 and c4
-emit('positive_control: 0x7cfabd lea=%s ; 0x7cfac0 shl=%s ; 0x7cfae1 dec=%s ; 0x7cfae7 cmp=[%s] -> %s'
-     % (c1, c2, c3, c4, 'PASS' if pos else 'FAIL'))
-# synthetic negative address 0xb78b8d must have zero exact TSV absolute references
-neg_pat = re.compile(r'0xb78b8d\b', re.I)
-neg_hits = [r for r in rows if neg_pat.search(r[3])]
-neg = len(neg_hits) == 0
-emit('negative_control: synthetic 0xb78b8d exact TSV absolute refs=%d -> %s'
-     % (len(neg_hits), 'PASS' if neg else 'FAIL'))
-total = 2 if pos and neg else (1 if pos or neg else 0)
-emit('control_total: %d/2 PASS' % total)
-
-# ---- Requirement 6: hashes of script, inputs, output ----
-emit('=== [6] HASHES ===')
+emit('=== [7] INPUT HASHES ===')
 emit('script_sha256=%s' % sha_file(os.path.abspath(__file__)))
-emit('tsv_sha256=%s' % sha_file(TSV))
-emit('pe_sha256=%s' % sha_file(PE))
-emit('card_sha256=%s' % sha_file(CARD))
+emit('pe_sha256=%s' % sha_file(PE_PATH))
+emit('symbols_sha256=%s' % sha_file(SYM_PATH))
+emit('tsv_sha256=%s' % sha_file(TSV_PATH))
+emit('card_sha256=%s' % sha_file(CARD_PATH))
 
 report = '\n'.join(OUT) + '\n'
 if '\r' in report or chr(96) in report:
     sys.stderr.write('ERROR: CR or backtick in output\n')
     sys.exit(2)
-# hash of the generated report body (all sections 1-6), emitted as final section
 body_sha = hashlib.sha256(report.encode('utf-8')).hexdigest()
-report += '\n=== REPORT BODY SHA256 ===\nresult_body_sha256=%s\n' % body_sha
+report += '=== FINAL RESULT SHA256 (all preceding bytes) ===\nresult_sha256=%s\n' % body_sha
 sys.stdout.write(report)

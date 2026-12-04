@@ -53016,3 +53016,35 @@ The five outgoing targets of 0x7c970c are generic helper thunks with no allocato
 - The divergent call at 0x7c9461 passes an untouched incoming stack argument E+4, unlike the two esi callers that materialize the value in-body. CFG path enumeration and stack-depth accounting support verdict H2 without runtime claims.
 - The 11 lock-helper sites with no recoverable 8-row immediate are all body-local register derivations, class a=0, b=11, c=0, verdict H1. No runtime table values are inferred.
 - Free executors 1815 3 turns and 1816 18 turns, auditor 1817 11 turns, no overtime; audit C1 to C9 all PASS and lead rule-D 26 of 26 PASS. Evidence _r300o/EVIDENCE_R300O.md.
+
+
+## §1598 R300P static: caller argument provenance and PE range structure
+- Both direct callers of 0x7c9442 pass their own untouched entry [esp+4] as callee E+4. Stack-depth tables for bodies 0x7c9430..0x7c9441 and 0x7c8e17..0x7c8e24 show two pushes before the call, depth 8, and no in-body write or local derivation of that slot. Verdict H2, no runtime claim.
+- The 0x87bf50..0x87c1b0 PE .data range has 20 stride-0x20 dwords with only slot 0 nonzero and 13 nonzero bytes in the 0x260 span, so no repeated static table; verdict H2. A runtime init loop at 0x7cb390..0x7cb3ab is recorded separately and does not alter the static-PE verdict.
+- Free executors 1819 8 turns and 1820 1 turn with OVERTIME 12.27 min, auditor 1821 18 turns; audit C1 to C10 all PASS and lead rule-D 31 of 31 PASS. Evidence _r300p/EVIDENCE_R300P.md.
+## §1599 R300 static: loop phase identity and upstream argument scalar
+- The 0x87bf50..0x87c1d0 range is one stride-0x20 object array: loop A publishes 20 object pointers, loop B marks +0x10 of the first three objects, dispatcher index 0x1c..0x2f inclusive, 0x87c1d0 sentinel. Verdict H1.
+- The untouched [esp+4] forwarded through 0x7c8e17 and 0x7c9430 into 0x7c9442 is a byte-size scalar consumed by the 0x87c584 threshold dispatch, not a table index and not an object pointer. Verdict H3 qualified.
+- Free executors 1823 5 turns and 1824 26 turns, no overtime; lead recompute 33 of 33 PASS. Evidence _r300/EVIDENCE_R300.md.
+
+## §1600 R300Q static body: table globals and vptr writer protocol
+- Closed two static questions on top of R300 object-array model. Question A verdict H1: 0xb78bc4 is a mutable object-address table pointer overwritten by allocator returns; 0xb78a80 is an independent row table, 0x144 bytes apart, both BSS with no PE raw bytes. Loop A 20 stride-0x20 object addresses and Loop B row reads independently recomputed.
+- Question B verdict H2: 192 C7 immediate-to-memory vptr writers in 0x800000..0x8fffff, none targets or carries an immediate in 0x87bf50..0x87c1d0; five sampled writer bodies have no 0x87c2a8 reference, which remains confined to two lock-helper bodies.
+- Free executors 1826 9 turns stale card, 1828 10 turns, 1827 6 turns, no overtime; auditor 1829 25 turns with OVERTIME 8.4 min against 8.0 min budget, AUDIT_FINAL PASS. Lead rule-D 43/43 PASS and audit verification 13/13 PASS. Evidence _r300q/EVIDENCE_R300Q.md.
+## §1601 R301 分配器调用链与行表布局收口
+- 0x7cb365 和 0x7cb37e 是 mov [0xb78bc4],eax，不是 call；真正调用在 0x7cb35f 和 0x7cb378，目标均为 0x7d3374。两条 jne 进入 0x7cb390，该循环写 20 个 pointer slot，值从 0x87bf50 以 0x20 递增至 0x87c1b0，判 H1。
+- 0x7d3374 含 imul、对齐、五个普通调用和一个 IAT 调用，零绝对虚表写入，判通用字节缓冲分配器；当前调用点专门分配 80 字节对象地址表，不把通用性误写成对象构造。
+- 0xb78a80 行表由 0x7d316d 的 push 0x480、0x7d3172 调用和 0x7d3186 写入建立；add 0x480 与 add 0x24 同时出现，恢复 32 个 0x24 字节子记录和每项 9 dword，运行期对象身份不在静态结论内。
+- C7 writer 零命中核心结论保留，历史 192 数量不可复算，禁止回填；主会 542、审计 502、原始 503 三种口径并列记录。
+
+## §1602 R307A static: writer count predicates and external table readers
+- Lead independent recomputation 12 of 12 PASS. P1 542, historical 192 reproduced by c7 last-operand immediate in 0x800000..0x900000, raw c705 1973. The previous claim that 192 could not be reproduced is withdrawn; 502 and 503 remain unexplained by tested predicates.
+- C7 zero-hit negative on 0x87bf50..0x87c1d0 survives. Seven destination families repeated at least 4 times have no 87c2a8 reference and no pointer-range immediate in their sampled strict bodies, so no vtable installation protocol is established.
+- Four external readers 0x7d2dc3 0x7d2e42 0x7d3419 0x7d57d8 all load 0xb78bc4 and index the 20 dword address table with 4-byte stride, reaching 0x20-byte objects. Site 0x7d3419 has explicit cmp edi 0x14. No runtime values or object identities asserted.
+- Free executors 1835 41 turns with OVERTIME, 1836 25 turns no overtime, auditor 1837 63 turns with OVERTIME, C1 REFUTED and C2 to C5 PASS. Evidence _r307a/EVIDENCE_R307A.md.
+## §1603 R307B static: object table readers and companion array
+- Q1 H2 on one dominant field profile at the 17 read sites of 0xb78bc4. Lead 60-check recomputation, executor 1839 and auditor Q1_ANSWER DIVERGENT agree; offset +0x0c recurs at 12 of 17 sites but no profile is a strict majority.
+- Q2 H1 on the companion-array interpretation of 0x87c2a8. Caller bytes at 0x7cb42c, 0x7cb431, 0x7cb435, 0x7cb44f, 0x7cb458, 0x7cb461, 0x7cb464 and 0x7cb468 map object VA 0x87bf50..0x87c1b0 to array index ((va-0x87bf50)>>5)+0x1c; loop 0x7cd989 covers 48 dword entries up to 0x87c368. Strict bodies alone show no co-occurrence and are explicitly not used as refutation.
+- Evidence _r307b/EVIDENCE_R307B.md; free executors 1839 and 1840, auditor 1841; all three data hashes and positive and negative controls reproduced. No runtime inference, no gate or FACT_INDEX modification.
+### R307B correction
+Harness wait record supersedes self-reported turns: 1839 30 turns no overtime; 1840 36 turns OVERTIME 10.78 min versus 8.0 budget; 1841 39 turns no overtime, AUDIT.md AGREEMENT on both questions. Conclusions Q1 H2 and Q2 H1 are unchanged.

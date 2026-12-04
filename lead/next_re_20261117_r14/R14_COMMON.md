@@ -21252,3 +21252,45 @@ R300 Q1: all five outgoing targets of generic helper 0x7c970c are generic runtim
 - Q1 at 0x7d06e8, the 0x7c9461 caller pushes dword ptr [esp+4] from the untouched incoming argument slot E+4. Three enumerated CFG paths from body entry 0x7c9442 to the push at 0x7c945d all have stack depth 0 before the push and there is no in-body write to that slot. The two esi callers materialize esi in-body from ebp+0xc and esp+0xc. Verdict H2, no runtime reachability claim.
 - Q2 the 11 lock-helper call sites with no recoverable 8-row immediate are all body-local register derivations: four eax values via 0x87bf50 bounds checks and sub/sar/add, edi via a body-local load from 0xb782e4, ebx via pop or a load from 0xb782dc, and edi via pop or mov edi,0x220. Class counts a=0, b=11, c=0, verdict H1, no runtime slot value inferred.
 - Free executors 1815 3 turns and 1816 18 turns, auditor 1817 11 turns, all with no overtime; audit C1 through C9 all PASS with AUDIT_FINAL PASS. Lead rule-D 26 of 26 PASS, plus one extra body-local load independently verified for the 11th site. Evidence _r300o/EVIDENCE_R300O.md.
+
+
+## 2.548 R300P static: upstream caller arguments and PE data range test
+- Q1: both direct callers of 0x7c9442 push their own untouched body-entry [esp+4] into callee E+4. Body 0x7c9430..0x7c9441 pushes [esp+8] at depth 4; body 0x7c8e17..0x7c8e24 pushes [esp+8] at depth 4. Two pushes before each call give depth 8, so callee E+4 maps to the caller entry slot. Neither body writes or locally materializes that slot. Verdict H2, no runtime claim.
+- Q2: the 0x87bf50..0x87c1b0 PE .data range maps raw 0x47bf50..0x47c1b0; of 20 stride-0x20 dwords only slot 0 is nonzero (0xb78be0), and the 0x260-byte span has 13 nonzero bytes, all inside the first record. No repeated static table, verdict H2. A runtime initialization loop at 0x7cb390..0x7cb3ab writes the stride slots but does not change the static-PE verdict. No runtime value inferred.
+- Free executors 1819 8 turns and 1820 1 turn with OVERTIME 12.27 min against 8.0 min budget, auditor 1821 18 turns; audit C1 to C10 all PASS with AUDIT_FINAL PASS; lead rule-D 31 of 31 PASS. Evidence _r300p/EVIDENCE_R300P.md.
+## 2.549 R300 static: 0x87bf50 loop phases and 0x7c9442 upstream argument
+- Q1: the 0x7cb390 loop publishes 20 stride-0x20 object addresses 0x87bf50..0x87c1b0 into a runtime table; the 0x87bf60 loop writes +0x10 of objects 0,1,2 by direct fallthrough at 0x7cb3ab to 0x7cb3ad. Verdict H1 one shared object array, no runtime values.
+- Q2: 0x7c8e17 has 2832 direct callers and 0x7c9430 has 54; both forward the untouched entry [esp+4] into 0x7c9442, which forwards to a size-threshold dispatch at 0x7c946e against global 0x87c584. Upstream sources are byte counts or lea n*4, so slot index and object pointer are both rejected; verdict H3 qualified byte-size scalar.
+- Free executors 1823 5 turns and 1824 26 turns, no OVERTIME; stale executor summaries replaced and preserved; lead rule-D 33 of 33 PASS. Evidence _r300/EVIDENCE_R300.md.
+
+## 2.550 R300Q static body: mutable object-address table and independent vptr writers
+- Questions: whether 0xb78bc4 and 0xb78a80 are one aliased array or a mutable table pointer plus an independent row table; whether the 192 C7 vptr-literal writers in 0x800000..0x8fffff share a strict body with the 0x87c2a8 lock-helper table.
+- A H1: 0xb78bc4 has 19 decoded references with two a3c48bb700 stores, both allocator-return driven, and Loop A publishes 20 object addresses at 0x87bf50..0x87c1b0 into [ecx+edx]; 0xb78a80 has 38 references and is a separate indexed row table 0x144 bytes lower. Both globals are .data BSS with no PE raw bytes, so no static vtable literal is stored into either.
+- B H2: 192 C7 dword-memory immediate writers in range, zero destination and zero immediate subsets in 0x87bf50..0x87c1d0; the four 0x87c2a8 references occur only in lock-helper bodies near 0x7cd9f5 and 0x7cda56, and none of the five sampled writer bodies shares them.
+- Free executors 1826 9 turns stale, 1828 10 turns and 1827 6 turns, no OVERTIME; auditor 1829 25 turns with OVERTIME 8.4 min against 8.0 min budget, AUDIT_FINAL PASS. Lead rule-D 43 of 43 PASS and audit verification 13 of 13 PASS. Evidence _r300q/EVIDENCE_R300Q.md.
+## 2.551 R301 静态本体：分配器调用链与行表布局
+- 开盘两问：0x7cb365 和 0x7cb37e 是否创建 20 项对象地址表，0x7d3374 是表分配器还是对象分配器；0xb78a80 行表是否能静态恢复 0x480 行与 9-dword 子记录。
+- 实测 0x7cb35f 与 0x7cb378 的 E8 调用均指向 0x7d3374；0x7cb365 与 0x7cb37e 实际是 a3c48bb700 返回地址写入 [0xb78bc4]，两条 jne 均进入 0x7cb390。循环 20 次写 stride 0x20，发布值 0x87bf50..0x87c1b0。0x7d3374 零虚表写入，判通用字节缓冲分配器，H1。
+- 实测 0x7d316d push 0x480，0x7d3172 调 0x7c9430，0x7d3186 保存至 [0xb78a80]；0x480/0x24=32 子记录，0x24/4=9 dword，静态只定布局不推运行期值，H1。
+- C7 绝对目标写者中 0x87bf50..0x87c1d0 范围命中为零；历史 192 总数未复现，主会口径 542 解码写者、审计口径 502、原始口径 503，故只采信零命中否定结论。
+- 免费执行 1831 35 轮、1832 20 轮，审计 1833 13 轮，均无 OVERTIME；主会规则 D 实质项全通过。证据 _r301/EVIDENCE_R301.md。
+
+## 2.552 R307A static body: C7 writer predicates and object table readers
+- Q1: do 542 502 503 C7 writer counts follow from distinct predicates and do repeated destination families show strict-body vtable installation. Q2: do four named sites read the 20-entry object address table at 0xb78bc4.
+- Lead rule-D 12 of 12 PASS. P1 542 and historical 192 are both reproducible under explicit predicates; 192 is the c7 plus immediate-in-range predicate, so the earlier non-reproduction statement is refined. Raw c705 bytes 1973, 502 and 503 remain unmatched. Zero hits in 0x87bf50..0x87c1d0 survive. Seven repeat destination families have zero 87c2a8 and zero pointer-range immediates in their strict bodies; verdict H2 on installation protocol.
+- All four sites 0x7d2dc3 0x7d2e42 0x7d3419 0x7d57d8 accept H1 as readers of a 20-entry dword address table whose slots point to 0x20-byte objects. Table stride is 4 bytes, object stride 0x20; site 0x7d3419 has explicit cmp edi 0x14. No runtime values.
+- PE anchors: 0x7cb35f E8 to 0x7d3374, 0x7cb365 a3c48bb700, 0x7cb378 E8 to 0x7d3374, 0x7cb37e a3c48bb700. Free executors 1835 41 turns with OVERTIME 12.28 min, 1836 25 turns no overtime, auditor 1837 63 turns with OVERTIME 8.45 min, audit C1 REFUTED and C2 to C5 PASS. Evidence _r307a/EVIDENCE_R307A.md.
+## 2.553 R307B static body: b78bc4 reader profiles and 87c2a8 companion array
+
+Two game-code questions were answered from static bytes only. Q1: do the 17 reader sites of the 20-entry object-address table at 0xb78bc4 share a dominant field-offset profile? Q2: does the dword array at 0x87c2a8 share an index domain with the 0x87bf50 stride-0x20 objects?
+
+Lead rule-D recomputation in _r307b/lead_ruleD.py emitted 60 checks plus a caller-link addendum, all hashes, row count and controls matching. TSV 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e with 1392706 rows; PE 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476; symbols 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688. Positive controls: 19 b78bc4 operand rows including two a3 writers, four 87c2a8 rows, six PE anchors matching TSV bytes. Negative controls: b78bc5 and 87c2a9 each zero rows.
+
+Q1 verdict H2: no strict majority field profile. Lead groups by offsets (0x0c) with esi*4 at seven sites, offsets (0x0c) without scale at four sites, and offsets (0x0c,0x1c) with esi*4 at three sites. Executor 1839 found groups of 6,4,3,3,1 and offset 0x0c at 12 of 17 sites. Auditor Q1_ANSWER DIVERGENT. The shared stride and +0x0c recurrence support a common 0x20-byte layout but not one uniform read sequence.
+
+Q2 verdict H1 at the caller level: 0x87c2a8 is a 48-entry dword companion table. Strict bodies at 0x7cd991, 0x7cd9fc, 0x7cda04 and 0x7cda5c take the index from [esi] or [ebp+8] with no b78bc4 inside, but callers map object indices to table indices: 0x7cb42c cmp eax,0x14, 0x7cb431 add eax,0x1c, 0x7cb435 call 0x7cd9f5; 0x7cb44f mov ecx,0x87bf50, 0x7cb458 cmp eax,0x87c1b0, 0x7cb45f sub eax,ecx, 0x7cb461 sar eax,5, 0x7cb464 add eax,0x1c, 0x7cb468 call 0x7cda56. Loop 0x7cd989 walks 0x87c2a8 to 0x87c368 stride 4. Object index 0..19 maps to table index 28..47. No runtime value inferred.
+
+Free executors 1839 (16 turns, no overtime) and 1840 (35 turns, H1, controls PASS); auditor 1841 Q1_ANSWER DIVERGENT and Q2_ANSWER SHARED_INDEX_DOMAIN, both independently reproduced by the lead. Evidence _r307b/EVIDENCE_R307B.md and lead_ruleD_recompute.txt. Static only: no gamemd launch, no whole-section detail, no gate or FACT_INDEX change.
+
+### R307B turn-accounting correction
+Authoritative re-tool wait_subagents output: executor 1839 succeeded 30 turns 6.28 min no overtime; executor 1840 succeeded 36 turns 10.78 min OVERTIME against 8.0 min budget; auditor 1841 succeeded 39 turns 5.52 min no overtime. Executor self-reported counts (16 and 35) were wrong and are superseded by the harness wait record. Auditor wrote AUDIT.md and reported AGREEMENT with both executor summaries; lead rule-D re-derived Q1 and Q2 independently.

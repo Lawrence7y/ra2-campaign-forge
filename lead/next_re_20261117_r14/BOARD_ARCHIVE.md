@@ -13208,3 +13208,27 @@ R305 审计终版订正：#1535 自订正 B4 由 FAIL 为 PASS/H1，global_termi
 - B：24 行窗口 7 处 eax 写入、最近 call 0x7cfad6 到 0x7ca090；审计与主会话规则 D 否证严格 H2：唯一入边 0x7cfafe，两个路径均从 [ebp+8] 重载 eax，差异仅 0x7cfaed 条件跳过 0x7cfaef sub eax,0x14。
 - free #1545 4轮137秒、#1546 17轮238秒无 OVERTIME；audit #1547 wait 超时但产物 205/205 PASS 经规则 D 21/21 采信；lead 60/60 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r296b/EVIDENCE_R296b.md。
 
+## R296c · 静态本体：函数级 def-use 与 0x7cfb03 写入 CFG
+- 开局两问：三处 0x87c584 比较寄存器是否共享函数级上游表达式？0x7cfb03 写入 arrival 是否唯一？H1 均成立。
+- 三比较根 [esp+8] / [ebp+0xc] / [esp+0x14] 无交集；审计 #1551 修正 Card A S2 字面计数：0x7d106b 后向边使循环内 0x7d0f8e 改写 [ebp+0xc]，S2 实为 3 个 CFG 到达定义而非 1 个。
+- 0x7cfb03 arrival 仅 {0x7cfafe jmp, 0x7cfb00 fallthrough}，全 TSV 无额外跳转；唯一值分支 0x7cfaed jbe 跳过 0x7cfaef sub eax,0x14。
+- free #1549 13轮200秒、#1550 10轮174秒无 OVERTIME；audit #1551 32轮764秒 OVERTIME，207/207 PASS；lead 33/33 PASS，规则 D S2 11/11 PASS。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r296c/EVIDENCE_R296c.md。
+
+## R296 · 静态本体：S1/S3 到达定义与 S3 回路不敏感性
+- 开局两问：S1 比较寄存器 esi 是否有后向边回路改写？S3 后向边 0x7d33e9 到 0x7d3394 是否改写 ebx？H1 均成立。
+- S1 窗口后向边 0，esi 单一到达定义 0x7c946f；S3 回路体 30 条指令 ebx 写 0 esi 写 0，ebx 单一到达定义 0x7d3383。
+- S2 正控复现 {0x7d0f60,0x7d0fee,0x7d1040}；PE 锚点与 +1 负控全部实测匹配。
+- free #1553 10轮140秒、#1554 19轮235秒申请 80 无 OVERTIME；audit 1555 18轮479秒无OVERTIME，P1-P4 PASS但P5-P7被输出截断未返回，主会话规则D复算全PASS并记录0x7d06e8 call eax回调ABI依赖 门禁复测当前仅 C16/C16b 两 FAIL，R137 描述过期。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。
+
+## R297 · 静态本体：回调槽写者、dispatcher 调用点与 S3 回路 ABI 边界
+- 开局三问：0xb782c8 写者能否枚举？S3 回路直接调用能否静态证明 ebx 保存？写者 ebx-clean 是否蕴含回调 ebx-clean（第三问为Card A推理审计）？前两问成立，第三问不成立。
+- 槽 0xb782c8 全 TSV 仅 4 引用、1 写入 0x7d06d2，写源 [esp+0xc] 运行期实参；setter 0x7d06be 无直接调用者。dispatcher 0x7d06e8 恰 3 调用者覆盖 S1/S2/S3。
+- S3 回路 30 指令 0 ebx 写，5 次调用中 4 个直接目标已分析；0x7cfb13 18 次 ebx 写均在 push ebx 0x7cfb24 之后、pop ebx 0x7cfe19 与 ret 0x7cfe1b 之前。
+- IAT 槽 0x7e1278 由 PE 导入目录命名为 KERNEL32!HeapAlloc，静态可命名；.detour 段 0 行解码，回调身份仍归 win-main。
+- free #1557 22轮190秒、#1558 24轮367秒申请80无 OVERTIME；audit #1559 41轮656秒 OVERTIME，P2 INVALID P7 UNRESOLVED；lead 规则 D 复算确认。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r297/EVIDENCE_R297.md。
+
+## R296h · 静态本体：dispatcher 实参溯源 + accessor 入口普查
+- 开局两问：0x7d06e8 三调用者实参是否结构平行、调用后是否汇合？0x7d06be/0x7d06e2 是否有静态可见入口？判词 S2/S3 对齐平行但 S1 不同、无汇合；两 accessor 零入口。
+- 三调用者恰 {0x7c9461,0x7d1063,0x7d33df}；S1 实参 0x7c945d push [esp+4]（跨函数订正），S2/S3 含 83c60f 与 83e6f0 对齐；调用后跳转 0x7c9449/0x7d0f75/0x7d33fd 无汇合。
+- 0x7d06be/0x7d06e2 直接调用 0、操作数命中 0、真实落入 0；slot 0xb782c8 四引用一写 0x7d06d2，写源 caller arg [esp+0xc]。
+- 九处 PE 锚点逐字匹配，+1 负控全部不同；free #1561 36轮548秒 OVERTIME、#1562 10轮197秒无 OVERTIME（均申请80），audit #1563 6轮117秒申请50无 OVERTIME P1-P7 PASS，lead 规则 D 8/8 PASS。门禁复测仍 C16/C16b 两 FAIL。无动态取证、无整段 detail、无孤儿；门禁/FACT_INDEX 未改。证据 _r296h/EVIDENCE_R296H.md。
