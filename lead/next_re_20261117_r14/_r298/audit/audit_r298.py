@@ -215,9 +215,8 @@ def pattern_counts(body):
             e8c.append((a, (a + 5 + rel) & 0xFFFFFFFF, bl.lower()))
         # indirect call through IAT slots (any dword ptr [absolute] form)
         if m == 'call' and 'dword ptr [0x' in low:
-            tok = low.strip().split()[0] if low.strip() else ''
             import re as _re
-            mm = _re.search(r'0x([0-9a-f]+)', tok)
+            mm = _re.search(r'dword ptr \[0x([0-9a-f]+)\]', low)
             if mm:
                 slot = int(mm.group(1), 16)
                 ind.append((a, slot, IAT_SLOTS.get(slot, 'IAT_slot')))

@@ -52945,4 +52945,44 @@ The five outgoing targets of 0x7c970c are generic helper thunks with no allocato
 ## §1585 R298FN2 静态本体：通用 memcpy 辅助与反向游标消费者
 - 0x7ca090 严格体 113 行 351 字节，四处 rep movsd 加字节尾拷贝，零 allocator 导入调用、零虚表字面量、零 0x5518，精确 E8 入边 188 条含 0x7cfad6，判为通用 memcpy 式范围搬移辅助 H1。
 - 0x7cbe1c 严格体 48 行 147 字节，三处读取 0xb78bc0/0xb78bbc 且零写入，直接调用 0x7cbec1/0x7cbed3/0x7cbeca，四条精确 E8 入边，判为复用游标对的只读消费者 H2。
-- 免费卡 #1762 21 轮、#1763 6 轮已交付，审计 #1764 已派发并跟踪；主会话 23/23 PASS 且字节正则独立复算一致。证据 _r298/EVIDENCE_R298FN2.md。
+- 免费卡 #1762 21 轮、#1763 6 轮已交付，审计 #1764 9/9 PASS、27 轮交付、主会跨查 11/11 PASS；主会计 23/23 PASS 且字节正则独立复算一致。证据 _r298/EVIDENCE_R298FN2.md。
+
+## §1586 R299FN 静态本体：进程生命周期导入、RTTI 载荷与通用辅助体
+- 0x7cbe1c 的两处 IAT 间接调用 0x7e11a4 与 0x7e11b0 经 PE 原始导入表分别解析为 KERNEL32 GetCurrentProcess 与 TerminateProcess，对照槽 0x7e1250 与 0x7e1240 分别为 GetProcAddress 与 GetModuleHandleA；四个立即数 0x815dc0/0x815dd0/0x815dd4/0x815ddc 指向 .data 中含 ?AVFileClass@@ 等类名的 RTTI 表，判 H2 进程生命周期调用与结构化 RTTI 载荷。
+- 0x7cbec1 与 0x7cbeca 严格体均为 push 0xd、一次直接 E8 调用、pop ecx、ret；0x7cbed3 为 12 行指针范围遍历循环，唯一间接调用为 ffd0 call eax，零游标全局引用。四条 E8 入边站点 0x7cbde4/0x7cbdf5/0x7cbe04/0x7cbe13 分属四个参数转发包装桩，绝对地址 store 为零，不注册函数指针范围，判 H2 通用辅助与转发。
+- 免费执行卡 #1766 11 轮、#1767 14 轮交付；审计 #1768 18 轮带超时记录，17/17 PASS；主会话复算 34/34 PASS。证据 _r299/EVIDENCE_R299FN.md。
+
+## §1587 R300R3 静态本体：0x7c970c 插入路径与包装参数路由
+- 0x7c970c 严格体 0x7c970c..0x7c9789 共 37 行 126 字节。容量足够路径由 0x7c9733 jae 直达 0x7c9772，存储 0x7c9776 mov [ecx],eax 与 0x7c9778 add [0xb78bbc],4 但不调用 0x7d0f45；扩容路径 0x7c9745 调用 0x7d0f45，非零时经 0x7c9761 与 0x7c976c 更新 start/end 后存储，零返回走 0x7c9751 xor esi,esi 与 0x7c9753 jmp 0x7c9781，既不存储也不递增 end。
+- 四个包装桩的压栈三元组分别为 (0,0,[esp+0xc])、(0,1,[esp+0xc])、(1,0,0)、(1,1,0)，四条 E8 均到 0x7cbe1c；四个伪入口精确 E8 入边为零。判 H2：包装并非统一传递调用者数据，失败路径也不做存储。
+- 免费执行 #1770 17 轮、#1771 7 轮交付，审计 #1772 20 轮 C1 到 C5 全 PASS，均无 OVERTIME；主会话复算 40/40 PASS，审计复算 10/10 PASS。证据 _r300_r3/EVIDENCE_R300_R3.md。
+
+
+## §1588 R300FN static: full global-reference census and wrapper caller topology
+- The exact operand census for 0xb78bc0 and 0xb78bbc yields 10 and 6 hits in three ret-bounded bodies: 9 in the 0x7c970c family, 3 in the 0x7cbe1c consumer, and 4 in a newly observed adjacent body 0x7c979c..0x7c97ca. In that body 0x7c97a9 writes 0xb78bc0, 0x7c97b7 and 0x7c97c0 read it, and 0x7c97c5 writes 0xb78bbc; all four raw windows carry the little-endian global dword and neither write is an immediate code pointer. Fake globals have zero exact hits.
+- Exact E8 in-edges to the four wrappers are 8 for 0x7cbddc, 3 for 0x7cbded, and zero for 0x7cbdfe and 0x7cbe0d; the four fake entries have zero. The 11 call sites lie in distinct ret-bounded caller bodies with zero direct references to either global and zero code-pointer immediate stores. The [esp+0xc] family is live while the constant-zero family has no decoded caller; shared single caller body is refuted and shared-array ancestry remains unresolved.
+- Free executors 1774 19 turns and 1775 44 turns, auditor 1776 17 turns with C1 to C5 all PASS, no overtime; lead recompute 44/44 PASS and audit recompute 20/20 PASS. Evidence _r300fn/EVIDENCE_R300FN.md.
+
+
+## §1589 R300G 静态本体：数组重置体与包装调用体参数来源
+- 0x7c979c..0x7c97ca 严格体 14 行 47 字节：0x7c97a1 调 0x7c9430 的 eax 在 0x7c97a6 测试并在 0x7c97a9 无条件写入 0xb78bc0；0x7c97ae 的 rel8 750d 只在 eax 非零时跳 0x7c97bd，零值走 0x7c97b2 调 0x7cd917 后在 0x7c97b7 重读；两路最终 0x7c97c0 重读 base、0x7c97c5 写 end，故 end 等于 base，判 H2 重置或空数组初始化，不是 0x7c970c 的第二插入路径。0x87c2a0 为 raw-backed .data 且不在 372 个静态导入槽中，不断言运行期身份。
+- 四包装 E8 精确入边 8、3、0、0；11 个调用点落七个 ret 界体，第三参数来源含 eax、立即数 0x7da、0x8c5、ebx、esi、ebp 帧槽及一个 NOT_TRACKED；11 体对四个数组全局零命中，对五个下游辅助入口零直接边，唯一例外是单个体的一条 0x7c978a 边，判 H2 共享对象与共享数组均未证实。
+- 免费执行 1778 38 轮、1779 28 轮；审计 1780 13 轮交付 C1 到 C5 全 PASS 且无 OVERTIME 注记；主会话规则 D 89/89 PASS 与审计复算 24/24 PASS，并订正 rel32 偏移与一处措辞。证据 _r300g/EVIDENCE_R300G.md。
+
+
+## §1590 R300H 静态本体：分配包装体与失败路径报告
+- 0x7c9430..0x7c9441 首 ret 体 6 行 18 字节，原始字节 ff35c482b700ff742408e8030000005959c3；全局 0xb782c4 是独立首推参数，传给 0x7c9442 的 size 参数来自 [esp+8]，故全局容量参数 H1 被否。0x7c9442 为 16 行有界分配重试助手。0x7c9430 精确 E8 入边 54，伪入口 0x7c9431 零；54 调用者 size 来源互异，调用体 53 个四全局全零、1 个为 0x7c979c..0x7c97ca 体含 0xb78bc0 三命中与 0xb78bbc 一命中，判 H2 无单一共享上游源。
+- 0x7cd917..0x7cd93b 为 10 行 37 字节失败路径报告体，对四个数组全局零写入；两个直接 callee 亦零数组写入。间接槽 0x87c2a0 为 raw-backed .data，不在 372 个静态导入槽中，原始 dword 为报告包装 0x7cbded，其压入常量 1 使 0x7cbe1c 数组遍历块静态跳过，判 H1 错误报告而非清理；不断言运行期身份。E8 入边 10，伪入口零。
+- 免费执行 1782 13 轮带 OVERTIME 10.22 分钟对 8 分钟、1783 36 轮无 OVERTIME；审计 1784 34 轮带 OVERTIME 8.23 分钟对 8 分钟且 C1 到 C5 全 PASS；主会话规则 D 42/42 PASS。证据 _r300h/EVIDENCE_R300H.md。
+
+
+## §1591 R301I 静态本体：全局比较与有界分配链
+- 0x7d1059 与 0x7d33d5 两处均原始字节 833dc482b70000 且解码为 cmp dword ptr [0xb782c4], 0，全语料只有三处 0xb782c4 操作数。0x7d1059 所在 0x7d0f45..0x7d107c 体有一条 0x7d0f55 到 0x7c9430 的 E8 边；0x7d33d5 所在 0x7d3374..0x7d33fc 体对 0x7c9430、0x7c9442、0x7c946e 零直接边，分配走 0x7d33c9 导入槽。两体都调 0x7d06e8，零写回两全局，共享的是标志与回调门，不是共享容量字段，判 H2。
+- 0x7c9442..0x7c946d 为 16 行 44 字节有界分配重试体：cmp [esp+4], -0x20、推 [esp+4] 给 0x7c946e、test eax、常量 1 路径回跳，越界路径清零 eax 返回。0x7c946e..0x7c94bb 为 30 行 78 字节分配体，经 0x7cfb13 小对象路径与 0x7e1278 对齐路径返回指针。精确 E8 入边为 0x7c9430 54、0x7c9442 2、0x7c946e 1 且唯一来自 0x7c944d；多独立调用者子句被否，数组元素或对象用途无字节证据，判 H2。
+- 免费执行 #1786 25 轮、#1787 14 轮均无 OVERTIME；审计 #1788 5 轮带 OVERTIME 8.55 分钟对 8 分钟，订正比较地址不必为 E8 目标的错误预期后 C1 到 C5 全 PASS；主会话规则 D 29/29 PASS。证据 _r301i/EVIDENCE_R301I.md。
+
+
+## §1592 R300J 静态本体：标志回调门与第二分配调用者
+- 四个 0xb782c8 操作数分属三个 ret 段：0x7d06ca 与 0x7d06d2 同体，0x7d06e2 为 0x7d06e2..0x7d06e7 单指令 getter 体，0x7d06e8 在 0x7d06e8..0x7d06ff 的 gate 体。0x7d06d2 字节 a3c882b700 是对全局的写入，其余三处为读取。gate 严格体 11 行 24 字节，唯一间接调用为 0x7d06f5 ffd0 call eax，eax 由 0x7d06e8 从全局装入；对 gate 的原始 E8 入边恰三条，来自 0x7c9461、0x7d1063、0x7d33df。判 H2。
+- 0x7c9442 的第二直接调用者 0x7c8e1d 是 0x7c8e17..0x7c8e24 的 6 行 14 字节薄桩：push 1、push dword ptr [esp+8]、call 0x7c9442、pop ecx、pop ecx、ret。调用后零 eax 使用与零索引存储，四个 bounded-allocation 全局零引用，0x7c9442 原始 E8 入边仅两条来自 0x7c8e1d 与 0x7c943a。判 H2，第二消费者读法被否。
+- 免费执行 1790 25 轮带 OVERTIME 9.28 对 8 分钟、1791 16 轮无 OVERTIME；审计 1792 14 轮无 OVERTIME、C1 到 C6 全 PASS；主会话规则 D 45/45 PASS 并复现三条 gate 原始入边。证据 _r300j/EVIDENCE_R300J.md。
