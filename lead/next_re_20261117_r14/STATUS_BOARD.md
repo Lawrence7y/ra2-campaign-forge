@@ -204,3 +204,19 @@ R297AK · 静态主攻收口：复算 34 个非栈 +0x2d 写跨 30 个 ret 界�
 R297AM 静态主攻收口：0xb0cc1c 五读体共享 0xb0cb78 与 0xb0c1c0 索引公式，但到 0x6d1770/0x6d17b1 的精确 E8/E9 入边为零，rel8 与顺延不计入，判 H2。0x7e195c/0x7edfac/0x7f108c 七处立即数写分五种目的形式、七个 ret 界体，主会话口径入边为 0,0,1,1,1,1,1，判非同族 H2。免费执行 #1730 21 轮 392 秒无 OVERTIME、#1731 33 轮 526 秒带 OVERTIME，审计 #1732 32 轮 526 秒带 OVERTIME 且因卡片标签错误 REFUTED；主会话规则 D 订正后 31/31 PASS。无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297am/EVIDENCE_R297AM.md。
 
 R297AN 静态主攻收口：五个槽 0 写体的精确 E8 源体调用前均无 vtable 字面量写，判非同族 H2；0x6d1779 的 rel8 jne 构成进入 0x6d17b1 的唯一跨体解码边，rel32 E8/E9 入边仍为零。免费执行 #1734 28 轮带 OVERTIME、#1735 15 轮，审计 #1736 20 轮；主会话规则 D 28/28 PASS。无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297an/EVIDENCE_R297AN.md。
+R297AO | static | store bases are this plus 0x5518 at 0x5bda68/0x5be0b4/0x6922cb; three distinct E8 writers; dispatch pair has one cross-body jne from 0x6d1779; rule D 28/28 PASS; 1738 21 turns no OT, 1739 61 turns OT failed, 1740 11 turns no OT; evidence _r297ao/EVIDENCE_R297AO.md
+R297AP | static | three writer E8 sources 0x40d195/0x67e870/0x5bda43, last inside first writer; dispatch pair one cross-body jne 0x6d1779 under both conventions; rule D 17/17 PASS, audit 10/10 PASS; 1742 16 turns no OT, 1743 6 turns no OT, 1744 15 turns no OT; evidence _r297ap/EVIDENCE_R297AP.md
+R297AQ | static | external writer callers 0x40d195/0x67e870 both load ECX=0x87f7e8 with zero allocator calls and zero vptr writes; dispatch pair still has one cross-body jne 0x6d1779; rule D 28/28 PASS, audit 9/9 PASS; 1746 33 turns OT, 1747 14 turns no OT, 1748 12 turns no OT; evidence _r297aq/EVIDENCE_R297AQ.md
+R297AR | static | callee 0x7c978a H2 generic helper (8-insn body, 336 E8 in-edges); static 0x87f7e8 restrained H1 zero-fill global object storage (3691 mov ecx imm, one MouseClass vptr write at 0x40d1b2, 2 deref reads); rule D 18/18 PASS, audit 10/10 PASS; 1750 33 turns OT, 1751 38 turns no OT, 1752 20 turns no OT; evidence _r297ar/EVIDENCE_R297AR.md
+R297AS | static | helper 0x7c970c H2 generic (37-row body, 5 out-edges, 1 E8 in-edge); 0x87f7e8 deref reads at 0x429331/0x6933a4 are same MouseClass vptr cell as 0x40d1b2 write, not separate container; 7 listed 0x67e870 callers zero vtable stores and zero 0x5518 writes; rule D 49/49 PASS; dispatch refused for low memory, main session executed both items; evidence _r297as/EVIDENCE_R297AS.md
+R300 | static | five 0x7c970c outgoing targets are generic helpers with zero allocator or vtable writes; all 16 references to 0xb78bc0 and 0xb78bbc are in the 0x7c970c and 0x7cbec1 family, none in 0x7d107d or 0x7d0f45; free cards 1755 and 1756 H2, lead rule D 52/52 PASS; R298/R299 pending four-piece close also landed; evidence _r300/EVIDENCE_R300.md
+
+## R297FN · 静态本体：容量测试与辅助族游标状态
+- 两问：0x7cf7bd 是否分配辅助、0x7cf7e8 是否实际分配侧写体；0xb78bc0/0xb78bbc 五写是否堆游标根。判据为严格体内调用、全局写、vtable 与 0x5518 模式，以及 E8 入边与全局引用体归属。
+- 结论：0x7cf7bd H2 只读容量测试（14 行 43 字节，零调用零全局写），0x7cf7e8 含 HeapFree 与三处游标写回；三个容量测试调用体两续分配写体、一走 HeapSize。五处全局写 H2 辅助族 base/end 暂存，零 allocator 导入与零 0x5518，唯一入边来自包装体 0x7c978e。
+- 免费 #1758 15 轮、#1759 核心结果、审计 #1760 36/36 PASS，主会话 33/33 与 18/18 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297fn/EVIDENCE_R297FN.md。
+
+## R298FN2 · 静态本体：通用 memcpy 辅助与反向游标消费者
+- 两问：0x7ca090 是否 memcpy 式搬移辅助；0x7cbe1c 是否 0xb78bc0/0xb78bbc 游标对的写者或转发者。判据为 rep movsd、allocator 导入、vtable/0x5518、精确 E8 入边与全局读写分类。
+- 结论：0x7ca090 严格体 113 行 351 字节，四处 rep movsd 且零 allocator 与零虚表，188 条入边含 0x7cfad6，判 H1 通用 memcpy。0x7cbe1c 严格体 48 行 147 字节，三次读游标零写入，四条入边且无转发，判 H2 只读消费者。
+- 免费 #1762 21 轮、#1763 6 轮，审计 #1764 已派发，主会话 23/23 PASS 与第二套字节正则复算一致；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r298/EVIDENCE_R298FN2.md。

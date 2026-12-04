@@ -52915,3 +52915,34 @@ R297AM static main attack: recorded the H2 decision that the five 0xb0cc1c read 
 
 ## §1577
 R297AN static main attack recorded that five decoded E8 caller bodies of the vtable slot zero writers contain no pre-call literal store of 0x7e195c, 0x7edfac or 0x7f108c, so the shared-construction reading is refuted and H2 stands. It also recorded one decoded rel8 cross-body edge from 0x6d1779 to 0x6d17b1 while rel32 E8 and E9 edges into 0x6d1770 and 0x6d17b1 remain zero. Free executors task 1734 used 28 turns with OVERTIME and task 1735 used 15 turns; free auditor task 1736 used 20 turns. Lead rule D independently recomputed 28 checks with 28 PASS and 0 FAIL. No gate or FACT_INDEX edit, no estimated value and no dynamic claim.
+
+## §1578 R297AO static body evidence
+Recorded object-local vptr store forms at 0x5bda68, 0x5be0b4 and 0x6922cb with ModRM mod=2 reg=0 disp32=0x5518 and ECX-derived bases at 0x5bda41, 0x5bdf75 and 0x692291. Three exact decoded E8 writers are 0x40d195, 0x67e870 and 0x5bda43. Dispatch pair 0x6d1770 and 0x6d17b1 has one cross-body jne from 0x6d1779 and zero direct rel32 call or jump edges. Evidence _r297ao/EVIDENCE_R297AO.md. Rule D 28 PASS. No gate or FACT_INDEX edit.
+
+## §1579 R297AP static caller and dispatch edges
+Recorded exact decoded E8 caller sources into three vptr writers at 0x5bda40, 0x5bdf70 and 0x692290: 0x40d195, 0x67e870 and 0x5bda43. Note that 0x5bda43 is inside the 0x5bda40 writer body, so the sources are distinct but not three independent construction roots. Dispatch pair 0x6d1770 and 0x6d17b1 has one cross-body jne from 0x6d1779 under both body conventions and zero E8/E9/EB decoded in-edges. Evidence _r297ap/EVIDENCE_R297AP.md. Rule D 17 PASS, auditor 10 PASS. No gate or FACT_INDEX edit.
+
+## §1580
+
+Recorded R297AQ static closure. Exact E8 writer edges remain 0x40d195 to 0x5bda40, 0x67e870 to 0x5bdf70 and nested 0x5bda43 to 0x692290. The two external writer callers are generic helper bodies: both load ECX from static .data address 0x87f7e8, have zero in-edges into their body starts, zero allocator-like call targets, zero local vptr literal stores and zero offset 0x5518 writes. Dispatch pair 0x6d1770 and 0x6d17b1 has zero external decoded callers and one cross-body jne from 0x6d1779 under both body conventions. Evidence _r297aq/EVIDENCE_R297AQ.md. Rule D 28 PASS, auditor 9 PASS. No gate or FACT_INDEX edit.
+
+## §1581
+
+Recorded R297AR static main attack close. Callee 0x7c978a is H2 generic runtime helper: strict body 0x7c978a..0x7c979b, one outgoing edge to 0x7c970c, zero vtable literal stores, zero offset 0x5518 writes, zero allocator patterns and 336 decoded E8 in-edges with 0x40d19f as an ordinary caller. Static .data address 0x87f7e8 is H1 restrained: zero-fill object storage in .data virtual span past raw-backed end 0x87e000; 3691 exact mov ecx, 0x87f7e8 this setups, one absolute vptr write at 0x40d1b2 of 0x7e1964 MouseClass vtable, zero small-offset writes and two dereference reads at 0x429331 and 0x6933a4. No runtime claim and no gate or FACT_INDEX edit. Evidence _r297ar/EVIDENCE_R297AR.md. Rule D 18 PASS, auditor 10 PASS.
+
+## §1582
+
+Recorded R297AS static main attack close. Helper 0x7c970c is H2 generic runtime helper: 37-row strict body ending at 0x7c9789 ret, five outgoing calls to 0x7cbec1, 0x7d107d twice, 0x7d0f45 and 0x7cbeca, zero vtable literal stores, zero 0x5518 writes, zero sub esp, one E8 in-edge from 0x7c978e, zero fake in-edges at 0x7c970d, PE bytes 56e8af270000ff35. Dereference reads at 0x429331 and 0x6933a4 load the same dword cell 0x87f7e8 written with MouseClass vptr 0x7e1964 at 0x40d1b2, followed by indirect calls at 0x42933e and 0x6933b1; this is the vptr slot, not a distinct pointer container. Seven listed 0x67e870 callers have zero vtable stores and zero 0x5518 writes. No runtime claim and no gate or FACT_INDEX edit. Evidence _r297as/EVIDENCE_R297AS.md. Rule D 49 PASS.
+
+## §1583 R300 static body: helper target family and shared global ownership
+The five outgoing targets of 0x7c970c are generic helper thunks with no allocator signature and no vtable write, so the chain is not a construction path by static evidence. All 10 references to 0xb78bc0 and 6 to 0xb78bbc are in the 0x7c970c and 0x7cbec1 helper family; the two callees 0x7d107d and 0x7d0f45 and the heap backend bodies 0x7cf6b1 and 0x7cf77f contain no reference to either global. The pending R298 and R299 closes are recorded in the preceding sections and board record; their evidence remains in _r298 and _r299. No runtime claim and no gate or FACT_INDEX edit. Evidence _r300/EVIDENCE_R300.md. Lead recompute 52 PASS.
+
+## §1584 R297FN 静态本体：容量测试、分配侧游标与辅助族状态
+- 0x7cf7bd 定为 0x14 步长表只读容量存在性测试，严格体 14 行 43 字节，零调用、零全局写、零虚表字面量与零 0x5518；0x7cf7e8 才是分配侧游标写体，含 HeapFree 与 0xb78b8c/0xb78b90/0xb78b88 写回。
+- 0xb78bc0 与 0xb78bbc 的五处写定为辅助族 base/end 暂存状态而非堆游标根：0x7c970c 严格体 37 行、5 条族内 E8、零 allocator 导入调用，唯一 E8 入边来自相邻包装体 0x7c978a。
+- 免费卡 #1758 15 轮、#1759 核心结果已交付、审计 #1760 36/36 PASS；主会话 33/33 与 18/18 PASS。证据 _r297fn/EVIDENCE_R297FN.md。
+
+## §1585 R298FN2 静态本体：通用 memcpy 辅助与反向游标消费者
+- 0x7ca090 严格体 113 行 351 字节，四处 rep movsd 加字节尾拷贝，零 allocator 导入调用、零虚表字面量、零 0x5518，精确 E8 入边 188 条含 0x7cfad6，判为通用 memcpy 式范围搬移辅助 H1。
+- 0x7cbe1c 严格体 48 行 147 字节，三处读取 0xb78bc0/0xb78bbc 且零写入，直接调用 0x7cbec1/0x7cbed3/0x7cbeca，四条精确 E8 入边，判为复用游标对的只读消费者 H2。
+- 免费卡 #1762 21 轮、#1763 6 轮已交付，审计 #1764 已派发并跟踪；主会话 23/23 PASS 且字节正则独立复算一致。证据 _r298/EVIDENCE_R298FN2.md。
