@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1847,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 15,
+      "elapsed_sec": 241,
+      "elapsed_min": 4.02,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "All deliverables are complete and verified. R309 Card A has been executed successfully.\n\n## 结果\n\n**结论：H1** — 0x87c2a8 处的 48 项 dword 数组是混合分发表，其中四个槽位（0x87c2ac、0x87c2cc、0x87c2dc、0x87c2ec）具有 Reserved-Handle 角色。\n\n核心证据：\n- 0x7cd989 入口的 walker 在循环内通过 4 条 `cmp esi` 精确跳过这四个槽位；循环后通过 4 条 `push dword ptr [...]` + `call edi` 将同样四个槽位交给同一间接 callee（0x7e11e4，于 0x7cd98b 加载）。\n- 排除集 = 循环后压栈集 = 期望集，`SET_MATCH_BOOL=True`，且压栈全部发生在比较之后。\n- 四槽索引分别为 1、9、13、17（base 0x87c2a8，stride 4），PE 文件偏移及 dword 值均已核验，无 BSS-only 项。\n\n**控制项**：正对照（0x87c368 比较 + `add esi,4`）通过；负对照（伪槽 0x87c2ad）命中 0 行。三项哈希与 TSV 行数全部匹配。\n\n**产物**（均位于 `_r309/cardA/`，LF、零 CR、零反引号）：\n- `evidence.py` — 单次流式 TSV 扫描 + 有界 PE 字节读取\n- `result.txt` — 392 行完整证据\n- `SUMMARY_A.md` — 结论、四槽表、控制项、哈希与实际轮次（9 轮）\n\n未触碰 R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE。",
+      "error": null
+    }
+  ]
+}

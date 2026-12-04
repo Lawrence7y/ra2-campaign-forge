@@ -1,0 +1,10 @@
+# R309 Audit - independent cross-check of the 87c2a8 static questions
+
+Static reverse-engineering auditor on t628. Requested budget 80 turns. No gamemd.exe launch, no whole-text detail disassembly. Do NOT read executor result files until after forming your own independent answers from the raw corpus; then compare and mark agreement or disagreement.
+
+Your job: independently answer the same two questions using your own one-pass script at /home/t628/projects/ra2-campaign-forge/_r309/audit/audit.py, output audit_out.txt in one run.
+
+Q1 (Card A): is the 48-entry array at 0x87c2a8 a table with four reserved slots, specifically do the loop exclusions at 0x7cd99c, 0x7cd9a4, 0x7cd9ac and 0x7cd9b4 match the post-loop pushes at 0x7cd9d2, 0x7cd9da, 0x7cd9e2 and 0x7cd9ea, and do they all use the indirect callee loaded at 0x7cd98b? Define your own explicit predicate and print every relevant row and the set match result.
+Q2 (Card B): is the lazy-init helper 0x7cd9f5 through 0x7cda53 the only strict-body writer of array entries, and are the consumers limited to the named four functions? Define your own explicit writer and reader predicates and print all resulting rows.
+
+Requirements: verify the three data hashes; print all operand references to the array range and the four indirect slots found by your own one-pass script; print strict-body evidence for the key sites with your own algorithm; print bounded PE byte anchors; print positive and negative controls; print result CR and backtick counts. Then read SUMMARY_A.md and SUMMARY_B.md and state agreement or disagreement per question with a one-sentence reason. Data corpus: _r281_lead/insn.tsv hash 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e and 1392706 rows; ra2bench/gamemd.exe hash 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476; out/reverse/symbols.json hash 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688. All files LF only, zero CR, zero backticks. Deliver audit.py, audit_out.txt and AUDIT.md with per-question answer, agreement status, controls and actual turn count.

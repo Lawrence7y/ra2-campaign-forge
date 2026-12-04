@@ -1,0 +1,13 @@
+# R312 Card B Executor: lifecycle write at 0x7d482c
+
+Role: executor, family hy4, model work/cn:hy4flash-free. Static only, no game launch. Requested 80 turns, deliver as soon as reproducible.
+
+Question Q2: is the sole lifecycle-linked caller 0x7d482c of 0x7d140b a copy-on-write installer of the 0x87cb20 table, or does it write a distinct table and leave the original value in place? Distinguishing observation: the strict function body containing 0x7d4888 and 0x7d48a0, every row that reads or writes 0x87cb20, every row that writes field +0x50, the value loaded or stored around 0x7d4888, and the comparison and branch behavior immediately after the 0x7d14ed compare.
+
+One-command evidence discipline: write one Python script _r312/cardB/evidence.py and run it once to emit _r312/cardB/result.txt and _r312/cardB/SUMMARY_B.md in a single invocation. Stream _r281_lead/insn.tsv once, never load whole-text md.detail, and use pefile for bounded PE reads.
+
+Verify the same three corpus hashes as Card A and count TSV rows. Under published predicates, report the strict body containing 0x7d482c from its function start through its first ret, with special focus on rows 0x7d4860 to 0x7d48b0 and every row whose operand contains 0x87cb20 or +0x50. Report the strict body containing 0x7d14ed from its function start through its first ret, with all rows from 0x7d14e0 to 0x7d1500, and identify the register that holds +0x50, the compare target and following conditional branch. Report all decoded rows in the whole TSV with operand token exactly 0x87cb20, and all rows with a memory write whose operand contains +0x50 and an immediate or register source. For the five addresses 0x7d482c, 0x7d4881, 0x7d4888, 0x7d48a0 and 0x7d14ed, give PE file offsets, byte sequences and TSV byte agreement.
+
+Controls: positive control requires the 0x87cb20 write to field +0x50 at 0x7d13fc and the 0x7d4888 read or write in the lifecycle caller strict body to appear as decoded rows; PE bytes at both addresses must match TSV bytes. Negative control fake target 0x87cb21 must have zero token-boundary operand hits. State all controls as PASS or FAIL.
+
+Verdict format: H1 means copy-on-write install, supported by evidence that the caller preserves the old +0x50 value and installs or replaces 0x87cb20 in the same strict body; H2 means the write is a distinct table or no copy-on-write is proven under static evidence. Include VERDICT, hashes, row count, full strict bodies, focused windows, all 0x87cb20 rows, all +0x50 write rows, PE anchors, controls and negatives. All deliverables LF only with zero CR and zero backticks. Do not modify four-piece files, gates or FACT_INDEX.

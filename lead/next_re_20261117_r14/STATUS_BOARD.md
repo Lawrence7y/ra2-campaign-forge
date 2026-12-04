@@ -1,57 +1,3 @@
-## R300a · 静态本体：虚表安装器自引用对与共享尾家族
-- 开局两问：0x499cc0/0x499da0 是克隆安装器还是不同初始化器？0x45eb78/0x45eb9a 是同生命周期阶段还是无关类？判词前者为自引用初始化器对，后者为共享尾同族变体。
-- 0x499cc9 c706885b7e00 与 0x499da9 c706a05b7e00；PE 0x7e5b88 首槽 0x499cc0、0x7e5ba0 首槽 0x499da0，指回各自写函数，58/52 行引用全为 mov、直接调用 0。
-- 0x45eb78 c70604217e00 与 0x45eb9a c70670207e00 同函数（前 ret 0x45e961、后 ret 0x45ebb0、中间无 ret）；0x7e2104 与 0x7e2070 slot1-7 全同、slot0 异且都写 0x7e2198。
-- call [eax+0x78] 112 行、jmp [eax+0x10] 3 行；free #1565 20 轮273秒、#1566 30 轮398秒（均申请80无 OVERTIME），audit #1567 24 turns 436 seconds no OVERTIME with 50 requested and P1-P7 all PASS；lead 规则 D 7/7 PASS，门禁仍 C16/C16b 两 FAIL。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300a/EVIDENCE_R300A.md。
-
-## R296r · 静态本体：安装器静态可达性与共享尾同族独立复核
-- 开局两问：0x499cc0/0x499da0 自引用安装器是否有静态直接入口；0x7e2104/0x7e2070 是否共享尾同族。判词前者零直接入口且无非 ret 落入，后者 H1 独立成立。
-- 两个入口操作数引用 0、直接 call/jmp 0；前驱 0x499cbd/0x499d9d 均 c20400 ret 4；0x7e5b88/0x7e5ba0 首槽仍分别指回 0x499cc0/0x499da0。
-- 0x7e2104 与 0x7e2070 slot1-11 全同、仅 slot0 0x4115a0/0x411650 不同；两个 slot0 体都写 0x7e2198 并 ret 4；两写同函数且中间无 ret。
-- free #1569 17 turns 393 seconds no OVERTIME with 80 requested、#1570 25 turns 613 seconds with OVERTIME flag and 80 requested，audit #1571 18 harness turns 202 seconds no OVERTIME with 50 requested and P1-P7 all PASS；lead 规则 D P1-P7 全 PASS，门禁仍 C16/C16b 两 FAIL。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r296r/EVIDENCE_R296R.md。
-
-## R296s · 静态本体：后继虚表 0x7e2198 的第三安装器与十写入分族
-- 开局两问：0x4115d0 是否为同族第三独立 slot0 安装器？十处 0x7e2198 写入是否静态可分族？H1 均成立。
-- 0x4115d0 体界 0x4115c2/0x4115ed，0x4115d9 写 c70698217e00 到 [esi]；三对 ret 界两两不重叠，入口操作数引用 0。
-- 十处写入分五组：三处 0x4115xx [esi]、一处 [eax]、两处 [esi] 52/55 行体、两处 [esp+0x44] 共享 290 行体、两处全局目标 0xb2d928 与 0xb2d7f0；全局 BSS 尾部无文件字节不伪造。
-- free #1573 12 harness turns 214s no OVERTIME and #1574 19 turns 410s no OVERTIME both 80 requested; audit #1575 13 turns 281s no OVERTIME 50 requested P1 to P7 all PASS with [esi]-writer count corrected from three to five; lead rule-D 31 of 31 PASS sha256 7ca70185335ec1a9dabf47514b2f177ffddaa5be86807ddc362576ff1ae63b59。门禁复测仍仅 C16/C16b 两 FAIL。无动态取证、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r296s/EVIDENCE_R296S.md。
-
-## R296t · 静态本体：0x7e2198 栈写 CFG 非互斥与操作数命中闭包
-- 开局两问：0x5ff593 与 0x5ff715 是否分支互斥，判 H2；全 TSV 对 0x7e2198 操作数命中是否闭合为十写入，判 H1。
-- 区间 0x5ff413 至 0x5ff7f6 共 292 行，条件跳转 15、无条件 jmp 2，目标分布 before 8/between 5/after 4/outside 0；BFS 证 0x5ff590 可达 0x5ff715，0x5ff712 不可达 0x5ff593。
-- 十处命中全为 mov 立即数存储，load/register-transfer/call-jmp/other 均 0；PE 首槽 0x4115d0 落在 0x4115c2 至 0x4115ed 的 0x4115d9 安装体内。
-- free #1577 46 turns 333s、#1578 7 turns 179s no OVERTIME，均申请 80；audit #1579 13 turns 102s no OVERTIME P1-P7 PASS；lead rule-D 24/24 PASS sha256 1d118315e8840b6ee1fff09cbcb5ea06bee4f028090e8a4e654d27b236b884aa。
-- 门禁复测仍仅 C16/C16b 两 FAIL，未改门禁/FACT_INDEX；无动态取证、无整段 detail、无孤儿。证据 _r296t/EVIDENCE_R296T.md。
-## 第 296 轮 · R296U 静态本体：桥 0x7c9442 共享重试体与分配释放边界
-- 待答：0x7c9442 是否仅由薄壳 0x7c8e17 调用；0x7c8b3d 与 0x7c8e17 是否静态配对。判词 H2/H1。
-- A：精确解码两处调用 0x7c8e1d e820060000 与 0x7c943a e803000000；后者首参 0。体 16 行调用 0x7c946e 与 0x7d06e8 各一，[esp+4] 三读、[esp+8] 一读，0x7c9469 jne 0x7c9449 重试回路。
-- B：0x7c8b3d 4498 调用者、0x7c8e17 2832 调用者，交集 0；ret 体分别调用 0x7c93e8 与 0x7c9442，push/pop 为 1/1 与 2/2，无直连。运行期配对留 win-main。
-- free #1581 16 轮 181 秒、#1582 18 轮 373 秒无 OVERTIME，均申请 80；audit #1583 23 轮 220 秒 P1-P8 PASS；lead 规则 D 42/42 PASS，sha256 0f6719aaef11d9dad9ff8f913ab08cda0cde724ebef04bdfd5debe95b778e6b3。
-- 门禁复测仍 C16/C16b 两 FAIL，未改门禁/FACT_INDEX；无动态取证、无整段 detail、无孤儿。证据 _r296u/EVIDENCE_R296U.md。
-
-
-## 第 296 轮 · R296V 静态本体：0xb782c4 静态门与 dispatcher 0/1 返回
-- 待答：0xb782c4 是否三读零写静态门；0x7c9457 是否比较 0x7c946e 返回值，dispatcher 是否透传回调 eax。判词 H1/H2 否证。
-- 全 TSV 三引用 0x7c9430 push、0x7d1059 cmp、0x7d33d5 cmp，写者 0，伪操作数 0xb782c5 零命中；两门到 0x7d06e8 调用点 0x7d1063 与 0x7d33df。
-- 0x7c946e ret 界定体 30 行，桥 0x7c9457 比较返回值与 [esp+8]；dispatcher 两 ret 0x7d06ff/0x7d0702，门失败 0，成功回调非零 1。
-- free #1585 20 轮 215 秒、#1586 23 轮 168 秒无 OVERTIME，audit #1587 10 轮 141 秒 P1-P9 PASS；lead 规则 D 订正后 55/55 PASS。
-- 门禁复测仍 C16/C16b 两 FAIL，C16b unpinned 73；未改门禁/FACT_INDEX；无动态取证、无整段 detail、无孤儿。证据 _r296v/EVIDENCE_R296V.md。
-
-
-## 第 296 轮 · R297W 静态本体：0xb782c8 单写槽与 dispatcher 三调用点实参形态
-- 待答：0xb782c8 是否单写槽；三调用点是否仅对齐与门控差异。判词 H1/H2。
-- 全 TSV 四引用：0x7d06ca 读、0x7d06d2 唯一写、0x7d06e2 读、0x7d06e8 dispatcher 读；0xb782c9 零命中。
-- 三调用点 push 数 2/5/4；add 0xf 与 and 0xfffffff0 对在 0x7c9461 体零、0x7d1063 体二、0x7d33df 体一。
-- free #1589 29轮455秒、#1590 11轮147秒无 OVERTIME；audit #1591 竞态空目录全 FAIL 不采信；lead 规则 D 38/38 PASS。
-- 门禁仍 C16/C16b 两 FAIL，C16b unpinned 74；未改门禁/FACT_INDEX；无动态取证、无整段 detail、无孤儿。证据 _r297w/EVIDENCE_R297W.md。
-
-## 第 296 轮 · R300b 静态本体：0xb782cc 双阶段槽与完整函数闭合
-- 待答：0xb782cc 是否仅四引用二写二读；首 ret 体是否构成闭合三分派。判词 H1/H2。
-- 全 TSV 四引用：0x7d10ea 读、0x7d110e 写、0x7d112e 写、0x7d114d 读；伪操作数零命中；六处直接调用 0x7d10c2。
-- 首 ret 体 0x7d10c2 至 0x7d11d5 七条分支外逃；完整函数至 0x7d1310 共 213 行、29 分支、零外逃。
-- free #1593 22轮160秒、#1594 32轮289秒，审计 #1595 14轮197秒；规则 D 40/40 PASS。
-- 门禁 rc=1 仍 C16/C16b 两 FAIL，C16b unpinned 75；未改门禁/FACT_INDEX；证据 _r300b/EVIDENCE_R300B.md。
-
 ## 第 296 轮 · R302 S302 静态本体：调用形态与外围全局双 H2
 - 待答：0x7d10c2 六调用点是否同实参族；0x7e12a8/0x7e12b0 是否仅单调用槽。判词均 H2。
 - 六调用点 push 数 10/9/8/8/9/8，六种实参键，无 add 与 and 对齐对；PE e8 目标全为 0x7d10c2，伪目标零命中。
@@ -256,3 +202,46 @@ R300 | static | five 0x7c970c outgoing targets are generic helpers with zero all
 - Q2 判 H1：0x7cb42c cmp eax 0x14、0x7cb431 add eax 0x1c、0x7cb435 call 0x7cd9f5，以及 0x7cb44f..0x7cb468 把对象 VA 映射为 ((va-0x87bf50)>>5)+0x1c；0x7cd989 循环覆盖 0x87c2a8..0x87c368 共 48 项。严格体本身无共现，故只作细化不作反驳。
 - 免费执行 1839 16 轮、1840 35 轮；审计 1841 Q1 DIVERGENT、Q2 SHARED_INDEX_DOMAIN。无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r307b/EVIDENCE_R307B.md。
 - 轮末修正：harness wait 权威轮次为 1839 30 轮无 OVERTIME、1840 36 轮 OVERTIME 10.78 分钟（预算 8 分钟）、1841 39 轮无 OVERTIME 且 AUDIT.md 两问均 AGREEMENT；执行卡自报轮次作废，H2/H1 结论不变。
+## R308 · 静态本体：accessor 调用链与 +0x10 字段写入
+- 两问：四个对象到数组 accessor 的调用方是否建立从 0xb78bc4 到 0x87c2a8 的静态数据流；0x20 字节对象 +0x10 字段是否有单一主导写入画像。
+- 主会单次流式复算：22 个直接调用，0x7cb416 零调用者，0x7cb428 四个，0x7cb44b 十四个，0x7cb47a 四个；六站点直接从 0xb78bc4 表槽取参数。Q1 判 H1。
+- Q2 判 H2：严格可证明归因仅 0x7d2e4e 一处 or [edi+0x10], 0xffffffff，审计 442、主会窄判据 0，三者为判据差异不合并。
+- 免费执行 1843 22 轮无 OVERTIME、1844 55 轮 OVERTIME 16.95 分钟；审计 1845 34 轮 OVERTIME 9.03 分钟，Q1 AGREE、Q2 UNVERIFIED。证据 _r308/EVIDENCE_R308.md。
+## R309 · 静态本体：0x87c2a8 保留槽与惰性初始化写入
+- 两问：48 项 0x87c2a8 数组是否有四个保留槽且循环排除集等于循环后入栈集；惰性初始化体是否唯一写者且读者限于四函数。旧待办把 0x7e11e4/e8/ec 当代码地址，实测为零解码行，改判为间接调用槽全局。
+- 主会规则 D：0x7cd989 严格体 34 行，0x7cd99c 至 0x7cd9b4 排除 0x87c2ec、dc、cc、ac，0x7cd9d2 至 0x7cd9ea 以同一 callee 入栈同一四槽，索引 1、9、13、17，Q1 判 H1。
+- 主会规则 D：唯一数组写入 0x7cda38 mov [esi], edi；地址级读者 0x7cd991、0x7cd9fc、0x7cda04、0x7cda5c，函数级读者四函数，Q2 判 H1。Card B 的 H2 来自目的操作数判据漏掉寄存器基址写入，其自身 PE 锚点含 893e，按判据差异记录不采信。
+- 免费执行 1847 判 H1、1848 自报 H2 但结果与自身 PE 锚点矛盾，审计 1849 Q1 AGREE、Q2 按证据主体 AGREE 且独立复现唯一写者；主会按公开判据取 H1/H1。三哈希、正反控与 PE 锚点复现。无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r309/EVIDENCE_R309.md。
+## R310 · 静态本体：生命周期包装链与保留槽目标判定
+- 两问：0x7cd960 与 0x7cd989 是否属于同一生命周期链；四保留槽 dword 是否标识对象 +0x50 安装的第二张表。
+- 规则 D：直接 call xref 各为一，0x7d1386 写并压入 0x87c7a8，调用 0x7d13f8 安装 0x87cb20 到 +0x50；0x7d13da 调 walker 后读并清同一哨兵，判 Q1 H1。
+- 四槽值 0x00b78238、0x00b78268、0x00b78280、0x00b78250 的解码操作数命中为零；0x87cb20 仅三处引用 0x7d13fc、0x7d14ed、0x7d4888，按身份判据 Q2 H2。
+- 免费执行 1851、1852，审计 1853，全部成功无超时；审计订正 Card A 的 0x7d140b 调用者为 18 非 14，主会复算支持订正。三哈希、PE 字节与正反控复现；无启动、无整段 detail、无门禁变更。证据 _r310/EVIDENCE_R310.md。
+## R311 · 静态本体：0x7d140b 调用者分族与 0x7d1472 哨兵析构体
+- 两问：18 个 0x7d140b 直接调用者是否单一生命周期家族；零直接 xref 的 0x7d1472 是否静态接入 0x87c7a8 生命周期。判词 H2/H1。
+- 规则 D：18 条直接 call xref 落在 16 个 enclosing start，只 0x7d482c 严格体内有 0x87cb20 与 +0x50 写入；四个争议调用点 0x7c9cce、0x7cb49d、0x7cb4aa、0x7cb915 均真且属 other。
+- 规则 D：0x7d1472 严格体 62 行，零 call/jmp xref；入口读 0x87c7a8，0x7d1504 压同一哨兵后经 [0x7e12ac] 间接调用，0x7d148a 经 [0x7e12b8]，0x7d14ea 载入 +0x50 后 0x7d14ed 比较 0x87cb20。相邻载入比较判据与 .rdata 指针表 N_A 已记录。
+- 免费执行 1855 10 轮 4.12 分钟、1856 12 轮 2.95 分钟（等待预算 1 分钟均标 OVERTIME），审计 1857 25 轮 3.58 分钟无 OVERTIME；A1、A2、B1、B2 全 PASS，主会先复算后读审计。三哈希、1392706 行、PE 锚点与正反控复现。
+- 已归档最早两段到 BOARD_ARCHIVE，看板 249+1=250 行，CR=0；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r311/EVIDENCE_R311.md。
+## R312 · 静态本体：间接槽可达性与 +0x50 写时复制
+- 两问：0x7d1472 是否经 0x7e12ac 与 0x7e12b8 间接槽表取得额外静态可达性；0x7d482c 是否是 0x87cb20 表的写时复制安装。判词 H2/H1。
+- 规则 D：0x7d1472 直接 call 与 jmp 均 0；0x7dcec2 与 0x7dceda 实测为 jmp dword ptr [0x7e12ac] 与 [0x7e12b8]，两槽八个 dword 为 0x410d58 至 0x410dc0，无 0x7d1472。
+- 规则 D：0x7d488d 比较 [esi+0x50] 与 0x87cb20，0x7c9430 分配、0x7d48a0 覆盖 +0x50，0x7d48b1 以旧表为参数调用 0x7d0a20；0x7d14f2 je 0x7d14fb 跳过 0x7d14f4 free。
+- 免费执行 #1859 16 轮 9.28 分 OVERTIME、#1860 20 轮 6.70 分无超时，审计 #1861 的行数与 je 目标判词被主会话复算订正；三哈希、1392706 行、PE 锚点与正反控复现。
+- 已归档最早两段；看板 239+1=240 行，CR=0。无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r312/EVIDENCE_R312.md。
+
+
+## R313 · 静态本体：0x7d0a20 拷贝引擎与 +0x50 私有表来源
+- 两问：0x7d0a20 是否把旧共享表 0x87cb20 复制进新私有表；+0x50 私有表的来源与 0x7d140b 的身份。判词 H1/H1。
+- 规则 D：0x7d0a20 严格体 121 行、四个 rep movsd，[ebp+8]=目标、[ebp+0xc]=源、[ebp+0x10]=字节数；0x7d48a9/af/b0 三个压栈将 0x87cb20 与 [0x87cba0] 送给新表，证写时复制。
+- 规则 D：0x7d140b 严格体 38 行，IAT 解析出 TlsGetValue/TlsSetValue/GetCurrentThreadId；0x87c7a8 是 TLS 槽，+0x50 由 0x7c9430 在 0x7d4898 独立分配，访问器内零 vtable 写。
+- 免费执行 #1863 13 轮 2.73 分、#1864 18 轮 7.65 分均无超时；审计 #1865 61 轮 8.2 分 max_turns 失败带 OVERTIME，四处判词反转由主会话规则 D 订正，七项控制全 PASS。三哈希、1392706 行、21 个 PE 锚点复现。
+- 看板 247+1=248 行，CR=0；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r313/EVIDENCE_R313.md。
+
+
+## R314 · 静态本体：间接槽身份与 0x7d4b92 查表
+- 两问：0x410dae 等七个 dword 是否解析为导入名且与 0x7d141b 配对；0x7d4b92 是否在 +0x50 私有表上操作且两个调用点都属 0x7d482c 严格体。判词 H2/H2。
+- 规则 D：0x7e12b8 确为 KERNEL32 TlsGetValue 槽，hint 676，提示名字节 a402 546c7347657456616c756500，但槽内 dword 为 0x410d8c，非 0x410dae；七个 dword 实为 .text 内导入提示名结构地址，非 IAT 槽，亦无 0x7d1472 直接跳转。
+- 规则 D：0x7d4b92 严格体 25 行，无 +0x50 操作数，按 12 字节步长扫描记录，键在 +4、计数在 0x87cba4；两调用点均压入 [esi+0x50] 私有表，但 0x7d4a7b 在 0x7d482c 严格体（止于 0x7d4974）之外。
+- 免费执行 #1867 17 轮 5.07 分、#1868 17 轮 2.53 分无超时；审计 #1869 35 轮 9.03 分 OVERTIME，书面 POS-A1 判词由终报与主会话规则 D 订正。三哈希、1392706 行、21 个 PE 锚点与八项控制复现。
+- 看板 253+8=261 行，CR=0；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r314/EVIDENCE_R314.md。
