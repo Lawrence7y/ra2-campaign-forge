@@ -1,9 +1,24 @@
-R296 cardB SUMMARY
-CORPUS_SHA256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e CORPUS_LINES=1392706 PE_SHA256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
-S3_LOOP_WRITES_EBX=0
-S3_H1
-S1_BACKEDGE_INTO_GAP=0
-SELFTEST_S2=PASS
-S3_COMPARISON_REG=ebx; loop 0x7d3394..0x7d33e9 has 0 ebx writes, 0 esi writes, 7 jumps, 5 calls
-S2_CONTROL=loop target 0x7d0f75 in def-cmp gap with esi rewrite at 0x7d0fee; method sensitive
-LITERAL_INTERVAL_0x7d33e9_0x7d3394=empty (inverted bounds), backward span used instead
+R296 Card B SUMMARY
+VERDICT=H1
+REQUESTED_TURN_BUDGET=80 ACTUAL_TURN_COUNT=UNKNOWN
+TSV_SHA256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e TSV_ROWS=1392706 TSV_CR_COUNT=0 TSV_BACKTICK_COUNT=0
+PE_SHA256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 SYMBOLS_JSON_SHA256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+RESULT_FILE_SHA256=8cf06f9453c6c7de9013438e0a3c8b31be47f1b908724c965c71acf46b5e9baf RESULT_BODY_SHA256=41401dee49c2bcb9930328ccf4e0b779a75c47894be839ea8a6b3c3b4824e291 RESULT_CHAIN_SHA256=946a9f3c0aa90fb1af97783553731517d6325bbef8d39aa250f738fff7c5360c
+RESULT_TEXT_CR_COUNT=0 RESULT_TEXT_BACKTICK_COUNT=0
+TSV_CENSUS 0x7e5c24=6 0x7ff560=0 0x81f260=0
+FAKE_CONTROLS 0x7e5c25=0 0x7ff561=0 0x81f261=0 ALL_ZERO=1
+POS_CONTROL_0x49ee16_STORE_COUNT=1 SLOT0_0x7e5c24=0x49efa0 SLOT0_DISTINCT_FROM_0x49ee10=1
+RTTI_CHAIN_TABLE
+vtable=0x7e5bc4 class=?$DynamicVectorClass@PAD col=0x7ff560 td=0x81f260 sig0=1 td_ptr_plus12=1 inline_name=1 slot0=0x49ee10 slots_match=1 in_text=1 plus_one_differs=1
+vtable=0x7e5c24 class=?$VectorClass@PAD col=0x7ff628 td=0x81f240 sig0=1 td_ptr_plus12=1 inline_name=1 slot0=0x49efa0 slots_match=1 in_text=1 plus_one_differs=1
+PE_ANCHORS image_base=0x400000 text_range=0x401000..0x7e038d sections=5
+VERDICT_CONDITIONS
+symbols_7e5c24_present=1
+name_substring_derived_family=1
+vtable_7e5c24_slots_in_text=1
+slot0_7e5c24_distinct_from_0x49ee10=1
+base_7e5bc4_rtti_chain_matches_json=1
+base_7e5bc4_plus_one_control_differs=1
+fake_tsv_controls_zero=1
+positive_control_0x49ee16_present=1
+SCOPE=static PE, JSON and TSV evidence only; no runtime object identity, dispatch target, heap state or allocation inference
