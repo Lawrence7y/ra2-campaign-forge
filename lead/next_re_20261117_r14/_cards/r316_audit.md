@@ -1,0 +1,9 @@
+# R316 Audit Card: independent reproduction of all claims
+
+Task: independently reproduce by one script and one invocation every numeric claim and control that lead will publish for R316. Do not trust the executor summaries. Read _r316/cardA/result.txt and _r316/cardB/result.txt as inputs, but recompute from _r281_lead/insn.tsv and ra2bench/gamemd.exe.
+
+Corpus integrity: verify _r281_lead/insn.tsv sha256 against 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e, ra2bench/gamemd.exe against 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476, and out/reverse/symbols.json against 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688, and report the physical TSV row count.
+
+Write ONE Python script _r316/audit/evidence.py and run it ONCE to emit _r316/audit/evidence.json, _r316/audit/counts.tsv and _r316/audit/AUDIT.md in a single invocation. Stream the TSV once with bounded memory and use pefile only for bounded reads. Do not enable md.detail on the whole text.
+
+Recompute and tabulate: all direct call xref sets, all exact-token counts for the tokens named in cards A and B, the strict-body row counts for 0x7d482c, 0x7d4a10, 0x7d4b92 and 0x7d5a2e, the presence of every PE anchor byte sequence named in the cards, and every decoded row in the windows 0x7d4880-0x7d48f0, 0x7d4b10-0x7d4b50 and 0x7d4a10-0x7d4a70. For every control POS-A1, POS-A2, NEG-A1, NEG-A2, POS-B1, POS-B2, NEG-B1, NEG-B2, state PASS or FAIL with the exact row or byte that justifies it. State a core verdict for each of Q1 and Q2 as H1 or H2 from your recomputed evidence, not from the executor text. Flag any executor claim that your recomputation refutes with the specific number or row that differs. Do not modify four-piece files, gates, FACT_INDEX, executor outputs, or any file outside _r316/audit. All deliverables LF only, zero CR, zero backticks.

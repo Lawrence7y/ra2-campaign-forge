@@ -13289,3 +13289,22 @@ R305 审计终版订正：#1535 自订正 B4 由 FAIL 为 PASS/H1，global_termi
 - free #1593 22轮160秒、#1594 32轮289秒，审计 #1595 14轮197秒；规则 D 40/40 PASS。
 - 门禁 rc=1 仍 C16/C16b 两 FAIL，C16b unpinned 75；未改门禁/FACT_INDEX；证据 _r300b/EVIDENCE_R300B.md。
 
+## 第 296 轮 · R302 S302 静态本体：调用形态与外围全局双 H2
+- 待答：0x7d10c2 六调用点是否同实参族；0x7e12a8/0x7e12b0 是否仅单调用槽。判词均 H2。
+- 六调用点 push 数 10/9/8/8/9/8，六种实参键，无 add 与 and 对齐对；PE e8 目标全为 0x7d10c2，伪目标零命中。
+- 两全局共 13 解码引用，11 间接调用 2 间接跳，零写者，10 处在 0x7d10c2 体外；PE ff15/ff25 锚点与 +1 负控实测匹配。
+- free #1597 29轮623秒有 OVERTIME 记录，#1598 19轮172秒、audit #1599 22轮282秒无 OVERTIME；lead 规则 D 24/24 PASS。
+- 门禁 rc=1 仍 C16/C16b 两 FAIL，C16b unpinned 76；未改门禁/FACT_INDEX，无动态取证、无整段 detail、无孤儿。证据 _r302/EVIDENCE_R302_S302.md。
+## 第 296 轮 R296W 静态本体收口
+0x7d10c2 六调用点分四体，第二共享体两分支可跳过第二次调用，H2；0x7e12d4 五引用与 0x7d9729 三调用跨六体且仅两体共现，H2。free #1601 17 轮、#1602 19 轮、audit #1603 16 轮均无 OVERTIME；规则 D 47/47 PASS。门禁 C16/C16b 两 FAIL，C16b unpinned 77。证据 _r296w/EVIDENCE_R296W.md。
+## 第 296 轮 R296X 静态本体收口
+两条旁路门测不同值，两次初始化器调用八参数四处不同，H1 除附间接前调用使 ebx 严格 callee-saved 证明未给；安装器族 110 个 ret 界定体 58 加 52，H1。free #1605 13 轮、#1606 26 轮、audit #1607 17 轮 OVERTIME 8.75 对 8.0 分钟，规则 D 27/27 PASS。门禁 C16/C16b 两 FAIL，C16b unpinned 78，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296x/EVIDENCE_R296X.md。
+## 第 296 轮 R297Y 静态本体收口
+安装器族无直接 e8 调用，PE 虚表槽位引用安装器，H2 表间接可达；两虚表写入体 58 与 52 交集零，0x499da0 在 PE 仅一处且两表相差 0x18 为同一 dword，H2 表值层汇聚。free #1609 4 轮、#1610 16 轮、audit #1611 9 轮，规则 D 34/34 PASS，P1/P9 账面 FAIL 已复算。门禁 C16/C16b FAIL，追加前 C16b unpinned 79，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r297y/EVIDENCE_R297Y.md。
+
+## 第 296 轮 R296Z 静态本体收口
+两虚表 58 加 52 写入体无独占共同前序，全覆盖后续签名同时命中 82/1732 非目标写，H3；0xb782c4 三读零写零填充、0xb782d8 一读四写，H2；free #1613 36 轮、#1614 39 轮、audit #1615 19 轮均记录 OVERTIME，规则 D 39/39 PASS。门禁 C16/C16b FAIL，追加前 C16b unpinned 80，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296z/EVIDENCE_R296Z.md。
+**AAAA · R296AA 收口.** .rdata 槽 0x7e5b88 与 0x7e5ba0 分别硬编码安装器入口 0x499cc0 与 0x499da0，零重定位；110 个 c706 写入体写入槽地址而非安装器地址，H2。安装器入口是写入体内部第二条指令：0x499cc0 在体 0x499cbe 至 0x499cdd 内写 0x7e5b88 并条件调用 0x7c8b3d，0x499da0 在体 0x499d9e 至 0x499dbd 内写 0x7e5ba0；两族均零直接调用可达，匹配对照 110 体中 28 体内进入，H1 家族对对照，无族间不对称。free #1617 27 轮、#1618 20 轮均无 OVERTIME，audit #1619 发出 P1 至 P9 事实后脚本自身在 P9 代码崩溃，结论均由主会话复算；规则 D 32/32 PASS。门禁 C16/C16b FAIL，追加前 C16b unpinned 81。无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r296aa/EVIDENCE_R296AA.md。
+## 第 296 轮 R296AB 静态本体收口
+两族 c706 写入体确认为正规 MSVC 虚表，槽 1 共享 thunk 0x4c9150，110/110 条件调用共享 helper 0x7c8b3d；按 vtable[-1] 纠正 RTTI 绑定：0x7e5b88 为 Blitter、0x7e5ba0 为 RLEBlitter、0x7e5bc4 为 DynamicVectorClass。free #1621 10 轮、#1622 39 轮无 OVERTIME，audit #1623 17 轮 OVERTIME 8.9 分，P4/P8 经主会话复算接受，规则 D 53/53 PASS。门禁 C16/C16b FAIL，C16b unpinned 82，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296ab/EVIDENCE_R296AB.md。
+
