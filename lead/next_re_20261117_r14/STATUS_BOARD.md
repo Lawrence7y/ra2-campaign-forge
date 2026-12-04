@@ -1,23 +1,3 @@
-## 第 296 轮 R296AC 静态本体收口
-第三虚表 0x7e5bc4 的 slot0 0x49ee10 是函数入口而非 c706 内部入口，34 行体内写 0x7e5c24、两次调用共享 helper 0x7c8b3d；三个 slot0 入口零直接 e8 调用。三虚表头 58/52/13 处引用全为逐对象写槽，1482 条 rep movsd 零命中，无模板拷贝。free #1625 19 轮、#1626 22 轮、audit #1627 20 轮均无 OVERTIME，审计 P1 至 P10 全 PASS，规则 D 25/25 PASS。门禁 C16/C16b FAIL、C16b unpinned 83，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296ac/EVIDENCE_R296AC.md。
-
-
-## 第 296 轮 R296Q 静态本体收口
-13 处 0x7e5bc4 写槽分布于 12 个 ret 界体，目的类别 8 esi、2 eax、2 esp、1 ebp，opcode c706 8、c700 2、c744 2、c785 1；12 个入口零直接 e8 调用但缺正控。0x7e5c24 为 ?$VectorClass@PAD 基类虚表，slot0 0x49efa0，0x49ee16 写入属基类虚表安装而非派生覆盖；两条 RTTI 链和七槽虚表均由 PE 字节复现。free #1629 25 轮、#1630 12 轮、audit #1631 21 轮均无 OVERTIME，P1 至 P10 全 PASS，规则 D 77/77 PASS。门禁 C16/C16b FAIL，C16b unpinned 84，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296/EVIDENCE_R296Q.md。
-
-## 第 297 轮 R297S 静态本体收口
-直调检测器正控 0x40100a 到 0x407100 与负控 0x4070ff 均成立；12 个 0x7e5bc4 写槽 ret 界体入口及 plus-one 伪入口全部零直接 e8 调用与零 operand-text 调用。严格口径 0 个纯 init 体、12 个 embedded/temporary 体，宽松口径 7 体带 init 指示但纯 init 为 0，首处虚表写入均距体首至少 26 行。0x7e5bc4、0x7e5be4、0x7e5c04、0x7e5c24 四条 PAD 虚表链经 PE 字节与 symbols.json 双证成立，TSV 命中 13/2/7/6，四个 plus-one 伪值全零；free #1633 41 轮有 OVERTIME、#1634 12 轮无 OVERTIME，均申请 80 轮；规则 D 62/62 PASS、产物核验 20/20 PASS。门禁 C16/C16b FAIL，C16b unpinned 85，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r297/EVIDENCE_R297S.md。
-
-## 第 297 轮 R297T 静态本体收口
-间接引用口径：12 个写 0x7e5bc4 的 ret 界体零计算目标 e8 调用、零操作数文本 call/jmp、零间接 call/jmp；唯一 0x49db2a jne 0x49db6a 按分支单列。slot0 口径：0x49ee10、0x49f040、0x49eff0、0x49efa0 均为 push esi 真入口并各写一条 c706 虚表，前两体写基类虚表、后两体写自有虚表。主会话规则 D 135/135 PASS，门禁仍 C16/C16b 2 FAIL。证据 _r297/EVIDENCE_R297T.md。
-## 第 297 轮 R297U 静态本体收口
-0x49db2a 与 0x49db6a 之间有 0x49db69 一处 ret，同 ret 界定体假说否证；ebp 活跃性支持目标为同一物理帧的分支臂。四个 slot0 体各一处写槽、三处字段写、两处 helper 调用。free #1640 18 轮、#1641 33 轮无 OVERTIME，audit #1642 35 轮 OVERTIME 11.17 分；主会话规则 D 42/42 与帧 13/13 全 PASS，门禁仍 C16/C16b 2 FAIL。证据 _r297b/EVIDENCE_R297U.md。
-## 第 297 轮 R297V 静态本体收口
-59 条尾部分支仅一条跨 0x49db69，两出口均恢复 0x134 栈帧、零新帧，H1 单函数多出口；四个 slot0 体 24 行 73 字节，掩码后六对全等，H1 同模板。free #1644 17 轮无 OVERTIME、#1645 12.52 分 OVERTIME、audit #1646 13.02 分 OVERTIME，C1-C10 PASS，D1 已修；主会话复算关键数字全 PASS，门禁 C16/C16b 2 FAIL。证据 _r297v/EVIDENCE_R297V.md。
-## 第 297 轮 R297W 静态本体收口
-47 处直调 17 个目标，10 个 c2 ret imm16、7 个 c3 ret，19 处调用点有即时栈清理，按 232 加权建模后残余仍非零，全函数 esp 不闭合；PAD 两 vptr 0x7e5c24 与 0x7e5c04 为不同 RTTI 类型，slot0 分别 0x49efa0 与 0x49eff0，代码模板同不等于对象类型同。free #1648 13 轮、#1649 26 轮无 OVERTIME；audit #1650 被重启中断 0 轮 9.2 分 OVERTIME 无产物，主会话规则 D 复算完成。门禁 rc=1 仍 C16/C16b 两 FAIL，C16b unpinned 89。证据 _r297w/EVIDENCE_R297W_STATIC.md。
-## 第 297 轮 R297X 静态本体收口
-四张 PAD 虚表 PE 七槽与 symbols.json 全部 7/7 一致，但槽级重合四项，整体数组身份判据 H2；TSV 命中 13/2/7/6，17 处 [esi] 存储；0x49eceb 上下文不同于三个 slot0 体，统一字段签名被否证。free #1653、#1654、#1655 派发 80 轮，写入证据时未回收且无产物，主会话规则 D 复算全部数字。证据 _r297x/EVIDENCE_R297X_STATIC.md。
 ## 第 297 轮 R297Z 静态本体收口
 四项 PAD 虚表槽级重合均为逐字节相同的共享实现，但四个 vptr 安装体区间互不相交，1392706 行中仅 0x49dbde 一处直接调用指向 0x49ecd0，其余三段零直调；四组类名、type descriptor、COL 与 RTTI 指针均不同，安装体字段写模板为两种。free #1657 13 轮、#1658 16 轮无 OVERTIME，主会话规则 D 复算全部关键数字。门禁/FACT_INDEX 未改，无动态、无整段 detail、无孤儿。证据 _r297/EVIDENCE_R297Z_STATIC.md。
 ## 第 297 轮 R298/R299 静态本体收口
@@ -257,3 +237,33 @@ R300 | static | five 0x7c970c outgoing targets are generic helpers with zero all
 
 ## 第 317 轮 R317 续静态本体收口
 0x7cfe1c 为 53 指令 177 字节竞技场增长 helper，ret c3 于 0x7cfecc，四个 IAT 调用分别为 HeapReAlloc 0x7e12a4、HeapAlloc 0x7e1278、VirtualAlloc 0x7e1294、HeapFree 0x7e127c，句柄 0xb78b9c 三次而全局 0x87c584 零次，唯一调用点 0x7cfbdf。0x7cfecd 为 85 指令 251 字节子竞技场初始化器，ret c3 于 0x7cffc7，仅一次 VirtualAlloc，无句柄与尺寸全局，唯一调用点 0x7cfbee。卡片前提 0x7e127c 为 HeapReAlloc 被否，实为 HeapFree；HeapReAlloc 在 0x7e12a4。thunk 0x7d06e8 无静态可识别安装者：setter 0x7d06be 直调与 token 交叉引用均为零，无 call/lea 物化，写入槽的是调用者栈参数。免费执行 1895 2 轮 7.37 分、1896 8 轮 3.68 分无超时；免费审计 1897 19 轮 5.52 分 69 PASS 0 FAIL。主会规则 D 复算哈希、PE 锚点、导入、体界、token、E8 调用与全部正反控 PASS。已归档最早两段，看板 257 行 CR=0；无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r317/EVIDENCE_R317C.md。
+## 第 319 轮 R319 静态本体收口
+- 两问：0x87c584 竞技场阈值由哪条路径设置；0x7cfecd 子竞技场是否按 0x1000 步长链接到 0x7000 边界。判词 H1/H1。
+- 规则 D：getter 0x7cf762 为 a184c58700c3，setter 0x7cf768 为 8b4424043df8030000760333c0c36a01a384c5870058c3，仅接受不大于 0x3f8 的参数；0x87c584 五处 token 中三处为读，0x7cf779 为写，原始 E8/E9 到两个访问器均为 0。子竞技场 VirtualAlloc 大小 0x8000，edx 为 edi 加 0x7000，行循环 0x7cff3d 至 0x7cff74 每次加 0x1000，共八次。
+- 免费执行 1899 26 轮 9.58 分 OVERTIME、1900 11 轮 4.55 分交付；免费审计 1901 23 轮 4.90 分全过 7 项声明与 9 项控制。主会规则 D 复算 SHA、PE 锚点、导入、token、xref、两段体与 20 项正反控全部 PASS，并订正执行卡 A 对 0x7cf779 的误分类。
+- 看板先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r319/EVIDENCE_R319.md。
+## 第 320 轮 R320 静态本体收口
+- 两问：0x7cf768 阈值 setter 是否有静态间接路由；0x7c946e 是否调用 0x7c9442。判词 H2/H2。
+- 规则 D：两个访问器地址的 dword 物化和 E8/E9 交叉引用均为 0，距 0x87c584 token 最近的 ff /2 或 ff /4 点在 0x46f4a6，相距 0x359fcf。0x7c946e 体 78 字节止于 0x7c94bb，三条 E8 仅到 0x7cd9f5、0x7cfb13、0x7cda56；0x7c9442 反而在 0x7c944d 调用 0x7c946e，入站 E8 只有 0x7c8e1d 与 0x7c943a。
+- 免费执行 1903 23 轮 6.55 分、1904 18 轮 2.82 分，免费审计 1905 16 轮 5.85 分，均无超时，A1 至 B3 全 PASS；主会规则 D 复算 26 项正反控全 PASS。
+- 看板先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r320/EVIDENCE_R320.md。
+## 第 321 轮 R321 静态本体收口
+- 两问：阈值访问器 0x7cf762/0x7cf768 是否有基址相对偏移表的静态间接路由；0x7c9442 的两处入站调用是否属同一外层例程。判词 H2/H2。
+- 规则 D：绝对地址与 0x3cf762/0x3cf768/0xf762/0xf768 相对偏移槽全为零；E8/E9 到两个访问器为零。78 个带静态 preload 的间接站点仅 14 个不同值，全是 IAT 槽，零命中。0xf768 三处命中 0x4c8573/0x4e3930/0x553a0d 附近只有 IAT 与虚表调用。
+- 两处重试调用分属 0x7c8df0 与 0x7c93e8，验证过的入站 E8 分别 11 与 141 个；0x7c8e17 尾块 push 1、0x7c9430 尾块 push [0xb782c4]，参数来源独立。0xb782c4 位于 .data 零初始化尾部，盘上无 raw 字节属正常。
+- 免费执行 1907 7 轮 3.03 分、1908 18 轮 3.00 分，均无超时；主会 ruleD 25 项、indirect 6 项、caller 8 项共 39 项正反控全 PASS。
+- 看板先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r321/EVIDENCE_R321.md。
+- 审计 1909 报 Q1 DISAGREE、Q2 AGREE，七项控制全 PASS；主会复算裁定 Q1 DISAGREE 系 push imm32 0xf7 误报与错位解码 predicate 缺陷，audit_check.py 30/30 PASS，最终判词维持 H2/H2。
+## R317 补充静态本体收口
+- 两问：阈值访问器是否仍有栈参数、寄存器尾跳或非标准基址表路由；0x7c9442 两处调用是否属同一族并共享尺寸参数来源。判词 H2/H2。
+- 规则 D：三处 0xf768 命中均为 68f7000000 即 push imm32 0xf7；间接候选装载与栈链终点均零，E8/E9 到两个访问器为零。两处分配器调用分属尾块 0x7c8e17 与 0x7c9430，首压参数分别为立即数 1 与 dword ptr [0xb782c4]，调用者集合交集为空。
+- 免费执行 1911 与 1912 交付；card A 的 known_dword_slot 正控失败且其唯一路由为 push imm32 假命中，主会复算 25 项全 PASS 并推翻其 H1。等待命令前台 10 分钟转后台、后台再超时后主会停止等待，实测轮次未回收，未记为子代理 OVERTIME。
+- 看板先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r317_followup/EVIDENCE_R317_FOLLOWUP.md。
+## 第 317 轮静态本体收口
+- 两问：0x595d04/0x595d78/0x595ddb 的 0x140 是否进入分配器尺寸参数，0x7c9461 的回调槽是否有静态安装链。判词 H1（附参数位置订正）/H2。
+- 三处 68 40 01 00 00 均调用 A tail 0x7c8e17；0x140 在 0x7c9442 入口为 [esp+4]，[esp+8] 仍是 A tail 压入的 1。回调槽 0xb782c8 仅 4 处引用，唯一写在 0x7d06d2，来源为 0x7d06c6 的调用方栈参，无立即数安装器，槽为虚拟零填充。
+- 免费执行 1914 27 轮、1915 25 轮无 OVERTIME；card B 的 POS3 FAIL 是报告口径产物，主会话规则 D 复算 50 项全 PASS。四件套 wx 备份并回读，看板先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r318/EVIDENCE_R318.md。
+## 第 317 轮 R317 第二轮静态本体收口
+- 三问：境界全局 0x87cb98/0x87cb9c/0x87cba4 是否有静态写者；setter 0x7d06be 是否可静态到达且 0x7d1063/0x7d33df 是否为其安装包装；三处 0x140 是否同一对象路径。判词 H2/H2/H1。
+- 规则 D：三个全局精确命中 4/4/3 全读零写，raw LE32 4/4/3 全为位移内嵌、零指令起点；0x7d06be 的 E8/E9 与 raw LE32 均零，两个兄弟体首直接调用 thunk 0x7d06e8 且分别在 0x7d1059/0x7d33d5 以 0xb782c4 门控；三处 push 0x140 同处 257 行 ret 界定体 [0x595cd3,0x595fa7)，入口 0x595ce0 唯一调用者 0x596274，A tail 0x7c8e17 有 2832 条 E8。
+- 免费执行 1917 40 轮、1918 17 轮、1919 19 轮，审计 1920 10 轮，均无 OVERTIME，三卡 AGREE 6/6、6/6、9/9；主会话规则 D 33/33 PASS。已归档最早两段，看板 265 行 CR=0。无启动、无整段 detail、无动态、无孤儿；门禁/FACT_INDEX 未改。证据 _r317/EVIDENCE_R317B.md。

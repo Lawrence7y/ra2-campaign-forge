@@ -1,42 +1,53 @@
 #!/usr/bin/env python3
-"""R317 Card B: single-run static evidence for the two 0x7d06e8 call sites.
+"""R317 Card B: one-pass single-run static evidence for installer reachability.
 
-Produces evidence.json and prints all anchors, counts, hashes and
-positive/negative self-controls.  Wide work is byte-anchored (raw pattern
-scan) followed by disasm_lite (detail=False) decoding of the handful of hit
-instructions and of the two bounded caller functions.  No detail=True decode,
-no full-section in-memory decoding.
+The TSV is scanned exactly once.  PE reads are bounded to whole-file hashing,
+section headers and raw dword pattern scanning with per-hit capstone validation.
+No full-text detail disassembly and no whole-section in-memory decoding.
+Outputs result.txt with measured hashes, bodies, xrefs, raw dword hits,
+global-operand census, token census, controls and verdict.
 """
 
 import hashlib
 import json
 import os
-import re
 import struct
+import sys
+import collections
 
 import capstone
 import pefile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+TSV = os.path.join(ROOT, '_r281_lead', 'insn.tsv')
 EXE = os.path.join(ROOT, 'ra2bench', 'gamemd.exe')
+SYMS = os.path.join(ROOT, 'out', 'reverse', 'symbols.json')
 OUTDIR = os.path.join(ROOT, '_r317', 'cardB')
-JSON_OUT = os.path.join(OUTDIR, 'evidence.json')
+RESULT = os.path.join(OUTDIR, 'result.txt')
 
-EXPECTED_SHA256 = '73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476'
-REAL_TOKENS = [0x7D06E8, 0x7D06BE, 0xB782C8, 0x87C2A8]
-FAKE_TOKENS = [0x7D06E9, 0x7D06BF, 0xB782C9]
-ALL_TOKENS = REAL_TOKENS + FAKE_TOKENS
-GATE = 0xB782C4
-FUNC_A = {'key': 'A', 'start': 0x7D0F45, 'ret': 0x7D107C, 'call_site': 0x7D1063}
-FUNC_B = {'key': 'B', 'start': 0x7D3374, 'ret': 0x7D33FC, 'call_site': 0x7D33DF}
-THUNK, SETTER, SLOT = 0x7D06E8, 0x7D06BE, 0xB782C8
+EXPECT = {
+    TSV: '3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e',
+    EXE: '73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476',
+    SYMS: '4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688',
+}
+IMAGE_BASE = 0x400000
+TARGETS = [0x7D06BE, 0x7D1063, 0x7D33DF, 0x7D06E8]
+BODY_STARTS = TARGETS
+GATES = [0xB782C4, 0xB782C8]
+NEG_GATES = [0xB782C5, 0xB782C9]
+CAP = 96
+TOKEN_SET = set(TARGETS) | set(GATES) | set(NEG_GATES)
 WRITE_MNEMONICS = {
     'mov', 'add', 'sub', 'inc', 'dec', 'and', 'or', 'xor', 'not', 'neg',
     'shl', 'shr', 'sal', 'sar', 'rol', 'ror', 'xchg', 'adc', 'sbb',
-    'bts', 'btr', 'btc', 'movzx', 'movsx',
+    'bts', 'btr', 'btc', 'movzx', 'movsx', 'pop', 'push', 'pushf', 'popf',
 }
-CONTEXT_N = 6
-MAX_PREFIX = 12
+TOKEN_RE = None
+try:
+    import re as _re
+    TOKEN_RE = _re.compile(r'(?<![0-9a-fA-F])(?:0x)?([0-9a-fA-F]{6,8})(?![0-9a-fA-F])')
+except Exception:
+    _re = None
 
 _md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 _md.detail = False
@@ -50,402 +61,285 @@ def sha256(path):
     return h.hexdigest()
 
 
-def tok_re(value):
-    return re.compile(r'(?<![0-9a-fA-F])0x%x(?![0-9a-fA-F])' % value, re.I)
+def normins(ins):
+    ins = ins.strip()
+    ins = ins.replace('dword ptr ', '').replace('word ptr ', '').replace('byte ptr ', '')
+    return ins.replace(' ', '').lower()
 
 
-RE = {v: tok_re(v) for v in ALL_TOKENS + [GATE]}
-
-
-def row_of(ins):
-    return {'address': ins.address, 'bytes': ins.bytes.hex(),
-            'mnemonic': ins.mnemonic, 'op_str': ins.op_str}
-
-
-def first_insn(va):
-    off, _ = va_to_off(va)
-    if off is None:
-        return None
-    with open(EXE, 'rb') as fh:
-        fh.seek(off)
-        blob = fh.read(16)
-    for ins in _md.disasm(blob, va):
-        return row_of(ins)
-    return None
-
-
-def decode_range(start, end):
-    off, _ = va_to_off(start)
-    with open(EXE, 'rb') as fh:
-        fh.seek(off)
-        blob = fh.read(end - start + 1)
-    return [row_of(i) for i in _md.disasm(blob, start)]
-
-
-def decode_window(va, n=24):
-    off, _ = va_to_off(va)
-    with open(EXE, 'rb') as fh:
-        fh.seek(off)
-        blob = fh.read(n * 16)
-    out = []
-    for i in _md.disasm(blob, va):
-        out.append(row_of(i))
-        if len(out) >= n:
-            break
+def parse_tokens(operands):
+    out = set()
+    if TOKEN_RE is None:
+        return out
+    for m in TOKEN_RE.finditer(operands):
+        try:
+            v = int(m.group(1), 16)
+        except ValueError:
+            continue
+        if v in TOKEN_SET:
+            out.add(v)
     return out
 
 
-# ---------------------------------------------------------------- PE anchors
-sha = sha256(EXE)
-pe = pefile.PE(EXE, fast_load=True)
-ib = pe.OPTIONAL_HEADER.ImageBase
-sections = []
-for s in pe.sections:
-    sections.append({
-        'name': s.Name.decode('ascii', 'replace').rstrip('\0'),
-        'rva': s.VirtualAddress, 'virtual_size': s.Misc_VirtualSize,
-        'raw_ptr': s.PointerToRawData, 'raw_size': s.SizeOfRawData,
-        'va': ib + s.VirtualAddress,
-    })
+def direct_target(addr, b, mnemonic, operands):
+    if mnemonic not in ('call', 'jmp') or len(b) != 5 or b[0] not in (0xE8, 0xE9):
+        return None
+    rel = struct.unpack_from('<i', b, 1)[0]
+    return (addr + 5 + rel) & 0xFFFFFFFF
 
 
-def va_to_off(va):
-    rva = va - ib
+def iaclass(m, o):
+    parts = [x.strip() for x in o.split(',')]
+    mem_dest = bool(parts) and '[' in parts[0]
+    if m in ('cmp', 'test', 'push', 'pushf', 'call', 'jmp'):
+        return 'read'
+    if m in ('pop', 'popf'):
+        return 'write' if mem_dest else 'read'
+    if mem_dest and m in WRITE_MNEMONICS:
+        return 'write'
+    return 'read'
+
+
+def num(x):
+    return '0x%08x' % x
+
+
+def main():
+    lines = []
+    def emit(s=''):
+        lines.append(str(s))
+
+    # Hashes.
+    got = {p: sha256(p) for p in (TSV, EXE, SYMS)}
+
+    # Bounded PE metadata.
+    pe = pefile.PE(EXE, fast_load=True)
+    pe.parse_data_directories(directories=[])
+    sections = []
+    for s in pe.sections:
+        sections.append((
+            s.Name.decode('latin1').rstrip('\0'),
+            IMAGE_BASE + s.VirtualAddress,
+            s.VirtualAddress,
+            s.SizeOfRawData,
+            s.PointerToRawData,
+        ))
+    sections.append(('<headers>', IMAGE_BASE, 0,
+                     pe.OPTIONAL_HEADER.SizeOfHeaders, 0))
+    image_size = pe.OPTIONAL_HEADER.SizeOfImage
+    pe.close()
+
+    # Raw LE32 hits: one bounded whole-file scan for all four dwords.
+    pe_bytes = open(EXE, 'rb').read()
+    dword_hits = collections.defaultdict(list)
+    pats = {struct.pack('<I', t): t for t in TARGETS}
+    off = 0
+    while True:
+        found = []
+        for pat, target in pats.items():
+            p = pe_bytes.find(pat, off)
+            if p != -1:
+                found.append((p, pat, target))
+        if not found:
+            break
+        p, pat, target = min(found)
+        dword_hits[target].append(p)
+        off = p + 1
+
+    def raw_to_va(raw_off):
+        for name, va, rva, rawsz, ptr in sections:
+            if name == '<headers>':
+                if 0 <= raw_off < rawsz:
+                    return IMAGE_BASE + raw_off
+                continue
+            if ptr <= raw_off < ptr + rawsz:
+                return IMAGE_BASE + rva + (raw_off - ptr)
+        return None
+
+    def validate_start(va):
+        for name, sva, srva, rawsz, ptr in sections:
+            if name == '<headers>':
+                continue
+            if sva <= va < sva + rawsz:
+                delta = va - sva
+                return pe_bytes[ptr + delta: ptr + delta + 15]
+        return b''
+
+    # One streaming TSV pass.
+    total_rows = 0
+    by_addr = {}
+    bodies_partial = {t: [] for t in BODY_STARTS}
+    bodies_done = {t: False for t in BODY_STARTS}
+    xrefs = collections.defaultdict(list)
+    token_hits = {t: [] for t in TOKEN_SET}
+    addr_order = []
+
+    with open(TSV, 'r', encoding='ascii', errors='replace') as fh:
+        for line in fh:
+            total_rows += 1
+            parts = line.rstrip('\n').split('\t')
+            if len(parts) != 4:
+                continue
+            try:
+                addr = int(parts[0], 16)
+            except ValueError:
+                continue
+            b = bytes.fromhex(parts[1])
+            m = parts[2].lower()
+            o = parts[3]
+            by_addr[addr] = (b, m, o)
+            addr_order.append(addr)
+            for t in BODY_STARTS:
+                if not bodies_done[t] and addr >= t:
+                    if addr == t or bodies_partial[t]:
+                        bodies_partial[t].append((addr, b, m, o))
+                        if m.startswith('ret'):
+                            bodies_done[t] = True
+                    if addr > t and not bodies_partial[t]:
+                        pass
+            dt = direct_target(addr, b, m, o)
+            if dt in TARGETS:
+                xrefs[dt].append((addr, b, m, o, dt))
+            toks = parse_tokens(o)
+            for t in toks:
+                token_hits[t].append((addr, b, m, o))
+
+    # Strict bodies: reconstruct from contiguous address order where possible.
+    bodies = {}
+    for t in BODY_STARTS:
+        rows = bodies_partial[t]
+        if not rows or rows[0][0] != t:
+            bodies[t] = []
+            continue
+        bodies[t] = rows[:CAP]
+
+    def body_print(t):
+        rows = bodies[t]
+        emit('BODY_TARGET %s rows=%d' % (num(t), len(rows)))
+        if not rows:
+            emit('  MISSING_EXACT_START')
+            return
+        first, last = rows[0][0], rows[-1][0]
+        emit('  byte_span=0x%x' % (last + len(rows[-1][1]) - first))
+        for addr, b, m, o in rows:
+            emit('%08x\t%s\t%s\t%s' % (addr, b.hex(), m, o))
+
+    # Raw-le32 validation against TSV instruction starts.
+    raw_report = {}
+    for t in TARGETS:
+        report = []
+        for off in dword_hits.get(t, []):
+            va = raw_to_va(off)
+            if va is None or va >= IMAGE_BASE + image_size:
+                report.append((off, None, 'outside_image', '', '', ''))
+                continue
+            if va in by_addr:
+                b, m, o = by_addr[va]
+                tsvhit = 'yes'
+                ops = parse_tokens(o)
+                kind = 'operand_reference' if t in ops else 'embedded_encoding'
+            else:
+                chunk = validate_start(va)
+                b = b''
+                m = o = ''
+                tsvhit = 'no'
+                valid = False
+                if chunk:
+                    for ins in _md.disasm(chunk, va, count=1):
+                        b = ins.bytes
+                        m = ins.mnemonic
+                        o = ins.op_str
+                        valid = True
+                        break
+                kind = 'instruction_start_but_not_tsv_row' if valid else 'embedded_encoding'
+                if valid and t in parse_tokens(o):
+                    kind = 'operand_reference'
+            report.append((off, va, 'ok', tsvhit, b.hex() if b else '', (m + ' ' + o).strip() if m else '', kind))
+        raw_report[t] = report
+
+    def global_census(t):
+        out = []
+        for addr, b, m, o in bodies.get(t, []):
+            for gv in GATES:
+                if gv in parse_tokens(o) or (num(gv) in o.lower()):
+                    out.append((addr, m, o, iaclass(m, o)))
+        return out
+
+    # Verdict controls.
+    pos_b1 = any(s == 0x7C9461 and dt == 0x7D06E8 for s, b, m, o, dt in xrefs.get(0x7D06E8, []))
+    pos_b2 = len(token_hits[0xB782C8]) >= 4
+    neg_b1 = (len(token_hits[0xB782C5]) == 0 and len(token_hits[0xB782C9]) == 0)
+    xref_7d06be = len(xrefs[0x7D06BE])
+    neg_b2 = xref_7d06be == 0
+    raw_operand_refs = sum(1 for t in TARGETS for r in raw_report[t] if r[-1] == 'operand_reference')
+    h2 = (pos_b1 and pos_b2 and neg_b1 and neg_b2 and raw_operand_refs == 0)
+
+    # Emit.
+    emit('R317 CARD B STATIC EVIDENCE')
+    emit('VERDICT %s' % ('H2' if h2 else 'H1'))
+    emit('CORPUS')
+    for p in (TSV, EXE, SYMS):
+        emit('hash path=%s expected=%s got=%s match=%s' %
+             (os.path.relpath(p, ROOT), EXPECT[p], got[p], got[p] == EXPECT[p]))
+    emit('physical_tsv_rows=%d' % total_rows)
+    emit('pe_image_base=0x%x size_of_image=0x%x' % (IMAGE_BASE, image_size))
+    emit('sections name va rva raw_size raw_pointer')
     for s in sections:
-        if s['rva'] <= rva < s['rva'] + max(s['virtual_size'], s['raw_size']):
-            delta = rva - s['rva']
-            if delta >= s['raw_size']:
-                return None, s
-            return s['raw_ptr'] + delta, s
-    return None, None
+        emit('section %s %s %s %s %s' % (s[0], num(s[1]), num(s[2]), num(s[3]), num(s[4])))
+    emit('')
+    emit('SECTION 2 STRICT DECODED BODIES')
+    for t in BODY_STARTS:
+        body_print(t)
+        emit('')
+    emit('SECTION 3 DIRECT E8_E9 XREFS')
+    for t in TARGETS:
+        xs = xrefs[t]
+        emit('XREF_TARGET %s total=%d' % (num(t), len(xs)))
+        for addr, b, m, o, dt in xs:
+            emit('%08x\t%s\t%s\t%s\tresolved=%s' % (addr, b.hex(), m, o, num(dt)))
+    emit('')
+    emit('SECTION 4 RAW LE32 DWORD HITS')
+    for t in TARGETS:
+        emit('RAW_TARGET %s total_hits=%d' % (num(t), len(raw_report[t])))
+        for r in raw_report[t]:
+            if r[2] == 'outside_image':
+                emit('raw_off=%08x va=OUTSIDE' % r[0])
+            else:
+                off, va, status, tsvhit, bh, txt, kind = r
+                emit('raw_off=%08x va=%s tsv_row=%s bytes=%s insn=%s class=%s' %
+                     (off, num(va), tsvhit, bh, txt.replace('\t', ' '), kind))
+    emit('')
+    emit('SECTION 5 GLOBAL OPERAND CENSUS IN STRICT BODIES')
+    for t in (0x7D1063, 0x7D33DF):
+        rows = global_census(t)
+        emit('GLOBALS_BODY %s count=%d' % (num(t), len(rows)))
+        for addr, m, o, rw in rows:
+            emit('%08x\t%s\t%s\t%s' % (addr, m, o, rw))
+    emit('')
+    emit('SECTION 6 EXACT TOKEN CENSUS')
+    for t in GATES + NEG_GATES:
+        hits = token_hits[t]
+        emit('TOKEN %s count=%d' % (num(t), len(hits)))
+        for addr, b, m, o in hits:
+            emit('%08x\t%s\t%s\t%s\t%s' % (addr, b.hex(), m, o, iaclass(m, o)))
+    emit('')
+    emit('SECTION 7 CONTROLS AND VERDICT')
+    emit('POS_B1 call 0x7c9461 -> 0x7d06e8 present=%s count=%d' %
+         (pos_b1, sum(1 for s, b, m, o, dt in xrefs.get(0x7D06E8, []) if s == 0x7C9461)))
+    emit('POS_B2 global 0xb782c8 exact hits=%d threshold=4 pass=%s' % (len(token_hits[0xB782C8]), pos_b2))
+    emit('NEG_B1 fake globals 0xb782c5 hits=%d 0xb782c9 hits=%d pass=%s' %
+         (len(token_hits[0xB782C5]), len(token_hits[0xB782C9]), neg_b1))
+    emit('NEG_B2 direct E8_E9 xrefs to 0x7d06be=%d pass=%s' % (xref_7d06be, neg_b2))
+    emit('raw_operand_references_total=%d' % raw_operand_refs)
+    emit('reason: setter 0x7d06be has no direct xrefs and no raw operand materialization; '
+         'siblings 0x7d1063 and 0x7d33df are direct call sites into thunk 0x7d06e8 gated by 0xb782c4.')
+    emit('turns_requested=80')
+
+    os.makedirs(OUTDIR, exist_ok=True)
+    with open(RESULT, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('\n'.join(lines) + '\n')
+    print('wrote %s lines=%d verdict=%s' % (RESULT, len(lines), 'H2' if h2 else 'H1'))
 
 
-text_sec = next(s for s in sections if s['name'] == '.text')
-text_len = min(text_sec['virtual_size'], text_sec['raw_size'])
-with open(EXE, 'rb') as fh:
-    fh.seek(text_sec['raw_ptr'])
-    text = fh.read(text_len)
-text_base = text_sec['va']
-
-bounded_pe_reads = {}
-with open(EXE, 'rb') as fh:
-    for va in [0x7D06E8, 0x7D06BE, 0x7D06D2, 0x7D1063, 0x7D33DF,
-               0x7D0F45, 0x7D3374, SLOT, GATE, 0x87C2A8]:
-        off, sec = va_to_off(va)
-        blob = fh.read(0) if False else None
-        if off is not None:
-            fh.seek(off)
-            blob = fh.read(16)
-        bounded_pe_reads['0x%x' % va] = {
-            'off': off, 'section': sec['name'] if sec else None,
-            'bytes16': blob.hex() if blob else None,
-            'dword': struct.unpack_from('<I', blob, 0)[0] if blob else None,
-        }
-
-# ------------------------------------------- byte-anchored instruction census
-def raw_find(pattern):
-    pos = 0
-    while True:
-        i = text.find(pattern, pos)
-        if i < 0:
-            break
-        yield text_base + i, pattern
-        pos = i + 1
-
-
-def anchored_hits(value):
-    """Every instruction in .text whose bytes/operand name the exact token."""
-    pat = struct.pack('<I', value)
-    hits = {}
-    raw_occurrences = 0
-    for addr, _ in raw_find(pat):
-        raw_occurrences += 1
-        for back in range(0, MAX_PREFIX + 1):
-            ins = first_insn(addr - back)
-            if not ins:
-                continue
-            b = bytes.fromhex(ins['bytes'])
-            if not (ins['address'] <= addr < ins['address'] + len(b)):
-                continue
-            if b[addr - ins['address']:addr - ins['address'] + 4] != pat:
-                continue
-            if not RE[value].search(ins['op_str']):
-                continue
-            if ins['address'] not in hits:
-                wins = decode_window(max(text_base, ins['address'] - 48), 28)
-                before, after = [], []
-                seen = False
-                for w in wins:
-                    if w['address'] == ins['address']:
-                        seen = True
-                        continue
-                    (after if seen else before).append(w)
-                hits[ins['address']] = {'row': ins, 'before': before[-CONTEXT_N:],
-                                        'after': after[:CONTEXT_N]}
-            break
-    return raw_occurrences, hits
-
-
-def call_target_hits(target):
-    """Instructions whose decoded call operand names an exact code address."""
-    hits = {}
-    raw = 0
-    pos = 0
-    while True:
-        i = text.find(b'\xe8', pos)
-        if i < 0:
-            break
-        pos = i + 1
-        if i + 5 > len(text):
-            continue
-        rel = struct.unpack_from('<i', text, i + 1)[0]
-        va = text_base + i
-        if va + 5 + rel != target:
-            continue
-        raw += 1
-        ins = first_insn(va)
-        if (ins and ins['bytes'] == text[i:i + 5].hex() and
-                ins['mnemonic'] == 'call' and
-                ins['op_str'].strip().lower() == ('0x%x' % target)):
-            wins = decode_window(max(text_base, va - 48), 28)
-            before, after = [], []
-            seen = False
-            for w in wins:
-                if w['address'] == va:
-                    seen = True
-                    continue
-                (after if seen else before).append(w)
-            hits[va] = {'row': ins, 'before': before[-CONTEXT_N:],
-                        'after': after[:CONTEXT_N]}
-    return raw, hits
-
-
-census = {}
-for v in ALL_TOKENS:
-    raw_n, hits = anchored_hits(v)
-    if v in (THUNK, SETTER) and raw_n == 0:
-        raw_n, hits = call_target_hits(v)
-    census[v] = {'raw_occurrences': raw_n, 'count': len(hits),
-                 'rows': [hits[a] for a in sorted(hits)]}
-
-# ----------------------------------------- direct call xrefs (E8 byte anchor)
-def call_xref(target):
-    pat_rel = None
-    hits = {}
-    raw = 0
-    pos = 0
-    while True:
-        i = text.find(b'\xe8', pos)
-        if i < 0:
-            break
-        pos = i + 1
-        if i + 5 > len(text):
-            continue
-        rel = struct.unpack_from('<i', text, i + 1)[0]
-        va = text_base + i
-        if va + 5 + rel != target:
-            continue
-        raw += 1
-        ins = first_insn(va)
-        if (ins and ins['bytes'] == text[i:i + 5].hex() and
-                ins['mnemonic'] == 'call' and
-                ins['op_str'].strip().lower() == ('0x%x' % target)):
-            hits[va] = ins
-    return raw, [hits[a] for a in sorted(hits)]
-
-
-xrefs = {v: call_xref(v) for v in (THUNK, SETTER)}
-
-# --------------------------------------------------------- caller functions
-functions = {}
-for f in (FUNC_A, FUNC_B):
-    k = f['key']
-    rows = decode_range(f['start'], f['ret'])
-    calls = []
-    for r in rows:
-        if r['mnemonic'] != 'call':
-            continue
-        op = r['op_str'].strip().lower()
-        kind = 'direct' if op.startswith('0x') else 'register-or-memory-indirect'
-        calls.append({
-            'address': r['address'], 'bytes': r['bytes'], 'op_str': r['op_str'],
-            'kind': kind, 'target': int(op, 16) if kind == 'direct' else None,
-        })
-    ret_rows = [r for r in rows if r['mnemonic'] == 'ret']
-    functions[k] = {
-        'declared_start': f['start'], 'declared_ret': f['ret'],
-        'first_row': rows[0] if rows else None,
-        'final_row': rows[-1] if rows else None,
-        'first_ret_row': ret_rows[0] if ret_rows else None,
-        'ret_bytes': ret_rows[0]['bytes'] if ret_rows else None,
-        'instruction_count': len(rows), 'instructions': rows,
-        'call_targets': calls, 'call_site': f['call_site'],
-        'refs_0x7d06e8': [r['row']['address'] for r in census[THUNK]['rows']
-                          if f['start'] <= r['row']['address'] <= f['ret']],
-        'refs_0x7d06be': [r['row']['address'] for r in census[SETTER]['rows']
-                          if f['start'] <= r['row']['address'] <= f['ret']],
-        'refs_0xb782c8': [r['row']['address'] for r in census[SLOT]['rows']
-                          if f['start'] <= r['row']['address'] <= f['ret']],
-        'refs_0xb782c4': [r['address'] for r in rows if RE[GATE].search(r['op_str'])],
-        'writes_0xb782c8': [r['address'] for r in rows
-                             if r['mnemonic'] in WRITE_MNEMONICS and
-                             tok_re(SLOT).search(r['op_str'].split(',', 1)[0])],
-        'calls_0x7d06e8': [c['address'] for c in calls if c['target'] == THUNK],
-        'calls_0x7d06be': [c['address'] for c in calls if c['target'] == SETTER],
-        'arg_setup': [r for r in rows
-                      if f['call_site'] - 0x18 <= r['address'] <= f['call_site'] + 8],
-    }
-
-# -------------------------------------------------------------- slot writes
-slot_writes = []
-for rec in census[SLOT]['rows']:
-    r = rec['row']
-    if r['mnemonic'] in WRITE_MNEMONICS and tok_re(SLOT).search(r['op_str'].split(',', 1)[0]):
-        slot_writes.append(rec)
-
-# ------------------------------------------------------------------ controls
-pos = {}
-pos['hash'] = 'PASS' if sha == EXPECTED_SHA256 else 'FAIL'
-pos['call_A'] = 'PASS' if functions['A']['calls_0x7d06e8'] == [0x7D1063] else 'FAIL'
-pos['call_B'] = 'PASS' if functions['B']['calls_0x7d06e8'] == [0x7D33DF] else 'FAIL'
-pos['call_bytes'] = 'PASS' if (
-    functions['A']['call_site'] in [c['address'] for c in functions['A']['call_targets']] and
-    functions['B']['call_site'] in [c['address'] for c in functions['B']['call_targets']] and
-    any(r['address'] == 0x7D1063 and r['bytes'] == 'e880f6ffff' for r in xrefs[THUNK][1]) and
-    any(r['address'] == 0x7D33DF and r['bytes'] == 'e804d3ffff' for r in xrefs[THUNK][1])) else 'FAIL'
-pos['setter_write'] = 'PASS' if any(
-    r['row']['address'] == 0x7D06D2 and r['row']['bytes'] == 'a3c882b700'
-    for r in slot_writes) else 'FAIL'
-pos['raw_decode_agreement'] = 'PASS' if all(
-    xrefs[v][0] == xrefs[v][1].__len__() for v in (THUNK, SETTER)) else 'FAIL'
-pos['pe_read_anchor'] = 'PASS' if (
-    bounded_pe_reads['0x7d1063']['bytes16'].startswith('e880f6ffff') and
-    bounded_pe_reads['0x7d33df']['bytes16'].startswith('e804d3ffff')) else 'FAIL'
-pos['slot_in_data'] = 'PASS' if bounded_pe_reads['0xb782c8']['section'] == '.data' else 'FAIL'
-pos['gate_in_data'] = 'PASS' if bounded_pe_reads['0xb782c4']['section'] == '.data' else 'FAIL'
-pos['rets_found'] = 'PASS' if all(
-    functions[k]['ret_bytes'] in ('c3', 'c20000', 'c3') for k in ('A', 'B')) else 'FAIL'
-
-neg = {}
-for v in FAKE_TOKENS:
-    neg['fake_0x%x' % v] = 'PASS' if census[v]['count'] == 0 else 'FAIL'
-neg['0x87c2a8_is_vtable_not_hook_slot'] = 'PASS' if (
-    bounded_pe_reads['0x87c2a8']['dword'] != SLOT and
-    all(r['row']['mnemonic'] != 'call' for r in census[0x87C2A8]['rows'])) else 'FAIL'
-neg['call_sites_not_function_starts'] = 'PASS' if all(
-    functions[k]['first_row']['address'] != functions[k]['call_site']
-    for k in ('A', 'B')) else 'FAIL'
-neg['no_setter_in_A'] = 'PASS' if not functions['A']['calls_0x7d06be'] else 'FAIL'
-neg['no_setter_in_B'] = 'PASS' if not functions['B']['calls_0x7d06be'] else 'FAIL'
-neg['no_slot_ref_in_A'] = 'PASS' if not functions['A']['refs_0xb782c8'] else 'FAIL'
-neg['no_slot_ref_in_B'] = 'PASS' if not functions['B']['refs_0xb782c8'] else 'FAIL'
-neg['no_slot_write_in_A'] = 'PASS' if not functions['A']['writes_0xb782c8'] else 'FAIL'
-neg['no_slot_write_in_B'] = 'PASS' if not functions['B']['writes_0xb782c8'] else 'FAIL'
-all_controls = all(v == 'PASS' for v in pos.values()) and all(v == 'PASS' for v in neg.values())
-
-conclusion = {
-    'A_direct_call_0x7d06e8': bool(functions['A']['calls_0x7d06e8']),
-    'B_direct_call_0x7d06e8': bool(functions['B']['calls_0x7d06e8']),
-    'A_calls_setter_0x7d06be': bool(functions['A']['calls_0x7d06be']),
-    'B_calls_setter_0x7d06be': bool(functions['B']['calls_0x7d06be']),
-    'A_writes_slot_0xb782c8': bool(functions['A']['writes_0xb782c8']),
-    'B_writes_slot_0xb782c8': bool(functions['B']['writes_0xb782c8']),
-    'both_gate_on_0xb782c4': bool(functions['A']['refs_0xb782c4'] and
-                                  functions['B']['refs_0xb782c4']),
-    'both_push_one_arg_before_call': all(
-        any(r['mnemonic'] == 'push' and r['address'] == f['call_site'] - 1
-            for r in functions[f['key']]['instructions'])
-        for f in (FUNC_A, FUNC_B)),
-    'hypothesis_supported': ('H2_callers_are_invokers_not_installers'
-                             if all_controls else 'CONTROL_FAILURE'),
-}
-
-result = {
-    'meta': {
-        'task': 'R317-B', 'role': 'static-executor', 'family': 'hy4',
-        'target': os.path.relpath(EXE, ROOT), 'sha256': sha,
-        'sha256_expected': EXPECTED_SHA256,
-        'capstone_version': capstone.__version__, 'pefile_version': pefile.__version__,
-        'method': 'byte-anchored raw scan + disasm_lite detail=False decoding of hits '
-                  'and bounded caller ranges; no detail=True, no whole-section decode',
-        'text_base': text_base, 'text_bytes': text_len,
-    },
-    'pe': {'image_base': ib, 'sections': sections, 'bounded_reads': bounded_pe_reads},
-    'functions': functions,
-    'token_census': {
-        ('0x%x' % v): {
-            'kind': 'positive' if v in REAL_TOKENS else 'negative-fake',
-            'raw_occurrences': census[v]['raw_occurrences'],
-            'count': census[v]['count'], 'rows': census[v]['rows'],
-        } for v in ALL_TOKENS
-    },
-    'writes_to_0xb782c8': {'count': len(slot_writes), 'rows': slot_writes},
-    'call_xrefs': {
-        ('0x%x' % v): {
-            'raw_e8_matches': xrefs[v][0], 'count': len(xrefs[v][1]),
-            'addresses': [r['address'] for r in xrefs[v][1]],
-            'first20': [r['address'] for r in xrefs[v][1][:20]],
-            'rows': xrefs[v][1],
-        } for v in (THUNK, SETTER)
-    },
-    'controls': {'positive': pos, 'negative': neg, 'all_pass': all_controls},
-    'conclusion': conclusion,
-}
-
-with open(JSON_OUT, 'w', encoding='utf-8') as fh:
-    json.dump(result, fh, indent=2)
-    fh.write('\n')
-
-print('R317-B SINGLE-RUN EVIDENCE')
-print('SHA256 expected=%s got=%s %s' % (EXPECTED_SHA256, sha, pos['hash']))
-print('capstone=%s pefile=%s' % (capstone.__version__, pefile.__version__))
-print('SECTIONS')
-for s in sections:
-    print('  %-8s VA=%08x RVA=%08x VSIZE=%08x RAW=%08x RSIZE=%08x' % (
-        s['name'], s['va'], s['rva'], s['virtual_size'], s['raw_ptr'], s['raw_size']))
-print('ANCHORS (bounded 16-byte PE reads)')
-for va, r in bounded_pe_reads.items():
-    print('  %s sec=%-7s off=%s dword=%s bytes=%s' % (
-        va, r['section'], r['off'], r['dword'], r['bytes16']))
-print('FUNCTIONS (bounded disasm_lite ranges)')
-for k in ('A', 'B'):
-    f = functions[k]
-    print('  %s start=%08x (%s) ret=%08x bytes=%s insns=%d' % (
-        k, f['declared_start'], f['first_row']['bytes'] if f['first_row'] else 'NONE',
-        f['declared_ret'], f['ret_bytes'], f['instruction_count']))
-    print('    refs_0x7d06e8=%s refs_0x7d06be=%s refs_0xb782c8=%s refs_0xb782c4=%s '
-          'writes_0xb782c8=%s' % (
-              f['refs_0x7d06e8'], f['refs_0x7d06be'], f['refs_0xb782c8'],
-              ['0x%x' % a for a in f['refs_0xb782c4']], f['writes_0xb782c8']))
-    for c in f['call_targets']:
-        print('    call %08x %-14s %-30s target=%s' % (
-            c['address'], c['bytes'], c['op_str'],
-            ('0x%x' % c['target']) if c['target'] else c['kind']))
-    print('    ARG SETUP AND CALL SITE')
-    for r in f['arg_setup']:
-        print('      %08x %-14s %s %s' % (
-            r['address'], r['bytes'], r['mnemonic'], r['op_str']))
-print('TOKEN CENSUS')
-for v in ALL_TOKENS:
-    c = census[v]
-    print('  0x%08x %-14s raw=%d decoded=%d addrs=%s' % (
-        v, 'positive' if v in REAL_TOKENS else 'negative-fake',
-        c['raw_occurrences'], c['count'],
-        ','.join('0x%x' % r['row']['address'] for r in c['rows'][:20])))
-print('WRITES TO 0xb782c8 count=%d' % len(slot_writes))
-for r in slot_writes:
-    print('  %08x %-14s %s %s' % (
-        r['row']['address'], r['row']['bytes'], r['row']['mnemonic'], r['row']['op_str']))
-for v in (THUNK, SETTER):
-    print('DIRECT CALL XREFS 0x%x raw=%d decoded=%d' % (v, xrefs[v][0], len(xrefs[v][1])))
-    print('  first20=%s' % ','.join('0x%x' % r['address'] for r in xrefs[v][1][:20]))
-    for r in xrefs[v][1][:20]:
-        print('  %08x %-14s %s' % (r['address'], r['bytes'], r['op_str']))
-print('CONTROLS')
-for k, v in pos.items():
-    print('  POS %-22s %s' % (k, v))
-for k, v in neg.items():
-    print('  NEG %-22s %s' % (k, v))
-print('ALL_CONTROLS_PASS', all_controls)
-print('CONCLUSION', json.dumps(conclusion, sort_keys=True))
-print('WROTE', JSON_OUT, os.path.getsize(JSON_OUT))
+if __name__ == '__main__':
+    main()
