@@ -1,0 +1,229 @@
+=== PE HEADERS (manual parse) ===
+magic=0x10b image_base=0x400000 sections=5 secalign=0x1000 filealign=0x1000
+  .text    RVA=0x001000 VA=0x00401000 VSize=0x3df38d RawSize=0x3e0000 RawPtr=0x1000  [VA range 0x00401000..0x007e1000)
+  .rdata   RVA=0x3e1000 VA=0x007e1000 VSize=0x30074 RawSize=0x31000 RawPtr=0x3e1000  [VA range 0x007e1000..0x00812000)
+  .data    RVA=0x412000 VA=0x00812000 VSize=0x367be4 RawSize=0x6c000 RawPtr=0x412000  [VA range 0x00812000..0x00b79be4)
+  .rsrc    RVA=0x77a000 VA=0x00b7a000 VSize=0x18128 RawSize=0x19000 RawPtr=0x47e000  [VA range 0x00b7a000..0x00b93000)
+  .detour  RVA=0x793000 VA=0x00b93000 VSize=0x2718 RawSize=0x3000 RawPtr=0x497000  [VA range 0x00b93000..0x00b96000)
+cardA hardcoded TEXT_RVA=0x1000 TEXT_VSIZE=0x3df38d TEXT_RAW=0x1000 -> actual .text RVA=0x1000 VSize=0x3df38d RawPtr=0x1000 ; RVA/RAW match=True ; VSize match=True
+
+=== C1 INPUT HASHES ===
+insn.tsv    size=41996367 sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+gamemd.exe  size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols.json size=531890 sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+cardA SUMMARY_A states TSV=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+cardA SUMMARY_A states PE =73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+cardB SUMMARY_B/result.txt states TSV/PE same two values; symbols.json declared size-only 531890 B
+
+=== TSV SCAN ===
+rows=1392706 malformed=0 non_monotonic=0 ret_rows=31082 frame_rows(LO..0x49e500)=866 frame_rows(LO..HI)=719
+watch rows found: 0x49ee10,0x49efa0,0x49eff0,0x49f040
+first TSV row sample: (4840192, '81ec34010000', 'sub', 'esp, 0x134')
+
+=== C2 CALL ENUMERATION ===
+direct_calls(LO..HI)=47 unique_targets=17
+indirect/non-abs call rows in LO..HI=6 [(4841307, 'dword ptr [edx + 8]'), (4841534, 'dword ptr [edx + 8]'), (4841694, 'dword ptr [edx + 8]'), (4841842, 'dword ptr [edx + 8]'), (4842069, 'dword ptr [edx + 8]'), (4842229, 'dword ptr [edx + 8]')]
+extended frame (LO..0x49e500): direct_calls=51 unique_targets=19
+targets=0x431b80,0x43ae50,0x4739f0,0x4741f0,0x49ecd0,0x49f090,0x526960,0x526cc0,0x5276d0,0x528a10,0x734e60,0x7b4620,0x7b48d0,0x7c8e17,0x7c8ef4,0x7c9cc2,0x7ca489
+ret rows inside LO..0x49e500: 0x49db69:c3,0x49e3a9:c3,0x49e3e1:c20800,0x49e3f1:c20800,0x49e4be:c20800,0x49e4e0:c20800
+=> cardA HI=0x49e3a9 ; direct calls after HI within LO..0x49e500: 4 ['0x49e3ba->0x49db00', '0x49e410->0x49db00', '0x49e45a->0x7cd680', '0x49e4fa->0x49db00']
+rows after 0x49e3a9 that belong to next function: 0x49e3aa:nop ,0x49e3ab:nop ,0x49e3ac:nop ,0x49e3ad:nop ,0x49e3ae:nop ,0x49e3af:nop ,0x49e3b0:push esi,0x49e3b1:mov esi, ecx,0x49e3b3:mov al, byte ptr [esi + 0x60],0x49e3b6:test al, al,0x49e3b8:jne 0x49e3bf,0x49e3ba:call 0x49db00,0x49e3bf:mov eax, dword ptr [esp + 8],0x49e3c3:test eax, eax,0x49e3c5:jl 0x49e3e4,0x49e3c7:cmp eax, dword ptr [esi + 0x5c],0x49e3ca:jge 0x49e3e4,0x49e3cc:lea ecx, [eax + eax*8],0x49e3cf:lea edx, [eax + ecx*2],0x49e3d2:mov eax, dword ptr [esi + 0x58],0x49e3d5:pop esi,0x49e3d6:lea ecx, [eax + edx*4],0x49e3d9:mov edx, dword ptr [esp + 8],0x49e3dd:mov al, 1,0x49e3df:mov dw
+
+=== C3 TARGET FIRST-RET (TSV + PE) ===
+target     ret_va     tsvbytes win1k  pe_bytes   pe_c2/c3 win200 pre8
+0x431b80   0x431bbf   c3       ok     c35355568b c3       same   c7002c3a7e00c390
+0x43ae50   0x43ae77   c3       ok     c390909090 c3       same   9090909090909090
+0x4739f0   0x473a27   c20400   ok     c204009090 c2       same   9090909090909090
+0x4741f0   0x47431a   c20c00   ok     c20c009090 c2       same   9090909090909090
+0x49ecd0   0x49ed2a   c20800   ok     c208009090 c2       same   c204009090909090
+0x49f090   0x49f0be   c20800   ok     c20800c1e0 c2       same   0090909090909090
+0x526960   0x526a14   c20400   ok     c204005f33 c2       same   9090909090909090
+0x526cc0   0x526d80   c20800   ok     c208005f33 c2       same   9090909090909090
+0x5276d0   0x527838   c20c00   ok     c20c00be30 c2       same   c400020000c21000
+0x528a10   0x528bc6   c21400   ok     c214008b54 c2       same   5ec20c0090909090
+0x734e60   0x734e80   c20800   ok     c208008b0d c2       same   9090909090909090
+0x7b4620   0x7b4628   c3       ok     c390909090 c3       same   0090909090909090
+0x7b48d0   0x7b493a   c20400   ok     c204009090 c2       same   9090909090909090
+0x7c8e17   0x7c8e24   c3       ok     c3558bec8b c3       same   eb028bc7fc5fc9c3
+0x7c8ef4   0x7c8f45   c3       ok     c3e8130000 c3       same   f7e103d35bc21000
+0x7c9cc2   0x7c9d65   c3       ok     c3558bec83 c3       same   8bd55f5e5d5b59c3
+0x7ca489   0x7ca4ad   c3       ok     c3cccc8b4c c3       same   426685f675f15ec3
+c2=10 c3=7 other=0 non_c2_or_c3=none
+non-c2 (i.e. c3) targets: 0x431b80@0x431bbf,0x43ae50@0x43ae77,0x7b4620@0x7b4628,0x7c8e17@0x7c8e24,0x7c8ef4@0x7c8f45,0x7c9cc2@0x7c9d65,0x7ca489@0x7ca4ad
+
+=== C3b OBJDUMP INDEPENDENT RET CONFIRM (first ret in 0x200 bytes) ===
+0x431b80   tsv_ret=0x431bbf   objdump=0x431bbf ret agree=True
+0x43ae50   tsv_ret=0x43ae77   objdump=0x43ae77 ret agree=True
+0x4739f0   tsv_ret=0x473a27   objdump=0x473a27 ret    0x4 agree=True
+0x4741f0   tsv_ret=0x47431a   objdump=0x47431a ret    0xc agree=True
+0x49ecd0   tsv_ret=0x49ed2a   objdump=0x49ed2a ret    0x8 agree=True
+0x49f090   tsv_ret=0x49f0be   objdump=0x49f0be ret    0x8 agree=True
+0x526960   tsv_ret=0x526a14   objdump=0x526a14 ret    0x4 agree=True
+0x526cc0   tsv_ret=0x526d80   objdump=0x526d80 ret    0x8 agree=True
+0x5276d0   tsv_ret=0x527838   objdump=0x527838 ret    0xc agree=True
+0x528a10   tsv_ret=0x528bc6   objdump=0x528bc6 ret    0x14 agree=True
+0x734e60   tsv_ret=0x734e80   objdump=0x734e80 ret    0x8 agree=True
+0x7b4620   tsv_ret=0x7b4628   objdump=0x7b4628 ret agree=True
+0x7b48d0   tsv_ret=0x7b493a   objdump=0x7b493a ret    0x4 agree=True
+0x7c8e17   tsv_ret=0x7c8e24   objdump=0x7c8e24 ret agree=True
+0x7c8ef4   tsv_ret=0x7c8f45   objdump=0x7c8f45 ret agree=True
+0x7c9cc2   tsv_ret=0x7c9d65   objdump=0x7c9d65 ret agree=True
+0x7ca489   tsv_ret=0x7ca4ad   objdump=0x7ca4ad ret agree=True
+objdump_ret_agreement=17/17 rc=0
+
+=== C4 POST-CALL THREE ROWS / ESP CLEANUP ===
+call 0x49db13 -> 0x4739f0 next3=0x49db18:xor ebx, ebx | 0x49db1a:lea eax, [esp + 0x50] | 0x49db1e:push ebx cleanup=no
+call 0x49db23 -> 0x4741f0 next3=0x49db28:test eax, eax | 0x49db2a:jne 0x49db6a | 0x49db2c:lea ecx, [esp + 0xa8] cleanup=no
+call 0x49db4b -> 0x43ae50 next3=0x49db50:lea ecx, [esp + 0x50] | 0x49db54:mov dword ptr [esp + 0x50], 0x7e1668 | 0x49db5c:call 0x431b80 cleanup=no
+call 0x49db5c -> 0x431b80 next3=0x49db61:pop ebp | 0x49db62:pop ebx | 0x49db63:add esp, 0x134 cleanup=0x49db63:add esp, 0x134
+call 0x49db73 -> 0x526960 next3=0x49db78:mov esi, eax | 0x49db7a:cmp esi, ebx | 0x49db7c:mov dword ptr [ebp + 0x5c], esi cleanup=no
+call 0x49db9a -> 0x7c8e17 next3=0x49db9f:add esp, 4 | 0x49dba2:cmp eax, ebx | 0x49dba4:je 0x49dbff cleanup=0x49db9f:add esp, 4
+call 0x49dbbe -> 0x49f090 next3=0x49dbc3:push 0 | 0x49dbc5:push 0 | 0x49dbc7:lea ecx, [esi + 0x18] cleanup=no
+call 0x49dbde -> 0x49ecd0 next3=0x49dbe3:lea ecx, [esi + 0x34] | 0x49dbe6:call 0x7b4620 | 0x49dbeb:lea ecx, [esi + 0x38] cleanup=no
+call 0x49dbe6 -> 0x7b4620 next3=0x49dbeb:lea ecx, [esi + 0x38] | 0x49dbee:call 0x7b4620 | 0x49dbf3:add esi, 0x4c cleanup=no
+call 0x49dbee -> 0x7b4620 next3=0x49dbf3:add esi, 0x4c | 0x49dbf6:dec ebx | 0x49dbf7:jne 0x49dbb8 cleanup=no
+call 0x49dc25 -> 0x526cc0 next3=0x49dc2a:test eax, eax | 0x49dc2c:je 0x49e35a | 0x49dc32:lea ecx, [esp + 0xc4] cleanup=no
+call 0x49dc49 -> 0x528a10 next3=0x49dc4e:push 0 | 0x49dc50:lea edx, [esp + 0xc8] | 0x49dc57:push 0x81f39c cleanup=no
+call 0x49dc5f -> 0x5276d0 next3=0x49dc64:push 0x80 | 0x49dc69:mov dword ptr [esp + 0x14], eax | 0x49dc6d:push 0x89f5d8 cleanup=no
+call 0x49dc83 -> 0x528a10 next3=0x49dc88:test eax, eax | 0x49dc8a:je 0x49dccd | 0x49dc8c:push 0x418 cleanup=no
+call 0x49dc9d -> 0x734e60 next3=0x49dca2:push 0x102 | 0x49dca7:mov esi, eax | 0x49dca9:call 0x7c8e17 cleanup=no
+call 0x49dca9 -> 0x7c8e17 next3=0x49dcae:mov ecx, dword ptr [ebp + 0x58] | 0x49dcb1:add esp, 4 | 0x49dcb4:mov dword ptr [ecx + ebx + 4], eax cleanup=0x49dcb1:add esp, 4
+call 0x49dcc5 -> 0x7ca489 next3=0x49dcca:add esp, 8 | 0x49dccd:push 0x80 | 0x49dcd2:push 0x89f5d8 cleanup=0x49dcca:add esp, 8
+call 0x49dce8 -> 0x528a10 next3=0x49dced:mov ecx, dword ptr [ebp + 0x58] | 0x49dcf0:push 0x89f5d8 | 0x49dcf5:lea ecx, [ecx + ebx + 0x44] cleanup=no
+call 0x49dcf9 -> 0x7b48d0 next3=0x49dcfe:push 0x80 | 0x49dd03:push 0x89f5d8 | 0x49dd08:push 0 cleanup=no
+call 0x49dd19 -> 0x528a10 next3=0x49dd1e:mov eax, dword ptr [ebp + 0x58] | 0x49dd21:push 0x89f5d8 | 0x49dd26:lea ecx, [eax + ebx + 0x48] cleanup=no
+call 0x49dd2a -> 0x7b48d0 next3=0x49dd2f:push 0x80 | 0x49dd34:push 0x89f5d8 | 0x49dd39:push 0x818134 cleanup=no
+call 0x49dd4d -> 0x528a10 next3=0x49dd52:mov edi, 0x89f5d8 | 0x49dd57:or ecx, 0xffffffff | 0x49dd5a:xor eax, eax cleanup=no
+call 0x49dd61 -> 0x7c8e17 next3=0x49dd66:mov edx, dword ptr [ebp + 0x58] | 0x49dd69:mov edi, 0x89f5d8 | 0x49dd6e:or ecx, 0xffffffff cleanup=no
+call 0x49ddb7 -> 0x7c8e17 next3=0x49ddbc:mov edx, dword ptr [ebp + 0x58] | 0x49ddbf:mov ecx, dword ptr [esp + 0x18] | 0x49ddc3:add esp, 8 cleanup=0x49ddc3:add esp, 8
+call 0x49ddfb -> 0x7c8ef4 next3=0x49de00:add esp, 0xc | 0x49de03:lea eax, [esp + 0x28] | 0x49de07:lea ecx, [esp + 0xc4] cleanup=0x49de00:add esp, 0xc
+call 0x49de1e -> 0x528a10 next3=0x49de23:test eax, eax | 0x49de25:je 0x49defa | 0x49de2b:push 0x817f70 cleanup=no
+call 0x49de35 -> 0x7c9cc2 next3=0x49de3a:add esp, 8 | 0x49de3d:test eax, eax | 0x49de3f:je 0x49de72 cleanup=0x49de3a:add esp, 8
+call 0x49de79 -> 0x7c9cc2 next3=0x49de7e:add esp, 8 | 0x49de81:test eax, eax | 0x49de83:je 0x49deb6 cleanup=0x49de7e:add esp, 8
+call 0x49debd -> 0x7c9cc2 next3=0x49dec2:add esp, 8 | 0x49dec5:test eax, eax | 0x49dec7:je 0x49defa cleanup=0x49dec2:add esp, 8
+call 0x49defc -> 0x7c8e17 next3=0x49df01:mov esi, eax | 0x49df03:xor eax, eax | 0x49df05:add esp, 4 cleanup=0x49df05:add esp, 4
+call 0x49df85 -> 0x7c8ef4 next3=0x49df8a:add esp, 0x10 | 0x49df8d:lea edx, [esp + 0x28] | 0x49df91:lea eax, [esp + 0xc4] cleanup=0x49df8a:add esp, 0x10
+call 0x49dfa8 -> 0x528a10 next3=0x49dfad:test eax, eax | 0x49dfaf:je 0x49e111 | 0x49dfb5:push 0x817f70 cleanup=no
+call 0x49dfbf -> 0x7c9cc2 next3=0x49dfc4:mov esi, eax | 0x49dfc6:add esp, 8 | 0x49dfc9:test esi, esi cleanup=0x49dfc6:add esp, 8
+call 0x49dfdd -> 0x7c8e17 next3=0x49dfe2:mov edx, eax | 0x49dfe4:mov edi, esi | 0x49dfe6:or ecx, 0xffffffff cleanup=no
+call 0x49e05f -> 0x7c9cc2 next3=0x49e064:mov esi, eax | 0x49e066:add esp, 8 | 0x49e069:test esi, esi cleanup=0x49e066:add esp, 8
+call 0x49e07d -> 0x7c8e17 next3=0x49e082:mov edx, eax | 0x49e084:mov edi, esi | 0x49e086:or ecx, 0xffffffff cleanup=no
+call 0x49e0ff -> 0x7c9cc2 next3=0x49e104:mov esi, eax | 0x49e106:add esp, 8 | 0x49e109:test esi, esi cleanup=0x49e106:add esp, 8
+call 0x49e113 -> 0x7c8e17 next3=0x49e118:mov esi, eax | 0x49e11a:xor eax, eax | 0x49e11c:add esp, 4 cleanup=0x49e11c:add esp, 4
+call 0x49e19c -> 0x7c8ef4 next3=0x49e1a1:add esp, 0x10 | 0x49e1a4:lea edx, [esp + 0x28] | 0x49e1a8:lea eax, [esp + 0xc4] cleanup=0x49e1a1:add esp, 0x10
+call 0x49e1bf -> 0x528a10 next3=0x49e1c4:test eax, eax | 0x49e1c6:je 0x49e328 | 0x49e1cc:push 0x817f70 cleanup=no
+call 0x49e1d6 -> 0x7c9cc2 next3=0x49e1db:mov esi, eax | 0x49e1dd:add esp, 8 | 0x49e1e0:test esi, esi cleanup=0x49e1dd:add esp, 8
+call 0x49e1f4 -> 0x7c8e17 next3=0x49e1f9:mov edx, eax | 0x49e1fb:mov edi, esi | 0x49e1fd:or ecx, 0xffffffff cleanup=no
+call 0x49e276 -> 0x7c9cc2 next3=0x49e27b:mov esi, eax | 0x49e27d:add esp, 8 | 0x49e280:test esi, esi cleanup=0x49e27d:add esp, 8
+call 0x49e294 -> 0x7c8e17 next3=0x49e299:mov edx, eax | 0x49e29b:mov edi, esi | 0x49e29d:or ecx, 0xffffffff cleanup=no
+call 0x49e316 -> 0x7c9cc2 next3=0x49e31b:mov esi, eax | 0x49e31d:add esp, 8 | 0x49e320:test esi, esi cleanup=0x49e31d:add esp, 8
+call 0x49e389 -> 0x43ae50 next3=0x49e38e:lea ecx, [esp + 0x58] | 0x49e392:mov dword ptr [esp + 0x58], 0x7e1668 | 0x49e39a:call 0x431b80 cleanup=no
+call 0x49e39a -> 0x431b80 next3=0x49e39f:pop edi | 0x49e3a0:pop esi | 0x49e3a1:pop ebp cleanup=no
+calls_with_3_following_rows=47/47  esp_cleanup_sites=19 (cardA=19) addresses=0x49db5c,0x49db9a,0x49dca9,0x49dcc5,0x49ddb7,0x49ddfb,0x49de35,0x49de79,0x49debd,0x49defc,0x49df85,0x49dfbf,0x49e05f,0x49e0ff,0x49e113,0x49e19c,0x49e1d6,0x49e276,0x49e316
+cleanup sites by target kind: c2=0 c3=19
+
+=== C5 RESIDUAL / IMM16 ARITHMETIC ===
+target=0x431b80   kind=c3 imm=0 calls=2 contribution=0
+target=0x43ae50   kind=c3 imm=0 calls=2 contribution=0
+target=0x4739f0   kind=c2 imm=4 calls=1 contribution=4
+target=0x4741f0   kind=c2 imm=12 calls=1 contribution=12
+target=0x49ecd0   kind=c2 imm=8 calls=1 contribution=8
+target=0x49f090   kind=c2 imm=8 calls=1 contribution=8
+target=0x526960   kind=c2 imm=4 calls=1 contribution=4
+target=0x526cc0   kind=c2 imm=8 calls=1 contribution=8
+target=0x5276d0   kind=c2 imm=12 calls=1 contribution=12
+target=0x528a10   kind=c2 imm=20 calls=8 contribution=160
+target=0x734e60   kind=c2 imm=8 calls=1 contribution=8
+target=0x7b4620   kind=c3 imm=0 calls=2 contribution=0
+target=0x7b48d0   kind=c2 imm=4 calls=2 contribution=8
+target=0x7c8e17   kind=c3 imm=0 calls=10 contribution=0
+target=0x7c8ef4   kind=c3 imm=0 calls=3 contribution=0
+target=0x7c9cc2   kind=c3 imm=0 calls=9 contribution=0
+target=0x7ca489   kind=c3 imm=0 calls=1 contribution=0
+total_modeled_imm=232 (cardA=232) match=True
+cardA residual -20 + 232 = 212 (cardA diff=212) recomputed=212
+cardA residual -28 + 232 = 204 (cardA diff=204) recomputed=204
+cardA residual -36 + 232 = 196 (cardA diff=196) recomputed=196
+cardA residual -44 + 232 = 188 (cardA diff=188) recomputed=188
+cardA residual -52 + 232 = 180 (cardA diff=180) recomputed=180
+cardA residual -60 + 232 = 172 (cardA diff=172) recomputed=172
+early -16 + 232 = 216 (cardA=216)
+closure_achieved=False  cardA_stated_diffs=[212,204,196,188,180,172] early=216 matches=True
+
+=== C6 PE E8 / RET CONTROLS (non-vacuous) ===
+e8_verified=47/47 bad=[]
+ret_opcode_pe_verified=17/17
+positive e8 site 0x49db13 raw=e8d85efdff expected=e8d85efdff
+negative fake_e8(disp=0x12345678) bytes=e878563412 matches_real=False
+negative off_by_one e8 bytes=e8d95efdff matches_real=False
+positive c2 target=0x4739f0 ret=0x473a27 pe=c2040090
+negative fake c2 addr=0x473a28 pe=04009090 (section=.text) is_c2=False is_c3=False
+negative fake c2 addr=0x401000 pe=5356578b (section=.text) is_c2=False is_c3=False
+negative fake c2 addr=0x473a28 pe=04009090 (section=.text) is_c2=False is_c3=False
+
+=== C7 VTABLE[-1] AND SLOT0 (independent PE .rdata read) ===
+vtable 0x007e5c24  [-1]@0x007e5c20 = 0x007ff628 (section .rdata)   slot0@0x007e5c24 = 0x0049efa0 (section .rdata)
+vtable 0x007e5c04  [-1]@0x007e5c00 = 0x007ff5f8 (section .rdata)   slot0@0x007e5c04 = 0x0049eff0 (section .rdata)
+cardB stated: 0x7E5C24 -> rtti 0x007FF628 slot0 0x0049EFA0 ; 0x7E5C04 -> rtti 0x007FF5F8 slot0 0x0049EFF0 ; match=True
+raw 0x007e5c20 (.rdata) = 28f67f00a0ef490030ea490060ee490010ef490040ef4900
+raw 0x007e5c00 (.rdata) = f8f57f00f0ef490050eb490090eb490040ec490070ec4900
+
+=== C8 SYMBOLS.JSON EXACT LOOKUP ===
+symbols.json top keys=['source', 'image_base', 'text_sha256', 'diagnostics', 'classes'] classes=988
+lookup col_va=0x007ff628 -> ['?$VectorClass@PAD']
+lookup vtable_va=0x007ff628 -> []
+lookup type_descriptor_va=0x007ff628 -> []
+lookup col_va=0x007ff5f8 -> ['?$VectorClass@PAV?$DynamicVectorClass@PAD@@']
+lookup vtable_va=0x007ff5f8 -> []
+lookup type_descriptor_va=0x007ff5f8 -> []
+lookup type_descriptor_va=0x0081f240 -> ['?$VectorClass@PAD']
+lookup type_descriptor_va=0x0081f288 -> ['?$VectorClass@PAV?$DynamicVectorClass@PAD@@']
+lookup type_descriptor_va=0x0081c038 -> ['?$VectorClass@H']
+lookup control 0x007ff000 -> col_va=[] vtable_va=[] td=[]
+verbatim substring '?$VectorClass@PAD'                           count=4
+verbatim substring '?$VectorClass@PAV?$DynamicVectorClass@PAD@@' count=4
+verbatim substring '?$VectorClass@H'                             count=6
+
+=== C9 SLOT0 SET TEST ===
+known_set=0x49ee10,0x49efa0,0x49eff0,0x49f040
+vtable 0x007e5c24 slot0=0x0049efa0 hits=1 present=0x49efa0
+vtable 0x007e5c04 slot0=0x0049eff0 hits=1 present=0x49eff0
+sets_identical=False  any_vtable_covers_all_four=False  cardB_states_hits=1/1 identical=False
+union of measured slot0 = 0x49efa0,0x49eff0 ; known set minus measured = 0x49ee10,0x49f040
+
+=== C9b BODY C706 VPTR IMMED (cross-check) ===
+body 0x0049ee10 bytes=568bf18b4604c706245c7e00 c706=c706 vptr=0x007e5c24 section=.text
+body 0x0049efa0 bytes=568bf18b4604c706245c7e00 c706=c706 vptr=0x007e5c24 section=.text
+body 0x0049eff0 bytes=568bf18b4604c706045c7e00 c706=c706 vptr=0x007e5c04 section=.text
+body 0x0049f040 bytes=568bf18b4604c706045c7e00 c706=c706 vptr=0x007e5c04 section=.text
+
+=== C10 SLOT0 TARGETS AS TSV ROWS + PE BYTES ===
+0x0049ee10 tsv_bytes=56 mnemonic=push ops=esi pe=568bf18b4604c706245c7e0085c07417 match=True
+0x0049efa0 tsv_bytes=56 mnemonic=push ops=esi pe=568bf18b4604c706245c7e0085c07417 match=True
+0x0049eff0 tsv_bytes=56 mnemonic=push ops=esi pe=568bf18b4604c706045c7e0085c07417 match=True
+0x0049f040 tsv_bytes=56 mnemonic=push ops=esi pe=568bf18b4604c706045c7e0085c07417 match=True
+
+=== C11 CONTROLS (fake vtable / fake RTTI) ===
+fake vtable 0x007e5c08 dword=0x0049eb50 in_known_set=False section=.rdata
+fake rtti 0x007ff000 raw32=02000000e8ef7f0000000000000000000000000048ed8100f8ef7f0000000000 section=.rdata col_hit=[]
+control vtable-candidate 0x007e5c28 dword=0x0049ea30 in_known_set=False section=.rdata
+control vtable-candidate 0x007e5c1c dword=0x0049ea00 in_known_set=False section=.rdata
+control vtable-candidate 0x007e5c18 dword=0x0049ecb0 in_known_set=False section=.rdata
+positive: 0x7E5C24 slot0 in known set = True
+
+=== C12 CLAIM TEXT (verbatim excerpts) ===
+--- lead/next_re_20261117_r14/_r297w/cardA/SUMMARY_A.md (1072 bytes) ---
+  | Verdict: **H2**
+  | - Modeled imm16 total=232; residual closure: see result.txt.
+  | - Verdict basis: H1 requires all 18 targets c2, no c3, and no post-call cleanup. Measured data violates H1, so H2 (at least one c3 ret or caller stack cleanup) is supported.
+--- lead/next_re_20261117_r14/_r297w/cardB/SUMMARY_B.md (518 bytes) ---
+  | Verdict: **H1**
+  | identical slot0 code-template family does not imply identical object type.
+
+=== SIZES ===
+cardA/evidence.py      size=10553   sha256=4d98a771c91f59eb76cb2c69303144638c037b7edc60e2eaaeb131e56bee9cb9
+cardA/result.txt       size=19276   sha256=130e8be15e230f4afe4ffddc2ff1907cd172ffe4b54640b5effc6e0c41cdbf82
+cardA/SUMMARY_A.md     size=1072    sha256=158e8bc30216f54653dba7a07df965bd34aacfde015b6ee68828f55b09c75ba5
+cardB/evidence.py      size=13009   sha256=4c76331dc348f66c51ab9a9bc2f21347a485233cba386f49df8c586ef4214f43
+cardB/result.txt       size=4955    sha256=3ccf254f5c6d9309123d7b48b71111a1196ffcc039dd6089b7b8f6c4ae600468
+cardB/SUMMARY_B.md     size=518     sha256=2390029ec16251ae13954c9eb05bf33e4da70aa7f8200a8390b1bd5f0ef1c407

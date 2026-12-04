@@ -130,3 +130,15 @@ R305 审计终版订正：#1535 自订正 B4 由 FAIL 为 PASS/H1，global_termi
 
 ## 第 296 轮 R296Q 静态本体收口
 13 处 0x7e5bc4 写槽分布于 12 个 ret 界体，目的类别 8 esi、2 eax、2 esp、1 ebp，opcode c706 8、c700 2、c744 2、c785 1；12 个入口零直接 e8 调用但缺正控。0x7e5c24 为 ?$VectorClass@PAD 基类虚表，slot0 0x49efa0，0x49ee16 写入属基类虚表安装而非派生覆盖；两条 RTTI 链和七槽虚表均由 PE 字节复现。free #1629 25 轮、#1630 12 轮、audit #1631 21 轮均无 OVERTIME，P1 至 P10 全 PASS，规则 D 77/77 PASS。门禁 C16/C16b FAIL，C16b unpinned 84，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r296/EVIDENCE_R296Q.md。
+
+## 第 297 轮 R297S 静态本体收口
+直调检测器正控 0x40100a 到 0x407100 与负控 0x4070ff 均成立；12 个 0x7e5bc4 写槽 ret 界体入口及 plus-one 伪入口全部零直接 e8 调用与零 operand-text 调用。严格口径 0 个纯 init 体、12 个 embedded/temporary 体，宽松口径 7 体带 init 指示但纯 init 为 0，首处虚表写入均距体首至少 26 行。0x7e5bc4、0x7e5be4、0x7e5c04、0x7e5c24 四条 PAD 虚表链经 PE 字节与 symbols.json 双证成立，TSV 命中 13/2/7/6，四个 plus-one 伪值全零；free #1633 41 轮有 OVERTIME、#1634 12 轮无 OVERTIME，均申请 80 轮；规则 D 62/62 PASS、产物核验 20/20 PASS。门禁 C16/C16b FAIL，C16b unpinned 85，未改门禁/FACT_INDEX，无动态、无整段 detail、无孤儿。证据 _r297/EVIDENCE_R297S.md。
+
+## 第 297 轮 R297T 静态本体收口
+间接引用口径：12 个写 0x7e5bc4 的 ret 界体零计算目标 e8 调用、零操作数文本 call/jmp、零间接 call/jmp；唯一 0x49db2a jne 0x49db6a 按分支单列。slot0 口径：0x49ee10、0x49f040、0x49eff0、0x49efa0 均为 push esi 真入口并各写一条 c706 虚表，前两体写基类虚表、后两体写自有虚表。主会话规则 D 135/135 PASS，门禁仍 C16/C16b 2 FAIL。证据 _r297/EVIDENCE_R297T.md。
+## 第 297 轮 R297U 静态本体收口
+0x49db2a 与 0x49db6a 之间有 0x49db69 一处 ret，同 ret 界定体假说否证；ebp 活跃性支持目标为同一物理帧的分支臂。四个 slot0 体各一处写槽、三处字段写、两处 helper 调用。free #1640 18 轮、#1641 33 轮无 OVERTIME，audit #1642 35 轮 OVERTIME 11.17 分；主会话规则 D 42/42 与帧 13/13 全 PASS，门禁仍 C16/C16b 2 FAIL。证据 _r297b/EVIDENCE_R297U.md。
+## 第 297 轮 R297V 静态本体收口
+59 条尾部分支仅一条跨 0x49db69，两出口均恢复 0x134 栈帧、零新帧，H1 单函数多出口；四个 slot0 体 24 行 73 字节，掩码后六对全等，H1 同模板。free #1644 17 轮无 OVERTIME、#1645 12.52 分 OVERTIME、audit #1646 13.02 分 OVERTIME，C1-C10 PASS，D1 已修；主会话复算关键数字全 PASS，门禁 C16/C16b 2 FAIL。证据 _r297v/EVIDENCE_R297V.md。
+## 第 297 轮 R297W 静态本体收口
+47 处直调 17 个目标，10 个 c2 ret imm16、7 个 c3 ret，19 处调用点有即时栈清理，按 232 加权建模后残余仍非零，全函数 esp 不闭合；PAD 两 vptr 0x7e5c24 与 0x7e5c04 为不同 RTTI 类型，slot0 分别 0x49efa0 与 0x49eff0，代码模板同不等于对象类型同。free #1648 13 轮、#1649 26 轮无 OVERTIME；audit #1650 被重启中断 0 轮 9.2 分 OVERTIME 无产物，主会话规则 D 复算完成。门禁 rc=1 仍 C16/C16b 两 FAIL，C16b unpinned 89。证据 _r297w/EVIDENCE_R297W_STATIC.md。

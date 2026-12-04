@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1638,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 41,
+      "elapsed_sec": 665,
+      "elapsed_min": 11.08,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 11.08' vs 预算 8.0']",
+      "result": "Done. Both deliverables written; no托管 file touched.\n\n## Deliverables\n\n- `_r297/audit/AUDIT_R297T.md` (17258 B, LF 352, CR 0)\n- `_r297/audit/audit_r297t.py` (966 lines, sha256 `3ccd5138…f2f5c474`, exit 0, `selftests_run 109 failed 0`)\n\n```bash\npython3 /home/t628/projects/ra2-campaign-forge/_r297/audit/audit_r297t.py\n```\n\n## Verdicts\n\n| claim | verdict | key numbers |\n|---|---|---|\n| C1 | **PASS** | 12 entries × 5 categories all 0; 1 branch hit at `0x49db2a jne 0x49db6a` (753e, classified `branch`) |\n| C2 | **PASS** | `0x7c8e17`=2832, `0x7c8e18`=0, `0x7e5bc4`=13, `0x7e5bc5`=0, fakes=0 |\n| C3 | **PASS** | 4× `push esi`, ret-bounded rows 24/24/24/24, `c706`=1 each |\n| C4 | **PASS** | `c706245c7e00`/`c706045c7e00`/`c706045c7e00`/`c706245c7e00` → `0x7e5c24`/`0x7e5c04`/`0x7e5c04`/`0x7e5c24` |\n| C5 | **PASS** | BASE: `0x49ee10`,`0x49f040`; OWN: `0x49eff0`,`0x49efa0`; all-four-base = false → **H2 supported** |\n| C6 | **PASS** | 4 chains: vt−4→COL, COL+12→TD, TD+8→inline name, 7 PE slots == JSON vfuncs |\n| C7 | **PASS** | 8 addresses (4 entries + 4 fakes) = 0 refs |\n| C8 | **PASS** | prefix-before-footer reproduces every claimed self-footer hash/LF/CR/BT; SUMMARY_B claims 12/12 ok |\n\nCorpus hashes all match; single streaming pass (rows 1392706, 0 malformed, 0 dup, monotonic).\n\n## Two things you should know\n\n**1. `indirect/result.txt` is not hash-stable.** It has been rewritten at least three times during the last ~10 minutes: `cef24c20…` (7964 B) → `c8d16d8a…` (7964 B) → `13f82c77…` (7953 B). Only `elapsed_seconds` changes, which is why it churns. C8 is reported PASS for the `13f82c77…` snapshot, but it cannot be evaluated for a file that regenerates; any downstream citation must pin a hash.\n\n**2. I raised a defect against that artifact and then retracted it.** I initially concluded the `pe_byte_at_entry`/`plus_10` columns in §6 were swapped. That was wrong — it came from reading an older snapshot. Re-measured against current bytes with a correct bounded `va2off`: 12/12 rows match ground truth, and the `rva_to_raw` helper is correct (section-table walk, `None` on virtual-only tail). §10 of the audit documents the retraction rather than quietly dropping it, because a stale read producing a confident false finding is exactly the failure this card exists to catch. The checker now machine-verifies that table (`rows checked 12, mismatches 0`).\n\nI also left one adversarial note in §11: the slot0 entries have **zero** operand-text references corpus-wide, so H2 rests entirely on store direction + RTTI consistency + vtable slot identity. That is sound for the claim as worded, but nothing here establishes ctor-vs-dtor ordering or that these stores ever execute.",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+R297W CARD B - PAD vtable slot0 and RTTI chain identity
+Static only. ImageBase from PE = 00400000
+
+=== INPUT HASHES ===
+insn.tsv sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e MATCH
+gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 MATCH
+symbols.json sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 expected=size-only(531890 B) SIZE 531890 B
+
+PE ImageBase=00400000 sections=.text@00401000,.rdata@007E1000,.data@00812000,.rsrc@00B7A000,.detour@00B93000
+symbols.json classes=988 type_info_vftable=007F9594
+
+=== 1. VTABLE[-1] AND SLOT0 ===
+vtable 007E5C24 section=.rdata  [-1]=007FF628  slot0=0049EFA0 (section=.rdata)
+  rtti 007FF628 raw32=00000000000000000000000040F2810018F67F000000000038C0810000000000 symbols=['?$VectorClass@PAD']
+  td +12 ptr=0081F240 bytes=94957F00000000002E3F41563F24566563746F72436C6173734050414440400094957F00000000002E3F41563F2444796E616D6963566563746F72436C617373405041444040000094957F0000000000
+     ascii='.........?AV?$VectorClass@PAD@@..........?AV?$DynamicVectorClass@PAD@@..........' symbols=['?$VectorClass@PAD'] rawname=('0081F248', '.?AV?$VectorClass@PAD@@..........?AV?$DynamicVectorClass@PAD@@..')
+  td +24 ptr=0081C038 bytes=94957F00000000002E3F41563F24566563746F72436C6173734048404000000094957F00000000002E3F41563F2444796E616D6963566563746F72436C617373404840400000000094957F0000000000
+     ascii='.........?AV?$VectorClass@H@@............?AV?$DynamicVectorClass@H@@............' symbols=['?$VectorClass@H'] rawname=('0081C040', '.?AV?$VectorClass@H@@............?AV?$DynamicVectorClass@H@@....')
+vtable 007E5C04 section=.rdata  [-1]=007FF5F8  slot0=0049EFF0 (section=.rdata)
+  rtti 007FF5F8 raw32=00000000000000000000000088F28100E8F57F0010F57F000000000000000000 symbols=['?$VectorClass@PAV?$DynamicVectorClass@PAD@@']
+  td +12 ptr=0081F288 bytes=94957F00000000002E3F41563F24566563746F72436C617373405041563F2444796E616D6963566563746F72436C61737340504144404040400000000000000094957F00000000002E3F41563F244479
+     ascii='.........?AV?$VectorClass@PAV?$DynamicVectorClass@PAD@@@@................?AV?$Dy' symbols=['?$VectorClass@PAV?$DynamicVectorClass@PAD@@'] rawname=('0081F290', '.?AV?$VectorClass@PAV?$DynamicVectorClass@PAD@@@@...............')
+
+=== 2/3. SYMBOL NAMES / RTTI CHAIN DETAIL ===
+vtable 007E5C24 -> rtti 007FF628 name=?$VectorClass@PAD
+  rtti dwords=00000000,00000000,00000000,0081F240,007FF618,00000000,0081C038,00000000
+  TD 0081F240 name=?$VectorClass@PAD first32=94957F00000000002E3F41563F24566563746F72436C61737340504144404000
+  TD 0081C038 name=?$VectorClass@H first32=94957F00000000002E3F41563F24566563746F72436C61737340484040000000
+vtable 007E5C04 -> rtti 007FF5F8 name=?$VectorClass@PAV?$DynamicVectorClass@PAD@@
+  rtti dwords=00000000,00000000,00000000,0081F288,007FF5E8,007FF510,00000000,00000000
+  TD 0081F288 name=?$VectorClass@PAV?$DynamicVectorClass@PAD@@ first32=94957F00000000002E3F41563F24566563746F72436C617373405041563F2444
+
+=== 4. SLOT0 SET TEST ===
+known set = 0049EE10,0049EFA0,0049EFF0,0049F040
+vtable 007E5C24 slot0=0049EFA0  known-set hits=1  present=0049EFA0
+vtable 007E5C04 slot0=0049EFF0  known-set hits=1  present=0049EFF0
+sets identical at both vtables: False
+all four known set members at any single vtable: False
+NOTE: the four PAD slot0 BODIES write vptr immediates; each body targets one of the two vtables.
+
+=== 5. TSV CROSS-REFERENCE (single streaming pass) ===
+0049EFA0: first_insn_bytes=56 mnemonic=push operands=esi PE_bytes=568BF18B4604C706245C7E0085C07417 section=.text MATCH
+0049EFF0: first_insn_bytes=56 mnemonic=push operands=esi PE_bytes=568BF18B4604C706045C7E0085C07417 section=.text MATCH
+slot0 BODY vptr immediates (PE bytes, C706 imm at +6):
+  body 0049EE10 bytes=568BF18B4604C706245C7E00 vptr_imm=007E5C24
+  body 0049EFA0 bytes=568BF18B4604C706245C7E00 vptr_imm=007E5C24
+  body 0049EFF0 bytes=568BF18B4604C706045C7E00 vptr_imm=007E5C04
+  body 0049F040 bytes=568BF18B4604C706045C7E00 vptr_imm=007E5C04
+
+=== 6. PE BYTE CONTROLS ===
+POSITIVE rtti 007FF628 mapped in .rdata, symbol=?$VectorClass@PAD
+POSITIVE slot0 dword 0049EFA0 at 007E5C24 = 0049EFA0, in known set=True
+NEGATIVE fake vtable 007E5C08 slot0=0049EB50 in known set=False (section=.rdata)
+NEGATIVE fake rtti 007FF000 raw32=02000000E8EF7F0000000000000000000000000048ED8100F8EF7F0000000000 symbols=NO SYMBOL (section=.rdata)
+
+=== VERDICT ===
+H1
+rtti[-1] pointers differ: 007FF628 (?$VectorClass@PAD) vs 007FF5F8 (?$VectorClass@PAV?$DynamicVectorClass@PAD@@)
+distinct RTTI types sharing slot0 target family => code-template identity does NOT imply object-type identity
+
+=== OUTPUT HASHES ===
+result.txt body sha256=772779c4cb179aafe11372c3a72d22f4465d4f078ef7b80e57d2a26a0035a7d0
+SUMMARY_B.md sha256=2390029ec16251ae13954c9eb05bf33e4da70aa7f8200a8390b1bd5f0ef1c407

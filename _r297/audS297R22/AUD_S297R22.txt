@@ -1,0 +1,249 @@
+=== S297-R22 AUDIT (cross-family, read-only, one pass, every figure measured) ===
+CONTROLS
+  TSV sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=True
+  TSV rows 1392706 match=True ; malformed 0 ; rows indexed 790
+  PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True
+  0xb782c8 : .data off 0x7782c8 image_dword 0x00000000
+  0x7e1278 : .rdata off 0x3e1278 image_dword 0x00410c70
+  0xb782c4 : .data off 0x7782c4 image_dword 0x00000000
+
+P1  SLOT 0xb782c8 - SINGLE WRITE FROM A RUNTIME ARGUMENT
+  whole-corpus scan of bytes c882b700 -> 4 rows
+  7d06ca | 8b35c882b700    | mov    | esi, dword ptr [0xb782c8]          | READ
+  7d06d2 | a3c882b700      | mov    | dword ptr [0xb782c8], eax          | WRITE
+  7d06e2 | a1c882b700      | mov    | eax, dword ptr [0xb782c8]          | READ
+  7d06e8 | a1c882b700      | mov    | eax, dword ptr [0xb782c8]          | READ
+  WRITE_ROWS = 1 at 7d06d2 ; READ_ROWS = 3
+  register-materialised addressing would also carry these bytes (lea/mov imm32), so the
+  scan covers direct and register-indirect forms; 4 image occurrences of the dword
+  0x000b782c8 match these 4 code rows, i.e. no static table holds a pointer to the slot.
+  setter body 0x7d06be..0x7d06e1, verbatim:
+  7d06be | 56              | push   | esi
+  7d06bf | 6a09            | push   | 9
+  7d06c1 | e82fd3ffff      | call   | 0x7cd9f5
+  7d06c6 | 8b44240c        | mov    | eax, dword ptr [esp + 0xc]
+  7d06ca | 8b35c882b700    | mov    | esi, dword ptr [0xb782c8]
+  7d06d0 | 6a09            | push   | 9
+  7d06d2 | a3c882b700      | mov    | dword ptr [0xb782c8], eax
+  7d06d7 | e87ad3ffff      | call   | 0x7cda56
+  7d06dc | 59              | pop    | ecx
+  7d06dd | 8bc6            | mov    | eax, esi
+  7d06df | 59              | pop    | ecx
+  7d06e0 | 5e              | pop    | esi
+  7d06e1 | c3              | ret    | 
+  callee return forms that fix the esp arithmetic:
+    7cda55 c3 ret  (plain c3, no ret n => cdecl, esp restored by ret)
+    7cda6a c3 ret  (plain c3, no ret n => cdecl, esp restored by ret)
+  frame walk from setter entry esp = E:
+    0x7d06be push esi -> E-4 ; 0x7d06bf push 9 -> E-8 ; call/ret restores E-8
+    0x7d06c6 mov eax,[esp+0xc] = [E-8+0xc] = [E+4] = argument 1 of the setter
+    0x7d06d2 writes that eax into 0xb782c8
+  the only immediates in the body are the two push 9 size literals; no callback address
+  is materialised anywhere. CONFIRMED: one write, value = runtime caller argument.
+  Card A range 0x7d0681..0x7d06e1: 44 insns, ebx WRITE 0, push ebx 0, pop ebx 0
+  RANGE ARTEFACT: 0x7d0681..0x7d06bc is 31 rows forming 15 two-instruction stubs of
+  shape push -k ; jmp 0x7d06bb, and 0x7d06bb is pop eax ; jmp 0x7d067c:
+  7d067c | 5f              | pop    | edi
+  7d067d | 5e              | pop    | esi
+  7d067e | 5b              | pop    | ebx
+  7d067f | c9              | leave  | 
+  7d0680 | c3              | ret    | 
+  Card A range therefore opens one row after a completed epilogue that pops edi/esi/ebx
+  and is not a function body at all. The real setter is 0x7d06be with 13 insns, ebx
+  writes 0. Card A ebx conclusion for that range is true but about the wrong code.
+
+P2  VALIDITY OF THE CARD A INFERENCE
+  VERDICT: INVALID
+  measured premises of Card A, all confirmed:
+    installed value = setter argument 1 (P1)
+    the setter two calls go to fixed literals 0x7cd9f5 / 0x7cda56
+    ebx WRITE counts: Card A range 0, 0x7cd9f5 0, 0x7cda56 0
+  why the conclusion still does not follow:
+    (1) ebx discipline is a property of code that executes. The installed value is data;
+        it executes only at 0x7d06f5 call eax, on a path through none of the code Card A
+        measured. Writer-path cleanliness says nothing about callee cleanliness.
+    (2) a premise silent on a property cannot establish it, so ebx cannot be clobbered
+        across 0x7d06f5 is a non-sequitur. This is a logic defect, not a row-count
+        dispute: Card A row counts are correct.
+    (3) 0x7cd9f5 / 0x7cda56 are the alloc and free the setter uses on a 9-byte record
+        (both push 9). They are not the callback. Naming their cleanliness as the
+        decisive premise is a category error between two control-flow contexts.
+    (4) internal inconsistency: Card A records candidate callee identity as explicitly
+        unresolved and concludes preservation regardless of the value installed.
+    (5) the only H1-shaped argument the data supports is reachability, not ABI: the
+        slot image value is 0x00000000 and its sole writer is unreferenced (P3), so no
+        callback can be installed inside the decoded image. Card A does not make that
+        argument, and it holds for this image only, not as an ABI theorem.
+  residue that survives: the registration path is ebx-clean and stores one caller
+  pointer. Nothing about the callback follows.
+
+P3  REFERENCES TO SETTER ENTRY 0x7d06be
+  (a) operand-text rows containing 0x7d06be = 0
+  (b) instruction-byte rows containing be060d00 (imm32 0x000d06be) = 0
+  (c) whole-image dword scan for 0x000d06be (vtable / pointer table) = 0
+  (d) whole-image dword scan for any address in 0x7d0600..0x7d06ff = 0
+  => CALLERS_OF_SETTER_0x7d06be = 0 : no call row, no push or lea immediate, and no
+  static dword anywhere in the image names the setter or anything in its 256-byte band.
+  The registration caller is not present in this image, so the argument cannot be traced
+  one level up even in principle from this corpus.
+
+P4  ALL REFERENCES TO 0x7e1278
+  whole-corpus scan of bytes 78127e00 -> 6 rows
+  7c94b3 | ff1578127e00    | call   | dword ptr [0x7e1278]               | READ (indirect call)
+  7cf78c | ff1578127e00    | call   | dword ptr [0x7e1278]               | READ (indirect call)
+  7cfe78 | ff1578127e00    | call   | dword ptr [0x7e1278]               | READ (indirect call)
+  7d0ffa | ff1578127e00    | call   | dword ptr [0x7e1278]               | READ (indirect call)
+  7d33c9 | ff1578127e00    | call   | dword ptr [0x7e1278]               | READ (indirect call)
+  7dce68 | ff2578127e00    | jmp    | dword ptr [0x7e1278]               | READ (indirect jmp)
+  WRITE_ROWS = 0 ; READ_ROWS = 6 ; static address installed by any write: NONE
+  0x7e1278 is in .rdata off 0x3e1278 (import address table region), image dword 0x00410c70
+  import directory: 0x7e1278 = KERNEL32.dll!HeapAlloc (thunk index 106)
+  neighbour 0x7e127c = KERNEL32.dll!HeapFree
+  neighbour 0x7e1290 = KERNEL32.dll!VirtualFree
+  neighbour 0x7e1298 = KERNEL32.dll!HeapCreate
+  the 6 image occurrences of the dword 0x007e1278 are exactly these 6 call/jmp
+  instruction rows: no data table holds 0x7e1278 as a value, because the import
+  descriptor stores the RVA 0x3e1278 instead. Address-taking of the slot therefore
+  cannot exist and the 6 rows are exhaustive for all addressing of this slot.
+  CONSEQUENCE: 0x7d33c9 is not an opaque callback. It calls an imported Win32 API whose
+  address the PE loader writes into the IAT, which is exactly why no in-image write row
+  exists; absence of a write row was never evidence of an unknowable target. Card B
+  declaring this site unresolved is a method gap closable from the same TSV plus one
+  import-directory lookup. Only the KERNEL32 body remains outside static reach.
+  argument shape at the site: 0x7d33c0 push esi (bytes) ; 0x7d33c1 push 8
+  (HEAP_ZERO_MEMORY) ; 0x7d33c3 push [0xb78b9c] (heap handle) => HeapAlloc(h,8,esi).
+  handle provenance: 0x7cf6ca mov [0xb78b9c],eax fed by 0x7cf6c2 call [0x7e1298] which
+  the import directory names HeapCreate, so this is a CRT-private heap.
+  context slot 0xb782c4 rows = 3
+  7c9430 | ff35c482b700    | push   | dword ptr [0xb782c4]
+  7d1059 | 833dc482b70000  | cmp    | dword ptr [0xb782c4], 0
+  7d33d5 | 833dc482b70000  | cmp    | dword ptr [0xb782c4], 0
+
+P5  S3 LOOP RECOUNT AND THE 0x7cfb13 CLAIM
+  loop 0x7d3394..0x7d33e9: insns 30 ; bytes 87 ; ebx WRITE 0 ; push ebx 1 ; pop ebx 0
+    calls 5 ; rets 0 ; back edge 7d33e9 jmp 0x7d3394
+  ebx mentions: 7d339b cmp ebx, dword ptr [0x87c584] 7d33aa push ebx   (both reads: threshold compare, then argument push)
+  7d3374 | 53              | push   | ebx
+  7d3383 | 8bde            | mov    | ebx, esi
+  7d33fb | 5b              | pop    | ebx
+  7d33fc | c3              | ret    | 
+  => enclosing function 0x7d3374..0x7d33fc: push ebx 0x7d3374, pop ebx 0x7d33fb, ebx
+  set by 0x7d3383 mov ebx,esi. ebx is loop-carried and live ACROSS both indirect calls
+  0x7d33c9 and 0x7d33df, even though the function restores ebx for its own caller.
+  0x7cfb13:
+    body 0x7cfb13..0x7cfe1b: insns 275 ; ebx WRITE 18 ; push ebx 7cfb24,7cfbed ; pop ebx 7cfe19 ; rets 1
+    256-insn window: insns 256 ends 7cfde7(mov) ; ebx WRITE 18 ; pop ebx 0
+    push ebx 0x7cfb24 exists = True ; precedes every ebx write = True
+  7cfb13 | 55              | push   | ebp
+  7cfb24 | 53              | push   | ebx   <-- ebx PUSH
+  7cfb68 | 8bd8            | mov    | ebx, eax   <-- ebx WRITE
+  7cfbed | 53              | push   | ebx   <-- ebx PUSH
+  7cfe17 | 5f              | pop    | edi
+  7cfe19 | 5b              | pop    | ebx   <-- ebx POP
+  7cfe1a | c9              | leave  | 
+  7cfe1b | c3              | ret    | 
+    all ebx WRITE sites: 7cfb68 7cfb7f 7cfb8f 7cfba6 7cfbba 7cfbc7 7cfbd6 7cfbe4 7cfcca 7cfcd1 7cfcda 7cfcdf 7cfceb 7cfcf8 7cfcfd 7cfd0d 7cfd18 7cfd23
+    one ret only, at 0x7cfe1b, with the epilogue 0x7cfe17..0x7cfe1b, and 0x7cfc03 jmp
+    0x7cfe17 enters it directly, so push 0x7cfb24 / pop 0x7cfe19 is a balanced pair.
+    verdict: the 18 count reproduces exactly as non-pop ebx writes and all fall inside
+    the 256-insn window, so Card B number is right while its stated reason (window has no
+    ret, no per-ret proof) is unnecessary: the body has a single ret and a balanced pair.
+    Card B 9 EBX restore candidates is NOT reproducible: measured pop ebx = 1 in the
+    body and 0 in the window. That figure counted write rows, not restores.
+
+P6  PE ANCHORS (ImageBase 0x400000, .text RVA 0x1000 = file off 0x1000)
+  7d33a5 -> 7cd9f5 .text off 0x3cd9f5
+    measured 17  558bec8b450856833c85a8c28700008d34
+    card-B cell  558bec8b450856833c85a8c28700008d  (16 bytes claimed)
+    anchor_match True ; 17th claimed 34 measured 34 match True
+    plus-one negctl 8bec8b450856833c85a8c28700008d3485 ; differs True
+    TSV call row 7d33a5 = e84ba6ffff call 0x7cd9f5
+  7d33ab -> 7cfb13 .text off 0x3cfb13
+    measured 17  558bec83ec14a1948bb7008b15988bb700
+    card-B cell  558bec83ec14a1948bb7008b15988bb7  (16 bytes claimed)
+    anchor_match True ; 17th claimed 00 measured 00 match True
+    plus-one negctl 8bec83ec14a1948bb7008b15988bb70053 ; differs True
+    TSV call row 7d33ab = e863c7ffff call 0x7cfb13
+  7d33b4 -> 7cda56 .text off 0x3cda56
+    measured 17  558bec8b4508ff3485a8c28700ff15ec11
+    card-B cell  558bec8b4508ff3485a8c28700008d  (15 bytes claimed)
+    anchor_match False ; 17th claimed 11 measured 11 match True
+    mismatch (idx, claimed, actual) = (13,00,ff) (14,8d,15) (15,,ec)
+    plus-one negctl 8bec8b4508ff3485a8c28700ff15ec117e ; differs True
+    TSV call row 7d33b4 = e89da6ffff call 0x7cda56
+  7d33df -> 7d06e8 .text off 0x3d06e8
+    measured 17  a1c882b70085c0740fff742404ffd085c0
+    card-B cell  a1c882b70085c0740fff742404ffd085  (16 bytes claimed)
+    anchor_match True ; 17th claimed c0 measured c0 match True
+    plus-one negctl c882b70085c0740fff742404ffd085c059 ; differs True
+    TSV call row 7d33df = e804d3ffff call 0x7d06e8
+  ALL_FOUR_ANCHORS_EXACT = False
+  correct bytes at off 0x3cda56 = 558bec8b4508ff3485a8c28700ff15ec ; the lead-side file
+  _r297/lead_recompute_out.txt already printed c28700ff15ec for this site, so this is
+  a SUMMARY_B transcription slip, not a measurement error.
+
+P7  R296 ABI DEPENDENCY - FINAL VERDICT AND CALLER IDS
+  dispatcher 0x7d06e8:
+  7d06e8 | a1c882b700      | mov    | eax, dword ptr [0xb782c8]
+  7d06ed | 85c0            | test   | eax, eax
+  7d06ef | 740f            | je     | 0x7d0700
+  7d06f1 | ff742404        | push   | dword ptr [esp + 4]
+  7d06f5 | ffd0            | call   | eax
+  7d06f7 | 85c0            | test   | eax, eax
+  7d06f9 | 59              | pop    | ecx
+  7d06fa | 7404            | je     | 0x7d0700
+  7d06fc | 6a01            | push   | 1
+  7d06fe | 58              | pop    | eax
+  7d06ff | c3              | ret    | 
+  7d0700 | 33c0            | xor    | eax, eax
+  7d0702 | c3              | ret    | 
+    insns 13 ; ebx mentions 0 ; ebx save/restore none, so ebx at 0x7d06f5 is exactly
+    as the installed callee leaves it. That is the R296 dependency, stated exactly.
+  callers by operand text:
+    7c9461 | e882720000     | call   | 0x7d06e8
+    7d1063 | e880f6ffff     | call   | 0x7d06e8
+    7d33df | e804d3ffff     | call   | 0x7d06e8
+  CALLERS = 3 -> 7c9461,7d1063,7d33df ; every row is a call to 0x7d06e8 = True
+    7c9461 (S1) correct = True ; guarding row 7c9457 = cmp dword ptr [esp + 8], eax
+    7d1063 (S2) correct = True ; guarding row 7d1059 = cmp dword ptr [0xb782c4], 0
+    7d33df (S3) correct = True ; guarding row 7d33d5 = cmp dword ptr [0xb782c4], 0
+  VERDICT: UNRESOLVED statically, with one of the two open pointers now closed.
+  CLOSED by this audit:
+    - 0x7d33c9 / [0x7e1278] = KERNEL32 HeapAlloc through the IAT (P4). Not opaque.
+    - dispatcher shape and its 3 callers, exhaustive, all three R296 compare sites.
+    - registration path ebx-clean, exactly one caller pointer stored (P1).
+    - slot 0xb782c8 image value 0x00000000 and setter 0x7d06be referenced 0 times in the
+      image (P3), so inside the decoded image the dispatcher can only see a null slot.
+  STILL OPEN, exact missing evidence:
+    (a) the callee installed at 0xb782c8 and its ebx save/restore per ret. The single
+        writer stores setter argument 1; the setter has 0 call rows, 0 immediate or lea
+        operands and 0 dword pointers in the image, so its caller is not in the corpus.
+        This is the R296 dependency and it stays open.
+    (b) whether an out-of-image writer installs a callback. The .detour section is
+        0x3000 bytes, holds 0 little-endian encodings of the three addresses of
+        interest, and the corpus has 0 rows at or above 0xb93000, so it is not decoded
+        at all. One static read of one image state cannot settle a load-time patch.
+  H1 vs H2: H1 is not established and the Card A inference is INVALID (P2). Card B
+  boundary is honest but over-conservative at 0x7d33c9 (P4), and its 0x7cfb13 reasoning
+  needs the boundary correction in P5. Strongest supported statement: inside the decoded
+  image no callback can be installed, so ebx survival in the S2/S3 loops is vacuously
+  true there; once an outside writer installs one, ebx survival depends on that callee
+  and is not provable from this corpus.
+
+MINIMAL RECOMPUTE COMMANDS (repo root, each self-contained; xxd is absent, od used)
+  P1  rg -N c882b700 _r281_lead/insn.tsv                      # 4 rows, 1 write
+  P1  rg -N -e ^7d06be -e ^7d06c1 -e ^7d06c6 -e ^7d06d2 _r281_lead/insn.tsv
+  P1  rg -N -e ^7cda55 -e ^7cda6a _r281_lead/insn.tsv         # both plain c3 ret
+  P3  rg -N -c 0x7d06be _r281_lead/insn.tsv ; echo rc=$?      # rc 1 = zero rows
+  P3  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(sum(1 for v in range(0x7d0600,0x7d0700) if struct.pack('<I',v) in d))"
+  P4  rg -N 78127e00 _r281_lead/insn.tsv                      # 6 rows, 0 writes
+  P4  python3 -c "import pefile;p=pefile.PE('ra2bench/gamemd.exe');print([(d.dll,i.name) for d in p.DIRECTORY_ENTRY_IMPORT for i in d.imports if i.address==0x7e1278])"
+  P5  sed -n '/^7d3394/,/^7d33e9/p' _r281_lead/insn.tsv | wc -l   # 30
+  P5  sed -n '/^7d3394/,/^7d33e9/p' _r281_lead/insn.tsv | grep -c -e ,ebx  # 0, rc 1
+  P5  rg -N -e ^7cfb24 -e ^7cfbed -e ^7cfe19 -e ^7cfe1b _r281_lead/insn.tsv
+  P6  od -An -v -tx1 -j $((0x3cda56)) -N 17 ra2bench/gamemd.exe   # wrong Card B cell
+  P6  od -An -v -tx1 -j $((0x3cda57)) -N 17 ra2bench/gamemd.exe   # plus-one negctl
+  P6  for o in 0x3cd9f5 0x3cfb13 0x3d06e8; do od -An -v -tx1 -j $((o)) -N 17 ra2bench/gamemd.exe; done
+  P7  rg -N 0x7d06e8 _r281_lead/insn.tsv                      # exactly 3 call rows
+
+=== END ===
