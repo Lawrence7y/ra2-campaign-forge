@@ -52894,3 +52894,24 @@ R297AF 静态主攻：0xac4b80 全表仅 1 写 2 读，两个读体均有判空�
 
 ## §1571
 R297AG 静态主攻：三虚表体 0x5be9a5-0x5be9da 的首条真实指令 0x5be9b0 有且仅有 1 条精确 E8 调用边，来源 0x5be0a8，0x5be9a5 零边；0x6a4f20 零 allocator/heap import、8 条直接 E8、11 条 ecx 派生内存写且 eax=edi，判传入对象原地初始化而非新建对象。两个 0xac4b80 读体仅把全局 ecx 用于 mov edx,[ecx] 后 call dword ptr [edx]，事件号 0x11c7/0x11c8；三个 callee 均在全局加载前调用且零写回，判 H2 消息准备；缓存与事件标志的语义标签静态未决。免费执行 #1708 16 轮 OVERTIME 12.18 分、#1709 8 轮，审计 #1710 3 轮 PASS；主会话规则 D 36/36 PASS。证据 _r297ag/EVIDENCE_R297AG.md。
+
+## §1572 R297AH static body and event dispatch
+Recorded the 0x5be0a8 large-body verdict and the 0x11c7 and 0x11c8 cmp-dispatch verdict from raw PE and TSV evidence. Lead rule D 40/40 PASS. No FACT_INDEX edit, no gate edit, no estimated value, no dynamic claim.
+
+## §1573 R297AI flag thunks and vtable family
+Recorded the thin 0x723ea0/0x723eb0 boolean flag wrappers and the shared 0x6d1770/0x6d0a20 slots in three vtables from raw PE and TSV evidence. The lead non-stack +0x2d census is 34 rows in five base groups and 30 ret-bounded bodies; the executor count of 43 includes nine esp stack writes. Lead rule D 90/90 PASS. No FACT_INDEX edit, no gate edit, no estimated value, no dynamic claim.
+
+## §1574 R297AK writer and wrapper scope split
+Recorded scope-dependent reconciliation of the 0x2d writer population. The 34 stores span 30 ret-bounded bodies. Wide-scope writer-to-vptr coupling covers 18 of 30 bodies when in-range caller bodies with vptr-like literals are included. Narrow-scope direct callers of 0x723ea0 and 0x723eb0 contain zero stores of the three shared table literals 0x7e195c, 0x7edfac and 0x7f108c. Exact decoded wrapper in-edges are 10 and 9, fake targets zero. No FACT_INDEX edit, no gate edit, no estimated value and no dynamic claim.
+
+
+## §1575
+R297AL static main attack: recorded the unique 0xb0cc1c producer at 0x6d0081 and the 0xb0cb78 index accessors with exact decoded E8/E9 site lists. The global body starts at 0x6cfe20 and ends at 0x6d024d; lead counts 389 TSV rows including nop padding and 1070 inclusive bytes, correcting the executor 394-row and 1069-byte labels without changing the write, byte anchor or edge set. The table has one semantic indexed store at 0x6cfd20, zero direct callers into 0x6cfd30, and 0x6cfd40 plus 0x6cfd60 as auxiliary bodies; H2 tiny-pair-only stands. Free 1726 17 turns, 1727 21 turns, audit 1728 15 turns, no OVERTIME; lead rule D 40/40 PASS. No gate or FACT_INDEX edit, no estimated value and no dynamic claim. Evidence _r297al/EVIDENCE_R297AL.md.
+
+
+## §1576
+R297AM static main attack: recorded the H2 decision that the five 0xb0cc1c read bodies do not feed the 0x6d1770 and 0x6d17b1 dispatch pair by decoded E8 or E9 edges, and that the three vtable slot zero writer values form three disjoint families. Raw dword slot pairs are 3 and 3, TSV tokens for those slots are zero, card-side byte expectations and one E8 label were corrected by lead recomputation. Free 1730 21 turns 392 sec no OVERTIME, 1731 33 turns 526 sec with OVERTIME, 1732 32 turns 526 sec with OVERTIME and REFUTED on card labels; lead rule D 31/31 PASS. No gate or FACT_INDEX edit, no estimated value and no dynamic claim.
+
+
+## §1577
+R297AN static main attack recorded that five decoded E8 caller bodies of the vtable slot zero writers contain no pre-call literal store of 0x7e195c, 0x7edfac or 0x7f108c, so the shared-construction reading is refuted and H2 stands. It also recorded one decoded rel8 cross-body edge from 0x6d1779 to 0x6d17b1 while rel32 E8 and E9 edges into 0x6d1770 and 0x6d17b1 remain zero. Free executors task 1734 used 28 turns with OVERTIME and task 1735 used 15 turns; free auditor task 1736 used 20 turns. Lead rule D independently recomputed 28 checks with 28 PASS and 0 FAIL. No gate or FACT_INDEX edit, no estimated value and no dynamic claim.

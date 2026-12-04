@@ -1,0 +1,19 @@
+# R297AJ Card B - independent census of +0x2d object byte writers
+
+You are a static reverse-engineering executor on t628. Requested budget: 80 turns. Deliver as soon as a reproducible result exists. Do not launch gamemd.exe. Do not use whole-.text detail disassembly. Do not edit gate files, FACT_INDEX or CR invariants.
+
+Question: how are the non-stack byte stores to offset 0x2d organized across code bodies? H1: most writer bodies are constructor or vptr-installer paths that write a vptr near the store, with a small number of thin flag wrappers. H2: the writers are uniformly standalone flag setters with no vptr stores nearby. The distinguishing observation is an independent ret-bounded body census with base register groups, immediate values, vptr literal stores within the same bodies, and caller-edge counts.
+
+Corpus:
+/home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e rows 1392706 columns addr/bytes/mnemonic/operands.
+PE:
+/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 image base 0x400000.
+
+Method and once-only evidence command: write one Python script at /home/t628/projects/ra2-campaign-forge/_r297aj/cardB/evidence.py that performs one streaming TSV pass plus bounded PE seeks and emits all evidence in one file _r297aj/cardB/result.txt. In that one run collect:
+1. Across the whole TSV find all rows whose mnemonic is mov and whose operands match byte ptr [BASE + 0x2d], SOURCE with BASE one of eax, ecx, edi, edx, esi and SOURCE either an immediate such as 0, 1 or a byte register such as al, cl, dl. Exclude esp and ebp bases. Important exact TSV operand spelling examples: byte ptr [esi + 0x2d], al and byte ptr [esi + 0x2d], 0 and byte ptr [ecx + 0x2d], 1. Do not require an uppercase hex suffix such as 2dh. Print each row address, bytes, mnemonic and operands, grouped by base register, with group counts and total. The prior lead census found 34 rows in five base groups eax 2, ecx 4, edi 2, edx 1, esi 25; verify or correct this independently.
+2. For each distinct store, compute the ret-bounded body by walking backward and forward to the nearest ret rows. Print body start, body end, body row count, store address and immediate value. Count distinct bodies. Verify every distinct body start and ret byte from PE raw bytes.
+3. For each distinct body, list any immediate dword stores to vtable-like constants in the range 0x7e0000 to 0x810000 with address, literal and destination operand; state whether a vptr store occurs within 8 instructions of the +0x2d store. Also list direct E8/E9 calls inside the body and their decoded targets. Group bodies into those with vptr stores, those with direct calls only, and thin wrappers with neither.
+4. Across the whole TSV compute exact decoded E8/E9 in-edge counts for every distinct body start. Print a compact caller list for the two known thin wrappers 0x723ea0 and 0x723eb0 and for the three busiest bodies by in-edge count. Also count operand-token hits for each body start and explain any discrepancy with exact decoded edges.
+5. Controls: a fake store offset 0x2e with base esi or ecx must produce a different row count; positive decode control bytes e8f1600000 at 0x40100a must decode to call 0x407100; negative PE control byte at 0x6d024e must be 0x8b not c3. Print both source sha256, result row count, CR count and backtick count for result text.
+
+Verdict discipline: choose H1 or H2 only from emitted output. Do not claim runtime values, live object identity or which concrete vtable is selected. Final files: _r297aj/cardB/evidence.py, _r297aj/cardB/result.txt, _r297aj/cardB/SUMMARY_B.md with verdict, exact counts, byte anchors, controls, hashes and requested-versus-actual turn count if available. All files LF only, zero CR and zero backticks.

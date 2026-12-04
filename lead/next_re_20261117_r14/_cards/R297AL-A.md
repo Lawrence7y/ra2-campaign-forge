@@ -1,0 +1,19 @@
+# R297AL Card A - global 0xb0cc1c writer census
+
+You are a static reverse-engineering executor on t628. Requested budget: 80 turns. Deliver as soon as a reproducible result exists. Do not launch gamemd.exe. Do not use whole-.text detail disassembly. Do not edit gate files, FACT_INDEX, CR invariants or the four pieces.
+
+Question: is the write producer of global 0xb0cc1c located at 0x6d0081, and is it the unique direct writer. H1: 0x6d0081 is a direct store to 0xb0cc1c, a whole-file byte and operand-token census finds exactly one direct store, and the containing ret-bounded body has a distinct decoded direct in-edge set. H2: 0x6d0081 is not a direct store or the global has multiple direct writers or no resolved in-edge distinction. The distinguishing observation is one reproducible census that prints the exact instruction at 0x6d0081, all decoded references to 0xb0cc1c from the TSV, PE byte anchors for each site, ret-bounded body boundaries, exact decoded E8 and E9 in-edges for the writer body, and the matching operand-token count as a cross-check.
+
+Corpus:
+/home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e rows 1392706 columns addr/bytes/mnemonic/operands.
+PE:
+/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 image base 0x400000, .text VA 0x401000 raw offset 0x1000 raw size 0x3e0000, .data VA 0x812000 raw size 0x6c000 so 0xb0cc1c is uninitialized BSS with no file byte.
+
+Method and once-only evidence command: write one Python script at /home/t628/projects/ra2-campaign-forge/_r297al/cardA/evidence.py that performs one streaming TSV pass plus bounded PE seeks and emits all evidence in one file _r297al/cardA/result.txt. In that one run collect:
+1. Every TSV row whose decoded operands contain the absolute token 0xb0cc1c, with row address, bytes, mnemonic, operands. Classify each as direct write if the mnemonic is mov and operands end with comma 0xb0cc1c, direct read if operands contain dword ptr [0xb0cc1c] as the source, other otherwise. Print exact counts of write/read/other. Verify whether 0x6d0081 is present and print its row verbatim.
+2. For the ret-bounded body containing 0x6d0081, walk backward and forward to nearest ret rows in address order. Print body start, body end, row count, byte count from start to end, all rows within plus/minus 12 rows around 0x6d0081, and the raw PE bytes at 0x6d0081 with 16 byte window starting at the same address. Verify with the instruction bytes in the TSV row whether the opcode is a3 and the displacement is 1c cc b0 00.
+3. Across all TSV rows compute exact decoded E8 and E9 in-edges to the body start and to 0x6d0081: decode rel32 from site address plus 5 plus signed disp and compare to each target. Print the caller list with site address, bytes, mnemonic, operands and decoded target. Separately print operand-token endpoint hits for each target and explain discrepancies. Do not call an indirect edge a direct edge.
+4. Count exact decoded E8 and E9 instructions in the body, and list any other direct writes to 0xb0cc1c inside the body. Print direct call count and whether the writer body is an isolated producer or part of a larger dispatcher.
+5. Controls: print PE bytes at 0x6cfd20 as a positive byte anchor 89 14 8d 78 cb b0 00, print PE bytes at 0x6cfd28 as a negative nop control, print a fake global 0xb0cc1d token census and verify it differs from 0xb0cc1c, print source sha256, result row count, CR count and backtick count for result text.
+
+Verdict discipline: choose H1 or H2 only from emitted output. Final files: _r297al/cardA/evidence.py, _r297al/cardA/result.txt, _r297al/cardA/SUMMARY_A.md with verdict, exact counts, byte anchors, controls, hashes and requested-versus-actual turn count if available. All files LF only, zero CR and zero backticks.
