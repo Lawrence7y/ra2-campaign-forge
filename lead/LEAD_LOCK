@@ -13160,3 +13160,42 @@ R323-S3 static closure. Q1 H2: the corrected strict body of 0x7d13bf is 29 rows 
 - 锚点：语料 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，1392706 行失败 0；PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476。关键字节：0x7cda0e 6a18、0x7cda10 e81bbaffff、0x7cda15 8bf8、0x7cda1a 7508、0x7cda38 893e、0x7d06c6 8b44240c、0x7d06d2 a3c882b700、0x7d06e8 a1c882b700。
 - 调度与复算：免费 HY4 任务 2142 申请 80 轮实际 10 轮、2143 申请 80 轮实际 26 轮，均成功无 OVERTIME；主会话 _r350/lead_recompute.txt 73/73 PASS，规则 D 独立复算更正卡面 0x7cda15/0x7cda1a 字节与三处 caller 体行数，两卡实质裁定均维持。
 - 卫生：无 gamemd 启动、无整段 detail、无动态推断、无孤儿取证进程，门禁/FACT_INDEX 未改。证据 _r350/EVIDENCE_R350.md。
+
+
+## YR · R17 第 351 轮（2026-12-05）· 0x7c93e8 释放链与 0x87c2a8 唯一写入者收口
+- 问题：0x7cda3c 调用的 0x7c93e8 是析构式释放还是候选初始化；0x87c2a8 索引表族是否只有 0x7cd9f5 一处写入。区分观察：精确 ret 体边界、E8 与 IAT 调用、压栈与分支、store 行；全库字面量扫描加 capstone 访问标记与假地址负控。
+- 裁定 A 卡面 H3 经主会话更正为函数级 H1：精确 0x7c93e8..0x7c9416 20 行内零 store零 IAT，四 E8 为 0x7c93f3 key 9 到 0x7cd9f5、0x7c93f9 esi 到 0x7cf7bd、0x7c9406 esi/eax 到 0x7cf7e8、0x7c940d key 9 到 0x7cda56；完整函数延至 0x7c942f，有第二 key 9 的 0x7cda56 调用与 0x7c9428 HeapFree 槽 0x7e127c hint 415。0x7cf7bd..0x7cf7e7 是固定 0x14 字节记录查找，miss 返回 xor eax,eax。静态语义支持释放链，不声称分支实际执行。
+- 裁定 B H1：0x87c2a8 全库四处字面引用全是读或取址，唯一索引族写入是 0x7cda38 893e mov dword ptr [esi],edi，esi 来自 0x7cda04 lea esi,[eax*4+0x87c2a8] 且途中未重定义；假目标 0x87c2a7/0x87c2a9 零行。全库无 a3 moffs 直写。
+- 锚点：语料 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，1392706 行失败 0；PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476。关键字节：0x7c93f3 e8fd450000、0x7c9428 ff157c127e00、0x7cda04 8d3485a8c28700、0x7cda38 893e。
+- 调度与复算：免费 HY4 任务 2145 申请 80 轮实际 7 轮、2146 申请 80 轮实际 42 轮，均成功无 OVERTIME；主会话 _r351/lead/lead_recompute.txt 48/48 PASS，规则 D 独立复算更正 A 卡的函数边界并维持两卡字节证据。
+- 卫生：无 gamemd 启动、无整段 detail、无动态推断、无孤儿取证进程，门禁/FACT_INDEX 未改。证据 _r351/EVIDENCE_R351.md。
+
+
+## YS · R17 第 352 轮（2026-12-05）· 0x7cf7e8 全局写入与 0x7cf7bd 表描述符定性
+- A H2：0x7cf7e8..0x7cfb12 264 行，四处绝对写入 0xb78b88/0xb78b8c/0xb78b90/0xb78b94；调用 0x7ca090、VirtualFree 两处、HeapFree 一处；静态证据，不声称运行期释放。
+- B H2：0x7cf7bd..0x7cf7e7 14 行固定 0x14 步长；0xb78b94 计数，0xb78b98 基址；0x7c93e8 仅传 esi key；全局写入不来自 0x7cd9f5 allocator family。
+- 主会话复算 31/31 PASS，审计等价复算 14/14 PASS；审计 2150 有 OVERTIME 标记，结论 CONFIRM 已复算后采信。
+- 免费 HY4 执行卡 2148 申请 80 轮实际 17 轮，2149 申请 80 轮实际 30 轮，均成功无 OVERTIME；跨家族审计 2150 实际 27 轮并有 OVERTIME。
+- 卫生：门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，CR 保持。
+
+
+## YT · R17 第 353 轮（2026-12-05）· 0x7c93e8 调用者上下文与 0x7ca090 辅助函数定性
+- A H2：0x7c93e8 的 172 个 E8 调用点键形态不一，immediate_9=0、register_derived=146、stack_derived=10、unknown=16，否定单一 producer family；函数体 0x7c93e8..0x7c942f 29 行两 ret，三处 push 9 与直接调用 0x7cd9f5、0x7cda56、0x7cf7bd、0x7cf7e8。
+- B H2：0x7ca090..0x7ca1ee 首 ret 113 行，零 IAT 释放调用、零释放家族直接调用、18 处指针相对存储、零全局绝对与表族存储，语料 E8 调用点 188；0x7ca1d8 线性 E8 属跳转表数据。
+- 主会话复算 47/47 PASS，审计等价复算 6/6 PASS；免费 HY4 2152/2153 实际 13/31 轮，审计 2154 实际 26 轮，均无 OVERTIME。
+- 卫生：门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，CR 保持。
+## YU · R17 第 354 轮（2026-12-05）· gamemd 静态 0x7ca090 调用族与跳转表复核
+R354 业务主攻：0x7ca090 的 188 个 E8 调用者是否同族，0x7ca1d8 跳转表是否触达释放族。执行卡 2156 实耗 25/80 轮，交付 _r354/cardA，判 H2 混合调用族：register derived 183、immediate 4、stack derived 1、other 0，28 种调用后形状、129 个 ret 界定区域，锚点调用 0x7cfad6 位于函数 0x7cf7e8。执行卡 2157 实耗 20/80 轮，交付 _r354/cardB，判 H2 内部路径：真实间接跳转表基 0x7ca0f0、0x7ca16c、0x7ca1d8、0x7ca1e8 共 12 个精确语料目标，释放族命中 0。主会话复算 _r354/lead/lead_recompute.txt 29/29 PASS。跨家族审计 2158 实耗 33/65 轮并记录 OVERTIME 9.2 分对 8.0 分预算，结论 REJECT 6/8；主会话 _r354/audit/lead_audit_recompute.txt 复算确认两项 FAIL：cardB 候选值误取两条指令字节而非 4B/8B 内存值，cardB result 缺显式 H1/H2/H3 判词；释放族排除结论独立复算仍成立，cardB 候选值格式作废。未启动 gamemd，未做动态推断，未对整段 .text 开 detail，未改门禁与 FACT_INDEX，无孤儿取证进程。
+
+
+## YV · R17 第 355 轮（2026-12-05）· 真实 PE 内存候选值重做与立即数调用点分族
+R355 业务主攻：修正 R354 审计确认的候选值格式缺陷，并分类四个立即数 key 调用点。免费 HY4 执行卡 2160 申请 80 轮实耗 19 轮，交付 _r355/cardA：四个 flagged 地址的真实 4B 值 0x5e08458b、0x0788068a、0x0788068a、0x0788068a，8B 候选亦全非节内地址、无精确 corpus 行、释放族命中 0，显式判 H2 internal-only；R354 的 0x68a 属两字节误取，作废。免费 HY4 执行卡 2161 申请 80 轮实耗 18 轮，交付 _r355/cardB：0x4a4798 与 0x52bbee、0x52bc60、0x52bd08 分属两个 ret 界定区域，后调用形态两种，判 H2 多族。跨家族审计 2162 实耗 22/65 轮，无 OVERTIME，CONFIRM 8/8；主会话复跑审计脚本核对 sha256 与八项 PASS。主会话独立复算 _r355/lead/lead_recompute.txt 36/36 PASS，审查结论 8/8 PASS。产物在 _r355/，全 LF、零 CR、零反引号。未启动 gamemd，未做动态推断，未对整段 .text 开 detail，未改门禁与 FACT_INDEX，无孤儿取证进程。
+## YW · R17 第 356 轮（2026-12-05）· 0x7ca090 参数来源与跳转表构造分族
+R356 业务主攻：追查 0x7ca090 调用点参数来源，并分类真实跳转表目标的游戏代码构造。免费 HY4 执行卡 2164 申请 80 轮，自报实耗 18 轮（harness num_turns 62），交付 _r356/cardA，判 H2：184 个非立即数站点共 53 种归一化来源形态，最高频形态 26 次占 14.2%，唯一栈派生站点 0x7da295 形态独立。免费 HY4 执行卡 2165 申请 80 轮，自报实耗 26 轮（harness num_turns 75），交付 _r356/cardB，判 H2：12 个目标同处区域 0x7ca090..0x7ca226，但分成 DIRECT_E8_CALL 与 LOCAL_REGISTER_OR_STACK_ONLY 两种构造签名各六个，全局写与 vtable 间接调用均为 0。主会话独立复算 _r356/lead/lead_recompute.txt 38/38 PASS。跨家族审计 2166 返回 REJECT 4/9，主会话审计复算 36/36 PASS 后判定为断言口径缺陷，两卡证据成立。产物全 LF、零 CR、零反引号。未启动 gamemd，未做动态推断，未对整段 .text 开 detail，未改门禁与 FACT_INDEX，无孤儿取证进程。
+
+## YX · R17 第 357 轮（2026-12-05）· 0x7ca090 生产者链与单一函数分族
+R357 业务主攻：追查 0x7ca090 的 26 个最高频参数形态站点上游生产者，并核验 12 个跳转表目标是否属于两个函数对象。免费 HY4 执行卡 2168 申请 80 轮，harness 51 轮，交付 _r357/cardA，判 H1：26 站全部字节解码与 PE/TSV 一致，producer 类 4 种、站点类 2 种，top 站点类 20 站，18 个具体 .data 全局基址全部有非零全语料 xref。免费 HY4 执行卡 2169 申请 80 轮，harness 34 轮，交付 _r357/cardB，判 H2：12 目标同处单一 ret 界定函数 0x7ca090..0x7ca226，6+6 两签名不分成两个函数对象，无仅 direct 组重复调用签名，起点 E8 xref 188。主会话独立复算 32/32 PASS。跨家族审计 2170（HY4 free）9/9 PASS CONFIRM，主会话审计复算 7/7 PASS。产物全 LF、零 CR、零反引号。未启动 gamemd，未做动态推断，未对整段 .text 开 detail，未改门禁与 FACT_INDEX，无孤儿取证进程。
+
+## YY · R17 第 358 轮（2026-12-05）· 18 全局基址分簇与节外 E8 目标
+R358 业务主攻：核验 R357 的 18 个 .data 全局基址是否构成由单一构造函数初始化的相邻对象，并解析 0x7ca090..0x7ca226 区域内共用的 E8 目标 0xf07d1e7e。免费 HY4 执行卡 2172 申请 80 轮，harness 12 轮，交付 _r358/cardA，判 H2：18 基址按 0x40 链成 9 簇每簇 2 个，top-3 仅 6，严格 c7 05 写在单一 ret 窗口最多覆盖 1 个簇内基址，不支持共享构造函数。免费 HY4 执行卡 2173 申请 80 轮，harness 15 轮，交付 _r358/cardB，判 H2：精确目标仅 1 处 0x7ca1d8，字节与 PE 一致，目标在节外且无导入 thunk；卡片披露 8 精确站点门槛未达，改用 9 个全语料节外目标类别。主会话独立复算 42/42 PASS，首版 mov 口径错误已修正并如实记录。跨家族审计 2174（HY4 free）REJECT 7/9，主会话复算确认两条 FAIL 为口径与已修正文件问题。产物全 LF、零 CR、零反引号。未启动 gamemd，未做动态推断，未对整段 .text 开 detail，未改门禁与 FACT_INDEX，无孤儿取证进程。
+

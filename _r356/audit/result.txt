@@ -1,0 +1,67 @@
+R356 AUDIT RESULT - read-only cross-family audit of cardA and cardB
+AUDITOR_FAMILY deepseek  ROLE auditor  MODE read-only  BINARY_LAUNCHED no  GAMEMD_LAUNCHED no
+AUDIT_CARD /home/t628/projects/ra2-campaign-forge/lead/next_re_20261117_r14/_cards/S356-R356-AUD.md
+SCRIPT /home/t628/projects/ra2-campaign-forge/_r356/audit/evidence.py
+CORPUS_PATH /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+CORPUS_SHA256_ACTUAL 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+CORPUS_SHA256_EXPECTED 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+CORPUS_SHA256_MATCH True
+CORPUS_PHYSICAL_ROWS_ACTUAL 1392706
+CORPUS_PHYSICAL_ROWS_EXPECTED 1392706
+CORPUS_BYTES 41996367
+PE_PATH /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+PE_SHA256_ACTUAL 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PE_SHA256_EXPECTED 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PE_SHA256_MATCH True
+PE_BYTES 4825360  IMAGE_BASE 0x400000  SIZE_OF_IMAGE 0x796000  SECTIONS 5  EXEC_SECTIONS .text
+CARD_A_PATH /home/t628/projects/ra2-campaign-forge/_r356/cardA/result.txt
+CARD_A_SHA256 2c533dced3b183874cf1428d701cad4c2fc7a00d784bc1c204b51214a064e18a
+CARD_B_PATH /home/t628/projects/ra2-campaign-forge/_r356/cardB/result.txt
+CARD_B_SHA256 a8e328abb27b39d808ff9d56c59054df815581e5f7b4aa204b46ccdf2abcbc3a
+
+CLAIM 1 PASS files exist, LF only, no CR, no backtick
+CLAIM 1 DETAIL A_exists=True A_size=60627 A_cr=0 A_backtick=0 A_lf_tail=True B_exists=True B_size=24761 B_cr=0 B_backtick=0 B_lf_tail=True
+CLAIM 1 REPRO python3 -c "d=open('_r356/cardA/result.txt','rb').read();e=open('_r356/cardB/result.txt','rb').read();print(len(d),d.count(b'\r'),d.count(b'\x60'),len(e),e.count(b'\r'),e.count(b'\x60'))"
+
+CLAIM 2 FAIL corpus and PE hashes and physical row count
+CLAIM 2 DETAIL corpus_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e corpus_expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e corpus_match=True corpus_bytes=41996367 physical_rows=1392706 expected_rows=1392706 cr_rows=0 four_field_errors=0 addr_format_errors=0 non_ascending_adjacent=0 pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 pe_expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 pe_match=True pe_bytes=4825360
+CLAIM 2 REPRO sha256sum _r281_lead/insn.tsv ra2bench/gamemd.exe; wc -l _r281_lead/insn.tsv
+
+CLAIM 3 FAIL card A enumerates 188 E8 sites, form counts 183/4/1/0
+CLAIM 3 DETAIL card_call_rows=188 corpus_e8_calls_to_0x7ca090=188 addr_sets_equal=True all_pe_tsv_match=True form_counts=register:183 immediate:4 stack:1 other:0 form_sum=188 row_backed_register=183 row_backed_stack=1 row_backed_immediate=0 r354_counts=register:183 immediate:4 stack:1 other:0 (from _r354/cardA/result.txt lines 7396-7399)
+CLAIM 3 REPRO grep -c '^call	' _r356/cardA/result.txt; grep '^argument_form_count' _r356/cardA/result.txt; grep '^argument_form_count' _r354/cardA/result.txt
+
+CLAIM 4 PASS card A one preceding-write row per register/stack site with normalized pattern and pattern stats
+CLAIM 4 DETAIL site_rows=184 register_rows=183 stack_rows=1 one_row_per_address=True addr_fields_ok=True write_found=prior:160 none:23 key_push:1 stack_site=007da295 stack_pattern=push dword ptr [ebp+IMM] distinct_patterns_recomputed=53 card_claim=53 distinct_including_stack=53 card_including_stack=53 top_pattern_recomputed=26 card=26 top_is_none_or_other=False sec4_rows=53 sec4_sum=184 sec4_set_equals_recompute=True
+CLAIM 4 REPRO awk -F'	' '$1=="site"&&($2=="register derived"||$2=="stack derived"){c[$10]++;n++}END{print n,length(c);for(k in c)if(c[k]>m){m=c[k];t=k}print m,t}' _r356/cardA/result.txt
+
+CLAIM 5 FAIL card A ends with explicit VERDICT line and controls section
+CLAIM 5 DETAIL last_line='VERDICT H2' verdict_count=1 controls_section=True control_passes=9/9 controls_all_pass=True control_names=hash_tsv,hash_pe,row_count,parse_failures_zero,image_base,r354_form_counts,pe_tsv_bytes_at_all_emitted_call_sites,fake_target_negative,site_plus_one_negative
+CLAIM 5 REPRO tail -1 _r356/cardA/result.txt; grep -n '^## 8 controls' _r356/cardA/result.txt; grep -c '^control	' _r356/cardA/result.txt
+
+CLAIM 6 PASS card B four table bases, twenty slots, twelve targets, exact four-byte PE values
+CLAIM 6 DETAIL slot_counts={8167664: 4, 8167788: 8, 8167896: 4, 8167912: 4} reported=20 pe_exact_4byte=20/20 slot_mismatches=NONE value_equals_le_bytes=True bases_in_card=0x7ca0f0 0x7ca16c 0x7ca1d8 0x7ca1e8 derived_targets_from_slots=12 sec4_targets=12 sets_equal=True REAL_TARGET_COUNT=12 targets_have_corpus_row_and_matching_first_byte=True
+CLAIM 6 REPRO sed -n '/^SECTION 3/,/^SECTION 4/p' _r356/cardB/result.txt; sed -n '/^TARGET	BASE/p' _r356/cardB/result.txt
+
+CLAIM 7 FAIL card B region, first-sixteen-row bodies, signatures, distinct counts for twelve targets
+CLAIM 7 DETAIL windows=12 body_matches_corpus_prefix=12/12 body_row_lens=0x7ca12c:16,0x7ca150:16,0x7ca1cf:16,0x7ca1bc:16,0x7ca1b4:16,0x7ca1ac:16,0x7ca1a4:16,0x7ca19c:16,0x7ca194:16,0x7ca1f0:16,0x7ca1fc:16,0x7ca210:11 distinct_regions_recomputed=1 card=1 distinct_signatures_recomputed=2 card=2 signature_members=DIRECT_E8_CALL:6,LOCAL_REGISTER_OR_STACK_ONLY:6 declared_members_partition_ok=False region_value=0x7ca090..0x7ca226 note_body_cap_is_region_end_for_0x7ca210_rows=11
+CLAIM 7 REPRO grep -c '^WINDOW_TARGET' _r356/cardB/result.txt; grep '^DISTINCT_' _r356/cardB/result.txt; grep '^SIGNATURE_CLASS' _r356/cardB/result.txt
+
+CLAIM 8 PASS card B explicit VERDICT line and controls section
+CLAIM 8 DETAIL verdict_lines=['VERDICT H2'] verdict_position_from_end=4 trailing_nonempty=NO_BRANCH_TAKEN_CLAIM	TRUE controls_section=True section8_control_rows=TSV_HASH_MATCH=PASS,PE_HASH_MATCH=PASS,IMAGE_BASE_MATCH=PASS,TSV_ROW_COUNT_MATCH=PASS,FAKE_CONTROLS_ALL_PASS=PASS,HASHES_AND_ROWS=PASS,PE_TSV_BYTES=PASS,FAKE_CONTROLS=PASS,STATIC_EVIDENCE_DECIDES=PASS controls_all_pass=True
+CLAIM 8 REPRO grep -n '^VERDICT H' _r356/cardB/result.txt; sed -n '/^SECTION 8/,$p' _r356/cardB/result.txt
+
+CLAIM 9 FAIL both cards report control outcomes; no fake-target false positives
+CLAIM 9 DETAIL A_explicit_pos_neg_lines=6 A_sample=fake_target_negative_control	PASS A_controls=True B_positive_or_negative_word_count=0 B_fake_slot=20/20 B_fake_target=12/12 B_all_fake_pass=PASS B_positive_agreement_first_byte=None fake_target_false_positives=['0x7ca12c', '0x7ca150', '0x7ca1cf', '0x7ca1bc', '0x7ca1b4', '0x7ca1ac', '0x7ca1a4', '0x7ca19c', '0x7ca194', '0x7ca1f0', '0x7ca1fc', '0x7ca210'] fake_site_plus_one_false_positives=NONE 0x7ca091_is_e8_call=False B_WORDING_CAVEAT=B uses FAKE_/SLOT_PLUS_ONE/TARGET_PLUS_ONE labels only; it does not print the words positive or negative
+CLAIM 9 REPRO grep -ci 'positive\|negative' _r356/cardA/result.txt _r356/cardB/result.txt; grep 'CONTROL_PASS_COUNT\|CONTROLS_ALL_PASS' _r356/cardB/result.txt
+
+CLAIMS_PASS 4/9  CLAIMS_FAIL 5
+
+CAVEATS_NON_BLOCKING
+C3_IMMEDIATE_SITES_AGGREGATE_ONLY card A lists per-site rows only for the 183 register and 1 stack site; the 4 immediate sites appear only in the count line, so the value 4 is consistent with R354 but not row-rederivable from card A alone
+C4_NONE_IS_A_PATTERN card A counts the 23 write-not-found sites under the literal pattern name none, which inflates distinct_pattern_count to 53; it is disclosed as a listed pattern row with fraction 0.125683 and the top pattern 26 is unaffected
+C7_BODY_ROW_COUNT 11 of the 12 bodies carry exactly 16 rows; 0x7ca210 carries 11 because the enclosing ret-bounded region ends at 0x7ca226, and card B does not print the 16-row cap rule
+C9_CARD_B_LABELING card B states controls as FAKE_SLOT_CONTROL_PASS_COUNT 20/20, FAKE_TARGET_CONTROL_PASS_COUNT 12/12, FAKE_CONTROLS_ALL_PASS PASS and positive agreement PE_TSV_FIRST_BYTE_AGREEMENT 12/12, but never uses the words positive or negative, which R354 and R355 both did; this claim is scored on substance, not on wording
+
+FINAL VERDICT REJECT
+VERDICT_RULE CONFIRM only if all nine claims PASS; any FAIL yields REJECT

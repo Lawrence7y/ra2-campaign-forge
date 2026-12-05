@@ -53325,3 +53325,44 @@ Q1 卡面 H1、窄义裁定：0x7c9484 的体 0x7c946e..0x7c94bb 共 30 行，�
 - R350 S350-R350-A verdict H2: the 0x7cd9f5 ret-bounded body 0x7cd9f4..0x7cda55 has 38 inclusive rows. The 0x18-byte allocation result edi is stored once at 0x7cda38 893e mov dword ptr [esi],edi with offset 0; no esi+4/8/12/16/20 stores and no global table store exist. Allocation test 0x7cda18 test edi,edi and 0x7cda1a jne 0x7cda24 send failure to 0x7cda1c with no table write. IAT calls are 0x7cda32 InitializeCriticalSection slot 0x7e11f4 hint 426 and 0x7cda4d EnterCriticalSection slot 0x7e11e8 hint 102. 0x87c2a8 refs 0x7cd9fc and 0x7cda04 are compare and lea only; 0x87c2a0 appears at IAT slot 0x7cd933 outside the body.
 - R350 S350-R350-B verdict H2: global callback pointer 0xb782c8 has four corpus refs with one write at 0x7d06d2 a3c882b700 mov dword ptr [0xb782c8],eax in body 0x7d0681..0x7d06e1, 44 rows. Value source is 0x7d06c6 mov eax,[esp+0xc], not an import slot; no IAT call in writer body. Three E8 edges to 0x7d06e8 are 0x7c9461, 0x7d1063 and 0x7d33df; result handling differs as 85c0;59;75de, 85c0;59;0f8504ffffff and 85c0;59;7414 inclusive body rows 16/125/54, corrected from card reported 17/126/55.
 - Anchors: TSV sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e, 1392706 rows, 0 parse failures; PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476. Key bytes: 0x7cda0e 6a18, 0x7cda10 e81bbaffff, 0x7cda15 8bf8, 0x7cda1a 7508, 0x7cda38 893e, 0x7cda32 ff15f4117e00, 0x7cda4d ff15e8117e00, 0x7d06c6 8b44240c, 0x7d06d2 a3c882b700, 0x7d06e8 a1c882b700.
+
+
+## §1685
+- R351 S351-R351-A verdict H3 as written, corrected by lead to function-level H1: exact 0x7c93e8..0x7c9416 has 20 rows, four E8 calls, zero IAT calls and zero stores. The full function extends to 0x7c942f with two rets, two calls to 0x7cda56 with key 9 and the IAT HeapFree call 0x7c9428 slot 0x7e127c hint 415. The lookup helper 0x7cf7bd..0x7cf7e7 reads global 0xb78b94 and 0xb78b98, walks fixed 0x14-byte records and returns zero on miss. No runtime claim.
+- R351 S351-R351-B verdict H1: only 0x87c2a8 indexed-family write is 0x7cda38 893e mov dword ptr [esi],edi, resolved from 0x7cda04 lea esi,[eax*4+0x87c2a8]. Literal scan yields four rows, all read or address-only; fake targets 0x87c2a7 and 0x87c2a9 yield zero. Anchors: TSV sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e 1392706 rows 0 parse failures; PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476. Key bytes: 0x7c93f3 e8fd450000, 0x7c93f9 e8bf630000, 0x7c9406 e8dd630000, 0x7c940d e844460000, 0x7c9428 ff157c127e00, 0x7cda38 893e, 0x7cda04 8d3485a8c28700.
+
+
+## §1686
+- R352 主攻静态：0x7cf7e8 完整首 ret 函数体 0x7cf7e8..0x7cfb12 264 行，含四处绝对全局写入 0xb78b94、0xb78b8c、0xb78b90、0xb78b88； verdict H2 global mutation。直接调用 0x7ca090，IAT VirtualFree 槽 0x7e1290 hint 703 两处，IAT HeapFree 槽 0x7e127c hint 415 一处；不声称运行期释放成功。
+- R352 表查找：0x7cf7bd..0x7cf7e7 14 行，固定 0x14 步长，0xb78b94 为计数、0xb78b98 为基址；0x7c93e8 调用只 push esi 作为 key，全局不由 allocator family 写入。Card B verdict H2 partial relation。
+- 锚点：0x7cfae1 ff0d948bb700、0x7cfaf8 890d8c8bb700、0x7cfb03 a3908bb700、0x7cfb08 8935888bb700、0x7cfad6 e8b5a5ffff、0x7cfaac ff157c127e00、0x7cf7bd a1948bb700、0x7cf7e7 c3。
+- 复算：_r352/lead/lead_recompute.txt 31/31 PASS；_r352/audit/lead_audit_recompute.txt 14/14 PASS；免费 HY4 2148/2149 实际 17/30 轮且无 OVERTIME，跨家族审计 2150 实际 27 轮并标记 OVERTIME，结论须经主会话复算后采信。
+- 证据：_r352/cardA/result.txt、_r352/cardB/result.txt、_r352/audit/result.txt。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## §1687
+- R353 主攻静态：0x7c93e8 的 172 个 E8 调用点键形态为 immediate_9=0、other_immediate=0、register_derived=146、stack_derived=10、unknown=16，调用后分支上下文不一，裁定 H2 mixed contexts；函数体 0x7c93e8..0x7c942f 共 29 行两 ret，三处 push 9 在 0x7c93f1/0x7c940b/0x7c9417，IAT HeapFree 0x7c9428 槽 0x7e127c hint 415。
+- R353 0x7ca090 裁定 H2 内部辅助函数：体 0x7ca090..0x7ca1ee 首 ret 113 行，零 IAT 释放调用、零释放家族直接调用、18 处指针相对存储、零全局绝对与表族存储，语料 E8 调用点 188；0x7ca1d8 的线性 E8 属跳转表数据。
+- 锚点：0x7c93e8 56、0x7c93f1 6a09、0x7c9428 ff157c127e00、0x7c942f c3、0x7ca090 55、0x7ca1d8 e8a17c00f0、0x7ca1ee c3。
+- 复算：_r353/lead/lead_recompute.txt 47/47 PASS，_r353/audit/lead_audit_recompute.txt 6/6 PASS；免费 HY4 2152/2153 实际 13/31 轮，审计 2154 实际 26 轮，均成功无 OVERTIME。
+- 证据：_r353/EVIDENCE_R353.md。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## §1688 R354 static caller and jump-table closeout
+The R354 static question was whether 0x7ca090 callers share one dispatch pattern and whether jump-table data near 0x7ca1d8 reaches a release helper. Card A task 2156 used 25 of 80 turns and found H2 mixed families across 188 callers. Card B task 2157 used 20 of 80 turns and found H2 internal-only with 12 real table targets and zero release-family hits. Auditor task 2158 used 33 of 65 turns with overtime and returned REJECT 6 of 8; lead recompute confirmed the two FAILs and voided cardB candidate formatting while retaining the release-family exclusion. Lead recompute passed 29 of 29 checks. All products are in _r354 with LF only and zero backticks. Next static work should use correct PE memory reads to redo the flagged-address candidate table and resolve the 183 register-derived and 1 stack-derived argument forms at call sites.
+
+
+## §1689
+- R355 主攻静态：任务 2160 实耗 19/80 轮，重做 R354 flagged-address 候选值。四个地址 0x7ca1e8、0x7ca1f0、0x7ca1fc、0x7ca210 的真实 PE 4B 值依次为 0x5e08458b、0x0788068a、0x0788068a、0x0788068a；R354 的 0x68a 仅取两条指令字节，真实值应为 0x0788068a。全部候选非可执行节内地址、无精确 corpus 行、释放族命中 0，判 H2 internal-only；0x7ca0e4 的 jmp dword ptr [ecx*4+0x7ca1e8] 与跳转表数据一致。
+- R355 任务 2161 实耗 18/80 轮，分类四个立即数 key 调用点：0x4a4798 位于区域 0x4a4772 到 0x4a4825，key 0x89f990，后调用形态 test eax,eax、test edi,edi、je、je；0x52bbee、0x52bc60、0x52bd08 位于区域 0x52bb94 到 0x52c409，key 分别 0x886380、0x885780、0x885180，形态均为 jns +0x1a。不同区域数 2、不同形态数 2，判 H2 多族。
+- 审计 2162 实耗 22/65 轮，无 OVERTIME，CONFIRM 8/8；主会话复跑审计脚本逐项匹配并核对两份产物 sha256。主会话独立复算 36/36 PASS。证据 _r355/EVIDENCE_R355.md。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## §1690
+- R356 主攻静态：任务 2164 自报 18/80 轮（harness num_turns 62），交付 _r356/cardA，判 H2。0x7ca090 的 188 个 E8 调用点为立即数 4、寄存器派生 183、栈派生 1、其他 0；184 个非立即数站点共 53 种归一化来源形态，最高频形态 lea eax, [eax + esi*IMM + IMM] 出现 26 次，占 183 的 14.2%，远低于 H1 的 60% 门槛。唯一栈派生站点 0x7da295 使用 push dword ptr [ebp + 0x14]，十六行窗口内无前序写，形态与全部寄存器站点不同。
+- R356 任务 2165 自报 26/80 轮（harness num_turns 75），交付 _r356/cardB，判 H2。来自 0x7ca0f0、0x7ca16c、0x7ca1d8 三个真实跳转表基址的 12 个目标，以及作为对照基的 0x7ca1e8，同处一个 ret 界定区域 0x7ca090..0x7ca226，但分成两种构造签名：DIRECT_E8_CALL 六个，LOCAL_REGISTER_OR_STACK_ONLY 六个；绝对全局写 0、vtable 式间接调用 0、二者皆无 12。
+- 主会话独立复算 _r356/lead/lead_recompute.txt 38/38 PASS，逐项重验 188 个调用地址与字节、184 个前序写、53 种形态、12 个目标集合与 R355 对照基 4B 值。跨家族审计 2166 返回 REJECT 4/9，主会话 _r356/audit/lead_audit_recompute.txt 复算 36/36 PASS，判定五项 FAIL 均为审计断言逻辑或措辞口径问题，非证据缺陷。证据 _r356/EVIDENCE_R356.md。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## §1691
+- R357 主攻静态：任务 2168（HY4 free，harness 51 轮，申请 80 轮）交付 _r357/cardA，判 H1。0x7ca090 的 26 个最高频 lea eax,[eax+esi*4+4] 调用点全部由 PE 与 TSV 字节解码证实。产出类 4 种，最高频 eax,dword ptr [GLOBAL] 46 步；站点类 2 种，esi,eax 加 eax,dword ptr [GLOBAL] 覆盖 20 站，esi,dword ptr [esp+IMM] 加 eax,dword ptr [GLOBAL] 覆盖 6 站。26 站均含具体全局基址，18 个基址全在未初始化 .data 尾段，全语料 xref 数 7 至 114，非零。
+- R357 任务 2169（HY4 free，harness 34 轮，申请 80 轮）交付 _r357/cardB，判 H2。12 个真实跳转表目标全部处于单一 ret 界定区域 0x7ca090..0x7ca226，四个 ret 行。六个 DIRECT_E8_CALL 与六个 LOCAL_REGISTER_OR_STACK_ONLY 同处一个函数窗口，且都包含同一 E8 目标 0xf07d1e7e，无 IAT 匹配；没有仅属于 direct 组的重复调用或导入签名。绝对全局写 0、vtable 式间接调用 0。函数起点 0x7ca090 的全语料交叉引用为 188 E8、0 E9、0 FF25。
+- 六个字面 slot+1/start+1 假对照与真实语料行碰撞，已披露并从判定门禁排除，严格无行假对照 24/24 PASS。主会话独立复算 _r357/lead/lead_recompute.txt 32/32 PASS；跨家族审计任务 2170 返回 9/9 PASS CONFIRM，主会话审计复算 7/7 PASS。证据 _r357/EVIDENCE_R357.md。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## §1692
+- R358 主攻静态：任务 2172（HY4 free，harness 12 轮，申请 80 轮）交付 _r358/cardA，判 H2。R357 的 18 个具体 .data 全局基址按 0x40 字节链式聚成 9 簇，每簇 2 个；top-3 簇共 6 个基址，未达 H1 门槛 12。严格 c7 05 绝对立即数写在一个 ret 界定窗口内最多写 1 个簇内基址，未达 H1 门槛 3，故不支持单一共享构造函数解释。
+- R358 任务 2173（HY4 free，harness 15 轮，申请 80 轮）交付 _r358/cardB，判 H2。0xf07d1e7e 精确调用仅 1 处，位于 0x7ca1d8，字节 e8a17c00f0；有符号位移与 capstone 解码一致，PE 与 TSV 字节一致，目标不在任何 PE 节，372 个导入 thunk 精确匹配 0。卡片明确披露 8 精确站点门槛未达（实测 1），H2 依据放宽到全语料 9 个节外调用目标类别，均无导入 thunk 与绝对写行。
+- 主会话独立复算 _r358/lead/lead_recompute.txt 42/42 PASS；首版因把全部 mov 计为写而产生 1 条 FAIL，已改用严格 c7 05 写定义并对齐 ret 边界后复算通过。跨家族审计任务 2174（HY4 free，29/65 轮）REJECT 7/9，主会话复算判定两条 FAIL 分别为已披露的阈值口径差异与已修正的复算文件问题。证据 _r358/EVIDENCE_R358.md。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。

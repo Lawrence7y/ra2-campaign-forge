@@ -1,0 +1,77 @@
+=== S351-R351-B EVIDENCE ===
+Method: one streaming TSV pass; one PE parse; capstone detail only on small literal candidate set.
+
+--- 1. INPUT HASHES AND PE METADATA ---
+TSV sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=True
+PE sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True
+PE image_base=0x400000
+PE section_table:
+  .text    VA=0x1000 VSize=0x3df38d RawOff=0x1000 RawSize=0x3e0000
+  .rdata   VA=0x3e1000 VSize=0x30074 RawOff=0x3e1000 RawSize=0x31000
+  .data    VA=0x412000 VSize=0x367be4 RawOff=0x412000 RawSize=0x6c000
+  .rsrc    VA=0x77a000 VSize=0x18128 RawOff=0x47e000 RawSize=0x19000
+  .detour  VA=0x793000 VSize=0x2718 RawOff=0x497000 RawSize=0x3000
+TSV physical_lines=1392706 expected=1392706 match=True
+TSV parse_failures=0
+
+--- 2. ALL CORPUS ROWS WITH LITERAL OPERAND SUBSTRING 0x87c2a8 ---
+addr	bytes	mnemonic	operands	classification
+classification rule: write if store-family mnemonic with memory destination or opcode a3/89/c7/aa/ab variants; address-only for lea/mov-imm; read otherwise.
+7cd991	bea8c28700	mov	esi, 0x87c2a8	address-only (immediate to register)
+7cd9fc	833c85a8c2870000	cmp	dword ptr [eax*4 + 0x87c2a8], 0	read
+7cda04	8d3485a8c28700	lea	esi, [eax*4 + 0x87c2a8]	address-only (lea)
+7cda5c	ff3485a8c28700	push	dword ptr [eax*4 + 0x87c2a8]	read
+literal_row_count=4
+
+--- 3. STORE-FAMILY ROWS WITH LITERAL + CAPSTONE DETAIL TARGET RESOLUTION ---
+addr=7cd991 bytes=bea8c28700 mnemonic=mov ops=esi, 0x87c2a8 capstone=mov esi, 0x87c2a8 operands=imm=0x87c2a8
+addr=7cd9fc bytes=833c85a8c2870000 mnemonic=cmp ops=dword ptr [eax*4 + 0x87c2a8], 0 capstone=cmp dword ptr [eax*4 + 0x87c2a8], 0 operands=[index=eax*4 + disp=0x87c2a8]; imm=0x0
+addr=7cda5c bytes=ff3485a8c28700 mnemonic=push ops=dword ptr [eax*4 + 0x87c2a8] capstone=push dword ptr [eax*4 + 0x87c2a8] operands=[index=eax*4 + disp=0x87c2a8]
+detail_disp_candidates=0
+a3_direct_store_rows_to_0x87c2a8=0
+CANDIDATE (indirect resolved) addr=7cda38 bytes=893e mnemonic=mov ops=dword ptr [esi], edi capstone=mov dword ptr [esi], edi target=[base=esi + disp=0x0] ; RESOLVED: base=esi disp=0x0; esi resolved from 0x7cda04 lea esi, [eax*4 + 0x87c2a8] -> effective target [eax*4 + 0x87c2a8]
+total_candidates=1
+
+--- 4. CONTAINING RET-BOUNDED BODY AND BRANCH PATH FOR EACH CANDIDATE ---
+BODY for store 7cda38: entry=0x7cd9f5 ret=0x7cda55 row_count=37
+  entry_row: 7cd9f5	55	push	ebp
+  7cda0b	753e	jne	0x7cda4b
+  7cda1a	7508	jne	0x7cda24
+  7cda30	750a	jne	0x7cda3c
+  7cda38	893e	mov	dword ptr [esi], edi   <== STORE
+  7cda3a	eb06	jmp	0x7cda42
+  7cda55	c3	ret	
+  dataflow: esi set at 0x7cda04 lea esi,[eax*4+0x87c2a8]; no intervening esi redefinition on path to 0x7cda38
+  address-only row 0x7cd991 mov esi,0x87c2a8 belongs to DIFFERENT body (0x7cd989..0x7cd9f4); that body has no store to [esi], only reads (mov eax,[esi] 0x7cd996; push [esi] 0x7cd9bf)
+  branches_in_body:
+    0x7cda0b 0x7cda4b target=0x7cda4b inside_body=True
+    0x7cda1a 0x7cda24 target=0x7cda24 inside_body=True
+    0x7cda30 0x7cda3c target=0x7cda3c inside_body=True
+    0x7cda3a 0x7cda42 target=0x7cda42 inside_body=True
+
+--- 5. FAKE TARGET CONTROLS AND DECODER SANITY ---
+FAKE 0x87c2a7 literal_rows=0 (expected 0)
+FAKE 0x87c2a7 PASS=True
+FAKE 0x87c2a9 literal_rows=0 (expected 0)
+FAKE 0x87c2a9 PASS=True
+KNOWN STORE 7cda38 bytes=893e decoded: mov dword ptr [esi], edi
+KNOWN STORE memory_operand_count=1 base=esi disp=0x0 (expected base=esi disp=0, NOT global constant)
+DECODER SANITY PASS=True
+
+--- 6. EXPLICIT CONTROLS ---
+BYTE_CHECK addr=7cda38 file_off=0x3cda38 tsv=893e pe=893e match=True
+POSITIVE CONTROL (known store 0x7cda38 counted): True
+NEGATIVE CONTROL (fake targets 0x87c2a7/0x87c2a9 zero literal rows): True
+HASH+ROW CONTROL: True
+PE HASH CONTROL: True
+PE/TSV BYTE AGREEMENT CONTROL: True
+ALL CONTROLS PASS=True
+A3 DIRECT-STORE SCAN CONTROL (zero a3 moffs stores to 0x87c2a8): True
+
+--- VERDICT INPUT ---
+literal_reference_rows=4 (cmp=1, lea=1, mov-imm=1, push=1; all read/address-only)
+store_family_literal_rows_by_opcode=3 (false positives filtered by capstone access flags)
+write_candidates=1 (direct-disp=0, indirect-resolved=1)
+candidate_addresses=7cda38
+distinct_write_bodies=1 (all 7cda38 in body 7cd9f5..7cda55)
+

@@ -1,0 +1,97 @@
+R351 LEAD RECOMPUTE (static, one bounded TSV pass, one PE parse)
+ASSERT tsv_hash PASS 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+ASSERT pe_hash PASS 
+ASSERT image_base PASS 0x400000
+ASSERT tsv_lines PASS 1392706
+ASSERT parse_failures_zero PASS 0
+SECTIONS [('.text', '0x401000', '0x3df38d', '0x3e0000', '0x1000'), ('.rdata', '0x7e1000', '0x30074', '0x31000', '0x3e1000'), ('.data', '0x812000', '0x367be4', '0x6c000', '0x412000'), ('.rsrc', '0xb7a000', '0x18128', '0x19000', '0x47e000'), ('.detour', '0xb93000', '0x2718', '0x3000', '0x497000')]
+ASSERT cardA_body_rows PASS count=20
+ASSERT cardA_body_entry PASS 
+ASSERT cardA_body_end_ret PASS 
+ASSERT cardA_direct_call_count PASS ['0x7c93f3', '0x7c93f9', '0x7c9406', '0x7c940d']
+ASSERT cardA_rel_7c93f3 PASS e8fd450000 -> 0x7cd9f5 vs 0x7cd9f5
+ASSERT cardA_pe_tsv_7c93f3 PASS e8fd450000 vs e8fd450000
+ASSERT cardA_rel_7c93f9 PASS e8bf630000 -> 0x7cf7bd vs 0x7cf7bd
+ASSERT cardA_pe_tsv_7c93f9 PASS e8bf630000 vs e8bf630000
+ASSERT cardA_rel_7c9406 PASS e8dd630000 -> 0x7cf7e8 vs 0x7cf7e8
+ASSERT cardA_pe_tsv_7c9406 PASS e8dd630000 vs e8dd630000
+ASSERT cardA_rel_7c940d PASS e844460000 -> 0x7cda56 vs 0x7cda56
+ASSERT cardA_pe_tsv_7c940d PASS e844460000 vs e844460000
+ASSERT cardA_store_count_zero PASS capstone-based check below is authoritative
+CARD_A_MEMORY_FIRST_OPERAND_ROWS []
+ASSERT cardA_store_via_capstone_zero PASS []
+ASSERT cardA_function_two_rets PASS ['0x7c9416', '0x7c942f']
+ASSERT cardA_function_end PASS 
+CARD_A_FUNCTION_BRANCHES [('0x7c93ef', 'je', '0x7c942e'), ('0x7c9402', 'je', '0x7c9417')]
+CARD_A_FUNCTION_ROWS
+  0x007c93e8 56               push     esi
+  0x007c93e9 8b742408         mov      esi, dword ptr [esp + 8]
+  0x007c93ed 85f6             test     esi, esi
+  0x007c93ef 743d             je       0x7c942e
+  0x007c93f1 6a09             push     9
+  0x007c93f3 e8fd450000       call     0x7cd9f5
+  0x007c93f8 56               push     esi
+  0x007c93f9 e8bf630000       call     0x7cf7bd
+  0x007c93fe 59               pop      ecx
+  0x007c93ff 85c0             test     eax, eax
+  0x007c9401 59               pop      ecx
+  0x007c9402 7413             je       0x7c9417
+  0x007c9404 56               push     esi
+  0x007c9405 50               push     eax
+  0x007c9406 e8dd630000       call     0x7cf7e8
+  0x007c940b 6a09             push     9
+  0x007c940d e844460000       call     0x7cda56
+  0x007c9412 83c40c           add      esp, 0xc
+  0x007c9415 5e               pop      esi
+  0x007c9416 c3               ret      
+  0x007c9417 6a09             push     9
+  0x007c9419 e838460000       call     0x7cda56
+  0x007c941e 59               pop      ecx
+  0x007c941f 56               push     esi
+  0x007c9420 6a00             push     0
+  0x007c9422 ff359c8bb700     push     dword ptr [0xb78b9c]
+  0x007c9428 ff157c127e00     call     dword ptr [0x7e127c]
+  0x007c942e 5e               pop      esi
+  0x007c942f c3               ret      
+ASSERT cardA_je_0x7c942e PASS 
+ASSERT cardA_je_0x7c9417 PASS 
+ASSERT cardA_alt_path_key9 PASS 
+ASSERT cardA_alt_path_leave PASS 
+ASSERT cardA_alt_path_iat_heapfree PASS ('KERNEL32.dll', 'HeapFree', 415)
+ASSERT cardA_lookup_body PASS 
+ASSERT cardA_test_gate PASS 
+LEAD_CARD_A_VERDICT: function-level H1 (destructor-style release), card H3 is a first-ret scope artifact. Strict exact body 0x7c93e8..0x7c9416 has no IAT/store; full function 0x7c93e8..0x7c942f contains IAT HeapFree 0x7e127c and a second call to LeaveCriticalSection wrapper 0x7cda56.
+CARD_B_LITERAL_ROWS
+  0x007cd991 bea8c28700 mov esi, 0x87c2a8
+  0x007cd9fc 833c85a8c2870000 cmp dword ptr [eax*4 + 0x87c2a8], 0
+  0x007cda04 8d3485a8c28700 lea esi, [eax*4 + 0x87c2a8]
+  0x007cda5c ff3485a8c28700 push dword ptr [eax*4 + 0x87c2a8]
+ASSERT cardB_literal_count PASS 4
+ASSERT cardB_literal_0 PASS (8182161, 'bea8c28700', 'mov', 'esi, 0x87c2a8')
+ASSERT cardB_literal_pe_tsv_7cd991 PASS 
+ASSERT cardB_literal_1 PASS (8182268, '833c85a8c2870000', 'cmp', 'dword ptr [eax*4 + 0x87c2a8], 0')
+ASSERT cardB_literal_pe_tsv_7cd9fc PASS 
+ASSERT cardB_literal_2 PASS (8182276, '8d3485a8c28700', 'lea', 'esi, [eax*4 + 0x87c2a8]')
+ASSERT cardB_literal_pe_tsv_7cda04 PASS 
+ASSERT cardB_literal_3 PASS (8182364, 'ff3485a8c28700', 'push', 'dword ptr [eax*4 + 0x87c2a8]')
+ASSERT cardB_literal_pe_tsv_7cda5c PASS 
+ASSERT cardB_fake_0x87c2a7 PASS 
+ASSERT cardB_fake_0x87c2a9 PASS 
+ASSERT cardB_known_store PASS 
+ASSERT cardB_lea_resolution PASS 
+ASSERT cardB_capstone_sanity PASS [(3, 29, 0)]
+ASSERT cardB_body_entry PASS 
+ASSERT cardB_body_rows PASS 
+LEAD_CARD_B_VERDICT: H1 (sole explicit writer of the 0x87c2a8 indexed family) confirmed. 4 literal rows, 1 indirect resolved store at 0x7cda38 via lea at 0x7cda04, 0 other store sites.
+IAT_SPECIAL 0x7e11f4 ('KERNEL32.dll', 'InitializeCriticalSection', 426)
+IAT_SPECIAL 0x7e11e8 ('KERNEL32.dll', 'EnterCriticalSection', 102)
+IAT_SPECIAL 0x7e11ec ('KERNEL32.dll', 'LeaveCriticalSection', 449)
+IAT_SPECIAL 0x7e127c ('KERNEL32.dll', 'HeapFree', 415)
+IAT_SPECIAL 0x87c2a0 None
+ASSERT iat_initialize PASS 
+ASSERT iat_enter PASS 
+ASSERT iat_leave PASS 
+ASSERT no_cr_in_report PASS 
+ALL_LEAD_ASSERTIONS_PASS=True
+TOTAL_ASSERTIONS=48
+SCOPE static only; no runtime claim; no branch-taken claim; no gamemd.exe launch; no whole-text detail.
