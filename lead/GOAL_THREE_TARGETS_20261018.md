@@ -53246,3 +53246,25 @@ R323 static evidence: count global 0x87cba4 is not capacity-checked against obje
 ## §1662
 
 R330 static evidence: esi provenance diverges between the two field-0x50 writer families; family 1 has a stack-argument esi definition at 0x7d4aa4 before 0x7d4b26, while family 2 uses only 0x7d58fb before 0x7d596b. The 0x7d48a0 store and the count reader 0x7d48de share one owner and one esi base. Evidence _r330/EVIDENCE_R330.md. F23 and F35 remain unraised; 86.19 historical value untouched.
+
+## §1663
+
+R331 static evidence: 0x7d140b and 0x7c9430 are bounded allocation helpers, not constructors; the two direct owner callers 0x7dc703 and 0x7cd904 share a pop-pop immediate consumption pattern with no field-0x50 access. Evidence _r331/EVIDENCE_R331.md. F23 and F35 remain unraised; 86.19 historical value untouched.
+
+## §1664
+
+R323-R2 static evidence: 0x7d13fc is an internal field-0x50 write instruction of helper 0x7d13f8 with no direct callers; the 0x7d140b bridge gives only an indirect shared-helper relation. The 0x7e1278 slot call is exactly encoded at 0x7c94b3 and the retry callback is directly called at 0x7c9461, while the static slot content is 0x00410c70 and does not identify a runtime target. Evidence _r323/r2/EVIDENCE.md. F23 and F35 remain unraised; 86.19 historical value untouched.
+
+## §1665
+
+R323-S3 static closure. The 0x7d13bf helper caller body is corrected to 29 rows 0x7d1386..0x7d13d5 but keeps H2 because field-0x50, vptr and known owner counts are all zero. The 0x7e1278 slot raw32 0x00410c70 is a mid instruction byte at 0x410c6b with no decoded body, so H3 and no runtime claim. Free HY4 executors 2077 and 2078 and auditor 2079 all requested 80; harness OVERTIME noted on 2078 and 2079. Lead rule D 44/44 PASS with negative control 43/44. Evidence _r323/s3/EVIDENCE.md. F23 and F35 remain unraised; 86.19 historical value untouched.
+## §1666
+R332 static evidence: Q1 H2, caller body 0x7cd80f..0x7cd90b holds 81 rows and no field-0x50 or vptr setup, so 0x7cd87a calling 0x7d1386 does not tie the shared helper path to a known object family. Q2 H2, retry callback bodies 0x7d0f45..0x7d107c and 0x7d3374..0x7d33fc lack direct calls to 0x7c9442 or 0x7c946e and use stack/local argument setup, distinct from the allocation helper. Free cards requested 80 but MAX_SUBAGENTS=0 forced main-session execution; independent positive assertions 23/23 after correcting one audit-script set-comparison error, negative controls 3/3. F23 and F35 unchanged; 86.19 historical value untouched. Evidence _r332/EVIDENCE_R332.md.
+
+## §1667
+
+R333 static evidence appended: _r333/EVIDENCE_R333.md records the 0x1c allocator-chain Q1 H2 verdict and the retry-callback global-provenance Q2 H1 verdict, with corpus and PE anchors. No gate or FACT_INDEX edit.
+
+## §1668
+
+R334 static evidence appended: _r334/EVIDENCE_R334.md records the size-class table string-pointer decoding for Q1 H2 and the writer-body provenance with 0x7cf77f wrapper strengthening for Q2 H3. No gate or FACT_INDEX edit.

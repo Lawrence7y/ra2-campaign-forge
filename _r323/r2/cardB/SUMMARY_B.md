@@ -1,0 +1,12 @@
+SUMMARY_B.md
+requested_turns=80 actual_turns=12 overtime=NO
+corpus_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e rows=1392706
+pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 image_base=0x400000
+verdict=H1 exact slot resolution
+slot_row=7c94b3 call dword ptr [0x7e1278] bytes ff1578127e00
+callback_row=7c9461 call 0x7d06e8 bytes e882720000
+body_0x7c9442_indirect_calls=0 body_0x7c946e_indirect_calls=1
+pe_raw32_at_0x7e1278=0x00410c70 not 0x7d06e8
+slot_runtime_target_statically_unresolved=YES
+claim_slot_target_is_0x7d06e8=UNSUPPORTED
+all_files_LF_only zero_CR zero_backticks

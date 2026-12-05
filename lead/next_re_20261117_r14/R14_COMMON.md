@@ -21510,3 +21510,25 @@ R323 status: static Q1 H2 and Q2 H1 from _r329/EVIDENCE_R329.md. Q1 has no count
 ## 2.615
 
 R330 static main attack. Q1 H2: family 1 field-0x50 loader 0x7d4b26 has two esi definitions before it, 0x7d4a73 mov esi,eax and 0x7d4aa4 mov esi,[ebp+8], with a decoded path bypassing 0x7d4aa4; family 2 loader 0x7d596b has one esi definition 0x7d58fb mov esi,eax. Q2 H1: the store 0x7d48a0, sentinel compare 0x7d488d and count reader 0x7d48de share owner 0x7d482b..0x7d4974 and esi from 0x7d4886; 0x7d48a0 is the sole register-based field-0x50 store in 0x7d4800..0x7d5a70. Free HY4 tasks 2064, 2065 and 2067 used 11, 10 and 17 harness turns with no OVERTIME; lead rule-D 62/62 PASS with 61/62 negative control. Evidence _r330/EVIDENCE_R330.md.
+
+## 2.616
+
+R331 static main attack. Q1: both shared eax producers are resource-allocation helpers, not constructors. 0x7d140b has 37 strict-body rows, zero own-body vptr-like writes and a vptr-like store only in callee 0x7d13fc; 0x7c9430 has 5 strict-body rows and decoded allocation-family helpers 0x7c9442 and 0x7c946e. Q2 H1 narrow: callers 0x7dc703 and 0x7cd904 share the immediate pop-pop consumption pattern, no post-call eax use and no field-0x50 access. Free HY4 tasks 2069 and 2070 delivered Q1 and Q2, auditor 2071 returned 13 AGREE 0 DISAGREE 0 UNSUPPORTED; lead rule-D 47/47 PASS with 46/47 negative control. Evidence _r331/EVIDENCE_R331.md.
+
+## 2.617
+
+R323-R2 static main attack. Q1 H2: 0x7d13fc is the second instruction of the three-row helper entered at 0x7d13f8, with zero direct call sites; the field-0x50 chains call 0x7d140b and reach the helper only through 0x7d144a, so this is an indirect shared helper, not a direct same-family constructor link. Q2 H1 narrow: 0x7c94b3 encodes call dword ptr [0x7e1278] and 0x7c9461 encodes direct call 0x7d06e8, but PE raw32 at 0x7e1278 is 0x00410c70, so a runtime slot target of 0x7d06e8 is unsupported. Free HY4 tasks 2073, 2074 and 2075 used 19, 15 and 18 harness turns, all requested 80 turns, no OVERTIME; auditor 10 AGREE 4 DISAGREE 1 UNSUPPORTED with exception subitems. Lead rule-D 39/39 PASS with a negative control. Evidence _r323/r2/EVIDENCE.md.
+
+## 2.618
+
+R323-S3 static evidence: the strict ret bounded body containing the second direct caller 0x7d13bf of helper 0x7d13f8 is 0x7d1386 through 0x7d13d5, 29 decoded rows between ret 0x7d1385 and ret 0x7d13d5, with zero field-0x50 references, zero vptr-like immediate writes and zero direct calls into known owners, so verdict H2 unrelated helper user survives. The static slot raw32 0x00410c70 has no decoded row and is the final byte of the instruction at 0x410c6b, so no strict body and no static tie to the 0x7d06e8 retry callback, verdict H3. Free HY4 tasks 2077 10 turns, 2078 56 turns with harness OVERTIME, 2079 37 turns with harness OVERTIME, all requested 80. Lead rule D 44/44 PASS positive and 43/44 negative. Evidence _r323/s3/EVIDENCE.md.
+## 2.619
+R332 static main attack: the strict caller body containing 0x7cd87a is 0x7cd80f..0x7cd90b, 81 decoded rows, with zero field-0x50 accesses, zero vptr immediate stores and no direct call to the known owner set excluding the call target 0x7d1386, so the earlier 0x7d13bf path is still not tied to a known object family. The other two direct callers of 0x7d06e8 have strict bodies 0x7d0f45..0x7d107c and 0x7d3374..0x7d33fc, with zero direct calls to 0x7c9442 or 0x7c946e and stack/local argument sources distinct from the allocation helper. Requested 80 turns on cards R332-A, R332-B and R332-AUD; MAX_SUBAGENTS=0 so main session executed and independently recomputed. Evidence _r332/EVIDENCE_R332.md.
+
+## 2.620
+
+R333 static closure. Q1 H2: the 0x1c allocation path through 0x7cd93c does not transfer its EAX return to ECX at the 0x7cd87a call to 0x7d1386, so no known object family is established. Q2 H1: decoded writers and helper-body references tie globals 0x87c584 and 0xb78b9c to the 0x7c9442 and 0x7c946e helper family; 0xb782c4 has only a weaker call-path push. Lead rule D 28/28 positive and 5/5 negative. Tasks 2082, 2083 and 2084 used 63, 39 and 24 turns, all 80 requested with no OVERTIME.
+
+## 2.621
+
+R334 static closure. Q1 H2: the 0x87cba8 size-class table is numeric plus CRT heap error strings; the 0x1c entry second column at 0x7f99cc decodes to the R6028 unable to initialize heap message, and no caller of 0x7d1386 consumes the EAX return of 0x7cd93c. Q2 H3: the two writer owner bodies have no named allocator or config call; 0x7cf77f is a global-state-consuming API wrapper but its 0x7e1278 slot raw32 is 0x00410c70, so no static name is established. Lead rule D 46/46 positive and auditor-claim 17/17, with honest negative control correction and two lead expectation corrections. Tasks 2087, 2088 and 2089 used 24, 9 and 16 turns, all 80 requested with no OVERTIME.
