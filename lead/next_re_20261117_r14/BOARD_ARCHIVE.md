@@ -13416,3 +13416,79 @@ R297AI static main attack close. 0x723ea0 and 0x723eb0 are three-instruction tai
 R297AK · 静态主攻收口：复算 34 个非栈 +0x2d 写跨 30 个 ret 界体，宽口径 writer-vptr 耦合 18/30，窄口径两薄壳调用者对三张共享表命中 0。免费执行 #1722 51 轮 684 秒 [OVERTIME]、#1723 26 轮 265 秒，审计 #1724 40 轮 435 秒；主会话规则 D 37/37 PASS，审计五断言复算确认。无动态、无整段 detail、无孤儿，门禁与 FACT_INDEX 未改。证据 _r297ak/EVIDENCE_R297AK.md。
 
 
+## R297AL 静态本体收口
+0xb0cc1c 唯一直接写为 0x6d0081 的 a31cccb000，另有五读；写者体 0x6cfe20-0x6d024d 精确 E8 入边仅 0x692293，写点零直接边。0xb0cb78 共 21 行，语义索引写 1、读 14、地址装载 6；0x6cfd20 两条 E8 入边、0x6cfd30 零入边，但另有 0x6cfd40/0x6cfd60 与非平凡引用体，判 H2。免费执行 #1726 17 轮 380 秒、#1727 21 轮 316 秒，审计 #1728 15 轮 255 秒 CONFIRMED，无 OVERTIME；主会话规则 D 40/40 PASS，订正体 394 行为 389 行、1069 字节为 1070 字节。无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297al/EVIDENCE_R297AL.md。
+
+R297AM 静态主攻收口：0xb0cc1c 五读体共享 0xb0cb78 与 0xb0c1c0 索引公式，但到 0x6d1770/0x6d17b1 的精确 E8/E9 入边为零，rel8 与顺延不计入，判 H2。0x7e195c/0x7edfac/0x7f108c 七处立即数写分五种目的形式、七个 ret 界体，主会话口径入边为 0,0,1,1,1,1,1，判非同族 H2。免费执行 #1730 21 轮 392 秒无 OVERTIME、#1731 33 轮 526 秒带 OVERTIME，审计 #1732 32 轮 526 秒带 OVERTIME 且因卡片标签错误 REFUTED；主会话规则 D 订正后 31/31 PASS。无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297am/EVIDENCE_R297AM.md。
+
+R297AN 静态主攻收口：五个槽 0 写体的精确 E8 源体调用前均无 vtable 字面量写，判非同族 H2；0x6d1779 的 rel8 jne 构成进入 0x6d17b1 的唯一跨体解码边，rel32 E8/E9 入边仍为零。免费执行 #1734 28 轮带 OVERTIME、#1735 15 轮，审计 #1736 20 轮；主会话规则 D 28/28 PASS。无动态、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297an/EVIDENCE_R297AN.md。
+R297AO | static | store bases are this plus 0x5518 at 0x5bda68/0x5be0b4/0x6922cb; three distinct E8 writers; dispatch pair has one cross-body jne from 0x6d1779; rule D 28/28 PASS; 1738 21 turns no OT, 1739 61 turns OT failed, 1740 11 turns no OT; evidence _r297ao/EVIDENCE_R297AO.md
+R297AP | static | three writer E8 sources 0x40d195/0x67e870/0x5bda43, last inside first writer; dispatch pair one cross-body jne 0x6d1779 under both conventions; rule D 17/17 PASS, audit 10/10 PASS; 1742 16 turns no OT, 1743 6 turns no OT, 1744 15 turns no OT; evidence _r297ap/EVIDENCE_R297AP.md
+R297AQ | static | external writer callers 0x40d195/0x67e870 both load ECX=0x87f7e8 with zero allocator calls and zero vptr writes; dispatch pair still has one cross-body jne 0x6d1779; rule D 28/28 PASS, audit 9/9 PASS; 1746 33 turns OT, 1747 14 turns no OT, 1748 12 turns no OT; evidence _r297aq/EVIDENCE_R297AQ.md
+R297AR | static | callee 0x7c978a H2 generic helper (8-insn body, 336 E8 in-edges); static 0x87f7e8 restrained H1 zero-fill global object storage (3691 mov ecx imm, one MouseClass vptr write at 0x40d1b2, 2 deref reads); rule D 18/18 PASS, audit 10/10 PASS; 1750 33 turns OT, 1751 38 turns no OT, 1752 20 turns no OT; evidence _r297ar/EVIDENCE_R297AR.md
+R297AS | static | helper 0x7c970c H2 generic (37-row body, 5 out-edges, 1 E8 in-edge); 0x87f7e8 deref reads at 0x429331/0x6933a4 are same MouseClass vptr cell as 0x40d1b2 write, not separate container; 7 listed 0x67e870 callers zero vtable stores and zero 0x5518 writes; rule D 49/49 PASS; dispatch refused for low memory, main session executed both items; evidence _r297as/EVIDENCE_R297AS.md
+R300 | static | five 0x7c970c outgoing targets are generic helpers with zero allocator or vtable writes; all 16 references to 0xb78bc0 and 0xb78bbc are in the 0x7c970c and 0x7cbec1 family, none in 0x7d107d or 0x7d0f45; free cards 1755 and 1756 H2, lead rule D 52/52 PASS; R298/R299 pending four-piece close also landed; evidence _r300/EVIDENCE_R300.md
+
+## R297FN · 静态本体：容量测试与辅助族游标状态
+- 两问：0x7cf7bd 是否分配辅助、0x7cf7e8 是否实际分配侧写体；0xb78bc0/0xb78bbc 五写是否堆游标根。判据为严格体内调用、全局写、vtable 与 0x5518 模式，以及 E8 入边与全局引用体归属。
+- 结论：0x7cf7bd H2 只读容量测试（14 行 43 字节，零调用零全局写），0x7cf7e8 含 HeapFree 与三处游标写回；三个容量测试调用体两续分配写体、一走 HeapSize。五处全局写 H2 辅助族 base/end 暂存，零 allocator 导入与零 0x5518，唯一入边来自包装体 0x7c978e。
+- 免费 #1758 15 轮、#1759 核心结果、审计 #1760 36/36 PASS，主会话 33/33 与 18/18 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r297fn/EVIDENCE_R297FN.md。
+
+
+
+## R298FN2 · 静态本体：通用 memcpy 辅助与反向游标消费者
+- 两问：0x7ca090 是否 memcpy 式搬移辅助；0x7cbe1c 是否 0xb78bc0/0xb78bbc 游标对的写者或转发者。判据为 rep movsd、allocator 导入、vtable/0x5518、精确 E8 入边与全局读写分类。
+- 结论：0x7ca090 严格体 113 行 351 字节，四处 rep movsd 且零 allocator 与零虚表，188 条入边含 0x7cfad6，判 H1 通用 memcpy。0x7cbe1c 严格体 48 行 147 字节，三次读游标零写入，四条入边且无转发，判 H2 只读消费者。
+- 免费 #1762 21 轮、#1763 6 轮，审计 #1764 9/9 PASS、27 轮交付、主会跨查 11/11 PASS；主会计 23/23 PASS 与第二套字节正则复算一致；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r298/EVIDENCE_R298FN2.md。
+
+## R299FN · 静态本体：进程生命周期导入、RTTI 载荷与通用辅助体
+- 两问：0x7cbe1c 的两个 IAT thunk 是否 GetProcAddress；四个立即数是否可打印符号名；0x7cbec1/0x7cbeca/0x7cbed3 与四条入边是否构成游标辅助族或注册函数。
+- 结论：0x7e11a4 与 0x7e11b0 分别是 GetCurrentProcess 与 TerminateProcess，四个立即数为 .data RTTI 类名表；三个 helper 零游标引用，四条入边为四个参数转发包装桩且绝对 store 为零，均判 H2。
+- 免费 #1766 11 轮、#1767 14 轮，审计 #1768 18 轮带 OVERTIME 12.85/8 分钟且 17/17 PASS，主会复算 34/34 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r299/EVIDENCE_R299FN.md。
+
+
+## R300R3 · 静态本体：0x7c970c 插入路径与包装参数路由
+- 两问：0x7c970c 是否为定长 dword 数组插入体；四个包装是否用不同参数路由。判据为全局写、存储源、压栈三元组与原始 rel32。
+- 结论：严格体 37 行 126 字节；容量足够路径不调用 0x7d0f45，零返回路径无存储与无 end 递增，非零扩容才更新 start/end；包装第三推入不统一。判 H2。
+- 免费 #1770 17 轮、#1771 7 轮，审计 #1772 20 轮 C1 到 C5 全 PASS 且无 OVERTIME；主会复算 40/40 PASS、审计复算 10/10 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300_r3/EVIDENCE_R300_R3.md。
+
+## R300FN · 静态本体：数组界全局引用全景与包装调用拓扑
+- 两问：除 0x7c970c 与 0x7cbe1c 外是否仍有数组界全局引用者；四个包装桩是否共享单一调用体并共喂同一数组。判据为精确令牌全语料普查、ret 有界体归类、原始 E8 rel32 入边与调用体全局引用。
+- 结论：新见相邻体 0x7c979c..0x7c97ca 含四处全局引用，两写两读均为寄存器值而非代码指针立即数；包装入边 8、3、0、0 且分属互异调用体，判 H2；共喂同一数组静态未决。
+- 免费 #1774 19 轮、#1775 44 轮，审计 #1776 17 轮 C1 到 C5 全 PASS 且无 OVERTIME；主会复算 44/44 PASS、审计复算 20/20 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300fn/EVIDENCE_R300FN.md。
+
+
+
+## R300G · 静态本体：数组重置体与包装调用体参数来源
+- 两问：0x7c979c..0x7c97ca 是否为第二插入路径；11 个包装调用者是否传同一对象句柄并共喂同一数组。判据为严格体原始字节、rel8/rel32 解码、第三参数定义者、全局命中与直接边计数。
+- 结论：0x7c97a9 写入 0x7c9430 返回值、0x7c97ae 非零才跳、0x7c97c5 把 end 设为 base，判 H2 重置或空数组初始化；11 调用体第三参数来源互异且对数组全局零命中，判 H2 共享数组未证实。
+- 免费执行 #1778 38 轮、#1779 28 轮，审计 #1780 13 轮 C1 到 C5 全 PASS 且无 OVERTIME 注记；主会话规则 D 89/89 PASS 与审计复算 24/24 PASS，并订正 rel32 偏移。无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300g/EVIDENCE_R300G.md。
+
+
+## R300H · 静态本体：分配包装体与失败路径报告
+- 两问：0x7c9430 是否为全局支持的分配包装并共享单一上游源；0x7cd917 是错误报告还是清理路径，间接槽 0x87c2a0 是何性质。判据为首 ret 体原始字节与栈布局、全局操作数普查、E8 入边与调用体来源、严格体数组全局写入、PE 段表与导入表解析。
+- 结论：0x7c9430 是 6 行 18 字节有界分配包装，但全局 0xb782c4 不是容量参数，54 调用者来源互异，判 H2；0x7cd917 是 10 行 37 字节失败路径报告体、零数组写入，0x87c2a0 原始指向报告包装且不在 372 导入槽中，判 H1，不断言运行期身份。
+- 免费执行 #1782 13 轮带 OVERTIME 10.22 对 8 分钟、#1783 36 轮无 OVERTIME，审计 #1784 34 轮带 OVERTIME 8.23 对 8 分钟且 C1 到 C5 全 PASS；主会话规则 D 42/42 PASS。无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300h/EVIDENCE_R300H.md。
+
+
+
+## R301I · 静态本体：全局比较与有界分配链
+- 两问：0x7d1059 与 0x7d33d5 两处比较是否证明共享 0xb782c4 容量状态；0x7c9442 与 0x7c946e 是否为有界分配重试与多独立调用者分配器。判据为原始字节与操作数普查、严格体直接 E8 边、栈参数与返回传播、E8 入边计数。
+- 结论：两比较字节相同且都读 0xb782c4，但只有 0x7d1059 所在体直接调 0x7c9430，0x7d33d5 所在体走导入槽，共享的是 0x7d06e8 标志回调门，判 H2；0x7c9442 确为有界分配重试体，0x7c946e 为分配体但唯一调用者来自 0x7c9442 自身，数组元素用途无字节证据，判 H2。
+- 免费执行 #1786 25 轮、#1787 14 轮无 OVERTIME，审计 #1788 5 轮带 OVERTIME 8.55 对 8 分钟且 C1 到 C5 全 PASS；主会话规则 D 29/29 PASS。无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r301i/EVIDENCE_R301I.md。
+
+
+## R300J · 静态本体：标志回调门与第二分配调用者
+- 两问：四个 0xb782c8 操作数是否同属一个只读共享 gate 体；0x7c8e1d 是否是 0x7c9442 的第二独立消费者。判据为 ret 字节扫描、严格体逐行解码、全局读写分类与原始 rel32 入边普查。
+- 结论：四个操作数跨三个 ret 段且 0x7d06d2 为写入，gate 体唯一间接调用 eax 由全局装入，判 H2；0x7c8e1d 为 6 行 14 字节薄桩，调用后零 eax 使用与零索引存储，判 H2。
+- 免费执行 1790 25 轮带 OVERTIME 9.28 对 8 分钟、1791 16 轮无 OVERTIME，审计 1792 14 轮 C1 到 C6 全 PASS；主会话规则 D 45/45 PASS。无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300j/EVIDENCE_R300J.md。
+
+## R300K · 静态本体：回调槽安装器与分发调用协议
+- 两问：0x7d06be 是否为受临界区保护的 0xb782c8 回调槽安装器；三个 0x7d06e8 调用点是否共享注册协议且 0x7c8e17 是否保存返回指针。判词 H2/H2。
+- 安装器两次压入索引 9，0x87c2a8 四处精确引用，三个 IAT 解析为 KERNEL32 临界区函数；旧值入 esi、新值写 0xb782c8、旧值返回。三调用点压栈形状分别为两条 [esp+4]、单条 esi、单条 esi；转发桩严格体零返回指针消费。
+- 免费 #1794 10 轮、#1795 36 轮无 OVERTIME，审计 #1796 10 轮且 wait 600 秒前台超时；主会 65/65 PASS、审计缺陷复算 5/5 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300k/EVIDENCE_R300K.md。
+
+## R300L · 静态本体：安装器可达性与索引 9 锁助手
+- 两问：0x7d06be 是否有静态指针物化加间接调用配对；三个 0x7d06e8 调用者是否属分配或上报子系统且索引 9 是否与 0xb782c8 同槽。判词 H2/H2。
+- token 7d06be 零命中、E8/E9 入边零、伪 7d06bf 零命中；三调用者严格体零 vtable 写入，其中两体 IAT 解析为 KERNEL32 HeapAlloc 与 HeapReAlloc。0x87c2a8 四处命中均在锁助手体，零同体 00b782c8、零前置 push 9。
+- 免费 #1798 44 轮、#1799 17 轮无 OVERTIME，审计 #1800 11 轮 C1 至 C5 全 PASS；主会 76/76 PASS；无启动、无整段 detail、无孤儿，门禁/FACT_INDEX 未改。证据 _r300l/EVIDENCE_R300L.md。
