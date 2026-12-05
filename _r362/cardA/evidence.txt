@@ -1,0 +1,143 @@
+=== R362 Card A evidence: non-Blitter vtable layout test ===
+
+=== input hashes ===
+symbols.json sha256: 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+gamemd.exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+insn.tsv sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+
+=== PE sections ===
+image_base: 0x00400000
+.text RVA=00001000 VS=003DF38D RS=003E0000 PTR=00001000
+.rdata RVA=003E1000 VS=00030074 RS=00031000 PTR=003E1000
+.data RVA=00412000 VS=00367BE4 RS=0006C000 PTR=00412000
+.rsrc RVA=0077A000 VS=00018128 RS=00019000 PTR=0047E000
+.detour RVA=00793000 VS=00002718 RS=00003000 PTR=00497000
+
+=== selection rule ===
+total class records: 988
+excluded because name contains Blit/Blitter (case-insensitive): 110
+excluded because col/type_descriptor/vtable VA not a valid integer: 34
+excluded because vtable VA not in a readable PE section: 0
+qualifying count: 844
+first ten qualifying names (lexicographic):
+  ?$CComObject@VCChatEventSink@@@ATL  vt=0x007F76B4 col=0x0080E750 td=0x0084A8C8
+  ?$CComObject@VCDownloadEventSink@@@ATL  vt=0x007F78E4 col=0x0080E9A8 td=0x0084D6F8
+  ?$CComObject@VCNetUtilEventSink@@@ATL  vt=0x007F766C col=0x0080E690 td=0x0084A7E0
+  ?$DynamicVectorClass@G  vt=0x007E3844 col=0x007FBD48 td=0x00818888
+  ?$DynamicVectorClass@H  vt=0x007E4E78 col=0x007FCFC8 td=0x0081C058
+  ?$DynamicVectorClass@I  vt=0x007E37CC col=0x007FBC80 td=0x00818798
+  ?$DynamicVectorClass@K  vt=0x007F3728 col=0x00809BE8 td=0x00840AA8
+  ?$DynamicVectorClass@N  vt=0x007EDA6C col=0x00805BA8 td=0x0082C068
+  ?$DynamicVectorClass@PAD  vt=0x007E5BC4 col=0x007FF560 td=0x0081F260
+  ?$DynamicVectorClass@PAE  vt=0x007F7AEC col=0x0080EB90 td=0x0084E198
+chosen by lexicographically smallest name: ?$CComObject@VCChatEventSink@@@ATL
+chosen name: ?$CComObject@VCChatEventSink@@@ATL
+chosen kind: V
+chosen col_va: 0x0080E750
+chosen type_descriptor_va: 0x0084A8C8
+chosen vtable_va: 0x007F76B4
+chosen vfunc_count field: 48
+chosen recorded vfunc list length: 48
+
+=== PE mapping self test ===
+chosen vtable VA 0x007F76B4 maps to section .rdata
+chosen vtable VA file offset: 0x003F76B4
+VA one byte past section mapped RVA: 0x00812001 -> .data
+past-section VA is rejected from the chosen section: True
+mapping self test: PASS
+
+=== 40-byte PE window (vt-16 .. vt+23) ===
+007F76A4: 00 00 00 00 00 00 00 00 00 00 00 00 50 E7 80 00  ............P...
+007F76B4: 00 C7 7A 00 90 C6 7A 00 B0 C6 7A 00 C0 41 7A 00  ..z...z...z..Az.
+007F76C4: 10 4C 7A 00 40 52 7A 00  .Lz.@Rz.
+
+=== qword decode table (little-endian 32-bit words) ===
+offset  address   file_offset  dword      qword(8-byte LE)
+ -16  007F76A4  003F76A4     00000000   0x00000000
+  -8  007F76AC  003F76AC     00000000   0x80E75000000000
+  -4  007F76B0  003F76B0     0080E750   0x7AC7000080E750
+  +0  007F76B4  003F76B4     007AC700   0x7AC690007AC700
+  +4  007F76B8  003F76B8     007AC690   0x7AC6B0007AC690
+  +8  007F76BC  003F76BC     007AC6B0   0x7A41C0007AC6B0
+ +12  007F76C0  003F76C0     007A41C0   0x7A4C10007A41C0
+ +16  007F76C4  003F76C4     007A4C10   0x7A5240007A4C10
+ +20  007F76C8  003F76C8     007A5240   0x7A5290007A5240
+
+=== byte roundtrip self test ===
+byte roundtrip self test: PASS
+
+=== equality table (exact integer equality) ===
+vt-8 dword: 0x00000000 ; col_va: 0x0080E750 ; equal: False
+vt-4 dword: 0x0080E750 ; type_descriptor_va: 0x0084A8C8 ; equal: False
+=== equality table: all tested offsets ===
+ -16: 0x00000000  col=fail  td=fail
+ -12: 0x00000000  col=fail  td=fail
+  -8: 0x00000000  col=fail  td=fail
+  -4: 0x0080E750  col=PASS  td=fail
+  +0: 0x007AC700  col=fail  td=fail
+  +4: 0x007AC690  col=fail  td=fail
+  +8: 0x007AC6B0  col=fail  td=fail
+
+=== vfunc slot table ===
+vt+0 expected=0x007AC700 actual=0x007AC700 PASS
+vt+4 expected=0x007AC690 actual=0x007AC690 PASS
+vt+8 expected=0x007AC6B0 actual=0x007AC6B0 PASS
+vt+12 expected=0x007A41C0 actual=0x007A41C0 PASS
+vt+16 expected=0x007A4C10 actual=0x007A4C10 PASS
+
+=== direct capstone disasm_lite scan of .text in 64KB chunks ===
+.text RVA=00001000 raw_ptr=00001000 raw_size=003E0000 bytes_read=4063232
+chunks scanned: 62 (chunk size=65536 bytes)
+direct scan vs R281 TSV cross-check (exact operand integer token equality):
+  vt-8 direct=0 tsv=0 agree=PASS
+  vt-4 direct=0 tsv=0 agree=PASS
+  col_va direct=0 tsv=0 agree=PASS
+  type_descriptor_va direct=0 tsv=0 agree=PASS
+  vtable_va direct=2 tsv=2 agree=PASS
+  vfunc0 direct=0 tsv=0 agree=PASS
+  vfunc1 direct=0 tsv=0 agree=PASS
+  vfunc2 direct=0 tsv=0 agree=PASS
+  vfunc3 direct=0 tsv=0 agree=PASS
+  vfunc4 direct=0 tsv=0 agree=PASS
+  fake_vt_xor_A5A5A5A5 direct=0 tsv=0 agree=PASS
+  positive_control_vt+24 direct=0 tsv=0 agree=PASS
+  negative_control_0xDEADBEEF direct=0 tsv=0 agree=PASS
+NOTE: md.detail=True was never enabled for the whole .text scan; targeted detail was used only on candidate hits.
+
+=== exact operand xrefs (direct disasm_lite scan; TSV cross-check) ===
+TSV physical rows: 1392706 ; parse failures: 0
+vt-8 count: 0
+vt-4 count: 0
+col_va count: 0
+type_descriptor_va count: 0
+vtable_va count: 2
+vfunc0 count: 0
+vfunc1 count: 0
+vfunc2 count: 0
+vfunc3 count: 0
+vfunc4 count: 0
+fake_vt_xor_A5A5A5A5 count: 0
+positive_control_vt+24 count: 0
+negative_control_0xDEADBEEF count: 0
+=== sample hit instructions (max 20 per target) ===
+--- vtable_va (2 hits) ---
+00785415  c706b4767f00  mov  dword ptr [esi], 0x7f76b4
+007AC6D3  c707b4767f00  mov  dword ptr [edi], 0x7f76b4
+
+=== xref controls ===
+positive control present: True (vtable_va=2, vt+24=0)
+negative controls zero: True (fake=0, 0xDEADBEEF=0)
+
+=== targeted detail disassembly self test ===
+vtable_va @00785415 mov dword ptr [esi], 0x7f76b4 | PE byte agreement=True | detail=mem:disp=00000000,imm:007F76B4
+vtable_va @007AC6D3 mov dword ptr [edi], 0x7f76b4 | PE byte agreement=True | detail=mem:disp=00000000,imm:007F76B4
+targeted detail disassembly self test: PASS (2 instructions checked)
+NOTE: whole-section md.detail=True disassembly was never performed; direct disasm_lite in 64KB chunks was used and detail was limited to candidate hit addresses.
+
+=== disassembly self test vs R361 comparison target vt+24 ===
+NOT APPLICABLE: vt+24 target not selected
+=== VERDICT ===
+VERDICT: H0
+REASON: At the chosen non-Blitter vtable neither vt-8 equals col_va nor vt-4 equals type_descriptor_va, and no coherent exact-operand xref pattern supports the conventional metadata layout.
+actual_turns_used: 11
+requested_turns: 80

@@ -53366,3 +53366,28 @@ The R354 static question was whether 0x7ca090 callers share one dispatch pattern
 - R358 主攻静态：任务 2172（HY4 free，harness 12 轮，申请 80 轮）交付 _r358/cardA，判 H2。R357 的 18 个具体 .data 全局基址按 0x40 字节链式聚成 9 簇，每簇 2 个；top-3 簇共 6 个基址，未达 H1 门槛 12。严格 c7 05 绝对立即数写在一个 ret 界定窗口内最多写 1 个簇内基址，未达 H1 门槛 3，故不支持单一共享构造函数解释。
 - R358 任务 2173（HY4 free，harness 15 轮，申请 80 轮）交付 _r358/cardB，判 H2。0xf07d1e7e 精确调用仅 1 处，位于 0x7ca1d8，字节 e8a17c00f0；有符号位移与 capstone 解码一致，PE 与 TSV 字节一致，目标不在任何 PE 节，372 个导入 thunk 精确匹配 0。卡片明确披露 8 精确站点门槛未达（实测 1），H2 依据放宽到全语料 9 个节外调用目标类别，均无导入 thunk 与绝对写行。
 - 主会话独立复算 _r358/lead/lead_recompute.txt 42/42 PASS；首版因把全部 mov 计为写而产生 1 条 FAIL，已改用严格 c7 05 写定义并对齐 ret 边界后复算通过。跨家族审计任务 2174（HY4 free，29/65 轮）REJECT 7/9，主会话复算判定两条 FAIL 分别为已披露的阈值口径差异与已修正的复算文件问题。证据 _r358/EVIDENCE_R358.md。门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+## §1693
+R359: 相邻全局 +8 槽语义与出段 E8 目标分类完成静态取证。0x00b76980/0x00b76988 非未用尾部，基数 114/38 引用、16 共享 ret 窗口；其余 8 个出段 E8 站点 0/8 有站点地址为操作数的 jmp 表前序、8/8 无导入无绝对操作数、全部在映像范围之上，非 0xf07d1e7e 跳转表伪影。lead 复算 50/50 PASS。审计 2178 [OVERTIME] 结论需主会话复算，已复算并归因。
+## §1694
+- R360 业务主攻静态：任务 2181（HY4 free，申请 80 轮）交付 _r360/cardA，判 H2。symbols.json 的 Blitter 记录为 col_va 0x007FF4C8、type_descriptor_va 0x0081EFF8、vtable_va 0x007E5B88、5 个 vfunc（0x00499CC0 与四个 0x004C9150）。PE 中 vt-16 至 vt+23 共 40 字节位于 .rdata 文件偏移 0x003E5B78 至 0x003E5B9B；独立复算 vt-8=0x00491490、vt-4=0x007FF4C8、vt+0=0x00499CC0，常见的 -8 COL 与 -4 type descriptor 布局不成立，五个函数字精确匹配，因此只能定 H2，不给出运行期断言。
+- R360 任务 2182（HY4 free，申请 80 轮）交付 _r360/cardB，判 H1。0x77c940-0x77c95c 将 0x00b76980、0x00b76984、0x00b76988 清零后调用 0x7c978a 并返回；0x77c960-0x77c99d 将 0x00b76980 作为 test 与 jle 判定的有符号计数，将 0x00b76988 作为 dword 基址，以 lea ecx, [eax + esi*4] 索引，jl 0x77c96c 回边循环，结束时把 0x00b76980 清零再返回。41 行完整指令切片、8 行精确全局操作数、5 次 call、4 次 ret、1 条 scale-4 lea、1 条零写均有 PE 字节一致控制。
+- 主会话独立复算 _r360/lead/lead_recompute.txt：CHECKS 30 PASS 30 FAIL 0 与 CHECKS 7 PASS 7 FAIL 0。跨家族审计任务 2183（deepseek，申请 65 轮）REJECT 8 PASS 1 FAIL；唯一 FAIL 来自审计卡自身写错的 col_va 0x0080EDC8，symbols.json 与 card A 均为 0x007FF4C8，主会话复算确认。未改门禁/FACT_INDEX，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## §1695
+- R361 业务主攻静态：任务 2185（HY4 free，申请 80 轮，实际 16 轮）交付 _r361/cardA，判 H2。symbols.json 的 ?$BlitPlainXlat@E 记录为 col_va 0x007FEFB8、type_descriptor_va 0x0081ED28、vtable_va 0x007E5B70、五个 vfunc。PE 中 vt-16 至 vt+23 共 40 字节位于 .rdata 文件偏移 0x003E5B60 至 0x003E5B87；独立复算 vt-8=0x00491560、vt-4=0x007FEFB8 等于 col_va，但 type_descriptor_va 在六个测试偏移均不出现，五个函数字全部精确匹配。因此该具体类的常见 -8 COL 与 -4 type descriptor 布局仍不成立，只能定 H2，不作运行期断言。精确操作数引用：vtable 1，两个元数据槽与各唯一 vfunc 均 0，比较目标 vt+24 为 58，假 vtable 键 0。
+- R361 任务 2186（HY4 free，申请 80 轮，实际 15 轮）交付 _r361/cardB，判 H1。消费者 0x77c960 将 0x00b76980 作为 test 与 jle 判定的有符号计数，将 0x00b76988 读入 eax 并以 lea ecx, [eax + esi*4] 取元素地址，调用 0x7b46f0 后用 jl 0x77c96c 回边循环，结束前清零计数槽。被调用者 0x7b46f0 把 ecx 复制到 esi，读 dword ptr [esi]，条件调用 0x7c8b3d，写 dword ptr [esi], 0 后 ret；0x7c978a 仅完成栈参数传递、调用 0x7c970c 与返回值归一化，不访问三个链上全局变量。精确操作数计数：0x00b76980 114、0x00b76984 16、0x00b76988 38、0x7c978a 336、0x7b46f0 910；假全局 0x00b7697c 与假调用目标 0x7c978b 均为 0。93 行切片全部字节一致且在 .text。
+- 主会话独立复算 _r361/lead/lead_recompute.txt：CHECKS 52 PASS 52 FAIL 0。未改门禁/FACT_INDEX，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## §1696
+
+- R362 业务主攻静态：任务 2188（HY4 free，申请 80 轮，卡内自报 11 轮、harness 记 23 轮）交付 _r362/cardA，判 H0。按可复算规则从 symbols.json 的 988 个类中排除 110 个 Blit/Blitter 命名类与 34 个 VA 无效类，得到 844 个合格类，字典序最小者为 ?$CComObject@VCChatEventSink@@@ATL：col_va 0x0080E750、type_descriptor_va 0x0084A8C8、vtable_va 0x007F76B4。.rdata 文件偏移 0x003F76A4 至 0x003F76CB 的 40 字节窗口给出 vt-8=0x00000000、vt-4=0x0080E750，分别不等于 col_va 与 type_descriptor_va；五个 vfunc 字全部匹配。精确操作数引用为 vtable 2、两个元数据槽与五个 vfunc 均 0、假目标与负控制均 0。此非 Blitter 类未实现常规 -8 COL 与 -4 type descriptor 布局。
+- R362 任务 2189（HY4 free，申请 80 轮，卡内自报 22 轮、harness 记 32 轮）交付 _r362/cardB，判 H1。消费者 0x77c960 从 0x00b76980 读有符号计数、从 0x00b76988 读基址，在 0x77c971 以 lea ecx, [eax+esi*4] 计算元素地址并于 0x77c974 调用 0x7b46f0；被调用者把 ecx 复制到 esi，在 0x7b46f3 读 dword ptr [esi] 并在 0x7b4702 写 dword ptr [esi], 0。因此清除对象是 4 字节步长数组中的 dword 槽，而非独立句柄。精确操作数引用为 0x00b76980 计 30、0x00b76988 计 12、0x7b46f0 计 791、0x77c960 计 1，两个假控制均为 0；0x7c970c 与 0x7c8b3d 控制切片不喂同一数组元素表达式。
+- 主会话独立复算 _r362/lead/lead_recompute.txt：CHECKS 77 PASS 77 FAIL 0。未改门禁/FACT_INDEX，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## §1697
+
+- R363 业务主攻静态：任务 2191（HY4 free，申请 80 轮，实际 7 轮）交付 _r363/cardA，判 H0。再次按可复算规则从 symbols.json 得到 988 类、110 个 Blit 排除、34 个 VA 无效、844 个合格类；R362 控制类之后字典序最小的三个非 Blitter 类为 A1 ?$CComObject@VCDownloadEventSink@@@ATL（vt=0x007F78E4，col=0x0080E9A8，td=0x0084D6F8）、A2 ?$CComObject@VCNetUtilEventSink@@@ATL（vt=0x007F766C，col=0x0080E690，td=0x0084A7E0）、A3 ?$DynamicVectorClass@G（vt=0x007E3844，col=0x007FBD48，td=0x00818888）。三者的 40 字节 .rdata 窗口均显示 vt-8 不等于 col_va、vt-4 不等于 type_descriptor_va，五个 vfunc 字全匹配；精确操作数引用中元数据槽与假控制均为 0，vtable 为 2/2/3。抽样类均未实现常规 -8 COL 与 -4 type descriptor 布局。
+- R363 任务 2192（HY4 free，申请 80 轮，实际 13 轮）交付 _r363/cardB，最终判 H1。独立复算得到 0x7b46f0 精确操作数引用 792 处（call 766、jmp 25、push 1），解码 call/jmp 站点 791 个，原始 E8/E9 目标为该 VA 的编码 908 处。791 个站点分类：21 个带全局 dword 基址的 scale-4 索引 LEA，跨 15 个不同基址；1 个无基址 scale-4；683 个栈地址；72 个寄存器或局部标量；14 个不可解码。0x00b76988 在 scale-4 基址中出现 1 次，0x00b76980 出现 0 次。被调用者在 0x7b46f3 读 dword ptr [esi]、在 0x7b4702 写 dword ptr [esi], 0，0x7b4709 返回。故 0x7b46f0 是跨多个对象数组复用的通用槽清除原语，而非专用于 0x00b76988 数组。
+- 主会话独立复算 _r363/lead/lead_recompute.txt：CHECKS 72 PASS 72 FAIL 0，含 75 行 scale-4 支撑指令与 34 行 scale-4 LEA 的逐字节校验。capstone 5.0.7 的 disasm_lite 返回四元组，Card B 中间版本误按三元组解包产生过 H2 误判，最终卡已纠正且复算拒绝该误判。未改门禁/FACT_INDEX，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。

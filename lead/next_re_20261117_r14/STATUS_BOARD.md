@@ -1,15 +1,3 @@
-## R323V / 静态本体：父槽构造对等的入边边界与写入序列
-- 两问：两个构造调用对等 0x665fe8/0x66607d 是否有静态可界定入边；55 个 0x7e4dd8 写入是否构成固定小位移集。判词 H3/H2。
-- 1392706 行中直接 E8、操作数引用、原始 LE32、符号 VA 与可解析间接 call/jmp 入边均为零；27347 条间接行无法静态命名两个对等地址，故 H3 是静态边界结论，非运行期不可达断言。
-- 父体 0x665647..0x667a26 内 1628 行、53 个 0x477be0 调用、2 个目标槽写、55 个 0x7e4dd8 写；55 个不同有效位移，0x6cc 与 0x734 各一次且地址序相邻，两段构造到槽写窄区间均干净。
-- 免费执行卡 2016 18 轮 3.00 分、2017 33 轮 4.20 分，审计卡 2018 1 轮 13.22 分带 OVERTIME，均申请 80 轮；主会话规则 D 32/32 PASS。
-- 看板 224+5=229 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323V.md。
-## R323W / 静态本体：间接调用来源与父体替补构造调用
-- 两问：全部间接 call/jmp 是否能静态绑定到 0x665fe8 或 0x66607d；父体 55 个 vptr 写是否来自单一固定步长的 0x477be0 构造例程。判词 NO_BOUNDED_ROUTE / REFINE。
-- 27347 行间接调用拆为 19335 寄存器基址、4212 绝对 dword ptr、3800 裸寄存器；0x556519 rep 前缀调用已计入。零行按字面量或最近写来源绑定两个 peer，父体内零间接行。
-- 55 个立即数 0x7e4dd8 写具有 55 个不同位移，55/55 PE 字节匹配；最近前置构造调用 53 次为 0x477be0、2 次为 0x477db0（0x66713f 与 0x667162），调用到槽距离 5/11/17/18/25 字节，固定步长假设被否证。
-- 免费执行卡 2020 18 轮 3.82 分、2021 21 轮 5.40 分，审计卡 2022 15 轮 2.38 分，均申请 80 轮且无 OVERTIME；主会话规则 D 复核 33/33 PASS，发现审计也独立指出卡片 B 漏掉两处 0x477db0。
-- 看板 230+5=235 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323W.md。
 ## R323X / 静态本体：替补构造槽归属与绝对派发带
 - 两问：0x66713f 与 0x667162 两处 0x477db0 前置 vptr 写是否属于独立 peer 类；绝对 dword ptr 间接派发单元落在 0x7e1100..0x7e1400 是否绑定两个构造 peer。判词 H2 SAME_OBJECT / NO_BINDING。
 - 四个构造调用点 0x665fe8、0x66607d、0x66713a、0x66715d 的 lea ecx 均来自唯一 ESI 基址 0x66565c；db0 槽 0x13c8 与 0x13f0 由 0x66714a 和 0x667157 标量写连入同一对象尾部，0x1c 步长在 be0 组出现 35 次。
@@ -232,3 +220,32 @@
 - 主会话独立复算 42/42 PASS（首版 mov 口径错误已修正）；审计 2174 REJECT 7/9，主会话复算判定两条 FAIL 为口径与已修正文件问题。
 - 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
 
+
+## R359 (2026-12-06)
+- 主攻静态：2176 HY4-free 14/80 轮交付 _r359/cardA（H2，0x00b76980/0x00b76988 114/38 引用，16 共享窗口，假兄弟控制披露）；2179 HY4-free 33 轮交付 _r359/cardB（H2，8 站点 0/8 jmp 表、8/8 无导入无绝对操作数、全在映像外，卡片假阈值前提披露）。
+- 审计 2178 deepseek 43/65 轮 [OVERTIME 14.97min vs 8min]，REJECT 5/9；主会话复算确认实质计数一致，已归因首版 B 与调度卡错误。lead 复算 _r359/lead/lead_recompute.txt CHECKS 50 PASS 50 FAIL 0。
+- 四件套 CR 保持：R14_COMMON 1081，台账 337，LEAD_LOCK 137，看板 0，归档 2952。无动态取证、无 FACT_INDEX 改动、无孤儿进程。
+## R360 (2026-12-06) Blitter RTTI 布局证伪与相邻全局计数/基址语义
+- 2181 HY4 free 80 轮申请：_r360/cardA，H2。Blitter vt-8=0x00491490，vt-4=0x007FF4C8，vt+0=0x00499CC0；常见 COL/type descriptor 双槽布局不成立，五个 vfunc 字匹配。
+- 2182 HY4 free 80 轮申请：_r360/cardB，H1。0x77c940 清零 0x00b76980/84/88 并调用 0x7c978a；0x77c960 按有符号计数与 dword 基址消费，lea 采用 scale-4，jl 回边，末尾清零计数槽。
+- lead 复算 30/30 与 7/7 PASS；审计 2183 deepseek REJECT 8 PASS 1 FAIL，唯一 FAIL 为审计卡写错 col_va，主会话复算确认。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+## R361 (2026-12-06) 具体类 RTTI 布局再证伪与全局数组基址语义确认
+- 2185 HY4 free 申请 80 轮实际 16 轮：_r361/cardA，H2。?$BlitPlainXlat@E 的 vt-8=0x00491560、vt-4=0x007FEFB8 等于 col_va，type_descriptor_va 六个偏移均无匹配，五个 vfunc 字全部匹配；常见布局不成立。
+- 2186 HY4 free 申请 80 轮实际 15 轮：_r361/cardB，H1。0x77c960 以 [eax+esi*4] 索引 0x00b76988 并调用 0x7b46f0；0x7b46f0 读写 dword ptr [esi]；0x7c978a 不访问三个链上全局。精确计数 114/16/38/336/910，两个假目标 0。
+- lead 复算 CHECKS 52 PASS 52 FAIL 0。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## R362 (2026-12-06) 非 Blitter 类 RTTI 布局证伪与数组槽清除语义确认
+- 2188 HY4 free 申请 80 轮，卡内 11 轮、harness 23 轮：_r362/cardA，H0。844 个合格非 Blitter 类中字典序最小者 ?$CComObject@VCChatEventSink@@@ATL 的 vt-8=0x00000000、vt-4=0x0080E750，不等于 col_va 0x0080E750 与 type_descriptor_va 0x0084A8C8；五个 vfunc 全匹配，vtable xref 2，其余与目标假控制 0。
+- 2189 HY4 free 申请 80 轮，卡内 22 轮、harness 32 轮：_r362/cardB，H1。0x77c960 以 [eax+esi*4] 索引 0x00b76988 并在 0x77c974 调用 0x7b46f0；0x7b46f0 读 dword ptr [esi]、写 dword ptr [esi], 0。精确计数 30/12/791/1，两个假控制 0。
+- lead 独立复算 CHECKS 77 PASS 77 FAIL 0。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+## R363 (2026-12-06) 非 Blitter 类 RTTI 布局再证伪与通用槽清除原语确认
+- 2191 HY4 free 申请 80 轮，实际 7 轮：_r363/cardA，H0。844 个合格非 Blitter 类中 A1 VCDownloadEventSink、A2 VCNetUtilEventSink、A3 DynamicVectorClass@G 的 vt-8 均不等于 col_va、vt-4 均不等于 type_descriptor_va；五个 vfunc 全匹配，元数据槽、vfunc 与假控制 xref 均 0，vtable 2/2/3。
+- 2192 HY4 free 申请 80 轮，实际 13 轮：_r363/cardB，最终 H1。0x7b46f0 精确操作数引用 792，原始 E8/E9 目标编码 908，解码 call/jmp 站点 791；21 个 scale-4 全局基址 LEA 跨 15 个基址，0x00b76988 出现 1 次；0x7b46f3 读、0x7b4702 清、0x7b4709 返回。中间版本因四元组误解包产生的 H2 误判已纠正。
+- lead 独立复算 CHECKS 72 PASS 72 FAIL 0，含 75 行支撑指令与 34 行 scale-4 LEA 逐字节校验。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
