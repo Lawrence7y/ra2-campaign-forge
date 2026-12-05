@@ -13648,3 +13648,35 @@ R300 | static | five 0x7c970c outgoing targets are generic helpers with zero all
 - 0x7ed94c 唯一 token 在 0x595cf4；0x595d5f 与 0x595dc2 的 call [reg+8] 在 0x595ce0 内消费该 vptr，PE 原始 +8 槽为 0x5aca60。三个 push 0x140 在 0x595d04/0x595d78/0x595ddb，缓冲区交给 FindFirstFileA/FindNextFileA，指针另存 [ecx+eax*4]。
 - 免费执行 1926 20 轮、1927 38 轮，免费审计 1928 29 轮，均申请 80 轮且均按 2 分钟等待预算标记 OVERTIME；审计 C1-C8 全过，主会独立复算 36/36 PASS，并订正 0x7d4a7b 的目标助手与 slot +8 的下标口径。
 - 看板先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323.md。
+## 第 323 轮 R323B 规则 D 订正与收口
+- 两问：0x595d5f/0x595dc2 的 call [reg+8] 目标是否为 0x5aca60；0x7d4975/0x7d58f0 是否可作为函数体起点。判词 H2（订正）/H2（订正）。
+- 规则 D：两表 slot +4 同为 60 ca 5a 00（0x5aca60，逐元素相等比较），派生表 slot +8 为 e0 cb 5a 00（0x5acbe0，写 [esi+0xc] 并分配的 copy/assign），基表 slot +8 为 a0 ca 5a 00；调用字节 ff 50 08 与 ff 52 08 证实实际目标为 0x5acbe0。0x7d4a0d 为 ret 4，0x7d4a10 为 push ebp 新函数入口，0x7d4975 是 0x7d4939 的 je 目标并回到 0x7d482c 共享尾段。
+- 次优先实测：C11_LANDABLE 十二 id 全在 DISC_RECHECK.tsv 中以 无 开头，3/4/22/27/28 是 R129 撤回五条，R137 5 FAIL 已过期；V658 高于指针 V657 且未被三方声明，C20 三方同路径无法覆盖；coverage.tsv 与 function_atlas.tsv 全仓为 0，F23 未取得、F35 [流程] 不回填。
+- 免费执行 1930 7 轮、1931 37 轮（OVERTIME 8.02 分对 8 分预算）、1932 29 轮、1933 14 轮，均 magpie-anthropic work/cn:hy4flash-free 且申请 80 轮；首轮 wait 超 600 秒转后台后已停止孤儿进程，短时回收确认四卡 succeeded。主会话规则 D 复算覆盖槽字节、目标体、函数边界、版本目录与 grade，订正 0x5aca60 与 0x5acbe0 的槽位混淆。
+- 四件套 wx 备份并回读，看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态值、无孤儿取证进程，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323B_*.md 与 _r323/owner87cb98/SUMMARY.md。
+## 第 323 轮 R323C 静态本体收口
+- 两问：派生与基类向量 slot +8 是否为 mutating copy/assign，TLS 0x74 对象的 [obj+0x50] 是否唯一写入者。判词 H1/H2。
+- 规则 D：0x7ed94c slot +8 = 0x5acbe0，调 0x7c8e17/0x7c8b3d 且写 [esi+0xd]/[esi+0x10]；0x7ed92c slot +8 = 0x5acaa0 无派生字段；0x5aca60 无调用仅比较。+0x50 写入者 0x7d13fc 与 0x7d48a0 两处，(1,0x74) 分配点 0x7d13a0/0x7d142b 两处；助手参数 ff7650 经 [esi+0x50]。
+- 免费执行 1935 37 轮、1936 30 轮，均申请 80 轮且均按 8 分预算标记 OVERTIME；主会规则 D 28/28、验证 48/48 PASS。
+- 看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323c/EVIDENCE_R323C.md。
+## 第 323 轮 R323D 静态本体收口
+- 两问：0x7d482c 的上层间接链与 10 项 12 字节设施能否具名；0x595d5f 与 0x595dc2 是否分别绑定不同栈局部向量对象。判词 H2/H2。
+- 规则 D：0x7d482c decoded refs、直接 E8/E9、near jump、raw 2c487d00 均为 0；0x87cba0/0x87cba4 精确命中为 2/3，助手入边为 0x7d48bd、0x7d4a7b、0x7d5903；symbols.json 与 0x400 字节内 RTTI 均不能具名。两调用点同一栈 this 0x595d5b/0x595dbe 的 lea [esp+0x20]，site 1 eax 来自 [esp+0x20] 且 edx 无定义，site 2 edx 来自 [esp+0x18] 并持有 0x7ed94c。
+- 免费执行 1938 8 轮、1939 27 轮，均申请 80 轮且无 OVERTIME；主会话一次复算 69/69 PASS。
+- 看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+## 第 323 轮 R323E 静态本体收口
+- 两问：0x7d482c 的间接分派路径与参数向量来源；0x595d5f 处 edx 是否可由调用方证明。判词 H2/H2。
+- 规则 D：三个全局宿主函数体间接 call/jmp 站点均为 0，TSV decoded 0x7d482c 与 raw 2c487d00 均为 0，已初始化数据对齐 dword 命中 0，设施未具名。唯一调用者 0x596274 调用前 edx 最后写入为 0x596260 的 lea edx,[esp+0xb0]，函数内写入计数 0，两站点同属一稳定栈帧 0x595ce0..0x595fa7。
+- 免费执行 1941 17 轮、1942 12 轮，均申请 80 轮且无 OVERTIME；主会话规则 D 一次复算 25/25 PASS。卡报 row_count 206 与其自身脚本及主会话复算 245 不一致，已如实记录。
+- 看板先归档最早两段到归档；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323e/EVIDENCE_R323E.md。
+## 第 323 轮 R323F 静态本体收口
+- 问题 Q1：PE 结构锚点能否解析 0x7d482c 上层链；Q2：0x595d5f 未定义 edx 是否来自被调体双源约定。
+- 免费执行 1944：H2，重定位 0、导出/TLS 空、导入 372 命中 0，五处全局引用仍在三个未命名体，上层链未解析；wait 12 轮、4.47 分，无 OVERTIME。
+- 免费执行 1945：H2，0x5acbe0 无入口 edx 读取，两站点仅 vptr 暂存寄存器 eax/edx 不同，未定义 edx 是寄存器分配产物；wait 13 轮、2.03 分，无 OVERTIME。
+- 主会话规则 D 一次复算 51/51 PASS；证据 _r323f/EVIDENCE_R323F.md，并先归档最早两段。
+- 无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+## 第 323 轮 R323G 静态本体收口
+- 两问：0x87cb98/0x87cb9c 的命名初始化写入链能否解析 0x7d482c 上层触发；0x7ed94c 派生虚表槽读取是否一致且 vfunc[2] 0x5acbe0 能否绑定设施。判词 H2/H1（订正）。
+- 规则 D：owner 全局精确操作数引用 4/4、写入 0；唯一 0x7ed94c vptr 写 0x595cf4 经 slot +8 原始 e0cb5a00 指向 0x5acbe0，仅虚分派无直接 E8；PE 0x82bb0c 字符串 rmcache\*.mmp 与 RandomMap 绑定 RandomMap 缓存枚举，0x5acbe0 体为 reserve/grow 非 clear/reset/destructor。
+- 免费执行 1947 26 轮 3.50 分、1948 24 轮 4.65 分，均申请 80 轮且无 OVERTIME；1948 对尾部 80 轮指令提出异议并如实记录。主会话规则 D 42/42 PASS。
+- 看板先归档最早两段到归档；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323g/EVIDENCE_R323G.md。

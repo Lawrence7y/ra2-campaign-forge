@@ -53268,3 +53268,25 @@ R333 static evidence appended: _r333/EVIDENCE_R333.md records the 0x1c allocator
 ## §1668
 
 R334 static evidence appended: _r334/EVIDENCE_R334.md records the size-class table string-pointer decoding for Q1 H2 and the writer-body provenance with 0x7cf77f wrapper strengthening for Q2 H3. No gate or FACT_INDEX edit.
+
+## §1669
+
+R335 static evidence appended: _r335/EVIDENCE_R335.md records the named Win32 heap API resolution for Q1 H2 and the absence of field-0x50 or allocator EAX consumer in the strict 0x7cd885 body for Q2 H2, with PE import, thunk, instruction and IAT reference anchors. No gate or FACT_INDEX edit.
+
+
+## §1670
+
+R336 static evidence appended: _r336/EVIDENCE_R336.md records the HeapAlloc result-slot and 0x14-stride record-array consumers plus the negative direct-dataflow verdict for the three GetVersion globals, with PE import, IAT, instruction and byte anchors. No gate or FACT_INDEX edit.
+
+## §1671
+
+R337 static evidence appended: _r337/EVIDENCE_R337.md records the four-writer verdict for 0xb78b94 with the decoded 0x7cf6f0..0x7cf760 field-to-call mapping and the zero-reader verdict for the three GetVersion globals with PE import and byte anchors. No gate or FACT_INDEX edit.
+## §1672
+R338 static closure. Producer fields and insertion-removal callers were established for the 0x14-byte record array at 0xb78b98: +0x10 is written from HeapAlloc at 0x7cfe80 and +0xc from VirtualAlloc at 0x7cfe9a in one 0x7cfe1c..0x7cfecc body; HeapReAlloc at 0x7cfe44 writes the new array base at 0x7cfe55. The inc writer at 0x7cfebc is insertion-side with unique direct caller 0x7cfbdf; the dec1 writer at 0x7cfae1 is removal-side with three direct callers 0x7c9406, 0x7d0fd8 and 0x7d101c. Free HY4 tasks 2102 10 turns and 2103 16 turns, no OVERTIME; lead 25/25 PASS. Evidence _r338/EVIDENCE_R338.md. No gate or FACT_INDEX edit.
+## §1673
+R339 static closure. HeapCreate handle ownership and reset/dec2 dispatch were established from the decoded corpus. 0xb78b9c has one writer at 0x7cf6ca storing the HeapCreate return from IAT 0x7e1298 called at 0x7cf6c2; insertion entry 0x7cfb13 has three direct callers while 0x7cfbdf is an internal fall-through site. The reset and dec2 entries 0x7cf79c and 0x7d02be have zero rel32 direct callers, and the 0xc4 bit operations form a page-level secondary index based on record +0x10 with index esi or global 0xb78b88, distinct from the 0x14-stride record array. Audit-corrected wording: the four version globals near 0x7cd83f are written, not read, and 0x7cd80f has zero static references, so the initialization-path claim stays a caveat. Free HY4 tasks 2105 35 turns and 2106 17 turns, both 80 requested, no OVERTIME; auditor 2107 25 turns with OVERTIME and truncated report; lead rule-D 28/28 PASS. Evidence _r339/EVIDENCE_R339.md. No gate or FACT_INDEX edit.
+## §1674
+R340 static closure. 0x7cd80f is gamemd.exe AddressOfEntryPoint with RVA 0x3cd80f and ImageBase 0x400000, raw header field at file offset 0x78; this overwrites the R339 caveat that it had zero static references. 0x7cd83f to 0x7cd868 form part of the CRT startup chain: four version globals are written before push 1 and call 0x7cf6b1. 0x7cf79c remains an internal state branch with the sole edge 0x7cf799 jne, while 0x7d02be has zero explicit control-flow or pointer-table predecessors in the static corpus. A deepseek cross-family audit found the entry-point omission and the read/write mislabel at 0x7cf7bd; lead recomputation confirmed both. Free HY4 tasks 2109 17 turns and 2110 7 turns, no OVERTIME; audit 2111 21 turns OVERTIME; evidence _r340/EVIDENCE_R340.md. No gate or FACT_INDEX edit.
+
+## §1675
+R341 static closure. Whole-corpus and PE checks confirm the four globals written by the CRT entry are write-only GetVersion-derived version fields, with no decoded reader or pointer entry. The reset interval entry 0x7cf77f has one direct caller at 0x7cf6d1 inside the HeapCreate wrapper, restoring external reachability through CRT entry 0x7cd80f to 0x7cd868 and 0x7cf6b1; whether 0x7cf799 jne enters reset 0x7cf79c still requires dynamic ZF evidence. Free HY4 tasks 2113 38 turns with OVERTIME and 2114 9 turns, both 80 requested; lead rule-D recompute all PASS. Evidence _r341/EVIDENCE_R341.md. No gate or FACT_INDEX edit.

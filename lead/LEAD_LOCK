@@ -13046,3 +13046,48 @@ R323-S3 static closure. Q1 H2: the corrected strict body of 0x7d13bf is 29 rows 
 - 问题一：0x87cba8 尺寸类表与 0x7cd93c 分配链是否建立具名 0x1c 记录类型，且 0x7d1386 调用者是否消费 0x7cd93c 的 EAX 返回值。裁定 H2：表为 18 项 stride-8 数值加 CRT 错误字符串，index 12 位于 0x87cc08，字节 1c000000cc997f00，指针 0x7f99cc 解码为 R6028 unable to initialize heap；symbols.json 对分配链地址零命中；唯一调用点 0x7cd87a 前 pop ecx 是清参，EAX 返回值未进入 ECX 或参数。
 - 问题二：0x7cf778 与 0x7cf6ca 两处全局写者是否有具名分配器或配置路径。裁定 H3：两严格体分别 0x7cf776..0x7cf77e 4 行与 0x7cf6b1..0x7cf6e8 17 行，后者含三条调用但符号表零命中；0x7cf77f 是读取 0xb78b9c 并传给 0x7e1278 的全局状态消费包装，槽 raw32 0x00410c70 仍未静态具名。
 - 调度说明：免费 HY4 执行卡 2087 用 24 轮、2088 用 9 轮，审计卡 2089 用 16 轮，均申请 80 轮且无 OVERTIME。主会话独立复算 46/46 正控、审计主张复算 17/17；执行卡 A 的 0x87cb00 负控诚实 FAIL 已复算，主会话三处脚本口径错误按实测订正。证据 _r334/EVIDENCE_R334.md。
+
+## YB · R17 第 335 轮（2026-12-05）· 堆 API 具名与调用体收口
+
+- 待回答问题：0x7e1278、0x7e1298、0x7e1190 是否可由 PE 导入表具名；0x7cd885 的第二处 0x7cd93c 调用是否把 EAX 交给 field-0x50 对象或具名配置路径。区分观察：导入名与 thunk 原始字节确认具名；调用后 EAX 到 ECX、参数压栈或 field-0x50 存储会支持对象消费者；缺失则只成立具名 API 部分。
+- 裁定 H2：PE 导入表确认 HeapAlloc、HeapCreate、HeapDestroy，0x7cf77f 严格体 8 行在 0x7cf78c 调 HeapAlloc，0x7cf6b1 严格体 17 行在 0x7cf6c2 调 HeapCreate、0x7cf6e0 调 HeapDestroy；0x7cd885 所在严格体 0x7cd80f..0x7cd90b 共 81 行，field-0x50 引用 0，调用后只有 pop ecx 栈清理，没有 EAX 移交。
+- 关键锚点：0x7e1278 IAT raw32 700c4100，0x7e1298 e20c4100，0x7e1190 5cff4000；0x7cf78c ff157812，0x7cf6c2 ff159812，0x7cf6e0 ff159011，0x7cd885 e8b20000。语料 sha256 3677ef4c…3555bd6e，PE sha256 73201cc0…f67476，行 1392706，失败 0。
+- 调度与复算：免费 HY4 任务 2091 用 42 轮且有 16.15 分钟对 8 分钟预算的 OVERTIME 备注，2092 用 13 轮，2093 最终报告 11 轮且 harness 记 17 轮，均申请 80 轮并成功回收。主会话规则 D 复算 38/38 PASS；审计支持 H2，并指出执行卡 B 的 0x7e1190 引用枚举和 44 行尾体口径遗漏，均不改变裁定。证据 _r335/EVIDENCE_R335.md。
+- 卫生：看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态推断、无孤儿取证进程，门禁/FACT_INDEX 未改。
+
+
+## YC · R17 第 336 轮（2026-12-05）· HeapAlloc 结果槽走向与版本全局直连否定
+- 问题：0x7cf77f 的 HeapAlloc 返回值是否由调用者转存到 0xb78b9c；0x7cd80f..0x7cd869 写出的 GetVersion 三全局是否直接喂给 0x7cf6b1 HeapCreate flags 或 0x7d1386 初始化。能在严格体内看到写后读和具名参数使用即可区分。
+- 裁定 H2/H2：0x7cf77f 严格体 5 行在 0x7cf78c 调 HeapAlloc、0x7cf794 直接把 EAX 写 0xb78b98；0x7cf6b1 严格体 20 行在 0x7cf6c2 调 HeapCreate、0x7cf6ca 写 0xb78b9c，0x7cf6d1 是唯一解码的 0x7cf77f 调用。0x7cf6ed 严格体 38 行在 0x7cf6ff 读 0xb78b98、0x7cf70c 取 +0xc、0x7cf735 步长 0x14，0x7cf743/0x7cf74b/0x7cf751 进入 HeapFree 路径。版本侧 0x7cd835 为 GetVersion，0x7cd84d/0x7cd858/0x7cd861 写三全局；0x7cf6b1 与 0x7d1386 起始 29 行均不读三全局。
+- 锚点：PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；IAT 0x7e1278 HeapAlloc、0x7e1298 HeapCreate、0x7e127c HeapFree、0x7e1190 HeapDestroy、0x7e1288 GetVersion。关键字节 0x7cf78c ff1578127e00、0x7cf794 a3988bb700、0x7cf6ca a39c8bb700、0x7cf70c 8d700c、0x7cf735 83c614、0x7cd84d 890dd081b700、0x7cd858 890dcc81b700、0x7cd861 a3c881b700。
+- 调度与复算：免费 HY4 任务 2095 用 20 轮、2096 用 15 轮，均申请 80 轮且无 OVERTIME；跨家族审计 2097 使用 deepseek 只读审计，等待超过 10 分钟转入后台；其子进程仍运行时按精确 PID 终止，终止后子代理状态为失败且无结论采信。主会话独立复算 strict 体行数 5/20/38/26/29、PE 导入、关键字节和原始字节唯一性，raw E8 同值假阳性 0x7d28ae 已解码排除。
+- 卫生：看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态推断、无孤儿取证进程，门禁/FACT_INDEX 未改。证据 _r336/EVIDENCE_R336.md。
+
+## YD · R17 第 337 轮（2026-12-05）· 计数全局写者集合与版本全局零读者收口
+- 问题：0xb78b94 的唯一写者是谁，0x14 步长记录 +0xc 与 +0x10 的实际用途是什么；0xb781d0/0xb781cc/0xb781c8 是否有更宽静态读者。区分观察：全语料写者集合与 ret 有界体、字段到调用参数的解码映射、全语料读者计数。
+- 裁定 H2/H1：0xb78b94 全语料 16 处引用，写者 4 个，分别是 0x7cf7a3 and、0x7cfae1 dec、0x7cfebc inc、0x7d0381 dec；a3948bb700 解码与原始字节均 0。字段 +0xc 在 0x7cf719/0x7cf724 推给 0x7cf71b/0x7cf726 的 VirtualFree 调用，+0x10 在 0x7cf728 推给 0x7cf733 的 HeapFree 作 lpMem，0x7cf751 末次调用只推全局。更深处 0x7cf7d5 sub [eax+0xc] 与 0x7cf7fb sub [ecx+0xc]、0x7cf805 shr 0xf 说明 +0xc/+0x10 是 0x1000 页粒度的地址区间起止。三版本全局全语料各 1 引用且均写，读者 0。
+- 锚点：IAT 0x7e127c HeapFree、0x7e1290 VirtualFree、0x7e1190 HeapDestroy、0x7e1288 GetVersion；8d700c=1、83c614=11、a3948bb700=0、a3988bb700=2、a39c8bb700=1、890dd081b700/890dcc81b700/a3c881b700 各 1。语料 sha256 3677ef4c…3555bd6e，PE sha256 73201cc0…f67476，行 1392706，失败 0。
+- 调度与复算：免费 HY4 任务 2099 用 22 轮、2100 用 20 轮，均申请 80 轮且无 OVERTIME；MAX_SUBAGENTS=3 并发两卡。主会话规则 D 独立复算 0xb78b94 16 引用/4 写者、0x7cf6f0..0x7cf760 29 行字段映射、0x7cf7bd..0x7cf88f 页粒度区间、三全局读者 0 与双哈希均 PASS。
+- 卫生：看板 246 行无需归档；无 gamemd 启动、无整段 detail、无动态推断、无孤儿取证进程，门禁/FACT_INDEX 未改。证据 _r337/EVIDENCE_R337.md。
+## YE · R17 第 338 轮（2026-12-05）· 0x14 记录生产端与增减体调用者收口
+- 问题：0xb78b98 的 0x14 步长记录 +0xc/+0x10 的生产者是谁；0xb78b94 四个写者所在体的调用者如何分工插入与删除。区分观察：同一 ret 有界体内两条分配结果分别落到两字段；inc 体先建字段后增计数，dec 体先摘链释放后减计数。
+- 裁定 H1/H2/H1：0x7cfe1c..0x7cfecc 体内 0x7cfe78 HeapAlloc 结果在 0x7cfe80 写入 [esi+0x10]，0x7cfe92 VirtualAlloc(0,0x100000,0x2000,4) 结果在 0x7cfe9a 写入 [esi+0xc]；0x7cfe44 经 IAT 0x7e12a4 调 HeapReAlloc，0x7cfe55 写回数组基址。inc 写者 0x7cfebc 唯一直接调用者 0x7cfbdf，配合 0x14 空槽扫描判为插入侧；dec1 写者 0x7cfae1 三个直接调用者 0x7c9406/0x7d0fd8/0x7d101c，配合 VirtualFree 与 HeapFree 参数判为移除侧；and 写者 0x7cf7a3 是重置，dec2 写者 0x7d0381 lite 语料零直接调用。注意 0x7cf79b/0x7cf7e7/0x7cfe1b/0x7d02bd 是前一体尾部 ret，真实入口为 0x7cf79c/0x7cf7e8/0x7cfe1c/0x7d02be。
+- 锚点：PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；语料 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，1392706 行且解析失败 0；IAT 0x7e12a4 HeapReAlloc、0x7e1294 VirtualAlloc、0x7e1278 HeapAlloc、0x7e1290 VirtualFree。关键字节 0x7cfe80 894610、0x7cfe9a 89460c、0x7cfebc ff05948bb700、0x7cfae1 ff0d948bb700、0x7cfbdf e838020000。
+- 调度与复算：免费 HY4 任务 2102 用 10 轮、2103 用 16 轮，均申请 80 轮且无 OVERTIME；主会话规则 D 25/25 PASS（语料与 PE 哈希、IAT、8 条生产指令、7 条直接 call、原始字节与负控、报告卫生）。
+- 卫生：看板 251 行无需归档；无 gamemd 启动、无整段 detail、无动态推断、无孤儿取证进程；门禁/FACT_INDEX 未改。证据 _r338/EVIDENCE_R338.md。
+## YF · R17 第 339 轮（2026-12-05）· HeapCreate 句柄唯一写者与 0xc4 二级索引收口
+- 问题与裁定：Q1 问 0xb78b9c 的 HeapCreate 句柄归属与插入入口上游。语料 17 条引用中唯一写者 0x7cf6ca（a39c8bb700 mov [0xb78b9c],eax），紧跟 0x7cf6c2（ff1598127e00 call [0x7e1298] KERNEL32.dll.HeapCreate）；写者体 0x7cf6b1..0x7cf6e8 唯一直调 0x7cd868。插入入口 0x7cfb13 三直调 0x7c9484/0x7d0fb6/0x7d33ab，0x7cfbdf 为零直调的体内落入点。Q2 问 reset 0x7cf79c 与 dec2 0x7d02be 调用者及 0xc4 位图：两入口 rel32 直调均 0，0x7cf799 7501 jne 0x7cf79c 是唯一转移；0xc4 位操作共 5 条，基址取记录 +0x10、索引 esi 或 0xb78b88、位界 0x20/0x3f，与 0xb78b94 计数和 0xb78b98 数组基址不同源。
+- 审计更正：0x7cd83f/0x7cd84d/0x7cd858/0x7cd861 是对四个版本全局的写入而非读取；0x7cd80f 在语料和 PE 各段零静态引用，故初始化路径仅为保留项。卡 B 原正控字节写错，0x7cf7a3 实为 8325948bb70000，ff05948bb700 属 0x7cfebc inc，已按语料更正。
+- 锚点与复算：PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；语料 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，1392706 行解析失败 0。主会话规则 D 28/28 PASS，正反控与字节对账全一致。
+- 调度与卫生：免费 HY4 任务 2105 用 35 轮、2106 用 17 轮，均申请 80 轮且无 OVERTIME；跨家族审计 2107 用 25 轮（上限 65）报 OVERTIME 11.55 分对预算 8.0 分且报告在第 27 项截断，结论已由主会话复算。MAX_SUBAGENTS=4，并发 3 卡未超限；看板 254 行无需归档。无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程；门禁/FACT_INDEX 未改。证据 _r339/EVIDENCE_R339.md。
+## YG · R17 第 340 轮（2026-12-05）· CRT 入口实证与 reset/dec2 入口闭包
+- Q1：0x7cd80f 改判为 CRT 加载入口。PE 头偏移 0x78 的 AddressOfEntryPoint 是 0x3cd80f，ImageBase 0x400000，入口 VA 精确等于 0x7cd80f；全文件 RVA 出现 1 次，入口字节 55 8b ec 6a ff，后接 push 0x7f9798、push 0x7cc1d4、SEH 安装与三个 IAT 调用。这直接否定 R339 的零静态引用保留项。0x7cd835 调用 0x7e1288 后，0x7cd83f/0x7cd84d/0x7cd858/0x7cd861 写 0xb781d4/0xb781d0/0xb781cc/0xb781c8，0x7cd866 push 1，0x7cd868 call 0x7cf6b1。
+- Q2：0x7cf79c 唯一显式静态前驱仍是 0x7cf799 jne（75 01），0x7cf79b c3 ret 阻断顺序落入；0x7d02be 零显式分支、零 VA/RVA 指针，前字节 0x7d02bd c3 ret。非入口目标没有表驱动入口证据；动态寄存器间接调用仍未排除。审计更正 0x7cf7bd 为读，0xb78b94 唯一写在 0x7cf7a3，统计 W=1/R=15。
+- 锚点与复算：PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；语料 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，1392706 行解析失败 0。主会话 _r340/lead_recompute.py 全部断言 PASS；五个目标绝对 VA 指针 0，四个非入口 RVA 指针 0，e8 直调 0x7cd80f/0x7cd868 为 0，0x7cf79c/0x7d02be 分支命中 1/0。
+- 调度与卫生：免费 HY4 任务 2109 用 17 轮、2110 用 7 轮，均申请 80 轮且无 OVERTIME；deepseek 跨家族审计 2111 用 21 轮，报 OVERTIME 13.95 分对 8.0 分，结论已由主会话复算。MAX_SUBAGENTS=4，并发 2 执行卡与 1 审计卡未超限；看板 258 行无需归档。无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程；门禁/FACT_INDEX 未改。证据 _r340/EVIDENCE_R340.md。
+## YH · R17 第 341 轮（2026-12-05）· CRT 版本全局零读者与 0x7cf77f 上游直接调用
+- Q1 裁定 H2：0xb781c8、0xb781cc、0xb781d0、0xb781d4 语料各 1 行且全为写，读者、取址、PE 非代码指针全 0；四条写来自 GetVersion 结果拆分，是只写 CRT 版本簿记，不作游戏状态。
+- Q2 裁定 H1：0x7cf77f 至 0x7cf79b 是 ret 有界独立函数，入口 0x7cf77f 由 0x7cf6d1 e8a9000000 直调，所在体 0x7cf6b1..0x7cf6e8；区间控制流边与地址指针均 0，0x7cf799 jne 受 0x7cf792 test eax,eax 控制，ZF 静态不可判定。外部链 0x7cd80f 至 0x7cd868 至 0x7cf6b1 至 0x7cf77f 成立，是否进入 0x7cf79c 需 win-main 动态证据。
+- 锚点：语料 sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e，1392706 行失败 0；PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；四写字节 8915d481b700、890dd081b700、890dcc81b700、a3c881b700；直调 e8a9000000、jne 7501、ret c3。
+- 调度与复算：免费 HY4 任务 2113 用 38 轮，OVERTIME 17.85 分对 8.0 分，2114 用 9 轮无 OVERTIME，均申请 80 轮；MAX_SUBAGENTS=3 并发两卡。主会话 _r341/lead_recompute.py 正反控与双哈希全部 PASS。
+- 卫生：看板归档最早两段后追加第 341 轮记录，行数 256；无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r341/EVIDENCE_R341.md。
