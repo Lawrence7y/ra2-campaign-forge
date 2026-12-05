@@ -1,0 +1,85 @@
+TASK R323-A RESULT (executor hy4; source-only; no dynamic work)
+
+BINARY / HASHES (measured)
+path=ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase=0x400000 SizeOfImage=0x796000 sections=.text VA 0x401000 VS 0x3df38d raw 0x1000 RS 0x3e0000; .rdata VA 0x7e1000 VS 0x30074 raw 0x3e1000 RS 0x31000
+symbols.json size=531890 sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 source=D:\Project\ra2-campaign-forge\ra2youli\gamemd.exe text_sha256=c0368a179f6e1a0f85bf94ebeb3a3e62efc8b1a2000abe164e5e1c61714eb738
+
+POSITIVE CONTROLS
+MZ at file 0 = 4d 5a; PE sig off 0x64 = e0 00 2f 03.
+R322 anchor VA 0x7ed954: file offset 0x3ed954, bytes e0 cb 5a 00, u32 = 0x5acbe0 (NOT 0x5aca60). The same bytes at file offset 0x1ed954 are 00 6a fd 8b (unrelated .text bytes).
+R322 anchor vptr 0x7ed94c: file offset 0x3ed94c, bytes 80 d4 5a 00, u32 = 0x5ad480; confirmed written at 0x595cf4 (mov dword ptr [esp+0x18], 0x7ed94c).
+
+A) EXACT VTABLE SLOTS (file offsets from 0x3ed92c / 0x3ed94c)
+VectorClass<WIN32_FIND_DATAA*> vtable VA 0x7ed92c raw20 = 30 d4 5a 00 | 60 ca 5a 00 | a0 ca 5a 00 | 50 cb 5a 00 | 80 cb 5a 00
+  +0  VA 0x7ed92c off 0x3ed92c ptr 0x5ad430 (destructor; body stores vptr 0x7ed92c at 0x5ad436)
+  +4  VA 0x7ed930 off 0x3ed930 ptr 0x5aca60
+  +8  VA 0x7ed934 off 0x3ed934 ptr 0x5acaa0
+  +12 VA 0x7ed938 off 0x3ed938 ptr 0x5acb50
+  +16 VA 0x7ed93c off 0x3ed93c ptr 0x5acb80
+DynamicVectorClass<WIN32_FIND_DATAA*> vtable VA 0x7ed94c raw20 = 80 d4 5a 00 | 60 ca 5a 00 | e0 cb 5a 00 | c0 c4 5a 00 | 90 cc 5a 00
+  +0  VA 0x7ed94c off 0x3ed94c ptr 0x5ad480 (destructor; body stores vptr 0x7ed92c at 0x5ad486)
+  +4  VA 0x7ed950 off 0x3ed950 ptr 0x5aca60
+  +8  VA 0x7ed954 off 0x3ed954 ptr 0x5acbe0
+  +12 VA 0x7ed958 off 0x3ed958 ptr 0x5ac4c0
+  +16 VA 0x7ed95c off 0x3ed95c ptr 0x5acc90
+NEGATIVE CONTROL: base[+8]=0x5acaa0 differs from derived[+8]=0x5acbe0. The two vtables are different tables; the +4 slot is the one that is identical.
+DISCRIMINATING OBSERVATION: 0x5aca60 is slot +4 in BOTH vtables, not slot +8. In the base table slot +8 is 0x5acaa0; in the derived table slot +8 is 0x5acbe0.
+
+B) STRICT BODY OF 0x5aca60 (first ret at 0x5aca93; full function 0x5aca60..0x5aca9d)
+raw 0x5aca60..0x5aca9d = 53 56 8b 71 08 57 8b 7c 24 10 3b 77 08 75 27 33 d2 85 f6 7e 19 8b 41 04 8b 4f 04 2b c8 8b 38 8b 1c 01 3b fb 75 10 42 83 c0 04 3b d6 7c ef 5f 5e b0 01 5b c2 04 00 5f 5e 32 c0 5b c2 04 00
+005aca60 push ebx
+005aca61 push esi
+005aca62 mov esi, [ecx+8]              ; this->Vector.Count
+005aca65 push edi
+005aca66 mov edi, [esp+0x10]            ; arg = other vector
+005aca6a cmp esi, [edi+8]               ; Count == other->Count
+005aca6d jne 0x5aca96 -> return false
+005aca6f xor edx, edx
+005aca71 test esi, esi
+005aca73 jle 0x5aca8e -> return true
+005aca75 mov eax, [ecx+4]               ; this->Items
+005aca78 mov ecx, [edi+4]               ; other->Items
+005aca7b sub ecx, eax                   ; pointer delta
+005aca7d mov edi, [eax]                 ; this item[i]
+005aca7f mov ebx, [ecx+eax]             ; other item[i]
+005aca82 cmp edi, ebx
+005aca84 jne 0x5aca96 -> return false
+005aca86 inc edx
+005aca87 add eax, 4
+005aca8a cmp edx, esi
+005aca8c jl 0x5aca7d                    ; loop all Count
+005aca8e pop edi / pop esi / mov al,1 / pop ebx / ret 4
+005aca96 pop edi / pop esi / xor al,al / pop ebx / ret 4
+005aca9e 90 90 (padding)
+CALL TARGETS: none in the whole body (no e8, no ff /x calls). STRING/CONSTANT XREFS inside body: none; every displacement in the body resolves to 0x5aca6d / 0x5aca8e / 0x5aca96 / 0x5aca7d, all inside the same function. The only immediate operand is ret 4.
+Semantics proved from bytes: bool operator==(const Vector<T>& other), comparing Count then element-by-element pointer equality, returning AL. stdcall 4-byte callee-pop.
+Parsing note: 0x5aca7b sub ecx, eax makes [ecx+eax] = other->Items - this->Items + (this->Items + 4*i) = other->Items + 4*i; the loop compares this->Items[i] to other->Items[i]. This is an element-wise pointer comparison, exactly the vector equality predicate.
+
+C) CALL SITES (bounded, stack tracker: E = esp at 0x595ce0 entry)
+0x595ce0 sub esp,0x20; push ebx/ebp/esi/edi; push 0; push 0; ecx = E-24; call 0x5ad9f0 (VectorClass ctor; 0x5ada08 stores vptr 0x7ed92c); after: mov [E-32], 0x7ed94c at 0x595cf4, i.e. the stack vector object is re-typed to the derived vptr.
+0x595d32 mov eax,[esp+0x20] = vptr (E-32); 0x595d52 add eax,ecx computes (Count + delta); 0x595d54 push 0; 0x595d56 push eax (arg1 = other-vector pointer); 0x595d57 mov eax,[esp+0x20] = E-40 (vptr again); 0x595d5b lea ecx,[esp+0x20] = E-40 (this); 0x595d5f ff 50 08 call dword ptr [eax+8] -> vtable slot +8, pointer 0x5acbe0. test al,al gates insertion of esi into result array at 0x595d66..0x595d75.
+0x595db5 mov edx,[esp+0x18] = E-56 (slot stored at 0x595cf4); 0x595dbb push 0; 0x595dbd push eax (arg1); 0x595dbe lea ecx,[esp+0x20] = E-56 (this); 0x595dc2 ff 52 08 call dword ptr [edx+8] -> same vtable slot +8, pointer 0x5acbe0. Same test al,al gates the same insertion at 0x595dc9..0x595dd8.
+Both sites therefore call slot +8 = 0x5acbe0, NOT 0x5aca60. Object register differs (eax vs edx) but the loaded vptr is the same 0x7ed94c; pushed args are identical (0, computed eax); this is the same virtual method invoked in two loop branches.
+0x5acbe0 body (first ret 0x5acc84) sets [esi+0xc]=0, allocates or reuses the [esp+0x18] buffer, copies min(Count, arg) elements from [esi+4], frees old buffer if [esi+0xd], sets [esi+4]/[esi+8]/[esi+0xd], returns AL. This is a copy/assign-style mutator, consistent with a slot +8 operation distinct from equality.
+0x5acaa0 (base slot +8) body up to ret 8 at 0x5acae2 has the same allocation preamble but shorter failure path; it is a different function from 0x5acbe0.
+
+D) SYMBOLS.JSON HITS (addresses are stored as zero-padded 8-digit hex strings)
+No hit for '0x5aca60' or '5aca60' as a standalone address string: EXACT hits = 0, near-range [0x5ac800,0x5acc00] parsed-int hits = 0. Reason: all symbol addresses are stored as 8-char strings like '005ACA60'.
+Raw text search '5aca60' (case-insensitive) = 2 hits, both vfunc arrays:
+  ?$DynamicVectorClass@PAU_WIN32_FIND_DATAA@@ : vtable_va 007ED94C, vfuncs [005AD480, 005ACA60, 005ACBE0, 005AC4C0, 005ACC90, 005AC4F0, 005AC510]
+  ?$VectorClass@PAU_WIN32_FIND_DATAA@@        : vtable_va 007ED92C, vfuncs [005AD430, 005ACA60, 005ACAA0, 005ACB50, 005ACB80, 005ACBC0, 005AC510]
+'5acbe0' = 1 hit (derived vfunc slot +8); '5acaa0' = 1 hit (base vfunc slot +8); '7ed92c' = 1 hit; '7ed94c' = 1 hit; '7ed954' = 0 hits (intra-vtable slot addresses are not in symbols.json); '5ad430' = 1 hit; '5ad480' = 1 hit.
+The JSON contains no per-vfunc names; it only indexes addresses into class vfunc arrays. Therefore no method name such as 'operator==' appears anywhere in symbols.json. The name is inferred from the observed byte semantics only.
+
+E) XREF / CONTROL CHECKS
+Direct e8 rel32 call xrefs to 0x5aca60 anywhere in .text = 0 (expected: all calls are indirect through vtables).
+e8 rel32 xrefs to 0x5aca61 = 0 (negative control).
+Immediate 0x7ed92c occurrences in .text = 4 at 0x595f8d, 0x5ad438, 0x5ad488, 0x5ada0a; 0x7ed94c = 1 at 0x595cf8; 0x7ed954 = 0; 0x7ed930/0x7ed950/0x7ed948/0x7ed944 = 0.
+Note on 0x595cf8: bytes at 0x595cf4 are c7 44 24 18 4c d9 7e 00, so 0x595cf8 is the imm32 field inside that same instruction (not a second instruction). The vptr write is the single instruction at 0x595cf4.
+
+CONCLUSION (compact)
+PROVED: 0x5aca60 implements Vector<T>::operator== (element-wise pointer equality for DynamicVectorClass/VectorClass of WIN32_FIND_DATAA*). It is virtual slot +4 and is shared unchanged by both the base 0x7ed92c and derived 0x7ed94c vtables; the same slot in the base vtable does NOT point to a different function - it also points to 0x5aca60.
+PROVED: the call sites 0x595d5f and 0x595dc2 dispatch slot +8 (0x7ed954), which is 0x5acbe0 in the derived vtable and 0x5acaa0 in the base vtable. They do NOT call 0x5aca60. The R322 claim that the slot resolves to 0x5aca60 is wrong: VA 0x7ed954 resolves to 0x5acbe0; 0x5aca60 is at VA 0x7ed950 / 0x7ed930 (+4). Also wrong: file offset 0x1ed954 belongs to .text (bytes 00 6a fd 8b), while the vtable slot lives at file offset 0x3ed954.
+EXCLUDED INTERPRETATIONS: (1) '0x5aca60 is copy/assign/append' - excluded, body has no writes, no allocation, no calls, only a Count check and pointer compares returning AL. (2) '0x5aca60 is destructor' - excluded, destructor slot +0 is 0x5ad430/0x5ad480 and both contain 'mov dword ptr [esi], 0x7ed92c'. (3) '0x5aca60 is item lookup / Get' - excluded, no indexing with return of an item; returns bool AL. (4) 'base slot +4 differs from derived slot +4' - excluded by identical bytes 60 ca 5a 00 at 0x7ed930 and 0x7ed950. (5) '0x595d5f/0x595dc2 call equality' - excluded by ff 50 08 / ff 52 08 dispatching slot +8, and by the mutation semantics at 0x5acbe0.
+MISSING EVIDENCE: (a) symbols.json carries no per-vfunc names, so 'operator==' is a semantic inference, not a symbol-sourced name; (b) no debug/PDB or RTTI method-name table was checked, only symbols.json; (c) the win-main dynamic branch was not run, per the dispatch rules.

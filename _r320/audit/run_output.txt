@@ -1,0 +1,123 @@
+IMAGE_BASE = 0x400000
+FILE_SHA256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+SECTION .text    VA=0x00401000 RAW_OFF=0x001000 SIZE=0x3e0000 VSZ=0x3df38d
+SECTION .rdata   VA=0x007e1000 RAW_OFF=0x3e1000 SIZE=0x031000 VSZ=0x030074
+SECTION .data    VA=0x00812000 RAW_OFF=0x412000 SIZE=0x06c000 VSZ=0x367be4
+SECTION .rsrc    VA=0x00b7a000 RAW_OFF=0x47e000 SIZE=0x019000 VSZ=0x018128
+SECTION .detour  VA=0x00b93000 RAW_OFF=0x497000 SIZE=0x003000 VSZ=0x002718
+
+=== A1: no LE dword tokens for 0x7cf768/0x7cf762 in .text/.rdata/.data ===
+TOKEN literal 68c57c00 bytes=68c57c00
+  .text hits=0 []
+  .rdata hits=0 []
+  .data hits=0 []
+TOKEN literal 62c57c00 bytes=62c57c00
+  .text hits=0 []
+  .rdata hits=0 []
+  .data hits=0 []
+TOKEN LE(0x7cf768) bytes=68f77c00
+  .text hits=0 []
+  .rdata hits=0 []
+  .data hits=0 []
+TOKEN LE(0x7cf762) bytes=62f77c00
+  .text hits=0 []
+  .rdata hits=0 []
+  .data hits=0 []
+  push-imm form 68+68f77c00 in .text hits=0 []
+  push-imm form 68+62f77c00 in .text hits=0 []
+  NOTE: printed token 68c57c00/62c57c00 is not LE of 0x7cf768/0x7cf762
+        (correct LE is 68f77c00/62f77c00); both readings scanned, all zero.
+
+=== A2: no E8/E9 rel32 xref to 0x7cf768 / 0x7cf762 ===
+  .text hits=0 []
+  .rdata hits=0 []
+  .data hits=0 []
+  .rsrc hits=0 []
+  .detour hits=0 []
+  all sections scanned: .text, .rdata, .data, .rsrc, .detour
+
+=== A3: store to 0x87c584 and five exact dword hits ===
+  exact 5-byte token a384c58700 hits in .text: ['0x7cf778']
+  bytes at 0x7cf778: a384c5870058
+  bytes at 0x7cf779: 84c5870058
+  disasm 0x7cf778: mov dword ptr [0x87c584], eax
+  LE dword 84c58700 hits in .text: 5 ['0x7c9475', '0x7cf763', '0x7cf779', '0x7d0f9c', '0x7d339d']
+    ctx at 0x7c9475: 3584c5870057
+    ctx at 0x7cf763: a184c58700c3
+    ctx at 0x7cf779: a384c5870058
+    ctx at 0x7d0f9c: 3584c5870077
+    ctx at 0x7d339d: 1d84c5870077
+  NOTE: claim cites 0x7cf779 as token location; the a3 opcode is at 0x7cf778
+        and the dword operand 84c58700 is at 0x7cf779 (operand-address convention).
+        Five dword hits at the claimed addresses: PASS
+
+=== B1: body 0x7c946e ends ret c3 at 0x7c94bb, no E8/E9 to 0x7c9442 ===
+  byte at 0x7c94bb = c3
+  window 0x7c946e..0x7c94ee length=128
+  BR 0x7c947e e8 -> 0x7cd9f5 (call 0x7cd9f5)
+  BR 0x7c9484 e8 -> 0x7cfb13 (call 0x7cfb13)
+  BR 0x7c948d e8 -> 0x7cda56 (call 0x7cda56)
+  first ret = 0x7c94bb
+  E8 targets in body: ['0x7cd9f5', '0x7cfb13', '0x7cda56']
+  E8/E9 refs to 0x7c9442 in body: []
+
+=== B2: body 0x7c9442 begins 837c2404e0 and E8 at 0x7c944d -> 0x7c946e ===
+  bytes at 0x7c9442: 837c2404e07722ff742404e81c00
+  disasm 0x7c9442: cmp dword ptr [esp + 4], -0x20
+  disasm 0x7c9447: ja 0x7c946b
+  disasm 0x7c9449: push dword ptr [esp + 4]
+  disasm 0x7c944d: call 0x7c946e
+  E8 at 0x7c944d raw rel=28 target=0x7c946e
+  disasm 0x7c9452: test eax, eax
+  disasm 0x7c9454: pop ecx
+  disasm 0x7c9455: jne 0x7c946d
+  disasm 0x7c9457: cmp dword ptr [esp + 8], eax
+  disasm 0x7c945b: je 0x7c946d
+  disasm 0x7c945d: push dword ptr [esp + 4]
+  disasm 0x7c9461: call 0x7d06e8
+  disasm 0x7c9466: test eax, eax
+  disasm 0x7c9468: pop ecx
+  disasm 0x7c9469: jne 0x7c9449
+  disasm 0x7c946b: xor eax, eax
+  disasm 0x7c946d: ret 
+  disasm 0x7c946e: push esi
+
+=== B3: raw E8 xrefs to 0x7c9442 across .text ===
+  E8->0x7c9442 in .text: ['0x7c8e1d', '0x7c943a']
+  E8->0x7c9442 all sections: ['..text:0x7c8e1d', '..text:0x7c943a']
+  xref 0x7c8e1d bytes[-8:]: c9c36a01ff742408 bytes[-4:]: ff742408
+    disasm(ctx) 0x7c8e15: leave 
+    disasm(ctx) 0x7c8e16: ret 
+    disasm(ctx) 0x7c8e17: push 1
+    disasm(ctx) 0x7c8e19: push dword ptr [esp + 8]
+    disasm(prev) 0x7c8e19: push dword ptr [esp + 8]
+    final push dword ptr [esp+8] = PASS
+  xref 0x7c943a bytes[-8:]: c482b700ff742408 bytes[-4:]: ff742408
+    disasm(ctx) 0x7c9432: les eax, ptr [edx + 0x74ff00b7]
+    disasm(ctx) 0x7c9438: and al, 8
+    disasm(prev) 0x7c9436: push dword ptr [esp + 8]
+    final push dword ptr [esp+8] = PASS
+
+=== CONTROLS ===
+CTRL-POS-BYTE a384c58700 found at 0x7cf778: PASS
+CTRL-NEG-BYTE deadbeeffeedface hits=0: PASS
+  POS-XREF raw hits: ['0x7c944d']
+CTRL-POS-XREF E8 at 0x7c944d -> 0x7c946e: PASS
+CTRL-NEG-XREF xrefs to 0x7c946f hits=0: PASS
+CTRL-POS-DIS synthetic call/ret decode: PASS
+CTRL-NEG-DIS synthetic nop window has no branch/ret: PASS
+
+=== VERDICTS ===
+A1             PASS
+A2             PASS
+A3             PASS
+B1             PASS
+B2             PASS
+B3             PASS
+CTRL-POS-BYTE  PASS
+CTRL-NEG-BYTE  PASS
+CTRL-POS-XREF  PASS
+CTRL-NEG-XREF  PASS
+CTRL-POS-DIS   PASS
+CTRL-NEG-DIS   PASS
+OVERALL PASS
