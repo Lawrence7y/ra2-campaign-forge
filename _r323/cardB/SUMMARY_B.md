@@ -1,86 +1,53 @@
-# R323 Card B Summary - vptr array consumption in random-map cache routine
+# R323 Card B Summary - this-convention at four indirect calls
 
 ## Verdict
 
-H1: static evidence shows a vptr-derived indirect call in the caller chain and a concrete write pattern tying the 0x140 buffers to WIN32_FIND_DATAA data.
+H1. At all four surviving indirect call sites the 20-instruction TSV window shows a this-in-ecx setup immediately before the call, while edx is loaded from a stack local or object pointer and used only as the vtable base of the indirect call target. No site shows edx pushed or stored as an argument. No runtime object identity claim is made.
 
-## Where the vptr array is consumed
+Requested budget: 80 turns. Actual turns used: 11 (card/format read, artifact identity check, script writes, evidence reruns, summary).
 
-Consumption is inside routine 0x595ce0 itself, reached from its sole direct caller at 0x596274:
+## Per-call evidence
 
-- 0x595d5f call dword ptr [eax + 8] where eax = dword ptr [esp + 0x20] is the DynamicVectorClass object whose vptr was set to 0x7ed94c at 0x595cf4. Slot +8 resolves to vfunc 0x005aca60.
-- 0x595dc2 call dword ptr [edx + 8] where edx = dword ptr [esp + 0x18] is the same vptr source (0x7ed94c), slot +8 again 0x005aca60.
-- 0x595f5f call dword ptr [eax + 8] in the cleanup path where the object's vptr was reset to base 0x7ed92c at 0x595f89, slot +8 also 0x005aca60.
+| Call | Call bytes and target | edx load in window | Nearest prior ecx write | Pushes/direct calls/ret-jmp after load | this_setup | dispatch_target | Verdict |
+|---|---|---|---|---|---|---|---|
+| 0x59aaaf | ff5208, call dword ptr [edx+8] | 0x59aaa2 mov edx, dword ptr [esp+0x54] | 0x59aaab lea ecx, [esp+0x5c] | 2 / 0 / 0 | YES | YES | THIS_DISPATCH |
+| 0x59ac02 | ff5208, call dword ptr [edx+8] | 0x59abf9 mov edx, dword ptr [esi] | 0x59ac00 mov ecx, esi | 2 / 0 / 0 | YES | YES | THIS_DISPATCH |
+| 0x7096e4 | ff5208, call dword ptr [edx+8] | 0x7096d7 mov edx, dword ptr [esp+0x18] | 0x7096e0 lea ecx, [esp+0x20] | 2 / 0 / 0 | YES | YES | THIS_DISPATCH |
+| 0x70975d | ff92c8030000, call dword ptr [edx+0x3c8] | 0x709758 mov edx, dword ptr [edi] | 0x70975b mov ecx, edi | 1 / 0 / 0 | YES | YES | THIS_DISPATCH |
 
-The caller body 0x595fb0..0x5962ff (first c3 ret at 0x5962ff) has five indirect calls, but none of them is vptr-indexed from the 0x7ed94c array:
+Note on the card's stated loads: at 0x59ac02 the 0x59aaa2 load is outside the 20-row window; the visible edx source is 0x59abf9 mov edx, dword ptr [esi]. At 0x70975d the 0x7096d7 load is outside the window; the visible edx source is 0x709758 mov edx, dword ptr [edi]. Both are recorded in result.txt with visible_in_window YES for the actual source.
 
-- 0x5961bd call [edx] with edx loaded from [ecx] at 0x5961b9; ecx seeded by mov ecx, [0xabe154] at 0x596187 (global object, not the 0x595ce0 array).
-- 0x596249 call [0x7e1208] FindFirstFileA IAT
-- 0x59625a call [0x7e1108] CreateDirectoryA IAT
-- 0x59626e call [0x7e1104] CopyFileA IAT
-- 0x5962b0 call [eax] with eax loaded from [ecx] at 0x5962ac, same global object lineage.
+## Direct call targets
 
-## What the three 0x140 allocations hold
+No direct call appears between the edx load and any of the four call sites. No direct call appears in the 20-instruction windows, so there is no direct-call target to name or check for a TSV row at these sites. The indirect targets are vtable slots [edx+8] and [edx+0x3c8]; no name inference is made.
 
-All three push 0x140 sites in 0x595ce0 (0x595d04, 0x595d78, 0x595ddb) allocate 0x140-byte buffers via call 0x7c8e17 and pass them as the WIN32_FIND_DATAA output buffer to FindFirstFileA (IAT 0x7e1208) or FindNextFileA (IAT 0x7e120c). The returned buffer pointers are stored into the vector's pointer array [ecx + eax*4] at 0x595d75 / 0x595dd8, and later dereferenced to read WIN32_FIND_DATAA fields at displacements +4, +8, +0xc, +0x10, +0x14, +0x18.
+## Counts
 
-Therefore the three 0x140 buffers are WIN32_FIND_DATAA record buffers, not pointer arrays. The pointer array is the separate vector store.
-
-## Exact counts
-
-- corpus rows: 1392706
-- token 0x7ed94c hits: 1 (0x595cf4)
-- token 0x7ed92c hits: 4 (0x595f89, 0x5ad436, 0x5ad486, 0x5ada08)
-- token 0x82bb0c hits: 1 (0x595d1c)
-- token 0x829abc hits: 16
-- token 0x82bb24 hits: 38
-- raw-rel32 E8 in-edges into 0x595ce0: 1 (source 0x596274)
-- raw-rel32 E8 in-edges into 0x596274: 0
-- raw-rel32 E9 in-edges into either: 0
-- strict caller body rows retained: 223
-- focus segments printed: 10 (call sites, indirect calls, string refs; cap 256 rows each)
-- indirect calls in caller body: 5
-- push 0x140 sites: 3
-- PE bounded reads of 32 bytes: 8 anchors
-- import IAT resolutions: FindFirstFileA 0x7e1208, FindNextFileA 0x7e120c, CreateDirectoryA 0x7e1108, CopyFileA 0x7e1104, FindClose 0x7e1300
-- result.txt: 701 lines, CR 0, backticks 0
-
-## Anchors
-
-- 0x82bb0c: rmccache\*.mmp (FindFirstFileA search pattern)
-- 0x829abc: RandMap.img
-- 0x82bb24: RandomMap
-- 0x82bb1c: rmccache
-- 0x82bb30: .mmp
-- 0x82bb38: rmccache\
-- 0x885780: UTF-16 FUI:... path string
-
-## Symbols
-
-- 0x007ED94C: ?$DynamicVectorClass@PAU_WIN32_FIND_DATAA@@, vtable slot count 7, vfuncs 005AD480, 005ACA60, 005ACBE0, 005AC4C0, 005ACC90, 005AC4F0, 005AC510; bases include ?$VectorClass@PAU_WIN32_FIND_DATAA@@.
-- 0x007ED92C: ?$VectorClass@PAU_WIN32_FIND_DATAA@@, vtable slot count 7, vfuncs 005AD430, 005ACA60, 005ACAA0, 005ACB50, 005ACB80, 005ACBC0, 005AC510.
+- THIS_DISPATCH: 4
+- ARG_ONLY: 0
+- MIXED: 0
+- INCONCLUSIVE: 0
+- edx pushed or stored as an argument: 0 sites
+- fake vtable 0x7eafd exact-token hits: 0 in each window, 0 total
 
 ## Controls
 
-- known real edge 0x596274 -> 0x595ce0 present: PASS
-- fake 0x595ce1 exact E8 in-edges: 0 (PASS)
-- fake 0x7ed94d exact operand-token hits: 0 (PASS)
-- helper entries decode in TSV: PASS (468 rows retained in bounded windows)
-- PE anchors return 32 bytes: PASS
-- symbols.json parses: PASS (988 classes)
-- imports resolve: PASS
-- result.txt zero CR and zero backticks: PASS
+- TSV rows 1392706 match expectation 1392706: pass
+- TSV sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e: pass
+- PE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476: pass
+- PE image base 0x400000: asserted
+- All four call anchor byte sequences match PE bytes at VA minus 0x400000: pass
+- All four windows contain exactly 20 decoded TSV rows: pass
+- result.txt CR bytes 0, backtick bytes 0: pass
+- evidence.py CR bytes 0, backtick bytes 0: pass
+- SUMMARY_B.md CR bytes 0, backtick bytes 0: pass
 
-## Hashes
+## Output files
 
-- PE: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
-- TSV: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
-- symbols: 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+- _r323/cardB/evidence.py
+- _r323/cardB/result.txt
+- _r323/cardB/SUMMARY_B.md
 
-## Turn count
+## Boundary
 
-Requested budget: 80 turns. Actual turns consumed by this executor for the evidence pass: approximately 24 tool-turns including probe, script authoring, one-pass evidence run, and control verification. Delivered as soon as a reproducible result existed.
-
-## Scope
-
-No runtime claim. No filename existence claim. No callback identity beyond static evidence. All conclusions derive from bounded PE reads, the decoded TSV, and symbols.json only.
+Static evidence only. No gamemd.exe launch, no runtime sampling, no object identity claim, no helper name inference.
