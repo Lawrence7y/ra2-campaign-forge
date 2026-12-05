@@ -1,0 +1,14 @@
+# R369 lead recompute: pushed-resource anchors at helper 0x7c978a
+
+SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 | PE image base 0x400000 | .text 0x1000..0x3e038d
+Question: are the three pushed VAs consumed by the 0x7c978a helper code thunks, C++ vtables or resource blobs?
+Distinguishing observation: section of the pushed VA and raw bytes at its file offset; code thunks must be in .text, vtables must contain plausible code pointers, resource blobs sit in .rsrc.
+
+| Pushed VA | Encoded push site (RVA) | Section FileOff | First 32 bytes | Next call | First decoded ops at VA | Verdict |
+|---|---|---|---|---|---|---|
+| 0x77b8c0 | 0x37b8a8 | .rsrc 0x47f8c0 | 65006e0061006d0065000000530075006e002e00650078006500000020000000 | - | [('0x77b8c0', 4, 'add'), ('0x77b8c4', 1, 'popal'), ('0x77b8c5', 3, 'add')] | resource blob, not code thunk/vtable |
+| 0x77c9c0 | 0x37c9a2 | .rsrc 0x4809c0 | 6a255e909e9e33ca976626921b182f923eec000000000000000000003c7d1661 | - | [('0x77c9c0', 2, 'push'), ('0x77c9c2', 1, 'pop'), ('0x77c9c3', 1, 'nop')] | resource blob, not code thunk/vtable |
+| 0x77ced0 | 0x37ceb2 | .rsrc 0x480ed0 | 00000600000000002800000010000000200000000100040000000000c0000000 | - | [('0x77ced0', 2, 'add'), ('0x77ced2', 1, 'push'), ('0x77ced3', 2, 'add')] | resource blob, not code thunk/vtable |
+
+Positive controls: all 3 encoded push-immediate patterns occur exactly once in .text; each is followed within 5 bytes by a direct E8 call. Negative controls: none of the three pushed VA file offsets decodes as a plausible flat 32-bit code-pointer table; symbols.json has no near address for any of them.
+Correction to prior-round note: instruction sites are RVAs 0x37b8a8, 0x37c9a2, 0x37ceb2, not 0x77b8ad/0x77c9b6/0x77cec6, which point into .rsrc data. The pushed operands are 0x77b8c0/0x77c9c0/0x77ced0; 0x77b8c0 begins UTF-16LE string ename (65 00 6e 00 61 00 6d 00 65 00 00 00).

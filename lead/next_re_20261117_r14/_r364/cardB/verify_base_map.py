@@ -481,7 +481,9 @@ def main():
             continue
         rel = p.relative_to(ROOT)
         rs = str(rel)
-        if rs.startswith('lead/') or rs.startswith('_cards/'):
+        # Exclude all R-round artifacts: they quote computed base VAs and are
+        # not independent symbol sources.
+        if '_r3' in rs or 'lead/' in rs or rs.startswith('_cards/'):
             continue
         # The backing repo has ~1000 files under re_atlas/evidence and
         # docs; only keep artifacts plausibly carrying symbol/address rows.

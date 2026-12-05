@@ -53391,3 +53391,44 @@ R359: 相邻全局 +8 槽语义与出段 E8 目标分类完成静态取证。0x0
 - R363 业务主攻静态：任务 2191（HY4 free，申请 80 轮，实际 7 轮）交付 _r363/cardA，判 H0。再次按可复算规则从 symbols.json 得到 988 类、110 个 Blit 排除、34 个 VA 无效、844 个合格类；R362 控制类之后字典序最小的三个非 Blitter 类为 A1 ?$CComObject@VCDownloadEventSink@@@ATL（vt=0x007F78E4，col=0x0080E9A8，td=0x0084D6F8）、A2 ?$CComObject@VCNetUtilEventSink@@@ATL（vt=0x007F766C，col=0x0080E690，td=0x0084A7E0）、A3 ?$DynamicVectorClass@G（vt=0x007E3844，col=0x007FBD48，td=0x00818888）。三者的 40 字节 .rdata 窗口均显示 vt-8 不等于 col_va、vt-4 不等于 type_descriptor_va，五个 vfunc 字全匹配；精确操作数引用中元数据槽与假控制均为 0，vtable 为 2/2/3。抽样类均未实现常规 -8 COL 与 -4 type descriptor 布局。
 - R363 任务 2192（HY4 free，申请 80 轮，实际 13 轮）交付 _r363/cardB，最终判 H1。独立复算得到 0x7b46f0 精确操作数引用 792 处（call 766、jmp 25、push 1），解码 call/jmp 站点 791 个，原始 E8/E9 目标为该 VA 的编码 908 处。791 个站点分类：21 个带全局 dword 基址的 scale-4 索引 LEA，跨 15 个不同基址；1 个无基址 scale-4；683 个栈地址；72 个寄存器或局部标量；14 个不可解码。0x00b76988 在 scale-4 基址中出现 1 次，0x00b76980 出现 0 次。被调用者在 0x7b46f3 读 dword ptr [esi]、在 0x7b4702 写 dword ptr [esi], 0，0x7b4709 返回。故 0x7b46f0 是跨多个对象数组复用的通用槽清除原语，而非专用于 0x00b76988 数组。
 - 主会话独立复算 _r363/lead/lead_recompute.txt：CHECKS 72 PASS 72 FAIL 0，含 75 行 scale-4 支撑指令与 34 行 scale-4 LEA 的逐字节校验。capstone 5.0.7 的 disasm_lite 返回四元组，Card B 中间版本误按三元组解包产生过 H2 误判，最终卡已纠正且复算拒绝该误判。未改门禁/FACT_INDEX，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## §1698
+
+- R364 业务主攻静态：任务 2194（HY4 free，申请 80 轮，实际 15 轮，harness 计 30 轮）交付 _r364/cardA，判 H0。可复算选择得到 988 类、110 个 Blit 排除、34 个 VA 无效、844 个合格类；排除 R362/R363 采样后余 840 类，字典序其后四个非 Blitter 类为 B1 ?$DynamicVectorClass@H（vt=0x007E4E78，col=0x007FCFC8，td=0x0081C058）、B2 ?$DynamicVectorClass@I（vt=0x007E37CC，col=0x007FBC80，td=0x00818798）、B3 ?$DynamicVectorClass@K（vt=0x007F3728，col=0x00809BE8，td=0x00840AA8）、B4 ?$DynamicVectorClass@N（vt=0x007EDA6C，col=0x00805BA8，td=0x0082C068）。四者 40 字节 .rdata 窗口均显示 vt-8 不等于 col_va、vt-4 不等于 type_descriptor_va，五个 vfunc 字全匹配；元数据槽、vfunc、假控制精确操作数引用均为 0，vtable 引用为 26/5/1/1，对照类为 2。
+- R364 任务 2195（HY4 free，申请 80 轮，实际报告 17 轮）交付 _r364/cardB。最终 base_map.json 记录 0x7b46f0 精确操作数引用 792（call 766、jmp 25、push 1），解码 call/jmp 站点 791，scale-4 全局基址 15 个，精确符号相等命中仅 0x00b76988 一个；除它之外 0 个基址可解析。三个未解析基址有逐字节一致的指令切片：0x00b73700 在 0x0077c674（call 字节 e877800300）、0x00b73710 在 0x0077c854（e8977e0300）、0x00b73ab0 在 0x0077c914（e8d77d0300），三处调用前均有 lea ecx,[eax+esi*4]，属带计数与基址的数组调用点。
+- 主会话拒绝 Card B 的 H3 判据并改判 H2：卡内 per_row_byte_match false 是行字节标注缺陷，file_slice_match 与 detail_roundtrip 均为真，且主会话独立反汇编三处站点全部干净；过期 report.md 所称 797 与最终 JSON 的 792 不符，以后者为准。主会话独立复算 _r364/lead/lead_recompute.txt：CHECKS 150 PASS 150 FAIL 0，含窗口字节、各 xref 分类、15 个基址、无类 VA 与基址相等、三处 call/lea 切片的逐字节校验；R363 复算脚本重跑 72/72 PASS。未改门禁/FACT_INDEX，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## §1699
+
+- R365 静态本体主攻任务 2197（HY4 free，申请 80 轮，harness 17 轮，自报 15 轮）交付 _r365/cardA 判 H2；同卡强制重跑任务 2199（12/13 轮）复现相同产物。主会话独立复算 _r365/lead/lead_recompute_cardA.txt 69/69 PASS。988 条类记录中 954 条三个 VA 均可解析且 PE 可映射，34 条无效或未映射。常规 H1 布局 vt-8==COL 且 vt-4==TD 为 0/954；间接链 vt-4==COL 且 COL+12==TD 且 TD+0==共享 type_info_vftable 0x7f9594 为 866/954（90.7757%）。余下 88 类仍满足 COL+12==TD 与 TD+0==vftable，但 vt-4 指向另一个 COL 形态地址，因此全部 954 类的 vt-4 均为 COL 形态、COL+12==TD 与 TD+0==vftable 均为 100%。TD+8 签名 0x56413F2E 为 952/954。vt-8 等于 COL、COL-4、COL+16、TD+16 均为 0；落在 .text 790/954（82.8092%），为 0 者 4/954。接受 H2 但改写为精确的三链口径，显式否证卡片中 vt-8 常等于 col-4 的子说法。
+- R365 任务 2198（HY4 free，申请 80 轮，harness 26 轮，自报 20 轮）交付 _r365/cardB；同卡强制重跑任务 2200 报 OVERTIME（12.8 分钟对 8 分钟预算）但完成同一产物。主会话独立复算 _r365/lead/lead_recompute_cardB.txt 188/188 PASS。64 KB 窗口加 4 KB 重叠的全段 disasm_lite 复现 0x7b46f0 精确操作数引用 792 条：call 766、jmp 25、push 1。25 个 jmp 全为 E9 近跳：24 个为 mov ecx,global 加 jmp 的薄跳板，位于至少 5 个 NOP 填充中且无正常函数尾设置；1 个位于 ret/nop 边界之后。唯一 push 位于 0x7704aa，把 0x7b46f0 作为立即数传给另一地址 0x40afd0 的调用，属数据型引用。假控 0xa5dee355 与 0xdeadbeef 均零命中；26 个站点的字节窗口与 detail 往返全匹配。未发现严格尾调用，判 H2 薄跳板/数据型。
+- 卫生：全部数字实测；未启动 gamemd、未做动态推断、未对整段 .text 开 detail、未改门禁/FACT_INDEX、无孤儿取证进程。看板先归档再追加。
+
+
+## §1700
+
+- R366 静态主攻任务 2202（HY4 free，申请 80 轮，harness 15 轮，自报 13 轮，等待预算 2 分钟对实测 2.63 分钟标记 OVERTIME）交付 _r366/cardA 判 H3；主会话复算 _r366/lead/lead_recompute_cardA.txt 20/20 PASS。988 条类记录中 954 条可解析并 PE 映射。R365 等式原样复现：vt-4==col 866、col+12==td 954、td+0==vftable 954、三重 866。88 条 residual 均满足 COL 形态链但 vt-4 不等于本记录 col；其 88 个互异 vt-4 dword 对全部已记录 COL 集合的成员数均为 0（all-valid 0/88、H2-pass 0/88、all-parseable 0/88），且 88/88 满足 X+12==某记录 td 与 td+0==vftable。裁定为未记录的 COL 形结构，而非其他记录 COL 的别名；未作运行时身份推断。
+- R366 任务 2203（HY4 free，申请 80 轮，harness 46 轮，自报 24 轮，等待预算 2 分钟对实测 14.78 分钟标记 OVERTIME）交付 _r366/cardB 判 H1；主会话复算 _r366/lead/lead_recompute_cardB.txt 44/44 PASS。全段 disasm_lite 复现 0x7b46f0 精确引用 792=766 call+25 jmp+1 push，两个假控零命中。24 个 E9 薄跳板全部定位，各加载不同全局 ecx 基址，且均有 push 立即数地址引用；无任何 E8 或 FF/2 直接调用。H1 接受：24 个薄跳板经 push 参数调用共享辅助函数 0x7c978a。主会话更正卡片辅助函数计数措辞：51 是重叠调用方窗口的原始出现次数，不是唯一站点数；独立复算得到窗口内 27 个唯一 0x7c978a 调用、全段 16 处严格 push thunk; call 0x7c978a; pop ecx; ret 序列。更正见 _r366/lead/CARD_B_LEAD_CORRECTION.md。
+- 卫生：全部数字实测；未启动 gamemd、未做动态推断、未对整段 .text 开 detail、未改门禁/FACT_INDEX、无孤儿取证进程。看板 249 行，未触发归档。
+
+
+## §1701
+
+- R367 静态主攻任务 2205（HY4 free，申请 80 轮，harness 30 轮，自报 21 轮，实测 7.37 分钟未超 8 分钟预算）交付 _r367/cardA 判 H3；主会话复算 _r367/lead/lead_recompute_cardA.txt 38/38 PASS。对 R366 的 88 个未记录 COL 形 dword X 做 48 字节窗口与 bases 字段分类：954 有效记录、866 H2、954 链、88 residual、0 失败链；48/88 的 X 落在记录 COL 的 +/-64 邻域，6/88 经 bases 名解析到 COL owner，0/88 等于任何 vtable-4；94 处原始 LE32 xref 中 0 处落在 COL 邻域。按卡片精确规则 6 embedded、39 separate、43 inconclusive，多数 inconclusive 故 H3。主会话笔记 _r367/lead/CARD_A_LEAD_NOTE.md 明确 separate 仅表示不满足邻域锚点且最多一处静态 xref，不等于证明独立分配。
+- 任务 2206（HY4 free，申请 80 轮，harness 36 轮，自报 12 轮，实测 9.05 分钟对 8 分钟预算标记 OVERTIME）交付 _r367/cardB 判 H1；主会话复算 _r367/lead/lead_recompute_cardB.txt 41/41 PASS。共享辅助函数 0x7c978a 单一入口、稳定栈参数 ABI：全段 0x7b46f0 精确引用 792=766 call+25 jmp+1 push，假控零命中；24 薄跳板、24 个不同全局基址、24 push 站点；全段 280 处 0x7c978a 调用、窗口内 27 个唯一调用、16 处严格 push thunk; call 0x7c978a; pop ecx; ret 序列；256 字节 helper 窗口解码 91 条指令、1 条间接调用路径、10 处栈参数引用；16 处严格序列全部指向 0x7c978a 且 ret 收尾；43/43 站点字节精确边界，分类 32 unique、8 shared、3 inconclusive，所有 vfunc/vtable 交叉核对未解析。未作运行时对象身份推断。
+- 卫生：全部数字实测；未启动 gamemd、未做动态推断、未对整段 .text 开 detail、未改门禁/FACT_INDEX、无孤儿取证进程。看板 253 行，未触发归档。
+## §1702
+
+R368 static closeout of R367 side branches: (1) helper 0x7c978a three residual inconclusive sites resolved to H1, same stack-argument ABI with non-thunk push-immediate values; (2) the single data-like 0x7b46f0 push premise is corrected to two sites, both consumed as arg4 by call 0x40afd0; raw E8 scan count 11, capstone-lite count 7 with documented desync. Lead independent recompute in _r368/lead/lead_recompute.txt 39/39 PASS. Artifacts _r368/cardA and _r368/cardB. No gate/FACT_INDEX edits, no dynamic inference.
+## §1703
+
+R369: pushed anchors 0x77b8c0/0x77c9c0/0x77ced0 are .rsrc resource bytes, so prior same-ABI observation does not license an object-model or callback-thunk upgrade; corrected encoded push sites 0x37b8a8/0x37c9a2/0x37ceb2. Next distinguish which resource entry and consumer API interprets each anchor; keep vtable claims separate.
+## §1704
+
+R370: closed the R369 pending resource-identity question without an object-model claim. Push RVAs 0x77b8c0/0x77c9c0/0x77ced0 map to three distinct .rsrc leaves (types 16, 3, 14; all lang 1033) and helper 0x7c978a reads its first stack argument as character/string data. Corrected the stale 7-vs-11 desync interpretation: chunked disasm_lite silently stops early; all 11 E8 sites to 0x40afd0 are byte-real direct calls, including the four previously labelled desynced. Next: identify the concrete Win32/resource API that consumes each resource leaf and the exact character-conversion routine reached through 0x7c970c, still without a vtable claim. Keep gate/FACT_INDEX unchanged.
+
+## §1705
+
+R371：0x7c970c 参数路径与压入值定性完成：mov eax,[esp+8]@0x7c9772 → mov [ecx],eax@0x7c9776 → add [0xb78bbc],4@0x7c9778，无参数派生解引用，整数登记语义。压入值按 VA 为 .text 代码地址；按 RVA 落 .rsrc 属巧合。证据 _r371/lead/FINAL_VERDICT.md，四件套 CR 保持，未改 FACT_INDEX。

@@ -1,40 +1,3 @@
-## R323X / 静态本体：替补构造槽归属与绝对派发带
-- 两问：0x66713f 与 0x667162 两处 0x477db0 前置 vptr 写是否属于独立 peer 类；绝对 dword ptr 间接派发单元落在 0x7e1100..0x7e1400 是否绑定两个构造 peer。判词 H2 SAME_OBJECT / NO_BINDING。
-- 四个构造调用点 0x665fe8、0x66607d、0x66713a、0x66715d 的 lea ecx 均来自唯一 ESI 基址 0x66565c；db0 槽 0x13c8 与 0x13f0 由 0x66714a 和 0x667157 标量写连入同一对象尾部，0x1c 步长在 be0 组出现 35 次。
-- 1460 行绝对间接调用读取 190 个 .rdata 单元，全部 LE32 落在 .text 范围，零命中 0x665fe8、0x66607d、0x477be0、0x477db0 及假控；符号零重叠。审计同意并指出按指令地址字面解释该带为空 H3。
-- 免费执行卡 2024 55 轮 6.03 分、2025 19 轮 3.32 分，审计卡 2026 37 轮 4.30 分，均申请 80 轮且无 OVERTIME；主会话规则 D 复核 48/48 PASS，修正了卡片 A 的循环步长论证。
-- 看板 236+5=241 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323X.md。
-## R323Y 静态主攻与四件套
-
-- 问题一：0x477db0 与 0x477be0 严格函数体是否初始化不同字段族。裁定 H1：0x477db0 体 0x477da8..0x477e0a 共 32 行、11 条 esi 内存写；0x477be0 体 0x477bd9..0x477c0e 共 22 行、6 条写。仅 0x477db0 写 0x7e4e78、[esi+0x14] 立即数 0xa 和 [esi+0x10] 立即数 0，故字段族不同。
-- 问题二：0x66714a 与 0x667157 是否同一 esi 父对象尾字段。目标侧 H1，来源侧 H3：两处均写 esi 偏移 0x13e8 和 0x13ec，父体内各 1 次写、0 次读、无虚表样立即数；但最近全源寄存器写入是 0x665663 xor ebx, ebx 和 0x6664e3 mov ebp, 0x3ff00000，源流仍未决。
-- 免费 HY4 执行卡 2028 16 轮 3.65 分钟、2029 18 轮 1.93 分钟、审计卡 2030 22 轮 4.05 分钟，均申请 80 轮且无 OVERTIME；审计卡 A AGREE，卡 B DISAGREE H3。主会话规则 D 独立复算 _r323/lead/ruleD_recompute_y.py 33/33 PASS。证据 _r323/EVIDENCE_R323Y.md。
-- 看板 242+4=246 行，无需归档；无启动、无整段 detail、无动态推断、无孤儿进程；门禁与 FACT_INDEX 未改。
-## R323Z 静态主攻与四件套
-
-- 问题一：0x665663 xor ebx,ebx 与 0x6664e3 mov ebp,0x3ff00000 是否为两处 store 的最后线性写入。裁定 H1 仅线性序：父体 1628 行、44 次 ebx/ebp 写，两 store 前最近写入确为这两处，但中间有 105 与 56 条跳转/调用/ret，不证明支配。
-- 问题二：[esi+0x10]/[esi+0x14] 是否连到尾字段。裁定 H2：0x477db0 写 [esi+0x14],0xa 与 [esi+0x10],0；父体 0x66567c/0x66567f 写这两个偏移，另有 0x13e8/0x13ec 尾字段，四个位移各 1 写 0 读且无 0x7e 样立即数，旧 H1 猜测被否决。
-- 免费 HY4 执行卡 2032 29 轮 5.70 分钟、2033 11 轮 3.58 分钟，均申请 80 轮且无 OVERTIME。主会话规则 D 复算 25/25 PASS、终检 31/31 PASS；Card B 摘要行数偏差已归因于首稿跳过首行，最终 result 与字节级计数均为 1392706。证据 _r323/EVIDENCE_R323Z.md。
-- 看板 248+6=254 行，无需归档；无启动、无整段 detail、无动态推断、无孤儿进程；门禁与 FACT_INDEX 未改。
-## R323AA 静态主攻与四件套
-
-- 问题一：全语料中 base esi 且位移 0x10/0x14/0x13e8/0x13ec 的访问是否仍限于父体四次写入。裁定 H1：共 3769 条，写 1623、读 1939、其他 207，父体外 3765；0x66fe06 与 0x66fe0c 读出尾字段，0x66fe26 以 fstp 写 0x13e8，旧结论仅适用于严格父体。
-- 问题二：0x665663 与 0x6664e3 是否在解码 CFG 中支配两处 store。裁定 H1：排除首条 ret 后有 111 块、112 边、111 可达块，一次迭代收敛；两 writer 均支配对应 store，store 同在 B105 且只有 B104 一条进入边。该结论不含动态执行序。
-- 免费 HY4 执行卡 2035 26 轮 8.78 分钟（最小预算 8 分钟，标记 OVERTIME）、2036 24 轮 3.87 分钟，审计卡 2037 15 轮 4.65 分钟，均申请 80 轮。主会话规则 D 复算 27/27 PASS；审计同意两张执行卡，并指出 fstp 按严格语义应算存储。证据 _r323_aa/EVIDENCE_R323AA.md。
-- 看板 254+4=258 行，无需归档；无启动、无整段 detail、无动态推断、无孤儿进程；门禁与 FACT_INDEX 未改。
-
-## R323AB 静态主攻与四件套
-
-- 问题一：0x66fe06、0x66fe0c、0x66fe26 是否落在单一 ret 界定体并与父体尾字段同属一条静态基址链。裁定 H1：共同体 0x66d527..0x671e8b 共 5069 行、两条边界 ret；esi 于 0x66d547 一次建立，至 0x66fe26 无基址重写；全库 base esi 的 0x13e8/0x13ec 恰好 5 行，父体 2 写、消费体 3 次访问，位移字节一致。
-- 问题二：0x7e4e78 与 0x7e4db8 的 PE 槽字节和直接调用交叉引用是否支持既有虚表与构造体结论。裁定 H1：0x7e4e78 七槽匹配 ?$DynamicVectorClass@H，修正锚点 0x477df3/0x477df9/0x477e00 精确唯一，七槽目标零直接调用，消费体内无槽目标或构造锚点。
-- 免费 HY4 执行卡 2039 19 轮 3.53 分钟、2040 12 轮 1.65 分钟，审计卡 2041 23 轮 3.93 分钟，均申请 80 轮且无 OVERTIME。主会话规则 D 复算 51/51 PASS，反控 49/51 PASS；审计同意两卡但先修正自身两处脚本分类错误。证据 _r323_ab/EVIDENCE_R323AB.md。
-- 看板 260+4=264 行，无需归档；无启动、无整段 detail、无动态推断、无孤儿进程；门禁与 FACT_INDEX 未改。
-## R323AC 静态主攻与四件套
-- 问题一：三个严格消费者体能否从 RTTI 描述符具名 12 字节记录设施。裁定 H3：三体 105/57/102 行内零解码 vptr 写、零 RTTI 命名命中、七条全局引用与 84 条地址引用；符号库 4174 命名候选与 1285 间接命名地址均未被严格体解码操作数绑定，PE 邻近字符串零命中。
-- 问题二：0x66d547 mov esi,ecx 是否支配三处尾访问。卡判 H2，因体内另有 0x671e41 与 0x671e86 两条 esi 写；主会复算确认更窄事实：在 319 块、538 边且全可达的 ret 片段中 writer 块支配全部三个尾访问块，两条后续写在尾访问线性位置之后。
-- 免费 HY4 执行卡 2043 15 轮 9.15 分带 OVERTIME、2044 10 轮 3.77 分，审计卡 2045 20 轮 3.68 分且 8/8 AGREE，均 magpie-anthropic work/cn:hy4flash-free；主会规则 D 19/19 PASS 并复核审计哈希与零 CR 零反引号。
-- 看板归档最早两段至 245 行后追加本条，CR=0；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/ac/EVIDENCE_R323AC.md。
-
 ## R324 静态主攻与四件套
 
 - 问题一：ret 界定片段 0x66d527..0x671e8b 中 0x66d547 写块是否被条件 esi/ecx 定义或 may-clobber 路径绕过。裁定 H1：5069 行、3 条 esi 写、982 条 ecx 写、983 条条件写、719 次直接 call、65 条直接 jmp、0 条寄存器间接 call/jmp；主会 CFG 1012 块 2042 边且全可达，写块在三个尾访问支配集中，移除写块后 0 条条件定义可达尾块。卡 A 的 1014 块 2044 边为另一 leader 口径，两者结论一致。
@@ -249,3 +212,42 @@
 - 2192 HY4 free 申请 80 轮，实际 13 轮：_r363/cardB，最终 H1。0x7b46f0 精确操作数引用 792，原始 E8/E9 目标编码 908，解码 call/jmp 站点 791；21 个 scale-4 全局基址 LEA 跨 15 个基址，0x00b76988 出现 1 次；0x7b46f3 读、0x7b4702 清、0x7b4709 返回。中间版本因四元组误解包产生的 H2 误判已纠正。
 - lead 独立复算 CHECKS 72 PASS 72 FAIL 0，含 75 行支撑指令与 34 行 scale-4 LEA 逐字节校验。
 - 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+## R364 (2026-12-06) 非 Blitter 类 RTTI 布局再证伪与槽清除原语基址映射裁定
+- 2194 HY4 free 申请 80 轮，实际 15 轮（harness 计 30）：_r364/cardA，H0。840 个排除后合格类中 B1 DynamicVectorClass@H、B2 @I、B3 @K、B4 @N 的 vt-8 均不等于 col_va、vt-4 均不等于 td；五个 vfunc 全匹配；元数据槽、vfunc、假控制 xref 均 0，vtable 26/5/1/1，对照类 2。
+- 2195 HY4 free 申请 80 轮，实际报告 17 轮：_r364/cardB 最终 JSON 记录 792 精确引用、791 解码站点、15 个 scale-4 基址；精确符号相等仅 0x00b76988，其余未解析。三处未解析基址 0x00b73700/0x00b73710/0x00b73ab0 的 lea ecx,[eax+esi*4] 加 call 0x7b46f0 切片逐字节一致。
+- lead 拒绝 H3 改判 H2：per_row_byte_match false 是行字节标注缺陷，独立反汇编干净；过期 report.md 的 797 与最终 JSON 792 不符。lead 复算 CHECKS 150 PASS 150 FAIL 0，R363 复算重跑 72/72 PASS。
+- 卫生：归档最早 2 段后看板 251 行；CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## R365 (2026-12-06) RTTI 间接布局全量裁定与槽清除原语跳转分类
+- 问题一：988 条类记录是否实现常规 MSVC RTTI 布局。任务 2197/2199（HY4 free，80 申请，17/12 harness 轮，15/12 自报轮）判 H2；主会话复算 69/69 PASS。954 条三 VA 可映射、34 条无效；H1 为 0/954；三链 vt-4==COL、COL+12==TD、TD+0==0x7f9594 为 866/954（90.7757%），余下 88 类仍为 COL 形态链，TD+8 签名 952/954，vt-8 为代码地址 790/954、为 0 者 4/954。
+- 问题二：0x7b46f0 的 25 jmp 与 1 push 引用是否为尾调用。任务 2198/2200（HY4 free，80 申请，26/1 harness 轮，20/8 自报轮；2200 OVERTIME 12.8 分钟对 8 分钟预算）判 H2；主会话复算 188/188 PASS。精确引用 792=766 call+25 jmp+1 push；25 个 jmp 全为 E9，24 个薄跳板、1 个 ret/nop 后，push 为数据型立即数参数，假控零命中，26 站点字节/detail 往返全匹配。
+- 卫生：看板先归档最早 2 段再追加；四件套写入使用 wx 备份和 sha/CR 断言；无启动、无整段 detail、无动态值、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r365/。
+## R366 (2026-12-06) RTTI 残额 COL 别名证伪与 E9 薄跳板共享调用裁定
+- 问题一：88 条 residual 的 vt-4 目标是否为已记录 COL 别名。任务 2202（HY4 free，80 申请，15 harness/13 自报轮，OVERTIME 2.63 分钟对 2 分钟预算）判 H3；主会话复算 20/20 PASS。954 有效记录中三链 866，88 条 residual 的 88 个互异 vt-4 dword 对三类已记录 COL 集合均 0 命中，但 88/88 为 COL 形态链，裁定未记录结构而非别名。
+- 问题二：24 个 E9 薄跳板的调用方与全局基址。任务 2203（HY4 free，80 申请，46 harness/24 自报轮，OVERTIME 14.78 分钟对 2 分钟预算）判 H1；主会话复算 44/44 PASS。792=766+25+1；24 薄跳板各不相同全局基址、各有 push 地址引用、无直接 call，共享辅助函数 0x7c978a。主会话更正 51 为重叠窗口原始次数；唯一窗口内调用 27，全段严格序列 16。
+- 卫生：四件套 wx 备份与 sha/CR 断言；看板 249+6=255 行不归档；无启动、无整段 detail、无动态值、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r366/。
+## R367 (2026-12-06) 残额 COL 结构邻域裁定与共享辅助函数字节解码
+- 问题一：88 个未记录 COL 形 X 是嵌入基类槽还是独立描述符。任务 2205（HY4 free，80 申请，30 harness/21 自报轮，7.37 分钟未超 8 分钟）判 H3；主会话复算 38/38 PASS。954 有效、866 H2、954 链、88 residual、0 失败链；48/88 X 在 +/-64 COL 邻域，6/88 bases 解析 owner，0/88 等于 vtable-4，94 处原始 xref 中 0 处在邻域。分类 6 embedded、39 separate、43 inconclusive；separate 不等于证明独立分配，见 _r367/lead/CARD_A_LEAD_NOTE.md。
+- 问题二：共享辅助函数 0x7c978a 函数体与调用方边界。任务 2206（HY4 free，80 申请，36 harness/12 自报轮，OVERTIME 9.05 分钟对 8 分钟）判 H1；主会话复算 41/41 PASS。792=766+25+1 假控零；24 薄跳板/24 全局基址/24 push 站点；全段 280 处 helper 调用、窗口内 27 唯一、16 严格序列；helper 体 91 指令、1 间接调用、10 栈参数引用；43/43 边界精确，32 unique/8 shared/3 inconclusive，vfunc 交叉核对全未解析。
+- 卫生：四件套 wx 备份与 sha/CR 断言；看板 253+6=259 行不归档；无启动、无整段 detail、无动态值、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r367/。
+## R368 · 2026-12-06 · helper 残点 ABI 与 primitive push 定性
+
+- Inputs: invariants OK (R14 1081, LEDGER 337, LEAD_LOCK 137, BOARD 0, ARCHIVE 2952), board 257 lines, MAX_SUBAGENTS 3/4.
+- Executors: 2208 task A (80 requested, 27 harness turns, OVERTIME 11.8m vs 8m budget) H1, _r368/cardA; 2209 task B (80 requested, 58 harness turns, 7.38m) H1, _r368/cardB.
+- Lead: _r368/lead/lead_recompute.py 39/39 PASS, hashes pinned, raw E8 11 / lite 7 desync documented, card hash typo corrected.
+- Static only: no gamemd launch, no whole-text detail, no gate/FACT_INDEX edits, no orphan processes.
+- Next: gate C11/C7/C20 second priority; FACT_INDEX F23/F35 only when source TSVs exist.
+## R369 · 2026-12-06 · pushed VA 资源体定性
+
+- 问题：0x77b8c0/0x77c9c0/0x77ced0 是否为 0x7c978a helper 的回调 thunk 或 C++ 虚表。判词 H1：三者全部落在 .rsrc 资源体，0x77b8c0 是 UTF-16LE "ename"，不构成代码指针表，符号库近邻为空；同 ABI 不能升级为对象模型。
+- 更正口径：编码 push 点为 RVA 0x37b8a8/0x37c9a2/0x37ceb2，0x37b8ad 的 direct call 目标 RVA 0x3c978a；无整段 detail，仅按 32/40 字节窗口 capstone-lite 解码。证据 _r369/lead/lead_recompute_resources.txt，未动门禁和 FACT_INDEX，无启动/动态推断/孤儿进程。
+## R370 · 2026-12-06 · 资源叶归属与 E8 扫描器伪失步裁定
+
+- 任务号：2212（HY4-free 执行，申请 80 轮 / 实际 24 轮）交付资源叶与 helper ABI；2213（HY4-free 执行，申请 80 轮 / 实际 34 轮）交付 E8 站点逐字节分析；2214（deepseek 跨家族审计，8 轮）交付 5 项复核及扫描器伪失步修正。
+- 结论：三枚 push 值按 RVA 命中唯一 .rsrc 叶（type 16/3/14，lang 1033），helper 0x7c978a 按字符/字符串语义处理首个栈参数，不升级虚表或对象模型。raw E8 11 处调用 0x40afd0 均为真实调用；分块 disasm_lite 的 7 处是提前静默停止造成的漏计，非字节层失步。
+- 复算：主会话 _r370/lead/lead_recompute.txt 共 42 项，42/42 PASS；审计结论已按规则 D 由主会话独立复算确认。未启动 gamemd.exe，未用整段 detail，无动态推断，未改门禁/FACT_INDEX，无孤儿进程。
+## R371 · 2026-12-06 · 0x7c970c 整数登记与压入值 VA 裁定
+
+- 任务号：2216（HY4-free 执行，申请 80 轮 / 实际 48 轮）交付 0x7c970c 参数流；2217（HY4-free 80/14）交付资源字节窗口但前提错误；2218（deepseek 跨家族审计 65/12）按规则 D 复算 4/5 通过。
+- 结论：0x7c970c 仅 mov eax,[esp+8] 取整数、mov [ecx],eax 写数组、add [0xb78bbc],4 扩容并返回原值，零参数派生解引用；压入值按 VA 为 .text 代码地址（OleUninitialize IAT 跳转与两处全局数组循环），按 RVA 落 .rsrc 是巧合，不构成资源/虚表/对象模型证据。
+- 复算：主会话 _r371/lead/ 共 37 项 37/37 PASS；看板归档 R323AB/R323AC 两段（260→248 行）后追加本轮至 252 行。未启动 gamemd.exe、未用整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
