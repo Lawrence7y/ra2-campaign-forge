@@ -13680,3 +13680,111 @@ R300 | static | five 0x7c970c outgoing targets are generic helpers with zero all
 - 规则 D：owner 全局精确操作数引用 4/4、写入 0；唯一 0x7ed94c vptr 写 0x595cf4 经 slot +8 原始 e0cb5a00 指向 0x5acbe0，仅虚分派无直接 E8；PE 0x82bb0c 字符串 rmcache\*.mmp 与 RandomMap 绑定 RandomMap 缓存枚举，0x5acbe0 体为 reserve/grow 非 clear/reset/destructor。
 - 免费执行 1947 26 轮 3.50 分、1948 24 轮 4.65 分，均申请 80 轮且无 OVERTIME；1948 对尾部 80 轮指令提出异议并如实记录。主会话规则 D 42/42 PASS。
 - 看板先归档最早两段到归档；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323g/EVIDENCE_R323G.md。
+## 第 323 轮 R323H 静态本体收口
+- 两问：除 0x595ce0 外是否还有 rmcache 同族字符串消费者或 0x7ed94c 派生虚表消费者；低位 owner 区 0x87cb90 至 0x87cb97 能否连接 0x7d482c 设施。判词 H1（订正）/H2。
+- 规则 D：字符串族精确起点 0x82bb0c/0x82bb1c/0x82bb24/0x82bb44/0x82bb50 在 8 个严格 ret 界体命中，唯一 vptr 写仍是 0x595cf4；低区精确解码引用、写入与 LE32 指针工件均为 0。
+- 免费执行 1950 wait 10 轮 7.90 分、1951 wait 26 轮 3.72 分，均申请 80 轮且无 OVERTIME；主会话规则 D 69/69 PASS，卡 A 体边界显示错误已订正。
+- 看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323h/EVIDENCE_R323H.md。
+
+## 第 323 轮 R323I 静态本体收口
+- 两问：七个新 rmcache 体是否写候选 DynamicVectorClass vptr 并做 provenance-linked 槽分派；低位全局写入是否在同一 ret 界体流入 0x87cba0/0x87cba4 设施。判词 H2/H2。
+- 卡 A：1884 个候选 vptr，七体内 decoded/raw 命中均 0；五条间接 call 仅在第一体且全 NOT_LINKED。卡 B：18 行精确引用，低全局与设施严格体完全相离，BODIES_WITH_BOTH=0，13/13 控制 PASS。
+- 免费执行 1953 wait 34 轮 14.68 分带 OVERTIME、1954 wait 8 轮 2.23 分无 OVERTIME；主会话规则 D 28/28 PASS。证据 _r323i/EVIDENCE_R323I.md；无启动、无整段 detail、无动态、无门禁/FACT_INDEX 改动、无孤儿。
+
+## 第 323 轮 R323J 静态本体收口
+- 两问：两个 nearby-anchor 类是否有精确虚表安装或 vfunc 分派点；四个精确入口体是否有可区分字段级语义。判词 H1/H2。
+- 卡 A：精确 decoded 与 raw 命中同为 3，均落在虚表写：0x5956cb 写 0x7ed8e4，0x5c1024 与 0x5c1067 写 0x7ee258；精确 vfunc 引用与 E8/E9 入边全为 0，四个 nearby 锚点是 ret 且只标 NEARBY_ONLY。
+- 卡 B：四体分别 0x597760/0x5979f4、0x597a30/0x597cf1、0x597d60/0x597f31、0x5c10d0/0x5c10eb，vptr 命中、间接 call/jmp、精确入边均为 0，无稳定字段级签名。
+- 免费执行 1956 18 轮 6.7 分、1957 27 轮 7.1 分，均申请 80 轮且均按 1 分钟等待预算标记 OVERTIME；主会话规则 D 85/85 PASS，订正卡 A NEG_B 把真实分支目标 0x5c13cb 误列为假地址的问题。
+- 证据 _r323j/EVIDENCE_R323J.md；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+
+## 第 323 轮 R323K 静态本体收口
+- 两问：三个精确虚表安装点是否有 E8/E9 入边或可命名构造路径；三个 MapSeedClass vfunc 体是否有可区分直接调用集。判词 H1（有限）/H1。
+- 卡 A：三安装点 decoded、编码 E8/E9 入边、raw LE32 全为 0（扫描 E8 68245、E9 3293 行）；strict 体 0x595674-0x59570b / 0x5c1004-0x5c102d / 0x5c1030-0x5c1087 各含一处 self-referential vtable_va 命名锚点，H1 仅据此，不证构造路径。
+- 卡 B：三体 ret 界 0x5979f4 / 0x597cf1 / 0x597f31，调用集两两不同（对称差 8/11/7），dominant 0x5275c0 x16、0x5276d0 x16、0x40e320/0x7c8d20 并列 x2；+32 边界扩展集合不变。卡面把前两体 helper 写反，执行员据字节订正。
+- 免费执行 1959 10 轮 5.95 分、1960 15 轮 3.02 分，均申请 80 轮且无 OVERTIME；主会话规则 D 53/53 PASS。
+- 证据 _r323k/EVIDENCE_R323K.md；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+
+## 第 323 轮 R323L 静态本体收口
+- 两问：三个 MapSeedClass vfunc 体是否有字节级参数形态与 helper 字段差异；三个虚表安装体是否可由非虚表调用集和锚点区分。判词 H1/H1。
+- 卡 A：三体行数 185/185/120，E8 直接调用 25/25/14；helper 精确调用点 0x5275c0 x16、0x5276d0 x16、0x40e320 x2、0x7c8d20 x2；参数形态、栈偏移与 helper 首字段偏移两两不同。
+- 卡 B：安装体行数 55/24/34，调用集对称差 5/8/3；0x5956ec push 0x82ba48 对应 D:\ra2mdpost\MapGen.cpp，B/C 栈偏移为 0x8/0xc 与 0xc/0x14。
+- 免费执行 1962 wait 28 轮 7.40 分、1963 wait 8 轮 1.78 分，均申请 80 轮且无 OVERTIME；主会话规则 D 27/27 PASS。
+- 证据 _r323l/EVIDENCE_R323L.md；先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+## 第 323 轮 R323M 静态本体收口
+- 两问：三个 MultiplayerBattleTeam vfunc 体是否字节级可区分；三个 MapSeedClass vfunc 体除四个主导 helper 外的剩余 callee 是否有共享与独有区分。判词 H1/H1。
+- 卡 A：三体严格 ret 界 0x5c10d0 至 0x5c10eb、0x5c1090 至 0x5c109f、0x5c10b0 至 0x5c10bf，行数 11/6/6，E8 目标 0x5d8c80 加 0x7c8b3d、0x5d8c90、0x5d8cb0，栈偏移 +8/+4/+4；卡面父类 vfunc 笔误 0x5c8c90/0x5c8cb0 由 symbols.json 更正为 0x5d8c90/0x5d8cb0。
+- 卡 B：MapSeedClass 三体 E8 调用 25/25/14，排除四 helper 后剩余 14 目标（共享 8、独有 6），入口 16 字节前缀 13 种，首栈偏移 7 种，vfunc 命名命中 0；负控 B 假设假地址 0x599999 实为有效行，执行员如实报 FAIL。
+- 免费执行 1965 wait 23 轮 2.83 分、1966 wait 11 轮 2.72 分，均申请 80 轮且无 OVERTIME；主会话规则 D 58/58 PASS。
+- 证据 _r323m/EVIDENCE_R323M.md；先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+
+## 第 323 轮 R323N 静态本体收口
+- 两问：六个单 body 独有 MapSeedClass 直接 callee 是否字节级可区分；三个 MultiplayerBattleTeam vfunc 与两个安装点是否有编码 E8/E9 或原始 LE32 字面入边。判词 H1/H2。
+- 卡 A：六体严格 ret 界行数 21/80/14/42/31/17，首栈偏移 0x18/0x1c/无/0xc/0xc/0x8，入边参数装载形态 6 种，vfunc 命名命中 0；rel32 零分歧。
+- 卡 B：五目标编码 E8/E9 入边与原始字面操作数引用全部为 0，全表 71538 条 E8/E9 解码与 PE 复核零分歧；三 vfunc 具名、两安装点不具名。
+- 免费执行 #1968 wait 37 轮 5.33 分、#1969 wait 14 轮 2.72 分，均申请 80 轮且无 OVERTIME；主会话规则 D 68/68 PASS。卡 A 报告 0x7c91d0 有两处入边，已按真实数据记录；卡 B 执行员自修 rel32 字节序后 mismatch 归零。证据 _r323n/EVIDENCE_R323N.md；先归档最早两段；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。
+## 第 323 轮 R323P 静态本体收口
+- 两问：0x528e00 与 0x7c91d0 的首个 ret 是否终止线性例程；0x7ee258 的 LE32 写入与安装点邻域是否存在寄存器间接分派点。判词 H1/H2。
+- 0x528e00 首 ret 0x528ec4，后有 ret 0x528ef9 与 4 个 E8；0x7c91d0 首 ret 0x7c9229，后有 ret 0x7c9258、0x7c92cd 与 21 个内部跳转。256 字节窗口重复 8 字节 gram 分别为 2 与 1，严格体内均为 0。
+- 0x7ee258 操作数与 LE32 命中均仅 0x5c1024、0x5c1067 两处 mov dword ptr [esi], 0x7ee258；邻域 124 行，call 全为 e8，唯一 jmp 为 eb02，寄存器间接点 0，静态路径不成立。
+- 免费执行 1971 18 轮 4.52 分、1972 19 轮 3.95 分，均申请 80 轮且无 OVERTIME；主会话规则 D 41/41 PASS。执行员 1971 原样控制 2/5 并如实报告三项卡片前提偏差，复算逐项确认。
+- 看板当前 251 行未达归档阈值；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323p/EVIDENCE_R323P.md。
+## 第 323 轮 R323Q 静态本体收口
+- 两问：0x528e00 与 0x7c91d0 首 ret 后的 E8 调用和内部跳转是否共享尾块；0x5c0000 至 0x5c2000 内已知虚表写入邻域是否有寄存器间接分派点。判词 H2/H1。
+- 0x528e00 首 ret 0x528ec4 后 4 个 E8 目标为 0x528e00、0x7b5440 两次、0x7b7140，rel32 与 PE 字节零分歧；0x7c91d0 首 ret 0x7c9229 后无 E8、17 个严格内部跳转、13 个不同目标，调用集与跳转集交集及跨体包含均为 0。R323P 的 21 跳为不同口径。
+- 954 个已知虚表中 18 个在 0x5c0000 至 0x5c2000 有 42 个 LE32 store site，10 个邻域有严格寄存器间接 call 或 jmp；0x7ee258 仍为 0，仅有裸相对 jmp eb02，说明 R323P 的零间接是该类特有而非普遍现象。
+- 免费执行 1974 25 轮 4.98 分无 OVERTIME，1975 26 轮 13.68 分有 OVERTIME，均申请 80 轮；主会话规则 D 41/42 PASS，唯一 FAIL 为卡片 NEG_A 前提 0x528e01 实为真实行，执行员如实报告。
+- 看板 257 行未达归档阈值；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323q/EVIDENCE_R323Q.md。
+## 第 323 轮 R323R 静态本体收口
+- 两问：0x7c91d0 首 ret 后 13 个跳转目标是否与 0x7c9258、0x7c92cd 构成同一弱连通控制流分量；0x5c0000 至 0x5c2000 内有间接点的十个虚表其 store 与间接点是否同基址且同严格体。判词 H2/H2。
+- 卡 A：窗口 112 行、三处 ret、17 个首 ret 后跳转、13 个不同目标；跳转图 112 节点 28 边 84 分量，两个后续 ret 均为单点分量且与所有跳转目标不同分量，前向顺序到达不构成连通证据。
+- 卡 B：10 虚表 30 个 store、15 个间接点、32 个邻域配对，零配对同时满足同基址与同严格体；0x7e1668 store esp 对间接 edx、0x7ee27c store edi 对间接 eax 为典型，静态不支持构造-分派路径。
+- 免费执行 1977 14 轮 2.33 分无 OVERTIME，1978 30 轮 9.38 分有 OVERTIME，均申请 80 轮；主会话规则 D 37/37 PASS，正控字节订正后全过。
+- 已先归档最早两段至 BOARD_ARCHIVE；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323r/EVIDENCE_R323R.md。
+## 第 323 轮 R323S 静态本体收口
+- 两问：0x7c91d0 首 ret 后 13 个跳转目标在条件跳转取双边的有向语义下能否到达 0x7c9258、0x7c92cd；邻近间接点的十个虚表是否存在同一严格体内 mov/lea 显式别名。判词 H1/H1 与 H2B。
+- 卡 A：窗口 112 行、132 条有向边、13 个目标；26 个目标-返回对中 23 个可达，12 个目标到达 0x7c9258、11 个到达 0x7c92cd，仅 0x7c92c6 不到 0x7c9258；R323R 弱分量 H2 保留为不同统计口径。
+- 卡 B：18 个有 LE32 store 的虚表分为 10 个有严格间接点与 8 个零间接点；32 个配对中 9 个在同一严格体有显式别名，如 0x5c0651 esp/edx 与 0x5c1677 esi/eax；8 个零间接虚表的编码 E8/E9 入边为 0。
+- 免费执行 1980 18 轮 3.35 分无 OVERTIME、1981 15 轮 3.38 分无 OVERTIME，均申请 80 轮；主会话独立复算 112/13/23/32/9/0 完全一致，控制 6/6 PASS。
+- 已先归档最早两段至 BOARD_ARCHIVE；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323s/EVIDENCE_R323S.md。
+## 第 323 轮 R324T 静态本体收口
+- 两问：R323S 九个 alias 配对是否为真实 store_base 到 indirect_base 的寄存器重命名分派路径；0x7c91d0 窗口 23 个可达目标-返回对最短路径是否必须走条件跳转取边。判词 H2/H1。
+- 卡 A：0x005c0651 是 memory store，0x005c0666 和 0x005c079e 是 edx 到 edi 反向寄存器移动，0x005c1677 是 memory load；九个配对 genuine 计数 0，R323S alias 仅同体偶然共现。
+- 卡 B：112 行、17 跳、13 目标、132 边、26 对中 23 可达；7 对最短路径零 taken conditional 边，属布局驱动，其余 16 对必须取至少一条条件边。
+- 免费执行 1983 17 轮 2.75 分、1984 21 轮 2.32 分，均申请 80 轮无 OVERTIME；主会话 Capstone 独立复算 0/26/23/7 一致，控制各 4/4 PASS。
+- 无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r324t/EVIDENCE_R324T.md。
+## 第 323 轮 R326V 静态本体收口
+- 两问：0x7c9232 至 0x7c9258 路径三个谓词寄存器是否有窗口内前驱写入；160 个外部 vtable store 是否有同体目的槽到间接基址装载。判词 H1/H1。
+- 卡 A：0x3000 字节前驱 3910 行，三个最近写入为 0x7c920b shr ecx,2、0x7c9234 inc edi、0x7c9235 dec ecx，均 arith-on-reg；582 个引用字节锚点零失败。
+- 卡 B：160 store 分 44 目的操作数、85 ret 体；16 个同体精确装载，其中 9 个 store 在 load 之前，如 0x58e16c 到 0x58e24f 到 0x58e25c；近似未命中 2956，300 个引用锚点零失败。
+- 免费执行 1989 13 轮 2.93 分、1990 15 轮 5.12 分，均申请 80 轮且无 OVERTIME；主会话独立复算全控 PASS，严格顺序复算 9。
+- 看板 253 行未达归档阈值；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r326v/EVIDENCE_R326V.md。
+
+## R323 / R327W - strict vtable span classification
+- 主攻静态：16 个 R326V exact dest-to-base 匹配按地址顺序重分，9 strict / 7 loose。strict 四个不同 span 通过全部静态检验（0x59aa1f->0x59aaa2->0x59aaaf/0x59ac02，0x70960d->0x7096d7->0x7096e4/0x70975d），五个被无条件跳转或同槽覆盖击败。loose 七个全部 PRIOR_OTHER，零 PRIOR_VTABLE。
+- 免费执行卡 1992/1993 各 30 轮、无 OVERTIME；主会话脚本复算 27 个 PE 锚点、1392706 行、两个哈希、16/9/7 计数全部 PASS，修正三处 lead 解析脚本错误后重跑。
+- 产物 _r327w/EVIDENCE_R327W.md、lead_verify.py、lead_verify.out；未启动 gamemd.exe、未做整段 detail 扫描、未改门禁或 FACT_INDEX。## R323 / VPTR provenance and this-convention audit
+- 本轮两问：0x59aa1f/0x70960d 的 0x7e4e78 store 是否可回溯到构造路径；四个存活间接调用是否使用 this-in-ecx 派发。判词 H1/H1。
+- 卡 A：0x70960d 所在体入口到 store 无跳转，精确槽写、0x477be0 构造器调用与 lea ecx 对象指针成立，判 ENTRY_PATH_VPTR；0x59aa1f 体有三条前置跳转但不跳过 store，严格判 TEMPORARY_LOCAL。
+- 卡 B：0x59aaaf、0x59ac02、0x7096e4、0x70975d 均有近邻 ecx 设置，edx 仅作 [edx+8] 或 [edx+0x3c8] 调用基址，无参数化使用，四处 THIS_DISPATCH。
+- 免费执行卡 1996/1997 各申请 80 轮，实际 15/14 轮、4.55/2.90 分、无 OVERTIME；主会话独立复算全部通过并修正五处解析缺陷。
+- 产物 _r323/EVIDENCE_R323_VPTR_THIS.md、_r323/lead/ruleD_recompute.py；证据文件零 CR/零反引号；未启动 gamemd.exe、未做整段 detail 扫描、未改门禁或 FACT_INDEX。
+## R323S2 / 静态本体：虚表槽位与构造器同族写入
+- 两问：0x7e4e78 是否可命名为具体 RTTI 类且 +8、+0x3c8 调用可定位；0x477be0 与另外两处 0x7e4e78 store 是否构成基类先写、派生类后写的静态同族证据。判词 H1/H1。
+- PE 0x7e4e78 七槽与 symbols.json 的 ?$DynamicVectorClass@H 精确一致，+8 目标为 0x477e10、vfunc 索引 2；+0x3c8 对 0x7e4e78 与 0x7e4db8 均 OUT_OF_RANGE，不主张运行期目标。
+- 0x477be0 在 0x477bf8 写 0x7e4db8，先于 0x477c0e 与 0x477c27 两个 ret；0x4779d9..0x477a65 与 0x477dab..0x477e0a 两体均有 ecx-to-esi 与先 0x7e4db8 后 0x7e4e78 的写入。
+- 免费执行卡 1999 20 轮 3.57 分、2000 12 轮 2.73 分，均申请 80 轮且无 OVERTIME；主会话流式规则 D 复算全部 PASS。
+- 看板 200+7=207 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323S2.md。
+
+## R323T / 静态本体：父槽 vptr 调用对等与下游 ret 闭包
+- 两问：0x6cc 与 0x734 父槽是否有各自 vptr 初始化对等；0x477be0 下游直接 E8 闭包是否补写 0x7e4e78。判词经规则 D 纠正为 H1/H2。
+- 卡 A 纠正：0x665fe8 与 0x66607d 为两个不同 call 0x477be0，分别紧邻 0x665ff9 的 ESI+0x6cc 与 0x66608e 的 ESI+0x734 写入，均在父体 0x665647..0x667a26；执行卡 H2 口径过窄，主会话复算 24/24 PASS 后改判 H1。
+- 卡 B 维持：执行卡与审计卡的直接 E8 可达闭包均无 0x7e4e78 store、无同基址配对；主会话规则 D 32/32 PASS。
+- 免费执行卡 2008 38 轮 7.83 分、2009 20 轮 7.00 分，审计卡 2010 18 轮 4.27 分，均申请 80 轮且无 OVERTIME。
+- 看板 212+5=217 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323T.md。
+## R323U / 静态本体：构造调用对等的上游边界与槽写编码
+- 两问：0x665fe8 与 0x66607d 是否有更上层直接 E8 调用者；两条父槽写指令是否仅位移不同。判词 H3/H1。
+- 1392706 行中到两个对等地址的直接 E8 调用均为零；ret 边界可界定，故 H3 不是解码失败，也不声称运行期不可达。
+- 父体 0x665647..0x667a26 有 53 个到 0x477be0 的调用、2 个目标槽写、55 个 0x7e4dd8 写；0x665ff9 与 0x66608e 均为 C7 86 加 disp32 与立即数 0x7e4dd8，仅 disp32 不同，窄区间无 ESI 重写与 ret。
+- 免费执行卡 2012 15 轮 2.23 分、2013 11 轮 2.95 分，审计卡 2014 11 轮 3.32 分，均申请 80 轮且无 OVERTIME；主会话规则 D 35/35 PASS。
+- 看板 218+5=223 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/EVIDENCE_R323U.md。

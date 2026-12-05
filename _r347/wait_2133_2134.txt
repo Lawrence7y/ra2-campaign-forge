@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2133,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 21,
+      "elapsed_sec": 233,
+      "elapsed_min": 3.88,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "已完成 S347-R347-A，产物：\n\n- `_r347/cardA/evidence.py`\n- `_r347/cardA/result.txt`\n- `_r347/cardA/SUMMARY_A.md`\n\n结论摘要：\n\n- **0x7cd9f5**：范围 `0x7cd9f5..0x7cda55`，37 行。2 个 IAT 调用：`KERNEL32.InitializeCriticalSection`（slot `0x7e11f4`）、`KERNEL32.EnterCriticalSection`（slot `0x7e11e8`）。有按索引访问 `0x87c2a8` 和 `push 0x18` 后调 `0x7c9430` 的路径；是初始化加进入临界区的状态 helper，不是分配器 wrapper。\n- **0x7cda56**：范围 `0x7cda56..0x7cda6a`，7 行。1 个 IAT 调用：`KERNEL32.LeaveCriticalSection`（slot `0x7e11ec`）。是配对的释放/离开临界区状态 helper。\n- 两者对跟踪全局 `0xb78b88/0xb78b90/0xb78b98` 均为 0 引用，已知 vtable-like 立即数及写入均为 0。\n- E8 入口边：0x7cd9f5 为 55 条，0x7cda56 为 71 条；伪造 target `+1` 均为 0。\n- 判定为 **H2（限定版）**：两个 body 是独立 ret-bounded helper，IAT profile 与角色不同，但均非 allocator/format helper，也非直接导入 allocator wrapper。\n- 哈希、行数、字节一致性、调用行唯一性等控制项全部通过；三份文件均为 LF、0 CR、0 反引号。",
+      "error": null
+    },
+    {
+      "task_id": 2134,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 28,
+      "elapsed_sec": 215,
+      "elapsed_min": 3.58,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "Card B 执行完成。\n\n## 结论\n\n**H3**：`ja 0x7c947a` 的分支取决于运行时寄存器 `esi`，静态字节无法唯一确定路径。\n\n- 驱动分支的比较：`0x7c9473 cmp esi, dword ptr [0x87c584]`\n- 紧邻 `ja` 的前一条指令是 `0x7c9479 push edi`，不是比较，不设置标志位\n- `0x87c584` 的静态 dword：`f8030000` → 小端值 `0x000003f8`\n- `esi` 来自 `0x7c946f mov esi, [esp+8]`，是运行时值，因此 CF/ZF 无法静态固定\n\n## 路径证据\n\n-  fallthrough `0x7c947c..0x7c949c`：三次 E8 调用，其中 `0x7c9484 call 0x7cfb13`\n-  branch `0x7c949d..0x7c94bb`：一次 IAT 调用 `0x7c94b3 call [0x7e1278]` → `KERNEL32.dll!HeapAlloc`\n-  ja 目标 `0x7c949d`，fallthrough 下一地址 `0x7c947c`\n\n## 校验\n\n-  TSV/PE 哈希、行数、镜像基址、解析失败数全部符合\n-  ja 唯一一次、目标与 fallthrough 控制通过\n-  6 个真实锚点 PE/TSV 字节全部相等；每个锚点 +1 的伪锚点零精确匹配\n-  E8 锚点数 3，符合预期\n\n## 产物\n\n-  `_r347/cardB/evidence.py`\n-  `_r347/cardB/result.txt`\n-  `_r347/cardB/SUMMARY_B.md`\n\n三个文件均为 LF-only，零 CR、零反引号。",
+      "error": null
+    }
+  ]
+}
