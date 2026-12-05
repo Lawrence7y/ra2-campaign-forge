@@ -13247,3 +13247,27 @@ R368: two HY4-free executor cards (tasks 2208 H1 with 27 harness turns / OVERTIM
 ## ZL · R17 第 371 轮（2026-12-06）· 0x7c970c 整数登记与压入值 VA 定性
 
 本轮独立复算闭合两个问题：0x7c970c 从 [esp+8] 读调用者参数并写入以 0xb78bbc 为末尾指针的 dword 数组后返回原值，不存在从参数派生寄存器出发的字节解引用，因此 0x7c978a/0x7c970c 链不是字符串/资源字节消费者。压入值 0x77b8c0/0x77c9c0/0x77ced0 按 VA 落在 .text，分别解析为 0x7e15d0 ole32.OleUninitialize IAT 跳转、读取 [0xb779b0] 的数组循环、读取 [0xb76970] 的数组循环；把同一数值误当 RVA 时会落到 .rsrc 三枚资源叶，属地址口径巧合而非资源消费证据。任务 2216（HY4-free 申请 80 轮 / 48 实际轮）交付主结论，2217（HY4-free 80/14）交付字节窗口但沿用错误前提，2218（deepseek 审计 65/12）5 项中 4/5 复算通过、叶归属项被驳回。主会话独立脚本 25/25 与 12/12 PASS，四件套 wx 备份与 SHA/CR 断言写入，看板先归档两段 R323AB/R323AC 后追加。未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## ZM · R17 第 372 轮（2026-12-06）· dword 数组消费者与登记代码入口确认
+
+本轮承接 R371 的 VA 口径修正，以两张 HY4-free 执行卡闭合注册表消费端。任务 2220（申请 80 轮 / 实际 34 轮，OVERTIME 实测 13.7min 对比预算 8min）证明 0xb78bbc/0xb78bc0 是 dword 条目数组基/末指针，追加体 0x7c9778 add dword ptr [0xb78bbc],4 后，0x7cbe56..0x7cbe7e 反向遍历条目并以 0x7cbe73 call eax 间接调用非空条目，0x7cbede/0x7cbee4 为第二段正向迭代。任务 2221（申请 80 轮 / 实际 21 轮，OVERTIME 实测 20.52min 对比预算 8min）证明 R371 三个压入值 0x77b8c0/0x77c9c0/0x77ced0 各由唯一 push imm32 + call 0x7c978a 引用且是真实代码入口：IAT 尾跳 ole32.OleUninitialize 与两处 esi*4 全局数组循环。主会话独立脚本复算 75/75 PASS，含哈希、22 条指令字节/解码、三处压入点、IAT 名、原始 dword 计数正负控与符号计数。四件套 wx 备份与 SHA/CR 断言写入。未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
+## ZN · R17 第 373 轮（2026-12-06）· 注册表调用方与参数来源静态定界
+
+本轮承接 R372 注册表消费者链，回答两个问题：谁调用 0x7cbe56/0x7cbed3 两个消费体，以及登记入 0xb78bbc/0xb78bc0 数组的值有哪些静态来源。八处原始 E8 调用经主会话逐条 rel32 重算全部指向 0x7cbec1、0x7cbeca、0x7cbed3，消费体为多调用方共享体；0x7cbe1c owner 的四个上游调用使用零/非零立即数 flag，但静态字节不能确定运行期登记内容。第二项由任务 2224（HY4-free 申请 80 轮）给出 H2：337 次调用中 296 次压入绝对 VA 代码入口、4 次寄存器来自 mov eax,0x7fff、37 次 unclassified，0 个数据全局或 API 结果来源；296 个绝对 VA 全部落 .text，按 RVA 仅 94 个可映射且无代码证据。任务 2223（申请 80 / 实际 36 轮）三项不变量 FAIL，其 H3 结论未采信，仅采用其原始 E8 候选并由主会话复算。主会话独立脚本 32/32 PASS，产物 _r373/cardA、_r373/cardB、_r373/lead/lead_recompute.txt。四件套 wx 备份、SHA/CR 断言写入；看板先归档最早两段后追加。未启动 gamemd.exe，无整段 detail，无动态推断，未改门禁/FACT_INDEX，无孤儿进程。
+
+
+## ZO · R17 第 374 轮（2026-12-06）· 注册表未分类站点与入口 VA 双重精化
+
+本轮承接 R373 回调注册表 337 次登记调用的两个未决问题。问题一：37 个 unclassified 站点是否真有可静态解码的参数源。任务 2226（HY4-free 申请 80 轮）以 41 站点（37 unknown + 4 register_derived）给出 H2：39 个局部 push_imm、1 个 global_load（0x7c978a 内部直接调 0x7c970c）、1 个无显式参数；四个 register_derived 都溯源至 b8ff7f0000 mov eax,0x7fff。主会话独立复算发现 Card A 对 0x7b009f 的 push 证据标注错误，以 0x7b0086 为起点重同步解码得到真实参数 0x7b0090 push 0x7b00b0（68b0007b00），分类 push_imm 不变。wait_subagents 包装器超时且输出为空，任务 2226 实际轮次未能回收；子代理本体已退出、产物齐全，摘要由主会话在收口时补全。
+
+问题二：296 次登记压入的 280 个唯一 .text VA 是否构成函数表或虚表。任务 2227（HY4-free 申请 80 / 实际 11 轮）给出 H2：首指令 220 mov、52 ret、7 push、1 jmp；276/280 与 disasm_lite 指令起点一致，4 个为中途落点（0x48db70/0x6291d0/0x62d760/0x648340）；34 个邻近分组中零组出现四连 .text dword 槽或 RTTI 邻接字段，symbols.json 对 280 个值零标量命中、零 vfunc 成员。零 E8/E9 直接 xref 到这些值是 push 传参登记机制的预期结果，不得误读为不可达。结论：回调注册表是异构回调/入口清单，不构成已证实的虚表或对象模型表，也不宣称运行期调用顺序。主会话独立脚本 _r374/lead/lead_recompute.py 39/39 PASS，涵盖基准集合哈希、两张卡不变量、分类Partition、6 项二进制正控、3 项负控、越界映射拒绝及 0x7b009f 重同步控制；全程 detail=False 线性扫描，仅小窗 detail。四件套 wx 备份与 SHA/CR 断言写入，看板 223 行追加后 228 行。未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿取证进程。
+
+
+## ZP · R17 第 375 轮（2026-12-06）· 0x7cbe1c 上游参数内联化与登记入口边界复核
+
+R375 主攻静态：任务2229（HY4-free 申请80/回收33轮，无 OVERTIME）确认 0x7cbde4/0x7cbdf5/0x7cbe04/0x7cbe13 对 0x7cbe1c 的 12 个参数中共享数据绝对地址 0，arg3 为内联 0/0/1/1，callee 0x7cbe3e cmp [esp+0xc],0 与 0x7cbe54 jne 形成分支；任务2230（HY4-free 申请80/回收26轮，OVERTIME 8.57min vs 8min）对 52 ret-first 与 4 个 R374 中途落点复核，得 H3：16/52 具前后 ret ≤64 字节，仅 0x648340 为真内部字节，0x6291d0/0x62d760 为精确指令起点，推翻两条 R374 标签。主会话独立复算 85/85 PASS，证据 _r375/lead/。看板 228 行无需归档；未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+
+## ZQ · R17 第 376 轮（2026-12-06）· 0x7cbe81/0x7cbe92 分支臂语义与中途落点 owner 复核
+
+R376 主攻静态：任务2232（HY4-free 申请80/回收13轮，无 OVERTIME）回答 0x7cbe3e 测试 arg3、0x7cbe54 分支后的两臂语义：0x7cbe81 压入 0x815dd0/0x815dc0，0x7cbe92 压入 0x815ddc/0x815dd4，均调用共享 helper 0x7cbed3；该 helper 逐 dword mov eax,[esi]、test eax,eax、call eax、add esi,4，判 H2 状态清理/callback-chain termination，非普通字符串日志。字节重同步将 E8 位置修正为 0x7cbe8b/0x7cbe9c（卡面 0x7cbe89/0x7cbe9a 早 2 字节）。任务2233（HY4-free 申请80/回收32轮，OVERTIME 11.6min vs 8min）复核 0x648340/0x6291d0/0x62d760 三处标签：0x648340 为 0x64833b 起 6 字节 add 的内部字节（偏移5），0x6291d0 为 mov eax,[0xac4914] 精确起点，0x62d760 为 ret 精确起点；全 .text 原始 E8 rel32 交叉核验与 symbols.json 对三处均零命中，判 H3（给定两假设均不成立）。主会话独立复算 _r376/lead/lead_recompute.txt 44/44 PASS，FINAL_VERDICT.md 落盘。看板 235 行无需归档，追加后保持 <=300；未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。

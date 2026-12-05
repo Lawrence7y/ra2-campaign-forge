@@ -13837,3 +13837,44 @@ R300 | static | five 0x7c970c outgoing targets are generic helpers with zero all
 - 免费 HY4 执行卡 2043 15 轮 9.15 分带 OVERTIME、2044 10 轮 3.77 分，审计卡 2045 20 轮 3.68 分且 8/8 AGREE，均 magpie-anthropic work/cn:hy4flash-free；主会规则 D 19/19 PASS 并复核审计哈希与零 CR 零反引号。
 - 看板归档最早两段至 245 行后追加本条，CR=0；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/ac/EVIDENCE_R323AC.md。
 
+## R324 静态主攻与四件套
+
+- 问题一：ret 界定片段 0x66d527..0x671e8b 中 0x66d547 写块是否被条件 esi/ecx 定义或 may-clobber 路径绕过。裁定 H1：5069 行、3 条 esi 写、982 条 ecx 写、983 条条件写、719 次直接 call、65 条直接 jmp、0 条寄存器间接 call/jmp；主会 CFG 1012 块 2042 边且全可达，写块在三个尾访问支配集中，移除写块后 0 条条件定义可达尾块。卡 A 的 1014 块 2044 边为另一 leader 口径，两者结论一致。
+- 问题二：四个全局地址 0x87cb98/0x87cb9c/0x87cba0/0x87cba4 的严格 owner 与计数写入。裁定 H2：13 条精确引用、5 个 owner；0x87cba4 有 3 读 0 写且分属 3 个 owner，0x87cb98/0x87cb9c 各 4 读 0 写分属 2 个 owner，0x87cba0 有 2 读 0 写分属 1 个 owner；两个 owner 建立基址寄存器。PE 实值 3/7/120/10；旧正控地址缺失、低 0x100 同操作数行如实保留。
+- 免费 HY4 执行卡 2047 18 轮 1.98 分、2048 23 轮 6.08 分，审计卡 2050 21 轮 2.63 分，均申请 80 轮且无 OVERTIME；2049 为过期卡身份同会话内替换。主会规则 D 42/42 PASS，反控 40/42 PASS，审计 10/10 AGREE。
+- 看板先归档最早两段后追加本条，CR=0；无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r324/EVIDENCE_R324.md。
+
+## R325 静态主攻与四件套
+- 问题：读取 0x87cba4 的三个严格 owner 的 caller body 是否有非精确或寄存器间接写入同一计数全局。结论 H1-no：零精确写，三行仍为读；0x7d4b2c、0x7d4b46、0x7d5971 的寄存器间接写指向 0x87cb98/0x87cb9c 所指的 12 字节记录数组，不是全局计数槽。
+- 免费 HY4 执行卡 2052 17 轮 7.25 分钟、2053 46 轮 5.03 分钟，审计卡 2054 30 轮 3.60 分钟，均申请 80 轮且无 OVERTIME；审计 4 AGREE 1 DISAGREE 0 UNSUPPORTED。
+- PE 锚点 0x87cb90 映射文件偏移 0x47cb90，前六个 dword 为 8/0/3/7/120/10，四个目标 dword 为 3/7/120/10。主会话规则 D 复算 24/24 PASS，反控 22/24 FAIL。
+- 无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r325/EVIDENCE_R325.md。
+## R328 静态主攻与四件套
+
+- 问题一：两组记录数组写入是否来自同一解码原点。裁定 H1：0x7d4b0f/0x7d4b15 与 0x7d5952/0x7d5958 均加载 0x87cb98/0x87cb9c，12 字节位移链在 0x7d4b20/0x7d4b23/0x7d4b29 与 0x7d5965/0x7d5968/0x7d596e 成形；第二组 0x7d5976/0x7d597c 尾部重载在 0x7d5971 写入之后，不冒充写前定义。
+- 问题二：三处 count 读取 0x7d48de/0x7d4b96/0x7d5a32 的首个消费。裁定 H1：均为 12 字节步长 lea 对，分别为 0x7d48ea/0x7d48ed、0x7d4ba9/0x7d4bac、0x7d5a44/0x7d5a47，均在同一 owner 窗口且 ret、call、ecx 重定义之前。
+- 免费 HY4 执行卡 2056 33 轮 8.62 分钟带 OVERTIME、2057 15 轮 2.55 分钟，审计卡 2058 17 轮 4.22 分钟，均申请 80 轮；主会话规则 D 85/85 PASS，反控 83/85 PASS，审计计数 2 AGREE 0 DISAGREE 2 UNSUPPORTED。
+- 看板 257+6=263 行，无需归档；无启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r328/EVIDENCE_R328.md。
+## 第 323 轮 R323 静态本体收口
+- 主攻静态：Q1 判 H2，三个 count reader 严格 ret 窗口内无 count 对对象字段 0x50 的容量比较；0x7d48e4 的字段载入进入 stride lea，0x7d48f0 比较的是循环游标。Q2 判 H1，两族字段源为 0x7d4b26 mov edx,[esi+0x50] 与 0x7d596b mov edi,[esi+0x50]，owner 内无 [reg+0x50] 目的存储。
+- 免费 HY4 执行卡 task 2060 用 19 轮 3.03 分钟交付 Q1；task 2061 用 24 轮 6.02 分钟交付 Q2；审计卡 task 2062 用 10 轮 2.40 分钟交付 AGREE 6，主会话复算确认。规则 D 正向 51/51，负控 50/51。证据 _r329/EVIDENCE_R329.md。
+- 看板 263 行触发归档：最早两段移入 BOARD_ARCHIVE.md；本轮追加后 STATUS_BOARD 255 行，CR 0/2952 不变。无 gamemd 启动、无整段 detail 反汇编、无动态推断、无门禁/FACT_INDEX 改动。
+## 第 330 轮 R330 静态本体收口
+- 主攻静态：Q1 判 H2，字段 0x50 两族写者的 esi 来源分歧：家族 1 在 0x7d4b26 前有 0x7d4a73 与 0x7d4aa4 两条 esi 定义且存在绕过 0x7d4aa4 的路径；家族 2 在 0x7d596b 前仅 0x7d58fb 一条。Q2 判 H1，0x7d48a0 存储、0x7d488d 比较与 0x7d48de 计数读取同属 owner 0x7d482b..0x7d4974，共享 0x7d4886 建立的 esi 基址。
+- 免费 HY4 执行卡 2064 用 11 轮 1.92 分钟、2065 用 10 轮 3.65 分钟，审计卡 2067 用 17 轮 5.82 分钟，均申请 80 轮且无 OVERTIME；审计计数 6 AGREE 3 DISAGREE 0 UNSUPPORTED，主会复算确认三项 DISAGREE 分别关于端点标签、占位符字节与内部跳转计数。
+- 规则 D 正向 62/62 PASS，负控 61/62 仅翻转语料哈希断言。看板 255 行无需归档，追加后 261 行，CR 0 不变；无 gamemd 启动、无整段 detail 反汇编、无动态推断、无孤儿，门禁/FACT_INDEX 未改。证据 _r330/EVIDENCE_R330.md。
+
+## 第 331 轮 R331 静态本体收口
+- 主攻静态：Q1 裁定 0x7d140b 与 0x7c9430 均为有界资源分配辅助，不是构造函数；0x7d140b 严格体 37 行、自身零 vptr 式立即写，0x7c9430 严格体 5 行并经 0x7c9442/0x7c946e 解码出分配族证据，vptr 式存储只在 0x7d13fc。Q2 裁定 H1 窄口径：0x7dc703 与 0x7cd904 调用后均为 pop ecx/pop ecx，之后无 eax 使用，两个严格 caller body 内 field-0x50 命中均为 0。
+- 免费 HY4 执行卡 task 2069 用 24 轮 6.27 分钟交付 Q1，task 2070 用 19 轮 3.75 分钟交付 Q2，审计卡 task 2071 用 77 轮 21.47 分钟且带 OVERTIME，返回 13 AGREE 0 DISAGREE 0 UNSUPPORTED；三卡均申请 80 轮。等待命令曾超过 600 秒前台上限，最终回收成功，无孤儿残留。
+- 主会话规则 D 复算 47/47 PASS，负控翻转行数断言后 46/47 PASS。审计 DISAGREE 已逐项复算：body 行数以主会话复算 26/80 为准，PE 锚点以解码行前缀为准，SUMMARY_B 反引号已去除。
+- 看板 259 行无需归档，追加后 263 行，CR 0；无 gamemd 启动、无整段 detail 反汇编、无动态推断、无孤儿，门禁/FACT_INDEX 未改。证据 _r331/EVIDENCE_R331.md。
+## 第 323 轮 R323-R2 静态本体收口
+- 主攻静态：Q1 判 H2，0x7d13fc 是 0x7d13f8 三行 helper 内的第二条指令，全语料直接调用数为 0；三个 field-0x50 链首经 0x7d140b 和 0x7d144a 间接到达，属共享 helper 而非直接同族构造器链接。Q2 判 H1 窄口径，0x7c94b3 精确编码绝对槽调用 0x7e1278，0x7c9461 直接调用 0x7d06e8，但 0x7e1278 静态 raw32 为 0x00410c70，槽运行目标未决。
+- 免费 HY4 执行卡 task 2073 用 19 轮 3.33 分钟、task 2074 用 15 轮 5.27 分钟，审计卡 task 2075 用 18 轮 5.68 分钟，均申请 80 轮且无 OVERTIME；审计 10 AGREE 4 DISAGREE 1 UNSUPPORTED，例外均为子条目，主会话复算确认。
+- 规则 D 39/39 PASS，负控通过。看板 265 行触发归档：最早两段移入 BOARD_ARCHIVE.md；本轮追加后 STATUS_BOARD 257 行，CR 0/2952 不变。无 gamemd 启动、无整段 detail、无动态推断、无孤儿，门禁/FACT_INDEX 未改。证据 _r323/r2/EVIDENCE.md。
+
+## 第 323 轮 R323-S3 静态本体收口
+- 主攻静态：Q1 判 H2。0x7d13bf 所在严格 ret 有界体经审计与主会话复算更正为 0x7d1386..0x7d13d5 共 29 行，前界 ret 0x7d1385、后界 ret 0x7d13d5；full body 内 field-0x50 读写 0、vptr 立即写 0、对已知 owner 直接调用 0，vptr 写仍只在独立 helper 0x7d13f8..0x7d140a 内的 0x7d13fc。Q2 判 H3。槽 0x7e1278 的静态 raw32 0x00410c70 无解码行，是 0x410c6b 指令 8b0d78e9a800 的末字节，不能建立严格体，也没有与 0x7d06e8 重试回调的静态调用关系。
+- 免费 HY4 执行卡 task 2077 用 10 轮 2.7 分钟交付 Q1，task 2078 用 56 轮 12.17 分钟交付 Q2 且带 harness OVERTIME，审计卡 task 2079 用 37 轮 10.18 分钟且带 harness OVERTIME；三卡均申请 80 轮。审计 8 AGREE 4 DISAGREE，主会话复算确认四个 DISAGREE 均为 A 的 body 截断及审计时 B 摘要未落盘，后者已由后续 SUMMARY_B.md 补齐。
+- 规则 D 44/44 PASS，负控强制翻转后 43/44 PASS 且仅 body_exact_rows FAIL。四件套追加后看板行数不超 300，CR 全数保持；无 gamemd 启动、无整段 detail 反汇编、无动态推断、无孤儿残留，门禁/FACT_INDEX 未改。证据 _r323/s3/EVIDENCE.md。

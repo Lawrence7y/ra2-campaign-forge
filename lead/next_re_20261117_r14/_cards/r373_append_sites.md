@@ -1,0 +1,23 @@
+# R373 Card B - callback registry append sites and value sources
+
+Role: executor. Requested budget: 80 turns. Work only on t628 static evidence. Do not launch gamemd.exe and do not perform any dynamic inference. Do not investigate harness, re-tool, server, guardian, cancel history, timestamps, or control-character censuses.
+
+Question to answer: which instruction sites directly call 0x7c970c or the helper 0x7c978a to append values to the dword registry, and for each site can the pushed argument be byte-decoded to a constant code VA, a data global, a register-derived value, or an API result?
+
+Hypotheses and distinguishing observations:
+H1 mixed source registry: there are at least two distinct append-site argument classes and at least one data-global or API-result source in addition to the known constant code pushes.
+H2 code-constant only: every append site pushes an immediate absolute code VA or a register value copied from such an immediate, with no data-global or API-result source.
+H3 inconclusive: instruction boundaries, PE mapping, or argument provenance cannot be reproduced from bytes.
+Decide by exact integer address, little-endian bytes, decoded operands, and bounded linear disassembly only. Keep VA and RVA interpretations explicitly separate and do not claim runtime object identity.
+
+Inputs and required method:
+1. Write one self-contained script verify_registry_append_sites.py under _r373/cardB. Run it once with a bounded timeout so it prints and writes all evidence in a single pass. Load ra2bench/gamemd.exe with pefile; record sha256, size, image base, section table, capstone and pefile versions. Map VA to file offset with virtual-size and raw-size bounds and reject any VA one byte past a section end. Never use md.detail=True on the whole text section. Use disasm_lite in chunks no larger than 64 KB with at least 32-byte overlap and address deduplication; assert tuple arity for capstone 5.0.7. Open detail=True only on final small windows of at most 256 bytes.
+2. Enumerate every exact E8 call target 0x7c970c and 0x7c978a in .text using both a raw E8 rel32 scan and bounded disasm_lite confirmation. Deduplicate by call address and report exact disagreements. For each confirmed call site, decode a backward window of at most 256 bytes with detail=True and list stack or register argument setup in the preceding 12 instructions.
+3. For direct call sites to 0x7c970c, classify the argument at esp+8 using the decoded window as immediate, global load, register-derived, API-result-derived, or unknown. For helper 0x7c978a sites, classify the pushed dword at esp+4 after the helper body convention. Record exact instruction address, bytes, mnemonic, operands for every classified source.
+4. For every immediate or global operand value, test whether it maps to a PE section as an absolute VA and separately whether it would map under an RVA interpretation. Report section name, file offset, first 16 bytes where mapped, and rejected controls. Do not treat RVA hits as code evidence unless the byte context independently demonstrates code.
+5. Deduplicate exact unique values and count classes. Compute the top distinct argument shapes and list the exact call-site address for each unique non-immediate source. Report total direct calls, total helper calls, classified counts, and unclassified residue.
+6. Positive controls must pass: exact helper body 0x7c978a ff 74 24 04 e8 79 ff ff ff, exact append increment 0x7c9778 8305bc8bb70004, exact push site 0x77b8a8 68c0b87700, and exact call 0x7c978a body from R372 if present. Negative controls must give zero exact operand hits: 0x7c970d, 0x7c978b, 0xdeadbeef, and fake symbol R373_FAKE_APPEND_SYMBOL. Also verify that an off-by-one VA one byte past a mapped section end is rejected.
+7. Crosscheck symbols.json for exact scalar hits and vfunc membership of every unique immediate or global target. Report exact counts; absence from symbols.json is not evidence against vtable or object-model status.
+8. Print sum invariants tying together every count: raw candidates per target, decoded calls per target, classified counts by class, unique values, mapping controls, positive controls, negative hits, rejected mapping controls, and symbol counts. All PASS or explicitly FAIL.
+
+Deliverables under _r373/cardB: verify_registry_append_sites.py, evidence.py, evidence.txt, result.json, SUMMARY_B.md. SUMMARY_B.md must state one verdict among H1, H2, H3, list the strongest exact byte evidence, list any missing evidence if H3, and record the actual harness turn count. Do not modify any file outside _r373/cardB and _r373 shared artifacts.

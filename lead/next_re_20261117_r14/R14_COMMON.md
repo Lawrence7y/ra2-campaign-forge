@@ -21695,3 +21695,25 @@ R370 static: resource-entry identity and 0x40afd0 call-site scanner artifact. Th
 ## 2.658
 
 R371 静态主攻：0x7c970c 实证为整数登记的 push_back 型容器写体，助手 0x7c978a 把首栈参按整数值传入而非按字节解引用；三枚压入值 0x77b8c0/0x77c9c0/0x77ced0 按 VA 命中 .text 代码地址（OleUninitialize 导入跳转、两处全局数组读取循环），R369/R370 的 .rsrc 资源叶归属是 RVA 误读巧合。任务 2216（HY4-free 80/48）交付参数流与 VA 裁定，2217（HY4-free 80/14）交付字节窗口但沿用错误 RVA 前提，2218（deepseek 审计 65/12）按规则 D 部分驳回。主会话复算 25/25 + 12/12 PASS，证据 _r371/lead/FINAL_VERDICT.md。
+
+## 2.659
+
+R372 静态主攻：承接 R371 已纠正的 VA 口径，0xb78bbc/0xb78bc0 dword 数组确认为可调用条目注册表且消费者是反向遍历逐项间接调用：0x7cbe56 mov eax,[0xb78bc0] → 0x7cbe5f mov ecx,[0xb78bbc] → 0x7cbe66 lea esi,[ecx-4] → 0x7cbe6d mov eax,[esi] → 0x7cbe73 call eax，另有 0x7cbee4 call eax 第二段迭代；三个登记 VA 0x77b8c0/0x77c9c0/0x77ced0 均为真实代码入口（OleUninitialize IAT 尾跳、两处 esi*4 全局数组循环）。任务 2220（HY4-free 申请 80 / 实际 34 轮，OVERTIME 13.7min）交付 H1 消费者链，2221（HY4-free 申请 80 / 实际 21 轮，OVERTIME 20.52min）交付 H1 登记入口；主会话独立复算 75/75 PASS。未启动 gamemd.exe，未用整段 detail，无动态推断，未改门禁/FACT_INDEX，无孤儿进程。
+## 2.660
+
+R373 静态主攻：承接 R372 注册表消费者闭环，第一步追查 0x7cbe56 与 0x7cbed3 两个消费体的静态调用方。任务 2223（HY4-free 申请 80 / 实际 36 轮，卡内三项不变量 FAIL，未采信其 H3 结论）只给出 8 条原始 E8 命中；主会话以首指令和 rel32 重算确认 0x7cbec1/0x7cbeca/0x7cbed3 均为真实函数入口，消费体属于多调用方共享体但无法静态确定运行期登记内容。任务 2224（HY4-free 申请 80 轮）最终判 H2：0x7c970c/0x7c978a 共 337 次调用中 296 次压入绝对 VA 代码入口、4 次寄存器值来自 mov eax,0x7fff、37 次无法定参，零数据全局或 API 结果来源；296 个立即数按 VA 全部落 .text，按 RVA 仅 94 个可映射且均非代码。主会话独立复算 32/32 PASS，证据 _r373/lead/lead_recompute.txt。未启动 gamemd.exe，未用整段 detail，无动态推断，未改门禁/FACT_INDEX，无孤儿进程。
+
+
+## 2.661
+
+R374 静态主攻：承接 R373 回调注册表 337 次登记调用与 37 个 unclassified 站点。任务 2226（HY4-free 80 轮，轮次未回收）精化 41 站点参数来源为 39 push_imm、1 global_load、1 no_explicit_argument，4 个 R373 register_derived 均溯源至 mov eax,0x7fff；主会话字节重同步纠正 0x7b009f 的 push 标注（实际 0x7b0090 push 0x7b00b0）。任务 2227（HY4-free 80/11）裁定 296 次 push 对应 280 个唯一 .text VA：首指令 220 mov/52 ret/7 push/1 jmp，276/280 指令起点，4 个中途落点；零 E8/E9 直接 xref 符合 push 传参登记机制，零 vtable/RTTI 结构，symbols.json 零命中。主会话独立复算 39/39 PASS，证据 _r374/lead/lead_recompute.txt、FINAL_VERDICT.md。未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿取证进程。
+
+
+## 2.662
+
+R375 static closure: four upstream E8 calls into 0x7cbe1c pass two caller-local or inline arg1 values and inline arg3 0/0/1/1; zero shared data globals in the four windows. Callee tests arg3 at 0x7cbe3e (837c240c00 cmp [esp+0xc],0) and branches at 0x7cbe54 (753c jne 0x7cbe92). Registered entry boundary audit: only 0x648340 of the four R374 mid-instruction labels is a true interior byte; 0x6291d0 and 0x62d760 are exact instruction starts. Lead recompute 85/85 PASS. Task 2229 HY4-free 33 turns H2; task 2230 HY4-free 26 turns H3 OVERTIME 8.57min vs 8min.
+
+
+## 2.663
+
+R376 static main attack: branch arms of the 0x7cbe3e/0x7cbe54 arg3 test and container-owner audit of three registered-entry labels. Task 2232 (HY4-free 80 requested / 13 harness turns, no overtime) delivered H2: 0x7cbe81 and 0x7cbe92 each push two .data range bounds and call shared helper 0x7cbed3, which walks a dword table with mov eax,[esi] / test eax,eax / call eax / add esi,4; callback-chain termination or state cleanup, not plain string logging. Byte-verified E8 sites are 0x7cbe8b/0x7cbe9c, correcting card addresses 0x7cbe89/0x7cbe9a by +2. Task 2233 (HY4-free 80 requested / 32 harness turns, OVERTIME 11.6min vs 8min) delivered H3: 0x648340 reproduces as byte offset 5 of the 6-byte add at 0x64833b, 0x6291d0 and 0x62d760 are exact starts, and zero direct E8 xrefs or symbols exist for all three. Lead recompute 44/44 PASS. No gamemd.exe launch, no whole-text detail, no dynamic inference, no gate or FACT_INDEX edits.

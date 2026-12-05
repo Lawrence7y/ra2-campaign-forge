@@ -53432,3 +53432,25 @@ R370: closed the R369 pending resource-identity question without an object-model
 ## §1705
 
 R371：0x7c970c 参数路径与压入值定性完成：mov eax,[esp+8]@0x7c9772 → mov [ecx],eax@0x7c9776 → add [0xb78bbc],4@0x7c9778，无参数派生解引用，整数登记语义。压入值按 VA 为 .text 代码地址；按 RVA 落 .rsrc 属巧合。证据 _r371/lead/FINAL_VERDICT.md，四件套 CR 保持，未改 FACT_INDEX。
+
+## §1706
+
+R372：dword 数组注册表消费者闭环：0x7cbe56/0x7cbe5f 加载 0xb78bc0 基与 0xb78bbc 末，0x7cbe6d mov eax,[esi] 取条目后 0x7cbe73 call eax（另 0x7cbee4 call eax）；三个登记 VA 均为代码入口。证据 _r372/cardA/SUMMARY_A.md、_r372/cardB/SUMMARY_B.md、_r372/lead/FINAL_VERDICT.md。主会话复算 75/75 PASS，看板 253→258 行，四件套 CR 保持，未改 FACT_INDEX。
+## §1707
+
+R373：回调注册表调用方与参数来源完成静态定界。0x7c970d/0x7c9781/0x7cbdc4/0x7cbdd3/0x7cbe1d/0x7cbe8b/0x7cbe9c/0x7cbea8 八处 E8 指向 0x7cbec1/0x7cbeca/0x7cbed3；消费循环 0x7cbe56 与 0x7cbee4 的调用方分属不同 ret 界定区域。337 次登记调用中 296 个立即数 VA 全部属 .text，另 4 个寄存器参数来自 0x7fff，37 个 unclassified；不支持数据全局或 API 结果来源。证据 _r373/cardA/result.json、_r373/cardB/result.json、_r373/lead/lead_recompute.txt。主会话复算 32/32 PASS，看板先归档最早两段后追加，四件套 CR 保持，未改 FACT_INDEX。
+
+
+## §1708
+
+R374：注册表登记站点参数源与入口 VA 双重精化完成。R373 的 37 个 unknown 经逐站点字节重同步后为 39 push_imm、1 global_load、1 no_explicit_argument（41 站点含 4 个 register_derived，均为 b8ff7f0000）；0x7b009f 的 push 标注由主会话纠正为 0x7b0090 push 0x7b00b0。296 次登记的 280 个唯一入口 VA 全部落 .text，首指令 220 mov/52 ret/7 push/1 jmp，276/280 落在指令起点、4 个中途落点；无四连 .text 虚表槽、无 RTTI 邻接、symbols.json 零 vfunc 成员，维持异构回调清单而非对象模型虚表。任务 2226（HY4-free 80 轮，轮次未回收）、2227（HY4-free 80/11）；主会话复算 39/39 PASS。证据 _r374/lead/FINAL_VERDICT.md、lead_recompute.txt。未改 FACT_INDEX。
+
+
+## §1709
+
+R375 static main attack: owner-call argument source and registered-entry boundary classification. Task 2229 (HY4-free, 80 requested / 33 harness turns, no overtime) delivered H2: 0x7cbde4/0x7cbdf5/0x7cbe04/0x7cbe13 push 12 arguments with zero shared data absolute addresses; arg3 0/0/1/1 is tested at 0x7cbe3e and branched at 0x7cbe54. Task 2230 (HY4-free, 80 requested / 26 harness turns, OVERTIME 8.57min vs 8min) delivered H3 for 52 ret-first and 4 mid-instruction labels: 16/52 ret-tail pairs, only 0x648340 a true interior byte, 0x6291d0/0x62d760 exact starts. Lead recompute _r375/lead/lead_recompute.txt 85/85 PASS; final verdict _r375/lead/FINAL_VERDICT.md.
+
+
+## §1710
+
+R376 static closure: task 2232 (HY4-free 80/13, no overtime) resolved the two arms of the 0x7cbe3e cmp / 0x7cbe54 jne: 0x7cbe81 pushes 0x815dd0 and 0x815dc0, 0x7cbe92 pushes 0x815ddc and 0x815dd4, both call shared helper 0x7cbed3; that helper walks a dword table and indirect-calls nonzero entries, so the arms are callback-chain termination / state cleanup (H2), with the nonzero-arg3 arm adding a test ebx,ebx and call 0x7cbeca. Task 2233 (HY4-free 80/32, OVERTIME 11.6min vs 8min) reproduced all three R375 mid-instruction labels from raw bytes: 0x648340 is interior to the 6-byte add at 0x64833b, 0x6291d0 is mov eax,[0xac4914], 0x62d760 is ret, with zero direct E8 xrefs and zero symbol hits at all three (H3, none of the stated hypotheses). Lead recompute _r376/lead/lead_recompute.txt 44/44 PASS; verdict _r376/lead/FINAL_VERDICT.md.
