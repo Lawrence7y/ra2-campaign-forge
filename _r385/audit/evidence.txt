@@ -1,0 +1,64 @@
+R385 audit evidence - read-only recompute from ra2bench/gamemd.exe
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 size=4825360 imagebase=0x400000
+sections: .text 0x401000 vsize=0x3df38d raw=0x3e0000 | .rdata 0x7e1000 0x30074 0x31000 | .data 0x812000 0x367be4 0x6c000 | .rsrc 0xb7a000 0x18128 0x19000 | .detour 0xb93000 0x2718 0x3000
+== GLOBAL CONTROLS ==
+bytes16 0x7cda56 = 558bec8b4508ff3485a8c28700ff15ec  PASS
+bytes16 0x7cd9f5 = 558bec8b450856833c85a8c28700008d  PASS
+bytes16 0x87c2a8 = 000000003882b7000000000000000000  PASS
+0xdeadbeef unmapped PASS | 0x7dda56 bytes=0485c07311 first_byte_E8=False shifted_E8_census=0 PASS | fabricated symbols 0 hits PASS
+== A1 ==
+0x7cef82 833da081b70001  cmp dword ptr [0xb781a0], 1     PASS
+0x7cef89 7404            je 0x7cef8f                     PASS
+== A2 (resync anchor 0x7cee74, covers 0x7cef82 with clean boundaries) ==
+7cef6e e83b010000   call 0x7cf0ae
+7cef82 833da081b70001 cmp dword ptr [0xb781a0], 1
+7cef89 7404         je 0x7cef8f
+7cef8b def1         fdivrp st(1)      <-- fallthrough, no call/no global
+7cef8d eb05         jmp 0x7cef94      <-- fallthrough
+7cef8f e83d970000   call 0x7d86d1      <-- taken, direct call
+7cef94 f6c240       test dl,0x40      <-- reconvergence
+note: linear decode from 0x7cef70 desyncs (0x7cef70 0100 add [eax],eax; 0x7cef74 e8dec1f685 call 0x8673b157) -> card's window start is not instruction-aligned
+== A3 ==
+LE dword a081b700 whole-file hits = 2: file 0x3c8f51 (VA 0x7c8f51), file 0x3cef84 (VA 0x7cef84); outside .text = 0
+0x7c8f50 a3a081b700        mov dword ptr [0xb781a0], eax   (write, operand at 0x7c8f51)
+0x7cef82 833da081b70001    cmp dword ptr [0xb781a0], 1     (read,  operand at 0x7cef84)
+target 0xb781a0 is NOT raw-mapped (BSS tail; .data raw VA end 0x87e000)
+QUALIFIED: card SUMMARY_A says 'write at 0x7c8f50 / read at 0x7cef82' = instruction starts, dword sits 1 byte later
+== A4 ==
+0x7ceb0e bytes 6870987f0050ff1550127e0085c074056a00ffd0c3e999ff
+7ceb0e 6870987f00    push 0x7f9870
+7ceb13 50            push eax
+7ceb14 ff1550127e00   call dword ptr [0x7e1250]
+7ceb1a 85c0          test eax,eax
+7ceb1c 7405          je 0x7ceb23
+7ceb1e 6a00          push 0
+7ceb20 ffd0          call eax
+7ceb22 c3            ret
+0x7f9870 = b'IsProcessorFeaturePresent\x00'  section .rdata
+PE import: IAT slot 0x7e1250 = KERNEL32.dll!GetProcAddress (hint 318); field bytes 2afa4000 (thunk RVa), field 0x7e1250 is a .rdata IAT slot  PASS
+== B1 raw E8 census (target = insn_va+5+rel32, .text raw span only) ==
+0x7cda56 -> 71 sites, all detail-verified direct call=71
+0x7cd9f5 -> 55 sites, all detail-verified direct call=55
+A sites: 7c8aaf 7c8de1 7c940d 7c9419 7c948d 7c982f 7cb050 7cb2ed 7cb468 7cb487 7cbbd1 7cbc26 7cbecc 7cc2f6 7cc491 7ccb08 7cd4d2 7cd5a7 7cd770 7cda44 7cdc93 7cdd43 7d06d7 7d1026 7d1030 7d109d 7d10a7 7d16d8 7d16f8 7d2e62 7d33b4 7d3477 7d3622 7d3914 7d39e2 7d495c 7d49a4 7d49e4 7d49f6 7d4a02 7d4ab8 7d4ad0 7d4b50 7d4d07 7d4d1c 7d4d66 7d4eb5 7d4fa0 7d4fc0 7d5785 7d57f3 7d77c3 7d93ff 7d94b5 7d96f0 7d9dc9 7dc3dc 7dc3e8 7dc3f5 7dd041 7dd0d9 7dd1ba 7dd1e8 7dd204 7dd329 7dd407 7ddd58 7dddf4 7ddf5b 7de069 7de171
+== B2 residual (96-byte lookback; no raw 0x87c2a8 / 0x87c368 dword, no E8->0x7cd9f5) ==
+residual_count=19  nonresidual=52
+residual_list=0x7cb2ed,0x7ccb08,0x7cd4d2,0x7cd5a7,0x7cdc93,0x7cdd43,0x7d1026,0x7d1030,0x7d2e62,0x7d3477,0x7d3622,0x7d3914,0x7d49a4,0x7d4b50,0x7d4eb5,0x7d4fa0,0x7d94b5,0x7dd0d9,0x7dddf4  (identical to card B)
+== B3 ==
+at 0x7d94b5: e89c45ffff      call 0x7cda56        NOT 8d0c9d808ab700
+at 0x7cdc93: e8befdffff      call 0x7cda56        NOT 80a43d78ffffff00
+at 0x7d4b50: e8018fffff      call 0x7cda56        NOT 836402fc00
+corrected: 8d0c9d808ab700 count=1 at 0x7d947c = 7d947c 8d0c9d808ab700 lea ecx,[ebx*4+0xb78a80]  (0x39=57 bytes before residual site 0x7d94b5, inside 96-byte lookback)
+corrected: 80a43d78ffffff00 count=1 at 0x7cdc4a = 7cdc4a 80a43d78ffffff00 and byte ptr [ebp+edi-0x88],0   (ebp stack disp, NOT absolute base 0xffffff78)
+corrected: 836402fc00 count=1 at 0x7d4b2c = 7d4b2c 836402fc00 and dword ptr [edx+eax-4],0   (stack element clear, NOT absolute base 0xfffffffc)
+0xb78a80 is NOT raw-mapped (BSS tail) -> address provable from lea imm, contents not statically verifiable
+0x87c2a8 raw-mapped at file 0x47c2a8, bytes 000000003882b7000000000000000000
+=> B3 FAIL as written; one sub-claim survives at corrected VA 0x7d947c, two sub-claims withdrawn
+== B4 ==
+.data raw-mapped VA end = 0x812000+0x6c000 = 0x87e000 ; virtual end = 0x812000+0x367be4 = 0xb79be4 ; BSS tail = 0x2fbbe4
+does not invalidate B1/B2 (text-only, 0x87c2a8 raw-mapped); does constrain B3 content claims at 0xb78a80
+== MINIMAL REPRO (computed file offsets, gamedemd base 0x400000) ==
+sha256sum ra2bench/gamemd.exe
+python3 -c "d=open('ra2bench/gamemd.exe','rb').read();print(d[0x3cef84:0x3cef8b].hex(), d[0x3cef8b:0x3cef8d].hex(), d[0x3cef8f:0x3cef94].hex())"
+python3 -c "d=open('ra2bench/gamemd.exe','rb').read();p=bytes.fromhex('a081b700');print([hex(i) for i in range(len(d)-3) if d[i:i+4]==p])"
+python3 -c "d=open('ra2bench/gamemd.exe','rb').read();print(d[0x3d94b5:0x3d94ba].hex(), d[0x3d947c:0x3d9483].hex(), d[0x3cdc93:0x3cdc98].hex(), d[0x3d4b50:0x3d4b55].hex())"
+python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe');print([(hex(i.address),e.dll.decode(),i.name.decode()) for e in pe.DIRECTORY_ENTRY_IMPORT for i in e.imports if i.address==0x7e1250])"

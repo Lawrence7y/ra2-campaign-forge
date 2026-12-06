@@ -53454,3 +53454,41 @@ R375 static main attack: owner-call argument source and registered-entry boundar
 ## §1710
 
 R376 static closure: task 2232 (HY4-free 80/13, no overtime) resolved the two arms of the 0x7cbe3e cmp / 0x7cbe54 jne: 0x7cbe81 pushes 0x815dd0 and 0x815dc0, 0x7cbe92 pushes 0x815ddc and 0x815dd4, both call shared helper 0x7cbed3; that helper walks a dword table and indirect-calls nonzero entries, so the arms are callback-chain termination / state cleanup (H2), with the nonzero-arg3 arm adding a test ebx,ebx and call 0x7cbeca. Task 2233 (HY4-free 80/32, OVERTIME 11.6min vs 8min) reproduced all three R375 mid-instruction labels from raw bytes: 0x648340 is interior to the 6-byte add at 0x64833b, 0x6291d0 is mov eax,[0xac4914], 0x62d760 is ret, with zero direct E8 xrefs and zero symbol hits at all three (H3, none of the stated hypotheses). Lead recompute _r376/lead/lead_recompute.txt 44/44 PASS; verdict _r376/lead/FINAL_VERDICT.md.
+
+
+## §1711
+
+R377 static closure: task 2237 (HY4-free 80/17, no overtime) delivered H2 and reconfirmed R376: the two branch arms push .data pointer ranges and call literal 0x7cbed3, a dword-array callback walker with indirect call eax and a loop back to 0x7cbed8; entries include 0x7cb3e5/0x7d5791/0x7de12f/0x7d9fbd. Task 2236 (HY4-free 80/28, OVERTIME 12.67min) was set aside because it added 0x10000 to literal VAs and analyzed unrelated functions. Task 2238 (HY4-free 80/10, no overtime) separated the adjacent families: literal 0x7cbea8 calls 0x7cbeca; 0x7cbecb is an interior immediate byte of that call; 0x7cbeca calls 0x7cda56 with an indirect call through 0x7e11ec, whereas helper D at 0x7cced3 copies [0xb78bac] to [0xb78bb0] and tail-jumps to 0x7ccc6a in a different cdecl emitter family. Lead recompute 50/50 PASS; verdict _r377/lead/FINAL_VERDICT.md.
+
+## §1712 (R378) 回调表指针入口与 IAT 锁释放链
+
+任务 2240：0x815dc0/0x815dd4 两表内四个非零 .text 指针均为精确函数入口，首指令三类形态，无直接 E8/E9 调用者，判 H2 混合用途而非单一 cleanup 族。任务 2241：0x7e11ec = KERNEL32.dll!LeaveCriticalSection；0x7cda56 以 [eax*4+0x87c2a8] 索引槽并间接调用该 IAT；调用者 0x7cbecc 压入索引 0xd；71 个直接调用者经字节级 E8 扫描 + detail 复核独立确认。主会话复算 63/63 PASS，任务实耗 17/9 轮（harness 23/14），均无 OVERTIME。未取得：0x815dc0/0x815dd4 两表的 owner 与四个回调的运行期语义、0x87c2a8 表的有效索引上界。
+
+
+## §1713 (R379) 回调调用者族分离与有界临界区锁数组
+
+任务 2243：0x7cbed3 的四个直接调用者分属 0x7cbdaf/0x7cbe1c 两个函数族，BSS 全局 0xb78bac/0xb78bb0 的 54 处读写在第三族，判 H2（无单一共享 owner）。任务 2244：0x87c2a8 的 40 槽中非零 1/9/13/17 指向 BSS-only 0xb78238/0xb78268/0xb78280/0xb78250；懒初始化器 0x7cd9f5 分配 0x18 并调用 InitializeCriticalSection，0x7cd960 初始化四槽，teardown 0x7cd989 以 0x87c368 界定 48 dword 并调用 DeleteCriticalSection；helper 与其 71 调用者无数值上界，判 H1 有界数组。主会话复算 28/28 PASS。任务实耗 29/51 轮（harness，自报 13/19），2244 OVERTIME 15.93min vs 8min。未取得：两函数族与临界区数组的精确关系、BSS 结构运行期内容、全部槽的初始化时机。
+
+## §1714 (R380) 相邻指针表族分离与 BSS 全局四函数族
+
+任务 2246：0x815da4/0x815da8/0x815dbc 由 0x7cbdaf 族注册到 0x7cbed3，0x815dc0/0x815dd4 由 0x7cbe1c 族注册到同一 walker，边界不同且 0x815de8 起为 RTTI/ASCII 区，判 H2。任务 2247：0xb78bac/0xb78bb0 的 39 个引用分布在 0x7cca34/0x7ccb2e/0x7ccf44/0x7ccffc 四个 ret 边界函数（2/29/1/7 次访问），与 walker 调用点零交集，判 H2 共享全局状态。主会话复算 68/68 PASS。任务 harness 45/40 轮（自报 20/20），无 OVERTIME。未取得：各函数族运行期调用顺序、0x815da4 前段表与回调分发的具体游戏语义、BSS 全局运行期内容。
+
+## §1715 (R381) walker 注册前对象链与四族参数形状
+
+任务 2249：0x7cbdaf 与 0x7cbe1c 两族压入不同 .data 表并各自调 0x7cbed3，前置全局来源不同且栈清理约定不同，唯一共同点为通用 walker，判 H1 独立链。任务 2250：0x7cca34/0x7ccb2e/0x7ccf44/0x7ccffc 四族形成格式说明符处理流水线，BSS 0xb78bac/0xb78bb0 为格式状态标志，判 H1。主会话复算 24/24 PASS。任务 harness 8/13 轮（自报 7/12），无 OVERTIME。未取得：两族注册的运行期先后顺序、四族输出文本与具体游戏语义、BSS 全局运行期内容。
+
+## §1716 (R382) 0x87beb8 回调表与 0x87c2a8 索引判据
+
+任务 2254：0x87beb8 的 dword 表首三项为 .text 代码入口 0x7c8f46/0x7c8f5d/0x7c8f5d；0x7cbdaf 解码为 mov eax,[0x87beb8]/test/je/call eax 后压表并调用 walker 0x7cbed3，判 H1 静态回调表；0x812000 为 0x7cbdce push 而非 cmp。任务 2253：0x87c2a8 到 0x87c368 精确为 48 dword，非零槽 {1,9,13,17}，初始化/释放 API 结构成立；71 个 0x7cda56 调用点 detail 索引 {1,2,3,9,11,13,17,18,19,25,27} 超出文件映像非零集合，判限定 H2。主会话复算 31/31 PASS。未取得：0x7c8f46/0x7c8f5d 回调的运行期语义、超出文件映像索引的运行期初始化来源。
+
+## §1717 (R383) 回调入口属性与临界区文件映像外索引溯源
+
+任务 2256：0x87beb8 表首项 0x7c8f46 解码为 call 0x7c8f5e / call 0x7ceaff / mov [0xb781a0],eax / call 0x7ceaaf / fnclex / ret，直接 callee 0x7c8f5e 写 [0x87c4d4]=0x7ceb82；0x7c8f5d 是单条 ret；零格式串 push 与 printf 类调用，判限定 H1。任务 2257：0x87c2a8 文件映像外索引 {2,3,11,18,19,25,27} 的 0x7cda56 调用点有界窗口均含到 0x7cd9f5 的直接 E8，71/55 个 E8 调用点全部 detail 验证，唯一缩放表达式 base 0x87c2a8/scale 4/零偏移，判 H1。主会话独立复算 31/31 PASS。未宣称运行期顺序或值。HY4-free 80 轮申请，harness 16/33 轮，无 OVERTIME。
+
+## §1718 (R384) API 探测链与残留索引有界溯源
+
+任务 2259：0x7ceaff 解析为 KERNEL32!GetModuleHandleA/GetProcAddress 调用并压入 KERNEL32 与 IsProcessorFeaturePresent 两个 .rdata ASCII 串；0x7ceaaf 的 0x30000/0x10000 为 x87 精度控制 mask/value，经 0x7cbf49 到 0x7cbf14 的 wait/fnstcw/fldcw 链；全局读点 0x7cef82 与 0x7ce687/0x7d2597/0x7dd8ea 均 detail 验证，判 H1。任务 2260：71 个 0x7cda56 E8 调用点中 70 个 96 字节回看窗口无 0x87c2a8/0x87c368 字面，19 个无到 0x7cd9f5 的直接 E8，初始化器无 48 槽上界常量，判 H3。任务 2261 deepseek 审计确认 8 子项并更正 FPU 位置与立即数语义。主会话独立复算 53/53 PASS。未宣称运行期顺序或值。
+
+## §1719 (R385) R17 静态取证与复算收口
+
+任务 2263（S385-R385-A，HY4-free 80 申请 / harness 27 轮 / 自报 18，无 OVERTIME）判限定 H1：0x7cef82 读 0xb781a0 守卫 0x7cef8f 直接 call 0x7d86d1，全文件两个 raw 引用分别为 0x7c8f50 写与 0x7cef82 读；0x7ceb20 唯一 call eax 经 GetProcAddress("IsProcessorFeaturePresent") 解析。任务 2264（S385-R385-B，HY4-free 80 申请 / harness 43 轮 / 自报 7，[OVERTIME: 实测 16.02 分 vs 预算 8.0 分]）判 H2 但三处替代基址字节中两处被主会话复算否证为索引基址，仅 0xb78a80 在 0x7d94b5 前窗有 scale4 同形表达。交叉家族审计任务 2265（deepseek 14 轮）复核两卡并确认 B3 三处地址误引，仅 0xb78a80 前窗同形成立。主会话 _r385/lead/lead_recompute.py 48/48 PASS，含 19/71/55 站点计数、0x7cef82 与 0x7ceb20 逐字节、IAT 解析、BSS 无 raw 与负控。未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。

@@ -13878,3 +13878,49 @@ R300 | static | five 0x7c970c outgoing targets are generic helpers with zero all
 - 主攻静态：Q1 判 H2。0x7d13bf 所在严格 ret 有界体经审计与主会话复算更正为 0x7d1386..0x7d13d5 共 29 行，前界 ret 0x7d1385、后界 ret 0x7d13d5；full body 内 field-0x50 读写 0、vptr 立即写 0、对已知 owner 直接调用 0，vptr 写仍只在独立 helper 0x7d13f8..0x7d140a 内的 0x7d13fc。Q2 判 H3。槽 0x7e1278 的静态 raw32 0x00410c70 无解码行，是 0x410c6b 指令 8b0d78e9a800 的末字节，不能建立严格体，也没有与 0x7d06e8 重试回调的静态调用关系。
 - 免费 HY4 执行卡 task 2077 用 10 轮 2.7 分钟交付 Q1，task 2078 用 56 轮 12.17 分钟交付 Q2 且带 harness OVERTIME，审计卡 task 2079 用 37 轮 10.18 分钟且带 harness OVERTIME；三卡均申请 80 轮。审计 8 AGREE 4 DISAGREE，主会话复算确认四个 DISAGREE 均为 A 的 body 截断及审计时 B 摘要未落盘，后者已由后续 SUMMARY_B.md 补齐。
 - 规则 D 44/44 PASS，负控强制翻转后 43/44 PASS 且仅 body_exact_rows FAIL。四件套追加后看板行数不超 300，CR 全数保持；无 gamemd 启动、无整段 detail 反汇编、无动态推断、无孤儿残留，门禁/FACT_INDEX 未改。证据 _r323/s3/EVIDENCE.md。
+
+## ## R332 静态主攻与四件套
+- 问题一：0x7cd87a 的严格 caller body 是否把 0x7d13bf helper 路径接入已知 field-0x50 家族。裁定 H2：体 0x7cd80f..0x7cd90b 共 81 行，field-0x50 访问 0、vptr 立即写 0、已知 owner 直接调用 0，调用前仅 push 0x1c。
+- 问题二：0x7d1063 与 0x7d33df 到 0x7d06e8 的参数源是否与 0x7c9442 同族。裁定 H2：严格体 125 行与 54 行，均无对 0x7c9442 或 0x7c946e 的直接调用，参数由栈槽局部算术形成。
+- R332-A、R332-B、R332-AUD 申请 80 轮；MAX_SUBAGENTS=0，主会话执行与独立复算，无子代理轮次与 OVERTIME。规则 D 正控 23/23、负控 3/3。看板 262 行无需归档，追加后不超 300。无 gamemd 启动、无整段 detail、无动态值、无孤儿，门禁/FACT_INDEX 未改。证据 _r332/EVIDENCE_R332.md。
+
+
+## R333（2026-12-05）静态收口
+- 主攻：Q1 H2 定长 0x1c 分配链无 ECX 指针传递；Q2 H1 全局 0x87c584 与 0xb78b9c 有写者并接入 0x7c946e 体，0xb782c4 有较弱 call-path 证据。
+- 调度：任务 2082、2083、2084 分别用 63、39、24 轮，均申请 80 轮，无 OVERTIME；主会话规则 D 28/28 正控、5/5 负控；执行卡 A 前驱 ret 标签已纠正。
+- 产物：_r333/EVIDENCE_R333.md；无 gamemd 启动、无 whole-text detail、无动态推断、无门禁或 FACT_INDEX 改动。
+
+## R334（2026-12-05）静态收口
+- 主攻：Q1 H2，0x1c 尺寸类项是 R6028 堆错误字符串而非具名记录；唯一 0x7d1386 调用点不消费分配器 EAX 返回值。Q2 H3，两个全局写者所在严格体无具名分配器或配置调用，0x7cf77f 的全局状态消费包装仍未具名。
+- 调度：任务 2087、2088、2089 分别用 24、9、16 轮，均申请 80 轮，无 OVERTIME；主会话规则 D 46/46，审计主张复算 17/17；2089 曾两次 OOM 后限内存重跑成功。
+- 产物：_r334/EVIDENCE_R334.md；看板先归档最早两段，CR 全保持，无 gamemd 启动、无 whole-text detail、无动态推断、无门禁或 FACT_INDEX 改动。
+
+
+## R335（2026-12-05）静态收口
+- 主攻：Q1 H2，PE 导入表确认 0x7e1278 HeapAlloc、0x7e1298 HeapCreate、0x7e1190 HeapDestroy，0x7cf77f 与 0x7cf6b1 严格体为具名堆 API 路径；Q2 H2，0x7cd885 所在 81 行严格体无 field-0x50 引用且无分配器 EAX 移交。
+- 调度：任务 2091 42 轮且有 OVERTIME 备注，2092 13 轮，2093 最终报告 11 轮、harness 记 17 轮，均申请 80 轮；主会话规则 D 38/38 PASS，审计支持 H2 并纠正两处口径遗漏。
+- 产物：_r335/EVIDENCE_R335.md；看板先归档最早两段，CR 全保持，无 gamemd 启动、无 whole-text detail、无动态推断、无门禁或 FACT_INDEX 改动。
+
+## R336（2026-12-05）静态收口
+- Q1 H2：0x7cf794 把 HeapAlloc 的 EAX 写 0xb78b98，0xb78b9c 是 0x7cf6ca 的 HeapCreate 句柄；0x7cf6ed 严格体以 +0xc 和步长 0x14 消费 0xb78b98，末尾走 HeapFree。
+- Q2 H2：0x7cd835 GetVersion 后写 0xb781d0/0xb781cc/0xb781c8；0x7cf6b1 与 0x7d1386 起始 29 行均不读这三个全局，否定直接参数关联。
+- 调度：免费 HY4 任务 2095 20 轮、2096 15 轮，均申请 80 轮无 OVERTIME；审计 2097 等待超 10 分钟转后台；其子进程仍运行时按精确 PID 终止，终止后子代理状态为失败且无结论采信。主会话规则 D 复算 PASS，排除 raw E8 假阳性。
+- 产物：_r336/EVIDENCE_R336.md；看板先归档最早两段，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无门禁或 FACT_INDEX 改动。
+
+## R337（2026-12-05）静态收口
+- Q1 H2：0xb78b94 全语料 16 引用、4 个读-改-写者（0x7cf7a3/0x7cfae1/0x7cfebc/0x7d0381），a3948bb700 为 0，否定单一 writer；0x14 步长字段 +0xc 推给 VirtualFree、+0x10 推给 HeapFree 作 lpMem，页粒度区间扫描在 0x7cf7d5/0x7cf7fb/0x7cf805 得到独立佐证。
+- Q2 H1：0xb781d0/0xb781cc/0xb781c8 全语料各 1 引用均为写者，读者 0；IAT 0x7e1288 解析为 GetVersion，三条写者原始编码各 1 次，读者编码 0 次。
+- 调度：免费 HY4 任务 2099 22 轮、2100 20 轮，均申请 80 轮无 OVERTIME；MAX_SUBAGENTS=3 并发两卡，无审计卡；主会话规则 D 双哈希、16 引用、4 写者、29 行字段映射、读者 0 全部 PASS。
+- 产物：_r337/EVIDENCE_R337.md；看板 246 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无门禁或 FACT_INDEX 改动。
+
+R338 · 2026-12-05 · 生产端字段与增减调用者
+- Q1 H1/H2：0x7cfe1c..0x7cfecc 中 0x7cfe78 HeapAlloc 写入 [esi+0x10]，0x7cfe92 VirtualAlloc 写入 [esi+0xc]，0x7cfe44 HeapReAlloc 后 0x7cfe55 写回 0xb78b98。Q2 H1：inc 写者 0x7cfebc 唯一直接调用者 0x7cfbdf，dec1 写者 0x7cfae1 三个移除侧调用者，and 写者为重置，dec2 零直接调用。
+- 免费 HY4 任务 2102 用 10 轮、2103 用 16 轮，均申请 80 轮且无 OVERTIME；主会话 25/25 PASS。产物 _r338/EVIDENCE_R338.md；看板 251 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。
+## R339 · 2026-12-05 · HeapCreate 唯一写者与 0xc4 二级索引
+- Q1：0xb78b9c 语料 17 引用中唯一写者 0x7cf6ca（a39c8bb700），紧跟 0x7cf6c2 HeapCreate IAT 调用；写者体 0x7cf6b1..0x7cf6e8 唯一直调 0x7cd868。插入入口 0x7cfb13 三直调 0x7c9484/0x7d0fb6/0x7d33ab；0x7cfbdf 为体内落入点零直调。
+- Q2：reset 0x7cf79c 与 dec2 0x7d02be 零 rel32 直调，0x7cf799 jne 0x7cf79c 为唯一转移。0xc4 位操作 4+1 条，基址为记录 +0x10、索引 esi 或 0xb78b88、位界 0x20/0x3f，与 0x14 步长数组不同源，H1 结构部分成立、调用途径未决。
+- 免费 HY4 任务 2105 用 35 轮、2106 用 17 轮，均申请 80 轮且无 OVERTIME；审计 2107 用 25 轮报 OVERTIME 且报告截断。主会话规则 D 28/28 PASS。产物 _r339/EVIDENCE_R339.md；看板 254 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。
+## R340 · 2026-12-05 · CRT 入口实证与 reset/dec2 入口闭包
+- Q1：0x7cd80f 为 PE AddressOfEntryPoint，RVA 0x3cd80f 加 ImageBase 0x400000；入口字节 55 8b ec 6a ff，RVA 全文件 1 次。0x7cd83f 至 0x7cd868 写四个版本全局后调用 HeapCreate 包装，R339 零静态引用保留项改判。
+- Q2：0x7cf79c 仅 0x7cf799 jne 显式前驱；0x7d02be 零分支零指针，静态不可达上游未决。0x7cf7bd 更正为读取，0xb78b94 写 1 读 15。
+- 免费 HY4 任务 2109 用 17 轮、2110 用 7 轮，无 OVERTIME；deepseek 审计 2111 用 21 轮报 OVERTIME，主会话规则 D 复算全 PASS。产物 _r340/EVIDENCE_R340.md；看板 258 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。

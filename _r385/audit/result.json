@@ -1,0 +1,121 @@
+{
+  "card": "S385-R385-AUDIT",
+  "role": "audit",
+  "family": "deepseek",
+  "provider": "magpie-anthropic",
+  "model": "work/cn:deepseek-v4.1-flash",
+  "file": "/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe",
+  "file_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+  "method": "read-only; single bounded Python passes (pefile + capstone detail on narrow windows only, never whole-text detail=True); inputs are the raw file, card JSONs used only as claim text",
+  "claims": [
+    {
+      "id": "A1",
+      "status": "PASS",
+      "evidence": "0x7cef82 bytes 833da081b70001 == cmp dword ptr [0xb781a0], 1 (disp 0xb781a0, imm 1). 0x7cef89 bytes 7404 == je 0x7cef8f (0x7cef89+2+4). Both exact byte matches from raw file."
+    },
+    {
+      "id": "A2",
+      "status": "PASS",
+      "evidence": "Resynced decode (anchor 0x7cee74, state terminates ret at 0x7cef8d, re-entered 0x7cef8f): 0x7cef8f e83d970000 call 0x7d86d1 (taken branch). Fallthrough 0x7cef8b def1 fdivrp st(1) / 0x7cef8d eb05 jmp 0x7cef94: no call, no absolute global. Both paths reconverge 0x7cef94, so the call executes only when [0xb781a0]==1. NOTE: the naive linear window starting 0x7cef70 desyncs (0x7cef64-0x7cef70 is '33c0...' padding decoded as data); card's 0x7cef70 start happens to resync at 0x7cef74 only by accident, and its opcode stream is not authoritative."
+    },
+    {
+      "id": "A3",
+      "status": "QUALIFIED",
+      "evidence": "Whole-file census of LE dword a081b700 = exactly 2 hits, both in .text, zero outside: 0x7c8f51 and 0x7cef84. Consumers: 0x7c8f50 a3a081b700 = mov dword ptr [0xb781a0], eax (write); 0x7cef82 833da081b70001 = cmp dword ptr [0xb781a0], 1 (read). CORRECTION: the operand field starts at 0x7c8f51 / 0x7cef84, not at 0x7c8f50 / 0x7cef82 (those are instruction starts). Card SUMMARY_A's 'write at 0x7c8f50' conflates instruction start with dword offset; result.json storing ['0x3c8f51','0x3cef84'] as file offsets is correct. Count and .text-only claim verified."
+    },
+    {
+      "id": "A4",
+      "status": "PASS",
+      "evidence": "0x7ceb0e bytes 6870987f00 50 ff1550127e00 85c0 7405 6a00 ffd0 c3 -> push 0x7f9870 / push eax / call dword ptr [0x7e1250] / test eax,eax / je 0x7ceb23 / push 0 / call eax / ret. 0x7f9870 = b'IsProcessorFeaturePresent\\x00' in .rdata. PE import table: IAT slot 0x7e1250 = KERNEL32.dll!GetProcAddress (hint 318); raw field value 0x40fa2a is a thunk (not a direct IAT dword), so the claim 'resolves via PE import table' is exact. Full 0x7ceb0e..0x7ceb22 window decodes cleanly with no gaps."
+    },
+    {
+      "id": "B1",
+      "status": "PASS",
+      "evidence": "Raw E8 census over .text raw span (0x1000..0x3e1000) computing target = insn_va+5+rel32: 0x7cda56 => 71 sites, 0x7cd9f5 => 55 sites. All 71 and all 55 additionally detail-verified as single-instruction direct call (mnemonic call, operand imm, imm==target). Addresses reproducible: A-sites list in evidence.txt."
+    },
+    {
+      "id": "B2",
+      "status": "PASS",
+      "evidence": "Applied card B's own stated rule (96 raw bytes preceding each E8 site; residual iff window contains neither LE dword 0x87c2a8 nor 0x87c368 nor any E8 whose rel32 encodes target 0x7cd9f5) independently in one pass: residual_count=19, nonresidual=52. My 19 addresses are identical to card B's residual_list: 0x7cb2ed,0x7ccb08,0x7cd4d2,0x7cd5a7,0x7cdc93,0x7cdd43,0x7d1026,0x7d1030,0x7d2e62,0x7d3477,0x7d3622,0x7d3914,0x7d49a4,0x7d4b50,0x7d4eb5,0x7d4fa0,0x7d94b5,0x7dd0d9,0x7dddf4."
+    },
+    {
+      "id": "B3",
+      "status": "FAIL",
+      "evidence": "All three cited VAs carry the site's own E8 call bytes, not the claimed immediates. 0x7d94b5 = e89c45ffff (call 0x7cda56), NOT 8d0c9d808ab700. 0x7cdc93 = e8befdffff (call 0x7cda56), NOT 80a43d78ffffff00. 0x7d4b50 = e8018fffff (call 0x7cda56), NOT 836402fc00. Corrected VAs: 8d0c9d808ab700 at 0x7d947c (whole-file count 1) = lea ecx,[ebx*4+0xb78a80], 57 bytes (0x39) before residual site 0x7d94b5, i.e. INSIDE the 96-byte lookback; 80a43d78ffffff00 at 0x7cdc4a (count 1) = and byte ptr [ebp+edi-0x88],0; 836402fc00 at 0x7d4b2c (count 1) = and dword ptr [edx+eax-4],0. Only the first sub-claim survives; the other two are ebp/stack negative displacements, NOT absolute index bases 0xffffff78 / 0xfffffffc. Card B's own evidence.txt (lines 501/525/581/1213/1360) already shows base=ebp and base=edx, so SUMMARY_B's 'distinct absolute index base (0xffffff78, 0xfffffffc)' overstates its own byte evidence. Also 0xb78a80 is NOT raw-mapped (BSS tail, .data raw VA end 0x87e000): its address is byte-provable via the lea immediate but its contents are statically unverifiable."
+    },
+    {
+      "id": "B4",
+      "status": "PASS",
+      "evidence": "Arithmetic verified: .data VirtualAddress 0x812000 + SizeOfRawData 0x6c000 = raw-mapped VA end 0x87e000; + Misc_VirtualSize 0x367be4 = virtual end 0xb79be4; unbacked BSS tail = 0x2fbbe4 bytes. The FAIL invariant is a real property of the file, and it does NOT invalidate B1-B3's counting: B1/B2 use only .text raw bytes, and 0x87c2a8 is raw-mapped (file offset 0x47c2a8). It does constrain B3: any claim about the CONTENTS of 0xb78a80 is unverifiable; the address itself is provable from the lea immediate."
+    }
+  ],
+  "global_controls": {
+    "file_sha256": {
+      "expected": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+      "actual": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+      "status": "PASS",
+      "size": 4825360,
+      "image_base": "0x400000"
+    },
+    "bytes16": {
+      "at_0x7cda56": {
+        "expected": "558bec8b4508ff3485a8c28700ff15ec",
+        "actual": "558bec8b4508ff3485a8c28700ff15ec",
+        "status": "PASS"
+      },
+      "at_0x7cd9f5": {
+        "expected": "558bec8b450856833c85a8c28700008d",
+        "actual": "558bec8b450856833c85a8c28700008d",
+        "status": "PASS"
+      },
+      "at_0x87c2a8": {
+        "expected": "000000003882b7000000000000000000",
+        "actual": "000000003882b7000000000000000000",
+        "status": "PASS"
+      }
+    },
+    "deadbeef_unmapped": {
+      "va": "0xdeadbeef",
+      "mapped": false,
+      "status": "PASS",
+      "note": "not in any PE section .text/.rdata/.data/.rsrc/.detour"
+    },
+    "text_va_shift_0x10000": {
+      "site_va": "0x7dda56",
+      "bytes5": "0485c07311",
+      "first_byte_is_E8": false,
+      "shifted_census_count": 0,
+      "status": "PASS"
+    },
+    "fabricated_symbol": {
+      "hits_symbols_json": 0,
+      "status": "PASS",
+      "note": "R385_FABRICATED_DEADBEEF_SITE/R385_GHOST/ghost_site_7dda56/fabricated => 0 hits each, 531890-byte symbols.json"
+    }
+  },
+  "card_verdicts": {
+    "card_A": "PASS (A1,A2,A4 PASS; A3 QUALIFIED: byte facts and counts correct, only the instruction-start vs operand-offset wording of 0x7c8f50/0x7cef82 needs correcting)",
+    "card_B": "PARTIAL: B1,B2,B4 PASS; B3 FAIL as written - every one of the three cited VAs is actually the residual site's own E8 call, not the claimed immediate. Card B's H2 distinguishing sentence is therefore NOT substantiated at its cited addresses. One sub-claim is recoverable at the corrected VA 0x7d947c (lea ecx,[ebx*4+0xb78a80], 0x39 bytes before residual site 0x7d94b5), but the two '0xffffff78 / 0xfffffffc absolute index base' sub-claims are ebp/edx stack displacements and must be withdrawn."
+  },
+  "minimal_reproof": {
+    "sha256": "sha256sum ra2bench/gamemd.exe",
+    "A1": "python3 -c \"d=open('ra2bench/gamemd.exe','rb').read();print(d[0x3cef84:0x3cef8b].hex(),d[0x3cef8b:0x3cef8d].hex())\"",
+    "A3": "python3 -c \"d=open('ra2bench/gamemd.exe','rb').read();p=bytes.fromhex('a081b700');print([hex(i) for i in range(len(d)) if d[i:i+4]==p])\"",
+    "A4": "python3 -c \"import pefile;pe=pefile.PE('ra2bench/gamemd.exe');print([(hex(i.address),e.dll, i.name) for e in pe.DIRECTORY_ENTRY_IMPORT for i in e.imports if i.address==0x7e1250])\"",
+    "B1": "python3 -c \"import struct;d=open('ra2bench/gamemd.exe','rb').read();t=[(v,0x7cda56-(v+5)) for v in range(0x401000,0x7e038d) if d[0x1000+v-0x401000]==0xe8 and struct.unpack_from('<i',d,0x1000+v-0x401000+1)[0]==0x7cda56-(v+5)];print(len(t))\"",
+    "B3": "python3 -c \"d=open('ra2bench/gamemd.exe','rb').read();print(d[0x3d94b5:0x3d94bc].hex(),d[0x3d947c:0x3d9483].hex())\"  # 0x7d94b5->file 0x3d94b5"
+  },
+  "overall": "Card A evidence stands (A3 wording qualified). Card B: B1/B2/B4 verified exactly; B3 FAIL as written - do not promote card B's H2 on the cited addresses without the 0x7d947c correction and withdrawal of the 0xffffff78/0xfffffffc sub-claims.",
+  "actual_turn_count": 8,
+  "writes_scope": {
+    "written": [
+      "/home/t628/projects/ra2-campaign-forge/_r385/audit/result.json",
+      "/home/t628/projects/ra2-campaign-forge/_r385/audit/evidence.txt"
+    ],
+    "anything_else": false
+  },
+  "turn_count_detail": {
+    "tool_rounds_at_write": 7,
+    "assistant_turns_including_final": 8
+  }
+}
