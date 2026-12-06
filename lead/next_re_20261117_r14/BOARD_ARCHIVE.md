@@ -14340,3 +14340,58 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 任务 2367(Card A HY4-free 请80/实际6轮，3.17min 无OVERTIME)：0x7ea5c4=0x7ea584+0x40 同表尾部子数组入口漂移（7槽重叠、共享终止0x7ea5e0），非独立虚表/多继承；构造窗口唯一 vptr 写点0x4e7e58，卡面POS3实测7槽未达标已如实记录。
 - 任务 2368(Card B HY4-free 请80/实际5轮，1.85min 无OVERTIME)：atexit 数组 [0xb78bc0,0xb78bbc) 存在独立降序 LIFO 消费者循环 0x7cbe56-0x7cbe7e（call eax@0x7cbe73、jae@0x7cbe7e）；0x4e7e50 直接E8调用0、LE32仅.text 0x4e7e3b一处。
 - 主会话 _r415/lead/recompute.py 50/50 PASS；看板250行无需归档；五项CR OK(1081/137/337/0/2952)；未启动gamemd.exe、未整段detail、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R416（2026-12-06）atexit 退场调用链分离与独立第二虚表 0x7e16b0 静态定论
+- 任务2370(Card A HY4-free 请80/实际10轮，2.58min 无OVERTIME)：消费者函数入口0x7cbe1c有4个直接调用者，与注册函数0x7c970c唯一调用者0x7c978e零交集，0x7c970c不直接转入循环。
+- 任务2371(Card B HY4-free 请80/实际16轮，3.58min 无OVERTIME)：0x7e16b0为独立完整虚表(17槽/终止0/6处c706写回)，首槽0x4019a0同一构造子依次写0x7e16b0与0x7e1668到同一[esi]；216候选/768写回聚合一致，strict计数94/92不自洽故不采信92/86为精确值。
+- 主会话_r416/lead/recompute.py 65/65 PASS；看板254行无需归档；五项CR OK(1081/137/337/0/2952)；未启动gamemd.exe、未整段detail、未改门禁/FACT_INDEX、无孤儿进程。
+## R417（2026-12-06）双 vptr 覆盖写裁定与 C16 门禁现态复算
+- 任务2373(Card A HY4-free 请80/实际16轮，3.13min 无OVERTIME)：0x4019a0同一[esi]先写0x7e16b0后写0x7e1668为覆盖写，最终vptr=0x7e1668；A/B写回6/7处，0x7cbe1c与两vptr无直接静态引用。
+- 任务2374(Card B HY4-free 请80/实际18轮，9.15min 有OVERTIME)：C16表sha自洽但348/350旧值高2字节，gate现态2 FAIL(C16 hollow、C16b unpinned 287>2)；277节floor来源在R14正文可机械取得，本卡只读未改门禁。
+- 主会话_r417/lead/recompute.py 46/46 PASS；五项CR OK(1081/137/337/0/2952)；未改check_disc.py/FACT_INDEX、未启动gamemd.exe、未整段detail、无孤儿进程。
+
+## R418（2026-12-06）C11 现态裁定与两虚表语义分离边界
+- 任务2376(Card A HY4-free 请80/实际16轮，4.33min 无OVERTIME)：12 个 landable id 全为 claims-none/unverifiable，C11/C17/C18 结构性 0；R137「5 FAIL」过期，gate 现态 2 FAIL 仅 C16/C16b。
+- 任务2377(Card B HY4-free 请80/实际5轮，5.50min 无OVERTIME)：0x7e16b0/0x7e1668 各 17 槽、共享 3 槽，写回 6/7 处地址无交集；H2 否证、H1 未证，落 H3。
+- 主会话 _r418/lead/recompute.py 34/34 PASS；看板先归档最早 R369/R370 两段再追加本轮；五项 CR OK(1081/137/337/0/2952)；未改门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## R419（2026-12-06）两虚表写回模板上层链收窄与 V658 回退复核
+- 任务2379(Card A HY4-free 请80/实际27轮，7.23min 无OVERTIME)：十处 c706 写回点 esi<-ecx；三个 A 组入口首条 call 转入 0x47aa30；0x535a70/0x759510 同一 [esi] 先 0x7e16b0 后 0x7e1668；H1 削弱，H2 获支持但生命周期未闭合。
+- 任务2380(Card B HY4-free 请80/实际1轮，15.12min 有OVERTIME)：V658 仅 F01 R294 追加，D7/逐 fid/底数 0 命中；指针仍 V657，gate C19/C20 ok，2 FAIL 仅 C16/C16b；维持 V657 禁止凭目录存在升版。
+- 主会话 _r419/lead/recompute.py 98/98 PASS；看板先归档最早 R371/R372 两段再追加本轮；五项 CR OK(1081/137/337/0/2952)；未改门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## R420（2026-12-06）0x47aa30 对象传播与 C16_FLOORS 全量重钉
+- 任务2382(Card A HY4-free 请80/实际9轮，1.35min 无OVERTIME)：0x47aa30 写新表后 eax=esi 返回同一 this；13 个调用者无同一函数内先写旧表；三条 +0x14 旧→新覆盖链；H1 无支持、H2 未闭合、H3 保留。
+- 任务2383(Card B HY4-free 请80/实际19轮，3.97min 无OVERTIME)：C16_FLOORS 重钉 693 项，348=13706/350=12664/474=1301，sha bfac7c28..17b97cd；模拟门禁 0 FAIL，C19/C20 ok。
+- 主会话 _r420/lead/recompute.py 57/57 PASS；看板先归档最早 R371/R372 两段后追加本轮；重钉 check_disc.py 至 83008 字节；五项 CR OK(1081/137/337/0/2952)；未改 FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## R421（2026-12-06）0x47aa30 返回值未传播与门禁业务现态
+- 任务2385(Card A HY4-free 请80/实际17轮，5.62min 无OVERTIME)：13 调用点 call 前旧/新表写 0/0，call 后 eax 严格使用 0/13；间接 call this 非返回值。H1 不支持、H2 未闭合、H3 保留。
+- 任务2386(Card B HY4-free 请80/实际12轮，2.57min 无OVERTIME)：门禁 exit=0/FAIL=0；C7 三死分支 0 行，C11 ok=0/fail=0/frozen=12/claims-none=19，R137 5 FAIL 过期；C20 指针一致 V657。
+- 主会话 _r421/lead/recompute.py 68/68 PASS；四件套 wx 备份+sha/CR 断言一次性写入；未改 EXE/门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## R422（2026-12-06）0x47aa30 前提否证与 C11/C7 自然行判据
+- 任务2388(Card A HY4-free 请80/实际4轮，2.13min 无OVERTIME)：0x47aa30 唯一 call 0x431b20，写新表后无 [esi] 读；0x43adxx 普通字段初始化，0x47af10 两组 vptr 读+间接调用无静态链接回。H1 部分否证、H2 内部闭合不支持、H3 保留。
+- 任务2389(Card B HY4-free 请80/实际10轮，1.62min 无OVERTIME)：门禁 exit=0/FAIL=0 结构性零；C11 十二 id 全有 R1 自然行（7 完整、5 产物级缺），C7 三分支 NOT_FOUND；R137 5 FAIL 过期。仅设计判据，未改表。
+- 主会话 _r422/lead/recompute.py 61/61 PASS；看板归档 R373/R374 后追加；EXE/FACT_INDEX 未改，门禁 check_disc.py 按 C16b 重钉 2.710 后 exit=0/FAIL=0，未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## R423（2026-12-06）0x431b20 内部闭合否证与 0x47af10 栈对象传播收窄
+- 任务2391(Card A HY4-free 请80/实际12轮，1.92min 无OVERTIME)：0x431b20 30 条指令/0x5f 字节，24 写入 0 读取 0 call，0x431b78 旧值 0x7e3a2c 后被 0x47aa3c 新表 0x7e1668 覆盖；全 .text 仅 3 个 E8 调用点，H2 内部闭合排除、H3 保留。
+- 任务2392(Card B HY4-free 请80/实际10轮，3.82min 无OVERTIME)：0x47af10 21 个调用点 ecx 全 stack slot、mov ecx,eax 0/21；11 点共现 0x47aa30、8 点同槽、4 点跨 stdcall 不确定、9 点无 ctor；独立构造 0x47a9d0 写同 vptr。
+- 任务2393(Card C HY4-free 请80/实际20轮，4.02min 无OVERTIME)：门禁 exit=0/FAIL=0；floors 695 项 sha e1915a588b855289..，节数 698/钉 695/未钉 2；写入 2.710 后 C16b 3>2 触发 FAIL，按纪律重钉 2.710 后 exit=0/FAIL=0；C16d/C19/C20 ok→V657；C11 0/0/12/19、C7 NOT_FOUND 结构性零，R137 5 FAIL 与 R420 拟议 693 均过期。
+- 主会话 _r423/lead/recompute.py 66/66 PASS；四件套 wx 备份+sha/CR 断言一次性写入；看板 255→260 行；EXE/FACT_INDEX 未改，门禁 check_disc.py 按 C16b 重钉 2.710 后 exit=0/FAIL=0，未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## R424（2026-12-06）独立构造同槽否证与 C16 四节重钉
+- 任务2395(Card A HY4-free 请80/实际17轮，3.85min 无OVERTIME)：0x47a9d0 12 条指令/ret 4，写 0x7e1668 后 call 0x47ae10、eax=esi 返回；21 个 0x47af10 点中 7 个窗口候选经绝对栈槽配平 7/7 不同，同槽实例 0。
+- 任务2396(Card B HY4-free 请80/实际18轮，2.97min 无OVERTIME)：0x431b20 26 写/26 桶/0 读/0 call，三调用点窗口仅写 0x7e1668；全 .text 7 个新表写、6 个旧表写，错锚全 0。
+- 任务2397(Card C HY4-free 请80/实际14轮，4.23min 无OVERTIME)：门禁基线 exit=0/FAIL=0；C16 新增 708=1402/709=2019/710=2061/711=1798 共 698 项，sha a85b6101a3a1cf4f..；写入后 exit=0/FAIL=0、C16d OK/unpinned 0、C19/C20 ok。
+- 主会话 _r424/lead/recompute.py 48/48 PASS；四件套字节级备份+sha/CR 断言写入；看板先归档 R375/R376 两段；EXE/FACT_INDEX 未改、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## R425（2026-12-06）返回值传播否证与 C16 末节陷阱重钉
+- 任务2399(Card A HY4-free 请80/实际9轮，2.90min 无OVERTIME)：0x47a9d0 12 条指令写 [esi]=0x7e1668 后 call 0x47ae10、eax=esi 返回；13 个调用点 call 后 12 xor ebx,ebx + 1 push ebx，0/13 返回值进入 ecx 或栈槽；21 个 0x47af10 点 14 无窗口候选、7 有但 eax_dest=none，H1 否证。
+- 任务2400(Card B HY4-free 请80/实际10轮，3.28min 无OVERTIME)：0x47ae10 7 个 E8 点、82 条指令至 0x47aeed ret，三常量写 0；0x47af10 内 vptr 读+间接 call 在 0x47af2a/0x47af42，0x7e1668 表项 #2/#8 分别 0x47ae10/0x47af10，仅数据等价，H3 保留。
+- 任务2401(Card C HY4-free 请80/实际19轮，5.08min 无OVERTIME)：C16 floor711 1798→1797、712=900、699 项 sha ceca86cb6e88e4d4..；naive 只加 712 触发 hollowed FAIL，修正后预演 exit=0/FAIL=0/C16d OK/C19/C20 ok。
+- 主会话 _r425/lead/recompute.py 42/42 PASS；四件套 wx 备份+sha/CR 断言一次写入；看板 253 行未达归档线；改 check_disc.py 两处 floor/sha，GATE_VER R166 不变；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## R426（2026-12-06）0x7e1668 表项重证与 C16 末节重钉
+- 任务2403(Card C HY4-free 请80/实际39轮，5.07min 无OVERTIME)：20 dword 中 .text=19/.rdata=1；字节口径 13/20 E8 目标命中、108 站点确认，线性口径 0 命中为假阴性。
+- 任务2404(Card A HY4-free 请80/实际37轮，4.98min 无OVERTIME)：13 点返回值切片 mov ecx,eax=0/mov [esp+X],eax=0/push eax=21 且均重写，AF10 消费 0；H1=0/H2=5/H3=8。
+- 任务2405(Card B HY4-free 请80/实际25轮，3.55min 无OVERTIME)：7x21 交叉 S=0/C=0/A=4/点=143，字段交集空；H1 未支持、H2 部分保留、H3 保留。
+- 主会话复算 26/26 PASS；C16 floor712=899/floor713=新节字节数并重钉 sha；四项写入 wx 备份+sha/CR 断言；门禁 exit=0/FAIL=0/C16d OK/C19/C20 ok；看板行数未达归档线。
+

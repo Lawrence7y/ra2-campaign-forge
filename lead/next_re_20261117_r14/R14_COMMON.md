@@ -22241,3 +22241,48 @@ R457 静态主攻确认 0x7CF99B cmp ecx,[edx+8] 与 0x7CF99E jne 0x7CFA03 门�
 - 静态主攻：0x7E1294 KERNEL32.dll!VirtualAlloc IAT 两处调用点逐点定性闭合。导入描述符 + INT 独立证明 0x7E1294=VirtualAlloc（FirstThunk RVA 0x3E10D0 idx 113 INT 0x79458C hint 699）。裸锚 ff1594127e00 全镜像精确 2 处（0x7CFE92/0x7CFF1E），错锚 -1/+1/+2 与 IAT+1/op95/deadbeef 反控全 0，正控 ff1578127e00@0x7C94B3 命中 5 处。0x7CFE92 参数 push 4/0x2000/0x100000/edi（PAGE_READWRITE/MEM_RESERVE/1MB），call 后 mov [esi+0xC],eax 持久写回，函数止于 ret@0x7CFECC；0x7CFF1E 参数 push 4/0x1000/0x8000/edi（PAGE_READWRITE/MEM_COMMIT/32KB），EAX 仅 null-test 后被 or eax,-1 哨兵覆盖，无持久写回，紧随 ret@0x7CFECC + 新 prologue 55 8bec@0x7CFECD。两处分属两个函数、分配域与写回互斥，判 H2 异型；运行期 lpAddress/返回地址静态不可判定。主会话复算 28/28 PASS。
 - 门禁次优先：C11 五条 R129 障碍 id（3/4/22/27/28）只读复核结论 V2——判据活性仍在、障碍已可自然落地但被现态声称锁定。现态 gate rc=0/fail=0，五条全 PASS，product 5/5 存在、run_expr 5/5 命中；隐藏依赖审计表明 C18_VACUOUS/C11B_PIN_GAP/C12 均不遮蔽 R128/R129 的 C11 claims-none 判据路径（:405-442）；临时目录自然文本 A/B 实测五条 5/5 产出真实 C11 FAIL，反控 rc=0/0 FAIL。若推翻 R129 需同步重钉五条 col7、C18_VACUOUS 四项与结构判据、C11B_PIN_GAP、C17 anachrony pin；C11_LANDABLE 本身无需改。未改任何判据或常量。
 - 子代理与复算：任务 2547 HY4-free 请80/权威7轮，交付 _r468/cardA_summary.md+cardA_evidence.txt；任务 2548 请80/权威24轮，交付 cardB。两卡无 OVERTIME、无后台进程、无孤儿。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail。
+
+## 2.757 R17 第 469 轮静态与门禁治理补记
+- 静态主攻：0x7E1298 KERNEL32.dll!HeapCreate IAT 唯一调用点 0x7CF6C2 逐点定性闭合：import 描述符 + INT 严格证明 idx114/INT 0x79459C/hint 411；裸锚 ff1598127e00 全镜像 1 处，三参 dwMaximumSize=0/dwInitialSize=0x1000/flOptions=eax 来自 sete al 集合 {0,1}，EAX 首次写回全局 0xB78B9C，入口 0x7CF64C、ret 0x7CF6E8、函数内 E8=4/FF=2、下游分配调用 0，判 H1；运行期句柄与全局槽消费者不可判定。
+- 门禁次优先：检查卡 B 推翻卡面前提，C16_UNPINNED_MAX=2，新增单节不重钉时 rc=0/FAIL=0/unpinned=1 不 FAIL；重钉是治理选择而非门禁硬约束。最小显式重钉只加 C16_FLOORS 757 键与重钉 SHA256，既有节一个未降；V1 成立。
+- 子代理与复算：任务 2550 HY4-free 请80/权威14轮、2551 请80/权威23轮，均 succeeded/OVERTIME 否。主会话规则 D 复算 _r469/main_recompute_final.txt 34/34 PASS；四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail、无孤儿。
+
+## 2.758 R17 第 470 轮静态与证据闭环补记
+- 静态主攻：0x7E127C KERNEL32.dll!HeapFree IAT 调用点逐点闭合。导入证明由 pefile 名称表恢复到 HeapFree/hint 0x19F；裸锚 ff157c127e00 全镜像精确 4 处，错锚与三组反控 0；正控 HeapAlloc 5 处含 0x7C94B3。
+- 四处 hHeap 统一为全局 [0xB78B9C]，pMem 三处来自对象字段 [reg+0x10]、一处来自 esi；call 前均有 null test，call 后 EAX 均被读或覆盖。仅 0x7CFAAC 在 0x300 内找到 prologue 0x7CF7E8，其余三处入口未证；E8 交叉引用对各入口与调用点自身均为 0。判 H2：分散多消费者/对象字段传播形状，无直接 double-free 证据。
+- 任务 2553 HY4-free 请80/权威28轮，succeeded/OVERTIME 否；主会话规则 D 复算落 _r470/main_recompute_final.txt。本轮新增 758 节，未改 C16_FLOORS 常量，门禁重跑 rc=0/FAIL=0/unpinned=0。
+- 四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail、无孤儿。
+
+## 2.759 R17 第 471 轮静态与证据闭环补记
+- 静态主攻：0x7E12A4=KERNEL32.dll!HeapReAlloc，手工导入描述符证明 desc=1/thunk idx=117/hint=0x1A2，INT 名称字节 a201486561705265416c6c6f6300，IAT 算术 0x400000+0x3E10D0+4*117。裸锚 ff15a4127e00 全镜像 2 处：0x7CFE44、0x7D104D；错锚、末字节与 deadbeef 反控 0，HeapFree 正控 4 处。
+- 0x7CFE44 在 0x300 内无 prologue，EAX 回写全局 [0xB78B98]；0x7D104D 最近 prologue 0x7D0F45，EAX 回写 EDI 并于 0x7D107C ret。两处共享 hMem 全局 [0xB78B9C] 仅是 stdcall 入参，输出域互不相交，判 H2；E8 交叉引用三目标均 0。运行期三参、返回指针与句柄值静态不可判定。
+- 门禁次优先：C11 十二 claims-none id [3,4,11,12,13,14,15,17,22,26,27,28] 现态均不 FAIL；C11_FROZEN 与其无交集，C11_LANDABLE/C11B_PIN_GAP 是漂移哨兵非跳过表。R128 自述行内存正控 12/12 真 FAIL，R129 清空产物证据 12/12 真 FAIL；R137 五 FAIL 叙述过期。摘帽需同步重钉 C11B_PIN_GAP、C18_VACUOUS 与必要 C17 pin。
+- 任务 2555/2556 HY4-free 请80/权威16轮、40轮，均 succeeded/OVERTIME 否；主会话规则 D 独立复算落 _r471/main_recompute_final.txt。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail、无孤儿。
+
+## 2.760 R17 第 472 轮静态与台账复核补记
+- 静态主攻：KERNEL32 槽 0x7E12A0=HeapSize（idx=116/hint=0x1A3，名称字节 4865617053697a65），裸锚 ff15a0127e00 全镜像唯一 0x7D10B6；call 前 push hMem=[0xB78B9C]/0/pesi，EAX→ESI@0x7D10BC，0x7D10C1 ret，最近 prologue 0x7D0F45，E8 交叉引用 0。
+- 静态主攻：KERNEL32 槽 0x7E129C=IsBadWritePtr（idx=115/hint=0x1B8，名称字节 49734261645772697465507472），裸锚 ff159c127e00 四处 0x7D03AD/0x7D03E6/0x7D0446/0x7DC19A；五处 test eax,eax 谓词使用，两处 EAX→[ebp-0xC]，prologue 0x7D038F/0x7DC0F6，后者入口 E8 交叉引用 1。两槽与 HeapSize 的全局引用域、写回域均不相交，判 H2；运行期参数与查询结果静态不可判定。
+- 台账次优先：check_disc.py 现态无 V560 字面规则（V560_hits=0）；csv.writer/csv.writer 内存正反控 roundtrip True、未转义 False，说明标准转义语义正确但无 V560 代码可回退。coverage.tsv/function_atlas.tsv 在库内 0 命中，F23 五数与 F35 分母维持冻结不可重算；86.19% 维持原值。
+- 任务 2558/2559 HY4-free 请80/权威轮次待 re-tool 回收；主会话规则 D 复算落 _r472/main_recompute_pre.txt。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail、无孤儿。
+- C16 R472 重钉：check_disc.py C16_FLOORS 新增 760:1341（实测节体字节），C16_FLOORS_SHA256 改为 c2b88e0e5db0f219c3b03e1b4d7a862411cd5f33c3b84493142ef425d29787c4；758/759 仍为两张允许未钉票，门禁 rc=0/FAIL=0/unpinned=2。
+
+## 2.761 R17 第 473 轮静态取证补记
+- 静态主攻：VirtualAlloc 槽 0x7E1294（idx=113/hint=0x2BB，名称字节 5669727475616c416c6c6f63）裸锚 ff1594127e00 两处 0x7CFE92/0x7CFF1E，分属相邻两函数（hit1 ret@0x7CFECC、hit2 prologue@0x7CFECD），EAX 仅 test 无共享状态写回，判 H2。
+- 静态主攻：VirtualFree 槽 0x7E1290（idx=112/hint=0x2BF，名称字节 5669727475616c46726565）裸锚 ff1590127e00 唯一@0x7D02E2，push 0x4000/0x8000/ecx，状态写回堆管理器全局 [0xB78B90]，与 VirtualAlloc 两站点非同 0x80 域，判 H2 局部/H3 运行期。
+- 门禁次优先：C7 三死分支现态仍 NOT_FOUND，C11 十二 claims-none id 零 FAIL，R137 五 FAIL 描述过期；未改判据。
+- 主会话规则 D 复算 _r473/main_recompute.txt 21/21 PASS；任务 2561/2562 HY4-free 权威 37/24 轮，2561 有 OVERTIME 注记；未动态、无孤儿。
+
+## 2.762
+- R474 静态主攻：KERNEL32!HeapDestroy 槽 0x7E1190 独立证明 idx=48/hint=0x19D，裸锚 ff1590117e00 全镜像两处 0x7CF6E0/0x7CF759，错锚/末字节/deadbeef 反控均 0、HeapFree 正控 4；两 call 共享全局 [0xB78B9C] 但分属 ret 0x7CF6B0/0x7CF6EC 后的两个函数路径，判 H2。VirtualProtect 实测 IAT 0x7E10D0(idx=0/hint=0x2C3)，裸锚零命中判 H3。规则 D 复算 30/30 PASS，门禁硬 FAIL=0。
+
+## 2.763
+- R475 静态主攻：VirtualQuery 真实 KERNEL32 槽 0x7E1134（idx=25/hint=0x2C6），主会话初版卡面算术误写成 0xBE1134；两张 HY4-free 卡独立纠错并由主会话复算 58/58 PASS 确认 0x7E 是正确口径。真实裸锚 ff1534117e00 唯一命中 0x4CB4E5，错锚 +1 命中 1、+2 在正确填充下为 0，末字节 01/deadbeef 反控 0，HeapFree 正控 4；最近 prologue 0x4CB4C0，EAX 首次写回 mov esi,eax@0x4CB50A，E8 入站 0，判 H1。历史上 0x7E 口径 10 个 ff15 锚点全部解码为真实 KERNEL32 IAT call，0xBE 口径 6 锚点全零命中。
+
+## 2.764
+- R476 静态主攻：KERNEL32!GetLastError 槽 0x7E1200（idx=76/hint=0x11A）裸锚 ff1500127e00 全镜像命中 71 处且逐处解码为真实 IAT call，分布于多函数、EAX 首次消费域不相交，判 H2；KERNEL32!SetLastError 槽 0x7E12B4（idx=121/hint=0x271）裸锚 ff15b4127e00 唯一命中 0x7D1467，静态字节不足以区分 H1/H2，判 H3。主会话规则 D 复算 46/46 PASS（含 71/1 站点、四类反控全 0、HeapFree 正控 4、A/B 两卡 E8 口径 77929/68253 精确复现）。
+
+## 2.765
+- R477 静态主攻：KERNEL32!GetTickCount 槽 0x7E1138（idx=26/hint=0x16D，OFT RVA 0x793150 / FT RVA 0x3E10D0）裸锚 ff1538117e00 全镜像 7 处、.text 前缀分类 ff15=5 / 8b1d=1 / ff25=1，5 处 ff15 均逐站点 detail 解码为真实 call [0x7E1138]；EAX 首次消费域分别为全局时间戳写入、对象字段写入、两处时差比较、参数传递；判 H2（多处真实调用）。错锚 +1/+2、末字节 01、deadbeef 反控均 0，HeapFree 正控 4；卡 A 23/23 PASS，卡 B 分块 resync 发现线性 lite 在 0x46F5A0 因 HLT 提前终止。函数入口级 E8 入站计数因线性扫描碎片化列为仍缺稳定证据，不预估、不写 FACT_INDEX。
+
+## 2.766
+- R478 静态主攻：KERNEL32!WaitForMultipleObjects 槽 0x7E113C（idx=27/hint=0x2CC）裸锚 ff153c117e00 实测 .text 3 处（0x664639/0x787E21/0x787F23），detail 均为真实 ff15 call 且每处有 0x102(WAIT_TIMEOUT) 判定，判 H2；KERNEL32!GetCurrentThreadId 槽 0x7E11D0（idx=64/hint=0xFA）裸锚 ff15d0117e00 实测 5 处（0x411B3B/0x4C90D0/0x6BB9D2/0x7D13C5/0x7D1450），EAX 分别为参数传递/全局缓存读比较/全局缓存写/对象字段写两处，判 H2。全局 0xB730E8 字面量引用恰 2（0x4C90D8 读/0x6BB9D9 写），单写单读配对成立但静态不排除间接寻址。错锚 +1/+2、末字节 01、deadbeef 反控全 0，HeapFree 正控 4。卡 A 入栈参数实测与调度提示不符：0x12 是 nCount、dwMilliseconds=0；0x787E21/0x787F23 函数入口及 E8 入站仍缺稳定证据。主会话规则 D 复算 44/44 PASS，落 _r478/。

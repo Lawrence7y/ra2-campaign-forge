@@ -1,0 +1,186 @@
+
+==============================================================================
+0+1  EXE IDENTITY, PE SECTIONS, IMPORT TABLE, VirtualQuery IAT SLOT (recomputed)
+==============================================================================
+EXE_PATH: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+EXE_LEN: 4825360  BASELINE_MATCH: True
+EXE_SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+SHA_BASELINE_MATCH: True
+Machine=0x14c NumberOfSections=5 Magic=0x10b ImageBase=0x400000 ImportDirRVA=0x7955c0 ImportSize=0x154
+CARD_IMAGEBASE_BASELINE=0x400000 match: True
+SECT[0] .text     VA=0x401000 RVA=0x1000 VSize=0x3df38d RawPtr=0x1000 RawSize=0x3e0000
+SECT[1] .rdata    VA=0x7e1000 RVA=0x3e1000 VSize=0x30074 RawPtr=0x3e1000 RawSize=0x31000
+SECT[2] .data     VA=0x812000 RVA=0x412000 VSize=0x367be4 RawPtr=0x412000 RawSize=0x6c000
+SECT[3] .rsrc     VA=0xb7a000 RVA=0x77a000 VSize=0x18128 RawPtr=0x47e000 RawSize=0x19000
+SECT[4] .detour   VA=0xb93000 RVA=0x793000 VSize=0x2718 RawPtr=0x497000 RawSize=0x3000
+
+KERNEL32_DESCRIPTOR: OFT=0x793150 TimeDate=0x0 Fwd=0x0 NameRVA=0x793d70 FT=0x3e10d0 FT_VA=0x7e10d0
+  THUNK idx=25 VirtualQuery hint=710 INT_val=0x793f5a IAT_VA=0x7e1134 IAT_off=0x3e1134 NAME_RAW=c6025669727475616c517565727900 b'\xc6\x02VirtualQuery\x00'
+  THUNK idx=107 HeapFree     hint=415 INT_val=0x79452e IAT_VA=0x7e127c IAT_off=0x3e127c NAME_RAW=9f01486561704672656500 b'\x9f\x01HeapFree\x00'
+
+*** IAT SLOT ARITHMETIC ***
+measured ImageBase = 0x400000 ; KERNEL32 FT RVA = 0x3e10d0 ; VirtualQuery idx = 25
+IAT_VA = ImageBase + FT + 4*idx = 0x400000 + 0x3e10d0 + 0x64 = 0x7e1134
+CARD_CLAIMED_SLOT = 0xBE1134 ; MEASURED_SLOT = 0x7e1134 ; match=False
+ImageBase required for 0xBE1134 = 0xBE1134 - 0x3E10D0 - 0x64 = 0x800000
+=> 0xBE1134 would need ImageBase 0x800000, but PE header says 0x400000. CARD PREMISE IS ARITHMETICALLY WRONG.
+=> .rdata VA in card itself = 0x7E1000 = 0x400000+0x3E1000, consistent with 0x7E-prefixed IAT, not 0xBE.
+Measured HeapFree slot = 0x7e127c (idx=107)
+PEFILE: ImageBase=0x400000 OFT=0x793150 FT=0x3e10d0
+PEFILE VirtualQuery idx=25 hint=710 address=0x7e1134
+PEFILE HeapFree idx=107 hint=415 address=0x7e127c
+
+==============================================================================
+2  ANCHOR SCANS + POSITIVE / NEGATIVE CONTROLS (measured counts)
+==============================================================================
+REAL call [0x7E1134] ff1534117e00      ff1534117e00     count=1   VAs=['0x4cb4e5']
+CARD claim call [0xBE1134]             ff153411be00     count=0   VAs=[]
+NEG shift+1 on real slot               1534117e00       count=1   VAs=['0x4cb4e6']
+NEG shift+2 on real slot               34117e00         count=2   VAs=['0x4cb4e7', '0x7c8496']
+NEG last-byte 01 (real slot)           ff1534117e01     count=0   VAs=[]
+NEG deadbeef                           deadbeef         count=0   VAs=[]
+POS control HeapFree call [0x7E127C]   ff157c127e00     count=4   VAs=['0x7c9428', '0x7cfaac', '0x7cfea9', '0x7d034f']
+CARD 'historical miswrite' ff1534117e00 ff1534117e00     count=1   VAs=['0x4cb4e5']
+ALT mov eax,[real 0x7E1134] A1         a134117e00       count=0   VAs=[]
+ALT mov eax,[real 0x7E1134] 8B05       8b0534117e00     count=0   VAs=[]
+ALT seg-prefix 3EFF15 [real 0x7E1134]  3eff1534117e00   count=0   VAs=[]
+ALT mov eax,[card 0xBE1134] A1         a13411be00       count=0   VAs=[]
+ALT mov eax,[card 0xBE1134] 8B05       8b053411be00     count=0   VAs=[]
+ALT seg-prefix 3EFF15 [card 0xBE1134]  3eff153411be00   count=0   VAs=[]
+INTERPRETATION: FF15 /2 = call dword ptr [disp32]. Real VirtualQuery IAT slot per import table
+is 0x7E1134, so the only valid direct call encoding is ff 15 34 11 7e 00. The 0xBE variant
+cannot exist at ImageBase 0x400000. Positive control (4 HeapFree calls) proves ff15+0x7E slots DO occur.
+
+==============================================================================
+3  CAPSTONE detail=True, call +/-0x80, per REAL hit (and card-literal if any)
+==============================================================================
+
+>>> SLOT_SET=REAL  count=1
+
+--- REAL HIT 0 off=0xcb4e5 VA=0x4cb4e5 call_idx=51 ---
+    0x4cb465: dec     eax
+    0x4cb466: pop     ss
+    0x4cb467: jle     0x4cb469
+    0x4cb469: fnstsw  ax
+    0x4cb46b: test    ah, 1
+    0x4cb46e: je      0x4cb472
+    0x4cb470: fchs    
+    0x4cb472: ret     8
+    0x4cb475: nop     
+    0x4cb476: nop     
+    0x4cb477: nop     
+    0x4cb478: nop     
+    0x4cb479: nop     
+    0x4cb47a: nop     
+    0x4cb47b: nop     
+    0x4cb47c: nop     
+    0x4cb47d: nop     
+    0x4cb47e: nop     
+    0x4cb47f: nop     
+    0x4cb480: fld     dword ptr [esp + 4]
+    0x4cb484: fdiv    dword ptr [0x8650b8]
+    0x4cb48a: call    0x7c5f00
+    0x4cb48f: cdq     
+    0x4cb490: xor     eax, edx
+    0x4cb492: sub     eax, edx
+    0x4cb494: cmp     eax, 0x1001
+    0x4cb499: jge     0x4cb4a4
+    0x4cb49b: fld     dword ptr [eax*4 + 0x8610b4]
+    0x4cb4a2: jmp     0x4cb4aa
+    0x4cb4a4: fld     dword ptr [0x7e897c]
+    0x4cb4aa: fld     dword ptr [esp + 4]
+    0x4cb4ae: fcomp   dword ptr [0x7e1748]
+    0x4cb4b4: fnstsw  ax
+    0x4cb4b6: test    ah, 1
+    0x4cb4b9: je      0x4cb4bd
+    0x4cb4bb: fchs    
+    0x4cb4bd: ret     4
+    0x4cb4c0: sub     esp, 0x20
+    0x4cb4c3: mov     ecx, 7
+    0x4cb4c8: xor     eax, eax
+    0x4cb4ca: push    ebx
+    0x4cb4cb: push    ebp
+    0x4cb4cc: push    esi
+    0x4cb4cd: push    edi
+    0x4cb4ce: lea     edi, [esp + 0x14]
+    0x4cb4d2: push    0x1c
+    0x4cb4d4: rep stosd dword ptr es:[edi], eax
+    0x4cb4d6: lea     eax, [esp + 0x18]
+    0x4cb4da: mov     ebp, 0x4cacb0
+    0x4cb4df: push    eax
+    0x4cb4e0: push    0x4cacb0
+>>> 0x4cb4e5: call    dword ptr [0x7e1134]
+    0x4cb4eb: test    eax, eax
+    0x4cb4ed: je      0x4cb575
+    0x4cb4f3: mov     ecx, dword ptr [esp + 0x20]
+    0x4cb4f7: mov     eax, dword ptr [esp + 0x14]
+    0x4cb4fb: mov     ebx, dword ptr [0x7e10d0]
+    0x4cb501: lea     edx, [esp + 0x10]
+    0x4cb505: push    edx
+    0x4cb506: push    8
+    0x4cb508: push    ecx
+    0x4cb509: push    eax
+    0x4cb50a: mov     esi, eax
+    0x4cb50c: mov     edi, ecx
+    0x4cb50e: mov     dword ptr [esp + 0x20], 0
+    0x4cb516: call    ebx
+    0x4cb518: test    eax, eax
+    0x4cb51a: jne     0x4cb539
+    0x4cb51c: push    eax
+    0x4cb51d: call    dword ptr [0x7e1200]
+    0x4cb523: push    eax
+    0x4cb524: push    0x8223b8
+    0x4cb529: call    0x4068e0
+    0x4cb52e: add     esp, 0xc
+    0x4cb531: pop     edi
+    0x4cb532: pop     esi
+    0x4cb533: pop     ebp
+    0x4cb534: pop     ebx
+    0x4cb535: add     esp, 0x20
+    0x4cb538: ret     
+    0x4cb539: lea     eax, [esp + 0x10]
+    0x4cb53d: mov     dword ptr [ebp], 0
+    0x4cb544: push    eax
+    0x4cb545: push    0x10
+    0x4cb547: push    edi
+    0x4cb548: push    esi
+    0x4cb549: call    ebx
+    0x4cb54b: test    eax, eax
+    0x4cb54d: jne     0x4cb564
+    0x4cb54f: push    eax
+    0x4cb550: call    dword ptr [0x7e1200]
+    0x4cb556: push    eax
+    0x4cb557: push    0x8223b8
+    0x4cb55c: call    0x4068e0
+    0x4cb561: add     esp, 0xc
+    0x4cb564: push    0
+    0x4cb566: push    0
+STDCALL_ARG_SETUP pushes(nearest8,chronological): [('0x4cb4ca', 'ebx'), ('0x4cb4cb', 'ebp'), ('0x4cb4cc', 'esi'), ('0x4cb4cd', 'edi'), ('0x4cb4d2', '0x1c'), ('0x4cb4df', 'eax'), ('0x4cb4e0', '0x4cacb0')]
+STDCALL_ARG_SETUP stack_writes(nearest5): []
+POST_CALL first_EAX_write: None
+POST_CALL first_EAX_store: ('0x4cb50a', 'mov', 'esi, eax')
+NEAREST_PROLOGUE back<=0x300: ('0x4cb4c0', 'sub esp,imm8')
+NEAREST_RET forward<=0x300: ('0x4cb538', 'ret ')
+
+>>> SLOT_SET=CARD_LITERAL  count=0
+
+==============================================================================
+4  disasm_lite <=64KB chunk E8 REL32 XREF SCAN over .text
+==============================================================================
+.text VA=0x401000 size=0x3e0000 raw_E8_bytes=81715 chunks=62 disasm_lite_E8_calls=68245 delta=13470
+XREF REAL site 5027045 : E8 targeting = 0
+XREF REAL prologue 0x4cb4c0 : E8 targeting = 0
+COOCC REAL 5027045 +-0x80 IAT_calls=3 HeapVirtual=[('0x4cb4e5', '0x7e1134', 'KERNEL32.dll!VirtualQuery')] all=[('0x4cb4e5', '0x7e1134', 'KERNEL32.dll!VirtualQuery'), ('0x4cb51d', '0x7e1200', 'KERNEL32.dll!GetLastError'), ('0x4cb550', '0x7e1200', 'KERNEL32.dll!GetLastError')]
+
+==============================================================================
+5  H1 / H2 / H3 VERDICT (both the card-literal slot and measured real slot)
+==============================================================================
+CARD-LITERAL 0xBE1134: hit_count=0 -> H3 (no实证 call sites at claimed slot; anchor arithmetically impossible)
+MEASURED REAL 0x7E1134: hit_count=1
+REAL distinct_prologues=['0x4cb4c0'] count=1
+REAL EAX_store_targets=[('0x4cb50a', 'mov', 'esi, eax')]
+REAL_SLOT_VERDICT: H1 (single real VirtualQuery call path at 0x4cb4e5)
+OVERALL: card premise 0xBE1134 is disproved; real slot 0x7E1134 yields the above.
+STATICALLY_UNDECIDABLE: runtime lpAddress/length, MEMORY_BASIC_INFORMATION contents, branch outcomes.
+ELAPSED_SEC: 8.46
+WROTE: /home/t628/projects/ra2-campaign-forge/_r475/cardA_evidence.txt /home/t628/projects/ra2-campaign-forge/_r475/cardA_summary.md

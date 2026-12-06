@@ -53886,3 +53886,45 @@ R457 两执行卡加一审计卡均无 OVERTIME：2512(HY4-free 请80/实31)落 
 - 静态：0x7E1294 VirtualAlloc IAT 两调用点 H2 异型闭合（0x7CFE92 MEM_RESERVE 1MB 写回 [esi+0xC]，0x7CFF1E MEM_COMMIT 32KB 仅 null-test），裸锚 2 处唯一、错锚/反控全 0、函数边界 ret@7CFECC+prologue@7CFECD，运行期参数静态不可判定。主会话复算 28/28 PASS。
 - 门禁治理：C11 五条 R129 障碍 id 只读复核 V2——判据活性在、可自然落地但被现态声称锁定；隐藏依赖不遮蔽；推翻需同步重钉 col7/C18/C11B_PIN_GAP/C17 pin；gate rc=0/fail=0，未改判据。
 - 产物：_r468/cardA_summary.md、cardA_evidence.txt、cardB_summary.md、cardB_evidence.txt、main_recompute_final.txt（28/28 PASS）。
+
+## §1803 R17 第 469 轮台账补记
+- 静态：0x7E1298 KERNEL32.dll!HeapCreate IAT 唯一调用点 0x7CF6C2 闭合，裸锚 1 处，三参中 flOptions 为 sete al 集合 {0,1}，EAX 写回全局 0xB78B9C；判 H1（单一堆初始化），运行期句柄值静态不可判定。主会话复算 34/34 PASS。
+- 门禁治理：C16 新增 757 节最小重钉可行性 V1；卡面前提被反控推翻——C16_UNPINNED_MAX=2，单节未钉不 FAIL；只加 floor + 重钉 sha 为正控，既有节一个未降，门禁 rc=0/FAIL=0/unpinned=0。
+- 产物：_r469/cardA_summary.md、cardA_evidence.txt、cardB_summary.md、cardB_evidence.txt、main_recompute_final.py、main_recompute_final.txt。
+
+## §1804 R17 第 470 轮台账补记
+- 静态：0x7E127C=KERNEL32.dll!HeapFree，裸锚 4 处 0x7C9428/0x7CFAAC/0x7CFEA9/0x7D034F；hHeap 四处统一 [0xB78B9C]，pMem 三处对象字段、一处 esi；判 H2 分散多消费者形状。三处入口未在 0x300 内找到 prologue，E8 交叉引用均 0，运行期参数不可判定。
+- 主会话独立复算通过；任务 2553 HY4-free 请80/权威28轮 succeeded/OVERTIME 否；门禁 rc=0/FAIL=0/unpinned=0，新增 758 节未改门禁常量。
+- 产物：_r470/cardA_summary.md、cardA_evidence.txt、cardA_forensic.py、main_recompute_final.py/txt。
+
+## §1805 R17 第 471 轮台账补记
+- 静态：0x7E12A4=KERNEL32.dll!HeapReAlloc，裸锚 2 处 0x7CFE44/0x7D104D；全局写回 vs EDI 写回判 H2，E8 交叉引用 0，运行期参数不可判定。导入名称表 hint=0x1A2，thunk idx=117。
+- 门禁：C11 十二 claims-none id 现态零 FAIL、R128/R129 正反控 12/12 可真 FAIL，R137 五 FAIL 过期；未改门禁常量，门禁 rc=0。C16 unpinned=2（新增 759 节未钉）仍在 MAX=2 内。
+- 产物：_r471/cardA_summary.md、cardA_evidence.txt、cardA_forensic.py、cardB_summary.md、cardB_evidence.txt、main_recompute_final.py/txt。
+
+## §1806 R17 第 472 轮台账补记
+- 静态：HeapSize 0x7E12A0 唯一调用 0x7D10B6/EAX→ESI；IsBadWritePtr 0x7E129C 四调用 0x7D03AD/0x7D03E6/0x7D0446/0x7DC19A/五处谓词测试；两槽与 HeapSize 写回域不相交，判 H2。
+- 台账：V560 代码规则 0 命中；CSV 转义正控 True/未转义反控 False；coverage.tsv/function_atlas.tsv 0 命中，F23 五数、F35 分母与 86.19% 冻结不可重算，维持现状。
+- 产物：_r472/cardA_summary.md、cardA_evidence.txt、cardA_forensic.py、cardB_evidence.txt、main_recompute_pre.txt。
+- C16 R472 重钉：新增 760 节下界 1341 并重钉 sha c2b88e0e5db0f219，门禁恢复 rc=0/FAIL=0/unpinned=2。
+
+## §1807 R17 第 473 轮台账补记
+- 静态：VirtualAlloc 0x7E1294 裸锚两处 0x7CFE92/0x7CFF1E 分属两相邻函数，EAX 仅 test 无共享写回；VirtualFree 0x7E1290 裸锚唯一@0x7D02E2，状态写回 [0xB78B90]，均判 H2。
+- 门禁：C7 exists/bytes/none 三死分支仍 0 数据行；C11 十二 claims-none id 零 FAIL、R137 五 FAIL 过期；V560/coverage/function_atlas 与 F23/F35/86.19% 维持 R472 冻结裁定。
+- 产物：_r473/cardA_summary.md、cardA_evidence.txt、cardB_summary.md、cardB_evidence.txt、main_recompute.txt 21/21 PASS。
+- C16 R473 重钉：新增 761:900 并重钉 sha 0b6202861b82f586，门禁 rc=0/FAIL=0/unpinned=2。
+
+## §1808
+- R474 台账：HeapDestroy 0x7E1190 与 VirtualProtect 0x7E10D0 静态取证已落 _r474/，主会话复算 30/30；未改 FACT_INDEX、EXE、门禁判据；门禁硬 FAIL=0，C7 三零形状与 C11 claims-none=12 现态保留，R137 五 FAIL 描述继续认定过期。
+
+## §1809
+- R475 台账：VirtualQuery 0x7E1134 调用链闭合与 0xBE 算术误写证伪均落 _r475/；主会话规则 D 复算 58/58 PASS。未改 EXE、FACT_INDEX 业务判据；新增 2.763 触发 C16b 758/759/762 三节未钉，按既有逐轮显式重钉流程处理。
+
+## §1810
+- R476 台账：GetLastError 0x7E1200 与 SetLastError 0x7E12B4 的 IAT 调用链证据落 _r476/，任务 2570（34 轮/4.5 分）与 2571（21 轮/4.0 分）均 succeeded 无 OVERTIME；主会话复算 46/46 PASS。未改 EXE、FACT_INDEX、判据或运行期语义。
+
+## §1811
+- R477 台账：GetTickCount 0x7E1138 调用链证据落 _r477/，任务 2573（25 轮/5.82 分）与 2574（28 轮/7.05 分）均 succeeded 无 OVERTIME；主会话规则 D 复算 _r477/main_recompute.txt 与 FINDINGS.md。未改 EXE、FACT_INDEX、判据或运行期语义。
+
+## §1812
+- R478 台账：WaitForMultipleObjects 0x7E113C 与 GetCurrentThreadId 0x7E11D0 调用链证据落 _r478/，任务 2576（46 轮/7.13 分）与 2577（23 轮/5.42 分）均 succeeded 无 OVERTIME；主会话规则 D 复算 _r478/main_recompute.txt 44/44 PASS 与 FINDINGS.md。未改 EXE 业务判据/FACT_INDEX/DISC_RECHECK；运行期参数值留 win-main。

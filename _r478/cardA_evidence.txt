@@ -1,0 +1,819 @@
+=== R478 Card A forensic: KERNEL32!WaitForMultipleObjects callchain ===
+file=ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase=0x400000 AddressOfEntryPoint=0x3CD80F
+section .text    RVA=0x1000 VSize=0x3DF38D RawPtr=0x1000 RawSize=0x3E0000
+section .rdata   RVA=0x3E1000 VSize=0x30074 RawPtr=0x3E1000 RawSize=0x31000
+section .data    RVA=0x412000 VSize=0x367BE4 RawPtr=0x412000 RawSize=0x6C000
+section .rsrc    RVA=0x77A000 VSize=0x18128 RawPtr=0x47E000 RawSize=0x19000
+section .detour  RVA=0x793000 VSize=0x2718 RawPtr=0x497000 RawSize=0x3000
+TEXT_RANGE VA=[0x401000,0x7E038D) raw=[0x1000,0x3E1000) vsize=0x3DF38D
+
+=== [1] Import descriptor / OFT-FT raw verification ===
+KERNEL32.dll descriptor: OFT_RVA=0x793150 FT_RVA=0x3E10D0 (FT VA base=0x7E10D0)
+KERNEL32 import count=162
+WaitForMultipleObjects index=27 (from descriptor enumeration)
+OFT[27] RVA=0x7931BC fileoff=0x4971BC value=0x793F7A -> hintnameVA=0xB93F7A fileoff=0x497F7A
+OFT[27]->IMAGE_IMPORT_BY_NAME raw: hint=0x2CC name='WaitForMultipleObjects' bytes=cc0257616974466f724d756c7469706c654f626a6563747300
+FT[27] RVA=0x3E113C fileoff=0x3E113C rawslot=0x40FDD8 (pre-resolved VA form; IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT=0 so this is NOT a PE-bound import timestamp table) ; IAT_VA=IB+FT+27*4=0x7E113C
+FT[27] rawslot 0x40FDD8 -> VA-IB=0xFDD8 ; rawslot falls in section .text ; IAT VA is derived from descriptor FirstThunk+idx*4, not from bound slot content
+pefile imp27.name=WaitForMultipleObjects hint=0x2CC address(descriptor-bound IAT)=0xBE113C (pefile reports bound VA; unbound loader IAT VA=0x7E113C)
+POS-CONTROL idx107 HeapFree (different IAT slot):
+  NEG-CONTROL idx26: name='GetTickCount' hint=0x16D OFT=0x793F6A FT=0x40FBD8 IAT_VA=0x7E1138
+  NEG-CONTROL idx28: name='lstrcpyA' hint=0x302 OFT=0x793F94 FT=0x40FDF2 IAT_VA=0x7E1140
+  POS-CONTROL idx107: name='HeapFree' hint=0x19F OFT=0x79452E FT=0x410C64 IAT_VA=0x7E127C
+
+=== [2] Raw anchor search (file-level) ===
+anchor=ff153c117e00 hits_in_.text=3
+  raw hit fileoff=0x264639 RVA=0x264639 VA=0x664639 section=.text bytes=ff153c117e00
+  raw hit fileoff=0x387E21 RVA=0x387E21 VA=0x787E21 section=.text bytes=ff153c117e00
+  raw hit fileoff=0x387F23 RVA=0x387F23 VA=0x787F23 section=.text bytes=ff153c117e00
+  NEG-CONTROL anchor+1 (ff153d117e00)      count=0 PASS
+  NEG-CONTROL anchor+2 (ff153e117e00)      count=0 PASS
+  NEG-CONTROL last-byte-01 (ff153c117e01)  count=0 PASS
+  NEG-CONTROL deadbeef (deadbeef)          count=0 PASS
+  POS-CONTROL anchor HeapFree IAT_VA=0x7E127C pattern=ff157c127e00 hits=4 examples=['0x7c9428', '0x7cfaac', '0x7cfea9', '0x7d034f']
+  POS-CONTROL anchor GetTickCount IAT_VA=0x7E1138 pattern=ff1538117e00 hits=5 examples=['0x52fdee', '0x60a9d2', '0x615799', '0x615c67', '0x7958b5']
+  POS-CONTROL anchor lstrcpyA IAT_VA=0x7E1140 pattern=ff1540117e00 hits=2 examples=['0x6bb2f2', '0x6bb7a6']
+
+=== [3] Chunked multi-start disasm_lite scan (<=64KB blocks) ===
+scan blocks: 372 regular (6 shifts) + 3 targeted anchor-resync
+blocks=375 chunk_size=0x10000
+  block start=0x401000 end=0x411000 valid_insns=25960 resync=0 target_calls=0
+  block start=0x401010 end=0x411010 valid_insns=25958 resync=1 target_calls=0
+  block start=0x401040 end=0x411040 valid_insns=25963 resync=1 target_calls=0
+  block start=0x401100 end=0x411100 valid_insns=25950 resync=0 target_calls=0
+  block start=0x401400 end=0x411400 valid_insns=25964 resync=0 target_calls=0
+  block start=0x402000 end=0x412000 valid_insns=25911 resync=0 target_calls=0
+  block start=0x411000 end=0x421000 valid_insns=23745 resync=1 target_calls=0
+  block start=0x411010 end=0x421010 valid_insns=23746 resync=0 target_calls=0
+  block start=0x411040 end=0x421040 valid_insns=23736 resync=1 target_calls=0
+  block start=0x411100 end=0x421100 valid_insns=23716 resync=1 target_calls=0
+  block start=0x411400 end=0x421400 valid_insns=23661 resync=1 target_calls=0
+  block start=0x412000 end=0x422000 valid_insns=23654 resync=1 target_calls=0
+  block start=0x421000 end=0x431000 valid_insns=22841 resync=0 target_calls=0
+  block start=0x421010 end=0x431010 valid_insns=22841 resync=1 target_calls=0
+  block start=0x421040 end=0x431040 valid_insns=22856 resync=1 target_calls=0
+  block start=0x421100 end=0x431100 valid_insns=22883 resync=1 target_calls=0
+  block start=0x421400 end=0x431400 valid_insns=22913 resync=1 target_calls=0
+  block start=0x422000 end=0x432000 valid_insns=22985 resync=0 target_calls=0
+  block start=0x431000 end=0x441000 valid_insns=22921 resync=1 target_calls=0
+  block start=0x431010 end=0x441010 valid_insns=22920 resync=1 target_calls=0
+  block start=0x431040 end=0x441040 valid_insns=22915 resync=1 target_calls=0
+  block start=0x431100 end=0x441100 valid_insns=22883 resync=1 target_calls=0
+  block start=0x431400 end=0x441400 valid_insns=22864 resync=1 target_calls=0
+  block start=0x432000 end=0x442000 valid_insns=22553 resync=1 target_calls=0
+  block start=0x441000 end=0x451000 valid_insns=20065 resync=1 target_calls=0
+  block start=0x441010 end=0x451010 valid_insns=20064 resync=0 target_calls=0
+  block start=0x441040 end=0x451040 valid_insns=20064 resync=0 target_calls=0
+  block start=0x441100 end=0x451100 valid_insns=20069 resync=1 target_calls=0
+  block start=0x441400 end=0x451400 valid_insns=20047 resync=0 target_calls=0
+  block start=0x442000 end=0x452000 valid_insns=20167 resync=0 target_calls=0
+  block start=0x451000 end=0x461000 valid_insns=20849 resync=1 target_calls=0
+  block start=0x451010 end=0x461010 valid_insns=20851 resync=0 target_calls=0
+  block start=0x451040 end=0x461040 valid_insns=20852 resync=1 target_calls=0
+  block start=0x451100 end=0x461100 valid_insns=20849 resync=1 target_calls=0
+  block start=0x451400 end=0x461400 valid_insns=20805 resync=1 target_calls=0
+  block start=0x452000 end=0x462000 valid_insns=20683 resync=1 target_calls=0
+  block start=0x461000 end=0x471000 valid_insns=18834 resync=1 target_calls=0
+  block start=0x461010 end=0x471010 valid_insns=18828 resync=1 target_calls=0
+  block start=0x461040 end=0x471040 valid_insns=18816 resync=1 target_calls=0
+  block start=0x461100 end=0x471100 valid_insns=18761 resync=1 target_calls=0
+  block start=0x461400 end=0x471400 valid_insns=18574 resync=1 target_calls=0
+  block start=0x462000 end=0x472000 valid_insns=17655 resync=1 target_calls=0
+  block start=0x471000 end=0x481000 valid_insns=23359 resync=1 target_calls=0
+  block start=0x471010 end=0x481010 valid_insns=23358 resync=0 target_calls=0
+  block start=0x471040 end=0x481040 valid_insns=23358 resync=1 target_calls=0
+  block start=0x471100 end=0x481100 valid_insns=23361 resync=1 target_calls=0
+  block start=0x471400 end=0x481400 valid_insns=23353 resync=1 target_calls=0
+  block start=0x472000 end=0x482000 valid_insns=23214 resync=1 target_calls=0
+  block start=0x481000 end=0x491000 valid_insns=17797 resync=1 target_calls=0
+  block start=0x481010 end=0x491010 valid_insns=17793 resync=1 target_calls=0
+  block start=0x481040 end=0x491040 valid_insns=17778 resync=1 target_calls=0
+  block start=0x481100 end=0x491100 valid_insns=17713 resync=1 target_calls=0
+  block start=0x481400 end=0x491400 valid_insns=17443 resync=1 target_calls=0
+  block start=0x482000 end=0x492000 valid_insns=16470 resync=1 target_calls=0
+  block start=0x491000 end=0x4A1000 valid_insns=25657 resync=1 target_calls=0
+  block start=0x491010 end=0x4A1010 valid_insns=25657 resync=0 target_calls=0
+  block start=0x491040 end=0x4A1040 valid_insns=25664 resync=1 target_calls=0
+  block start=0x491100 end=0x4A1100 valid_insns=25687 resync=0 target_calls=0
+  block start=0x491400 end=0x4A1400 valid_insns=25758 resync=1 target_calls=0
+  block start=0x492000 end=0x4A2000 valid_insns=25608 resync=1 target_calls=0
+  block start=0x4A1000 end=0x4B1000 valid_insns=23334 resync=1 target_calls=0
+  block start=0x4A1010 end=0x4B1010 valid_insns=23332 resync=1 target_calls=0
+  block start=0x4A1040 end=0x4B1040 valid_insns=23320 resync=1 target_calls=0
+  block start=0x4A1100 end=0x4B1100 valid_insns=23284 resync=1 target_calls=0
+  block start=0x4A1400 end=0x4B1400 valid_insns=23142 resync=1 target_calls=0
+  block start=0x4A2000 end=0x4B2000 valid_insns=22745 resync=1 target_calls=0
+  block start=0x4B1000 end=0x4C1000 valid_insns=20966 resync=0 target_calls=0
+  block start=0x4B1010 end=0x4C1010 valid_insns=20964 resync=1 target_calls=0
+  block start=0x4B1040 end=0x4C1040 valid_insns=3 resync=1 target_calls=0
+  block start=0x4B1100 end=0x4C1100 valid_insns=20983 resync=1 target_calls=0
+  block start=0x4B1400 end=0x4C1400 valid_insns=21041 resync=1 target_calls=0
+  block start=0x4B2000 end=0x4C2000 valid_insns=21327 resync=1 target_calls=0
+  block start=0x4C1000 end=0x4D1000 valid_insns=10417 resync=1 target_calls=0
+  block start=0x4C1010 end=0x4D1010 valid_insns=10414 resync=1 target_calls=0
+  block start=0x4C1040 end=0x4D1040 valid_insns=10398 resync=1 target_calls=0
+  block start=0x4C1100 end=0x4D1100 valid_insns=10327 resync=1 target_calls=0
+  block start=0x4C1400 end=0x4D1400 valid_insns=10048 resync=1 target_calls=0
+  block start=0x4C2000 end=0x4D2000 valid_insns=8923 resync=1 target_calls=0
+  block start=0x4D1000 end=0x4E1000 valid_insns=10987 resync=1 target_calls=0
+  block start=0x4D1010 end=0x4E1010 valid_insns=10984 resync=1 target_calls=0
+  block start=0x4D1040 end=0x4E1040 valid_insns=10969 resync=1 target_calls=0
+  block start=0x4D1100 end=0x4E1100 valid_insns=10914 resync=1 target_calls=0
+  block start=0x4D1400 end=0x4E1400 valid_insns=10660 resync=1 target_calls=0
+  block start=0x4D2000 end=0x4E2000 valid_insns=9753 resync=1 target_calls=0
+  block start=0x4E1000 end=0x4F1000 valid_insns=27065 resync=0 target_calls=0
+  block start=0x4E1010 end=0x4F1010 valid_insns=27065 resync=1 target_calls=0
+  block start=0x4E1040 end=0x4F1040 valid_insns=27067 resync=0 target_calls=0
+  block start=0x4E1100 end=0x4F1100 valid_insns=27056 resync=1 target_calls=0
+  block start=0x4E1400 end=0x4F1400 valid_insns=26996 resync=1 target_calls=0
+  block start=0x4E2000 end=0x4F2000 valid_insns=26734 resync=1 target_calls=0
+  block start=0x4F1000 end=0x501000 valid_insns=20469 resync=1 target_calls=0
+  block start=0x4F1010 end=0x501010 valid_insns=20466 resync=1 target_calls=0
+  block start=0x4F1040 end=0x501040 valid_insns=20441 resync=1 target_calls=0
+  block start=0x4F1100 end=0x501100 valid_insns=20366 resync=1 target_calls=0
+  block start=0x4F1400 end=0x501400 valid_insns=20136 resync=1 target_calls=0
+  block start=0x4F2000 end=0x502000 valid_insns=19155 resync=1 target_calls=0
+  block start=0x501000 end=0x511000 valid_insns=22990 resync=1 target_calls=0
+  block start=0x501010 end=0x511010 valid_insns=22990 resync=1 target_calls=0
+  block start=0x501040 end=0x511040 valid_insns=23005 resync=0 target_calls=0
+  block start=0x501100 end=0x511100 valid_insns=23030 resync=1 target_calls=0
+  block start=0x501400 end=0x511400 valid_insns=23092 resync=1 target_calls=0
+  block start=0x502000 end=0x512000 valid_insns=22969 resync=0 target_calls=0
+  block start=0x511000 end=0x521000 valid_insns=15937 resync=1 target_calls=0
+  block start=0x511010 end=0x521010 valid_insns=15928 resync=1 target_calls=0
+  block start=0x511040 end=0x521040 valid_insns=15908 resync=1 target_calls=0
+  block start=0x511100 end=0x521100 valid_insns=0 resync=1 target_calls=0
+  block start=0x511400 end=0x521400 valid_insns=15471 resync=1 target_calls=0
+  block start=0x512000 end=0x522000 valid_insns=14583 resync=1 target_calls=0
+  block start=0x521000 end=0x531000 valid_insns=22506 resync=1 target_calls=0
+  block start=0x521010 end=0x531010 valid_insns=22506 resync=1 target_calls=0
+  block start=0x521040 end=0x531040 valid_insns=22507 resync=1 target_calls=0
+  block start=0x521100 end=0x531100 valid_insns=22505 resync=1 target_calls=0
+  block start=0x521400 end=0x531400 valid_insns=22483 resync=0 target_calls=0
+  block start=0x522000 end=0x532000 valid_insns=22339 resync=1 target_calls=0
+  block start=0x531000 end=0x541000 valid_insns=23700 resync=0 target_calls=0
+  block start=0x531010 end=0x541010 valid_insns=1 resync=1 target_calls=0
+  block start=0x531040 end=0x541040 valid_insns=23718 resync=0 target_calls=0
+  block start=0x531100 end=0x541100 valid_insns=23749 resync=1 target_calls=0
+  block start=0x531400 end=0x541400 valid_insns=23828 resync=1 target_calls=0
+  block start=0x532000 end=0x542000 valid_insns=23866 resync=1 target_calls=0
+  block start=0x541000 end=0x551000 valid_insns=21324 resync=1 target_calls=0
+  block start=0x541010 end=0x551010 valid_insns=21319 resync=1 target_calls=0
+  block start=0x541040 end=0x551040 valid_insns=21305 resync=1 target_calls=0
+  block start=0x541100 end=0x551100 valid_insns=4 resync=1 target_calls=0
+  block start=0x541400 end=0x551400 valid_insns=21248 resync=1 target_calls=0
+  block start=0x542000 end=0x552000 valid_insns=21608 resync=0 target_calls=0
+  block start=0x551000 end=0x561000 valid_insns=23567 resync=0 target_calls=0
+  block start=0x551010 end=0x561010 valid_insns=23568 resync=1 target_calls=0
+  block start=0x551040 end=0x561040 valid_insns=23567 resync=1 target_calls=0
+  block start=0x551100 end=0x561100 valid_insns=23567 resync=1 target_calls=0
+  block start=0x551400 end=0x561400 valid_insns=23518 resync=0 target_calls=0
+  block start=0x552000 end=0x562000 valid_insns=23023 resync=1 target_calls=0
+  block start=0x561000 end=0x571000 valid_insns=19176 resync=1 target_calls=0
+  block start=0x561010 end=0x571010 valid_insns=19179 resync=1 target_calls=0
+  block start=0x561040 end=0x571040 valid_insns=19186 resync=1 target_calls=0
+  block start=0x561100 end=0x571100 valid_insns=19198 resync=1 target_calls=0
+  block start=0x561400 end=0x571400 valid_insns=19151 resync=1 target_calls=0
+  block start=0x562000 end=0x572000 valid_insns=19246 resync=0 target_calls=0
+  block start=0x571000 end=0x581000 valid_insns=20413 resync=1 target_calls=0
+  block start=0x571010 end=0x581010 valid_insns=20408 resync=1 target_calls=0
+  block start=0x571040 end=0x581040 valid_insns=20397 resync=1 target_calls=0
+  block start=0x571100 end=0x581100 valid_insns=20409 resync=0 target_calls=0
+  block start=0x571400 end=0x581400 valid_insns=20440 resync=0 target_calls=0
+  block start=0x572000 end=0x582000 valid_insns=20401 resync=0 target_calls=0
+  block start=0x581000 end=0x591000 valid_insns=15751 resync=1 target_calls=0
+  block start=0x581010 end=0x591010 valid_insns=15750 resync=1 target_calls=0
+  block start=0x581040 end=0x591040 valid_insns=15734 resync=1 target_calls=0
+  block start=0x581100 end=0x591100 valid_insns=15659 resync=1 target_calls=0
+  block start=0x581400 end=0x591400 valid_insns=15423 resync=1 target_calls=0
+  block start=0x582000 end=0x592000 valid_insns=14530 resync=1 target_calls=0
+  block start=0x591000 end=0x5A1000 valid_insns=18413 resync=1 target_calls=0
+  block start=0x591010 end=0x5A1010 valid_insns=18408 resync=1 target_calls=0
+  block start=0x591040 end=0x5A1040 valid_insns=18396 resync=1 target_calls=0
+  block start=0x591100 end=0x5A1100 valid_insns=18320 resync=1 target_calls=0
+  block start=0x591400 end=0x5A1400 valid_insns=18073 resync=1 target_calls=0
+  block start=0x592000 end=0x5A2000 valid_insns=17154 resync=1 target_calls=0
+  block start=0x5A1000 end=0x5B1000 valid_insns=21304 resync=1 target_calls=0
+  block start=0x5A1010 end=0x5B1010 valid_insns=21302 resync=1 target_calls=0
+  block start=0x5A1040 end=0x5B1040 valid_insns=21301 resync=1 target_calls=0
+  block start=0x5A1100 end=0x5B1100 valid_insns=21295 resync=1 target_calls=0
+  block start=0x5A1400 end=0x5B1400 valid_insns=21270 resync=1 target_calls=0
+  block start=0x5A2000 end=0x5B2000 valid_insns=9 resync=1 target_calls=0
+  block start=0x5B1000 end=0x5C1000 valid_insns=16283 resync=1 target_calls=0
+  block start=0x5B1010 end=0x5C1010 valid_insns=16280 resync=1 target_calls=0
+  block start=0x5B1040 end=0x5C1040 valid_insns=16267 resync=1 target_calls=0
+  block start=0x5B1100 end=0x5C1100 valid_insns=16215 resync=1 target_calls=0
+  block start=0x5B1400 end=0x5C1400 valid_insns=15984 resync=1 target_calls=0
+  block start=0x5B2000 end=0x5C2000 valid_insns=14853 resync=1 target_calls=0
+  block start=0x5C1000 end=0x5D1000 valid_insns=25171 resync=1 target_calls=0
+  block start=0x5C1010 end=0x5D1010 valid_insns=25162 resync=0 target_calls=0
+  block start=0x5C1040 end=0x5D1040 valid_insns=25165 resync=1 target_calls=0
+  block start=0x5C1100 end=0x5D1100 valid_insns=25172 resync=0 target_calls=0
+  block start=0x5C1400 end=0x5D1400 valid_insns=25221 resync=1 target_calls=0
+  block start=0x5C2000 end=0x5D2000 valid_insns=25392 resync=1 target_calls=0
+  block start=0x5D1000 end=0x5E1000 valid_insns=23327 resync=0 target_calls=0
+  block start=0x5D1010 end=0x5E1010 valid_insns=23326 resync=1 target_calls=0
+  block start=0x5D1040 end=0x5E1040 valid_insns=23318 resync=0 target_calls=0
+  block start=0x5D1100 end=0x5E1100 valid_insns=23273 resync=1 target_calls=0
+  block start=0x5D1400 end=0x5E1400 valid_insns=23127 resync=1 target_calls=0
+  block start=0x5D2000 end=0x5E2000 valid_insns=22701 resync=1 target_calls=0
+  block start=0x5E1000 end=0x5F1000 valid_insns=20382 resync=1 target_calls=0
+  block start=0x5E1010 end=0x5F1010 valid_insns=20375 resync=1 target_calls=0
+  block start=0x5E1040 end=0x5F1040 valid_insns=20360 resync=1 target_calls=0
+  block start=0x5E1100 end=0x5F1100 valid_insns=20308 resync=1 target_calls=0
+  block start=0x5E1400 end=0x5F1400 valid_insns=20103 resync=1 target_calls=0
+  block start=0x5E2000 end=0x5F2000 valid_insns=3 resync=1 target_calls=0
+  block start=0x5F1000 end=0x601000 valid_insns=22344 resync=1 target_calls=0
+  block start=0x5F1010 end=0x601010 valid_insns=22344 resync=1 target_calls=0
+  block start=0x5F1040 end=0x601040 valid_insns=22338 resync=1 target_calls=0
+  block start=0x5F1100 end=0x601100 valid_insns=22332 resync=1 target_calls=0
+  block start=0x5F1400 end=0x601400 valid_insns=22246 resync=1 target_calls=0
+  block start=0x5F2000 end=0x602000 valid_insns=21588 resync=0 target_calls=0
+  block start=0x601000 end=0x611000 valid_insns=19659 resync=0 target_calls=0
+  block start=0x601010 end=0x611010 valid_insns=1 resync=1 target_calls=0
+  block start=0x601040 end=0x611040 valid_insns=19668 resync=0 target_calls=0
+  block start=0x601100 end=0x611100 valid_insns=3 resync=1 target_calls=0
+  block start=0x601400 end=0x611400 valid_insns=10 resync=1 target_calls=0
+  block start=0x602000 end=0x612000 valid_insns=19957 resync=0 target_calls=0
+  block start=0x611000 end=0x621000 valid_insns=19898 resync=1 target_calls=0
+  block start=0x611010 end=0x621010 valid_insns=19897 resync=1 target_calls=0
+  block start=0x611040 end=0x621040 valid_insns=19905 resync=0 target_calls=0
+  block start=0x611100 end=0x621100 valid_insns=19913 resync=1 target_calls=0
+  block start=0x611400 end=0x621400 valid_insns=19987 resync=0 target_calls=0
+  block start=0x612000 end=0x622000 valid_insns=20157 resync=1 target_calls=0
+  block start=0x621000 end=0x631000 valid_insns=21893 resync=1 target_calls=0
+  block start=0x621010 end=0x631010 valid_insns=21889 resync=1 target_calls=0
+  block start=0x621040 end=0x631040 valid_insns=21865 resync=1 target_calls=0
+  block start=0x621100 end=0x631100 valid_insns=21802 resync=1 target_calls=0
+  block start=0x621400 end=0x631400 valid_insns=21523 resync=1 target_calls=0
+  block start=0x622000 end=0x632000 valid_insns=20496 resync=1 target_calls=0
+  block start=0x631000 end=0x641000 valid_insns=24181 resync=1 target_calls=0
+  block start=0x631010 end=0x641010 valid_insns=24179 resync=0 target_calls=0
+  block start=0x631040 end=0x641040 valid_insns=24184 resync=1 target_calls=0
+  block start=0x631100 end=0x641100 valid_insns=24180 resync=1 target_calls=0
+  block start=0x631400 end=0x641400 valid_insns=24188 resync=1 target_calls=0
+  block start=0x632000 end=0x642000 valid_insns=23952 resync=0 target_calls=0
+  block start=0x641000 end=0x651000 valid_insns=20994 resync=1 target_calls=0
+  block start=0x641010 end=0x651010 valid_insns=20994 resync=1 target_calls=0
+  block start=0x641040 end=0x651040 valid_insns=20990 resync=0 target_calls=0
+  block start=0x641100 end=0x651100 valid_insns=20992 resync=0 target_calls=0
+  block start=0x641400 end=0x651400 valid_insns=20973 resync=0 target_calls=0
+  block start=0x642000 end=0x652000 valid_insns=21021 resync=0 target_calls=0
+  block start=0x651000 end=0x661000 valid_insns=23412 resync=1 target_calls=0
+  block start=0x651010 end=0x661010 valid_insns=23410 resync=0 target_calls=0
+  block start=0x651040 end=0x661040 valid_insns=23419 resync=1 target_calls=0
+  block start=0x651100 end=0x661100 valid_insns=23411 resync=1 target_calls=0
+  block start=0x651400 end=0x661400 valid_insns=23479 resync=1 target_calls=0
+  block start=0x652000 end=0x662000 valid_insns=23720 resync=1 target_calls=0
+  block start=0x661000 end=0x671000 valid_insns=2917 resync=1 target_calls=0
+  block start=0x661010 end=0x671010 valid_insns=2911 resync=1 target_calls=0
+  block start=0x661040 end=0x671040 valid_insns=2889 resync=1 target_calls=0
+  block start=0x661100 end=0x671100 valid_insns=2830 resync=1 target_calls=0
+  block start=0x661400 end=0x671400 valid_insns=2522 resync=1 target_calls=0
+  block start=0x662000 end=0x672000 valid_insns=1275 resync=1 target_calls=0
+  block start=0x671000 end=0x681000 valid_insns=23267 resync=1 target_calls=0
+  block start=0x671010 end=0x681010 valid_insns=23267 resync=1 target_calls=0
+  block start=0x671040 end=0x681040 valid_insns=23261 resync=1 target_calls=0
+  block start=0x671100 end=0x681100 valid_insns=23327 resync=0 target_calls=0
+  block start=0x671400 end=0x681400 valid_insns=23491 resync=0 target_calls=0
+  block start=0x672000 end=0x682000 valid_insns=23902 resync=1 target_calls=0
+  block start=0x681000 end=0x691000 valid_insns=0 resync=1 target_calls=0
+  block start=0x681010 end=0x691010 valid_insns=21179 resync=1 target_calls=0
+  block start=0x681040 end=0x691040 valid_insns=21191 resync=0 target_calls=0
+  block start=0x681100 end=0x691100 valid_insns=21144 resync=0 target_calls=0
+  block start=0x681400 end=0x691400 valid_insns=21110 resync=1 target_calls=0
+  block start=0x682000 end=0x692000 valid_insns=21080 resync=1 target_calls=0
+  block start=0x691000 end=0x6A1000 valid_insns=13401 resync=1 target_calls=0
+  block start=0x691010 end=0x6A1010 valid_insns=13394 resync=1 target_calls=0
+  block start=0x691040 end=0x6A1040 valid_insns=13377 resync=1 target_calls=0
+  block start=0x691100 end=0x6A1100 valid_insns=13309 resync=1 target_calls=0
+  block start=0x691400 end=0x6A1400 valid_insns=12991 resync=1 target_calls=0
+  block start=0x692000 end=0x6A2000 valid_insns=11807 resync=1 target_calls=0
+  block start=0x6A1000 end=0x6B1000 valid_insns=10748 resync=1 target_calls=0
+  block start=0x6A1010 end=0x6B1010 valid_insns=10743 resync=1 target_calls=0
+  block start=0x6A1040 end=0x6B1040 valid_insns=10733 resync=1 target_calls=0
+  block start=0x6A1100 end=0x6B1100 valid_insns=10676 resync=1 target_calls=0
+  block start=0x6A1400 end=0x6B1400 valid_insns=10475 resync=1 target_calls=0
+  block start=0x6A2000 end=0x6B2000 valid_insns=9552 resync=1 target_calls=0
+  block start=0x6B1000 end=0x6C1000 valid_insns=24068 resync=1 target_calls=0
+  block start=0x6B1010 end=0x6C1010 valid_insns=24075 resync=0 target_calls=0
+  block start=0x6B1040 end=0x6C1040 valid_insns=24069 resync=1 target_calls=0
+  block start=0x6B1100 end=0x6C1100 valid_insns=24092 resync=0 target_calls=0
+  block start=0x6B1400 end=0x6C1400 valid_insns=24144 resync=0 target_calls=0
+  block start=0x6B2000 end=0x6C2000 valid_insns=24291 resync=0 target_calls=0
+  block start=0x6C1000 end=0x6D1000 valid_insns=0 resync=1 target_calls=0
+  block start=0x6C1010 end=0x6D1010 valid_insns=26122 resync=1 target_calls=0
+  block start=0x6C1040 end=0x6D1040 valid_insns=26115 resync=1 target_calls=0
+  block start=0x6C1100 end=0x6D1100 valid_insns=26085 resync=0 target_calls=0
+  block start=0x6C1400 end=0x6D1400 valid_insns=25930 resync=1 target_calls=0
+  block start=0x6C2000 end=0x6D2000 valid_insns=25462 resync=1 target_calls=0
+  block start=0x6D1000 end=0x6E1000 valid_insns=19572 resync=1 target_calls=0
+  block start=0x6D1010 end=0x6E1010 valid_insns=19566 resync=1 target_calls=0
+  block start=0x6D1040 end=0x6E1040 valid_insns=19555 resync=1 target_calls=0
+  block start=0x6D1100 end=0x6E1100 valid_insns=19493 resync=1 target_calls=0
+  block start=0x6D1400 end=0x6E1400 valid_insns=19268 resync=1 target_calls=0
+  block start=0x6D2000 end=0x6E2000 valid_insns=18236 resync=1 target_calls=0
+  block start=0x6E1000 end=0x6F1000 valid_insns=4081 resync=1 target_calls=0
+  block start=0x6E1010 end=0x6F1010 valid_insns=4074 resync=1 target_calls=0
+  block start=0x6E1040 end=0x6F1040 valid_insns=4061 resync=1 target_calls=0
+  block start=0x6E1100 end=0x6F1100 valid_insns=4009 resync=1 target_calls=0
+  block start=0x6E1400 end=0x6F1400 valid_insns=3737 resync=1 target_calls=0
+  block start=0x6E2000 end=0x6F2000 valid_insns=0 resync=1 target_calls=0
+  block start=0x6F1000 end=0x701000 valid_insns=21280 resync=0 target_calls=0
+  block start=0x6F1010 end=0x701010 valid_insns=21277 resync=1 target_calls=0
+  block start=0x6F1040 end=0x701040 valid_insns=21260 resync=0 target_calls=0
+  block start=0x6F1100 end=0x701100 valid_insns=21259 resync=1 target_calls=0
+  block start=0x6F1400 end=0x701400 valid_insns=21376 resync=0 target_calls=0
+  block start=0x6F2000 end=0x702000 valid_insns=21270 resync=1 target_calls=0
+  block start=0x701000 end=0x711000 valid_insns=10047 resync=1 target_calls=0
+  block start=0x701010 end=0x711010 valid_insns=10044 resync=1 target_calls=0
+  block start=0x701040 end=0x711040 valid_insns=10031 resync=1 target_calls=0
+  block start=0x701100 end=0x711100 valid_insns=9971 resync=1 target_calls=0
+  block start=0x701400 end=0x711400 valid_insns=9648 resync=1 target_calls=0
+  block start=0x702000 end=0x712000 valid_insns=8661 resync=1 target_calls=0
+  block start=0x711000 end=0x721000 valid_insns=18769 resync=1 target_calls=0
+  block start=0x711010 end=0x721010 valid_insns=18770 resync=1 target_calls=0
+  block start=0x711040 end=0x721040 valid_insns=18761 resync=1 target_calls=0
+  block start=0x711100 end=0x721100 valid_insns=18728 resync=1 target_calls=0
+  block start=0x711400 end=0x721400 valid_insns=18585 resync=1 target_calls=0
+  block start=0x712000 end=0x722000 valid_insns=17796 resync=1 target_calls=0
+  block start=0x721000 end=0x731000 valid_insns=4312 resync=1 target_calls=0
+  block start=0x721010 end=0x731010 valid_insns=4298 resync=1 target_calls=0
+  block start=0x721040 end=0x731040 valid_insns=4272 resync=1 target_calls=0
+  block start=0x721100 end=0x731100 valid_insns=4212 resync=1 target_calls=0
+  block start=0x721400 end=0x731400 valid_insns=3874 resync=1 target_calls=0
+  block start=0x722000 end=0x732000 valid_insns=2874 resync=1 target_calls=0
+  block start=0x731000 end=0x741000 valid_insns=21029 resync=1 target_calls=0
+  block start=0x731010 end=0x741010 valid_insns=21029 resync=1 target_calls=0
+  block start=0x731040 end=0x741040 valid_insns=21035 resync=1 target_calls=0
+  block start=0x731100 end=0x741100 valid_insns=21020 resync=1 target_calls=0
+  block start=0x731400 end=0x741400 valid_insns=21031 resync=1 target_calls=0
+  block start=0x732000 end=0x742000 valid_insns=20892 resync=1 target_calls=0
+  block start=0x741000 end=0x751000 valid_insns=22344 resync=1 target_calls=0
+  block start=0x741010 end=0x751010 valid_insns=22349 resync=0 target_calls=0
+  block start=0x741040 end=0x751040 valid_insns=22348 resync=0 target_calls=0
+  block start=0x741100 end=0x751100 valid_insns=22356 resync=0 target_calls=0
+  block start=0x741400 end=0x751400 valid_insns=22310 resync=0 target_calls=0
+  block start=0x742000 end=0x752000 valid_insns=22576 resync=1 target_calls=0
+  block start=0x751000 end=0x761000 valid_insns=22570 resync=1 target_calls=0
+  block start=0x751010 end=0x761010 valid_insns=22568 resync=0 target_calls=0
+  block start=0x751040 end=0x761040 valid_insns=22570 resync=1 target_calls=0
+  block start=0x751100 end=0x761100 valid_insns=22575 resync=1 target_calls=0
+  block start=0x751400 end=0x761400 valid_insns=22569 resync=1 target_calls=0
+  block start=0x752000 end=0x762000 valid_insns=22123 resync=1 target_calls=0
+  block start=0x761000 end=0x771000 valid_insns=23588 resync=1 target_calls=0
+  block start=0x761010 end=0x771010 valid_insns=23592 resync=0 target_calls=0
+  block start=0x761040 end=0x771040 valid_insns=23587 resync=1 target_calls=0
+  block start=0x761100 end=0x771100 valid_insns=23576 resync=0 target_calls=0
+  block start=0x761400 end=0x771400 valid_insns=23615 resync=1 target_calls=0
+  block start=0x762000 end=0x772000 valid_insns=23971 resync=1 target_calls=0
+  block start=0x771000 end=0x781000 valid_insns=22897 resync=1 target_calls=0
+  block start=0x771010 end=0x781010 valid_insns=22894 resync=0 target_calls=0
+  block start=0x771040 end=0x781040 valid_insns=22890 resync=1 target_calls=0
+  block start=0x771100 end=0x781100 valid_insns=22897 resync=1 target_calls=0
+  block start=0x771400 end=0x781400 valid_insns=22983 resync=1 target_calls=0
+  block start=0x772000 end=0x782000 valid_insns=22823 resync=1 target_calls=0
+  block start=0x781000 end=0x791000 valid_insns=20860 resync=1 target_calls=2
+  block start=0x781010 end=0x791010 valid_insns=20862 resync=1 target_calls=2
+  block start=0x781040 end=0x791040 valid_insns=20867 resync=1 target_calls=2
+  block start=0x781100 end=0x791100 valid_insns=20832 resync=1 target_calls=2
+  block start=0x781400 end=0x791400 valid_insns=20718 resync=1 target_calls=2
+  block start=0x782000 end=0x792000 valid_insns=20148 resync=1 target_calls=2
+  block start=0x791000 end=0x7A1000 valid_insns=680 resync=1 target_calls=0
+  block start=0x791010 end=0x7A1010 valid_insns=675 resync=1 target_calls=0
+  block start=0x791040 end=0x7A1040 valid_insns=2 resync=1 target_calls=0
+  block start=0x791100 end=0x7A1100 valid_insns=621 resync=1 target_calls=0
+  block start=0x791400 end=0x7A1400 valid_insns=394 resync=1 target_calls=0
+  block start=0x792000 end=0x7A2000 valid_insns=1800 resync=1 target_calls=0
+  block start=0x7A1000 end=0x7B1000 valid_insns=20564 resync=1 target_calls=0
+  block start=0x7A1010 end=0x7B1010 valid_insns=20556 resync=1 target_calls=0
+  block start=0x7A1040 end=0x7B1040 valid_insns=20540 resync=1 target_calls=0
+  block start=0x7A1100 end=0x7B1100 valid_insns=20480 resync=1 target_calls=0
+  block start=0x7A1400 end=0x7B1400 valid_insns=20252 resync=1 target_calls=0
+  block start=0x7A2000 end=0x7B2000 valid_insns=19335 resync=1 target_calls=0
+  block start=0x7B1000 end=0x7C1000 valid_insns=25312 resync=1 target_calls=0
+  block start=0x7B1010 end=0x7C1010 valid_insns=25313 resync=1 target_calls=0
+  block start=0x7B1040 end=0x7C1040 valid_insns=25309 resync=1 target_calls=0
+  block start=0x7B1100 end=0x7C1100 valid_insns=25304 resync=1 target_calls=0
+  block start=0x7B1400 end=0x7C1400 valid_insns=25418 resync=0 target_calls=0
+  block start=0x7B2000 end=0x7C2000 valid_insns=25439 resync=1 target_calls=0
+  block start=0x7C1000 end=0x7D1000 valid_insns=7002 resync=1 target_calls=0
+  block start=0x7C1010 end=0x7D1010 valid_insns=7002 resync=1 target_calls=0
+  block start=0x7C1040 end=0x7D1040 valid_insns=6987 resync=1 target_calls=0
+  block start=0x7C1100 end=0x7D1100 valid_insns=6919 resync=1 target_calls=0
+  block start=0x7C1400 end=0x7D1400 valid_insns=6583 resync=1 target_calls=0
+  block start=0x7C2000 end=0x7D2000 valid_insns=5384 resync=1 target_calls=0
+  block start=0x7D1000 end=0x7E038D valid_insns=12918 resync=1 target_calls=0
+  block start=0x7D1010 end=0x7E038D valid_insns=12910 resync=1 target_calls=0
+  block start=0x7D1040 end=0x7E038D valid_insns=12890 resync=1 target_calls=0
+  block start=0x7D1100 end=0x7E038D valid_insns=12818 resync=1 target_calls=0
+  block start=0x7D1400 end=0x7E038D valid_insns=12541 resync=1 target_calls=0
+  block start=0x7D2000 end=0x7E038D valid_insns=11459 resync=1 target_calls=0
+  block start=0x664539 end=0x674539 valid_insns=17757 resync=0 target_calls=1
+  block start=0x787D21 end=0x797D21 valid_insns=12764 resync=1 target_calls=2
+  block start=0x787E23 end=0x797E23 valid_insns=12686 resync=1 target_calls=1
+disasm_lite target-call site set (3): ['0x664639', '0x787e21', '0x787f23']
+raw anchor site set (3): ['0x664639', '0x787e21', '0x787f23']
+SET_DIFF disasm_minus_raw=0[] raw_minus_disasm=0[]
+
+=== [4] Per-site detail analysis (detail=True ONLY at hit addresses) ===
+  window: 96 instructions decoded (base=0x664599):
+
+--- SITE VA=0x664639 ---
+  call machine bytes: ff153c117e00
+    0x664599: 46                     inc      esi
+    0x66459A: 06                     push     es
+    0x66459B: 008b542418b9           add      byte ptr [ebx - 0x46e7dbac], cl
+    0x6645A1: 8403                   test     byte ptr [ebx], al
+    0x6645A3: 0000                   add      byte ptr [eax], al
+    0x6645A5: 894c2410               mov      dword ptr [esp + 0x10], ecx
+    0x6645A9: b9c0e9a800             mov      ecx, 0xa8e9c0
+    0x6645AE: 89442408               mov      dword ptr [esp + 8], eax
+    0x6645B2: 8954240c               mov      dword ptr [esp + 0xc], edx
+    0x6645B6: e855ddedff             call     0x542310
+    0x6645BB: 85c0                   test     eax, eax
+    0x6645BD: 7e39                   jle      0x6645f8
+    0x6645BF: 83cfff                 or       edi, 0xffffffff
+    0x6645C2: 8b442408               mov      eax, dword ptr [esp + 8]
+    0x6645C6: 8b742410               mov      esi, dword ptr [esp + 0x10]
+    0x6645CA: 3bc7                   cmp      eax, edi
+    0x6645CC: 7413                   je       0x6645e1
+    0x6645CE: 8d4c240c               lea      ecx, [esp + 0xc]
+    0x6645D2: e869460600             call     0x6c8c40
+    0x6645D7: 2b442408               sub      eax, dword ptr [esp + 8]
+    0x6645DB: 3bc6                   cmp      eax, esi
+    0x6645DD: 7d19                   jge      0x6645f8
+    0x6645DF: 2bf0                   sub      esi, eax
+    0x6645E1: 85f6                   test     esi, esi
+    0x6645E3: 7413                   je       0x6645f8
+    0x6645E5: e8968ae2ff             call     0x48d080
+    0x6645EA: b9c0e9a800             mov      ecx, 0xa8e9c0
+    0x6645EF: e81cddedff             call     0x542310
+    0x6645F4: 85c0                   test     eax, eax
+    0x6645F6: 7fca                   jg       0x6645c2
+    0x6645F8: 5f                     pop      edi
+    0x6645F9: 5e                     pop      esi
+    0x6645FA: 81c46c010000           add      esp, 0x16c
+    0x664600: c3                     ret      
+    0x664601: 90                     nop      
+    0x664602: 90                     nop      
+    0x664603: 90                     nop      
+    0x664604: 90                     nop      
+    0x664605: 90                     nop      
+    0x664606: 90                     nop      
+    0x664607: 90                     nop      
+    0x664608: 90                     nop      
+    0x664609: 90                     nop      
+    0x66460A: 90                     nop      
+    0x66460B: 90                     nop      
+    0x66460C: 90                     nop      
+    0x66460D: 90                     nop      
+    0x66460E: 90                     nop      
+    0x66460F: 90                     nop      
+    0x664610: 8b411c                 mov      eax, dword ptr [ecx + 0x1c]
+    0x664613: 56                     push     esi
+    0x664614: 8d711c                 lea      esi, [ecx + 0x1c]
+    0x664617: 50                     push     eax
+    0x664618: 68949c8300             push     0x839c94
+    0x66461D: e8be22daff             call     0x4068e0
+    0x664622: 8b06                   mov      eax, dword ptr [esi]
+    0x664624: 83c408                 add      esp, 8
+    0x664627: 85c0                   test     eax, eax
+    0x664629: 0f8486000000           je       0x6646b5
+    0x66462F: 8b4c2408               mov      ecx, dword ptr [esp + 8]
+    0x664633: 51                     push     ecx
+    0x664634: 6a00                   push     0
+    0x664636: 56                     push     esi
+    0x664637: 6a01                   push     1
+    0x664639: ff153c117e00           call     dword ptr [0x7e113c]  <== CALL SITE
+    0x66463F: 3d02010000             cmp      eax, 0x102
+    0x664644: 755c                   jne      0x6646a2
+    0x664646: 8a44240c               mov      al, byte ptr [esp + 0xc]
+    0x66464A: 84c0                   test     al, al
+    0x66464C: 7506                   jne      0x664654
+    0x66464E: 32c0                   xor      al, al
+    0x664650: 5e                     pop      esi
+    0x664651: c20800                 ret      8
+    0x664654: 57                     push     edi
+    0x664655: 685c9c8300             push     0x839c5c
+    0x66465A: e88122daff             call     0x4068e0
+    0x66465F: 8b16                   mov      edx, dword ptr [esi]
+    0x664661: 83c404                 add      esp, 4
+    0x664664: 6a00                   push     0
+    0x664666: 52                     push     edx
+    0x664667: ff15b0117e00           call     dword ptr [0x7e11b0]
+    0x66466D: 8bf8                   mov      edi, eax
+    0x66466F: 85ff                   test     edi, edi
+    0x664671: 751f                   jne      0x664692
+    0x664673: 50                     push     eax
+    0x664674: ff1500127e00           call     dword ptr [0x7e1200]
+    0x66467A: 50                     push     eax
+    0x66467B: 68289c8300             push     0x839c28
+    0x664680: e85b22daff             call     0x4068e0
+    0x664685: 83c40c                 add      esp, 0xc
+    0x664688: 85ff                   test     edi, edi
+    0x66468A: 5f                     pop      edi
+    0x66468B: 5e                     pop      esi
+    0x66468C: 0f95c0                 setne    al
+    0x66468F: c20800                 ret      8
+    0x664692: 85ff                   test     edi, edi
+    0x664694: c70600000000           mov      dword ptr [esi], 0
+    0x66469A: 5f                     pop      edi
+    0x66469B: 0f95c0                 setne    al
+    0x66469E: 5e                     pop      esi
+    0x66469F: c20800                 ret      8
+    0x6646A2: 68149c8300             push     0x839c14
+    0x6646A7: e83422daff             call     0x4068e0
+    0x6646AC: 83c404                 add      esp, 4
+    0x6646AF: c70600000000           mov      dword ptr [esi], 0
+    0x6646B5: b001                   mov      al, 1
+    0x6646B7: 5e                     pop      esi
+    0x6646B8: c20800                 ret      8
+    0x6646BB: 90                     nop      
+    0x6646BC: 90                     nop      
+    0x6646BD: 90                     nop      
+    0x6646BE: 90                     nop      
+    0x6646BF: 90                     nop      
+    0x6646C0: 81ec54010000           sub      esp, 0x154
+    0x6646C6: 53                     push     ebx
+    0x6646C7: 56                     push     esi
+    0x6646C8: 8bd1                   mov      edx, ecx
+    0x6646CA: 57                     push     edi
+    0x6646CB: 33db                   xor      ebx, ebx
+    0x6646CD: b954000000             mov      ecx, 0x54
+    0x6646D2: 33c0                   xor      eax, eax
+    0x6646D4: 8d7c240d               lea      edi, [esp + 0xd]
+  decoded call: 0x664639 call dword ptr [0x7e113c] ; operands=1
+  preceding pushes (up to 12): [('0x664617', 'eax'), ('0x664618', '0x839c94'), ('0x664633', 'ecx'), ('0x664634', '0'), ('0x664636', 'esi'), ('0x664637', '1')]
+  inferred pushed parameter order (right-to-left) last4=['ecx', '0', 'esi', '1']
+  bWaitAll (first push of 4)=ecx -> NOT 1 ; dwMilliseconds=0 (is_0x12=False)
+  first EAX touch after call: ('0x66463f', 'cmp', 'eax, 0x102')
+  WAIT_TIMEOUT(0x102) test: 0x66463F cmp eax, 0x102 ; following branch: ('0x664644', 'jne', '0x6646a2')
+  first forward terminators: [('0x664651', 'ret'), ('0x66468f', 'ret'), ('0x66469f', 'ret')]
+  plausible function entries reaching site (nearest 6): ['0x664634']
+  E8 xrefs to preceding ret/int3-aligned boundary 0x664610 (control): count=4 verified=4 examples=['0x55cfa0', '0x55d320', '0x684b0a', '0x79524b']
+  E8 direct-call xrefs to entry 0x664634: count=0 verified=0 examples=[]
+  window: 96 instructions decoded (base=0x787D81):
+
+--- SITE VA=0x787E21 ---
+  call machine bytes: ff153c117e00
+    0x787D81: fe050f84f001           inc      byte ptr [0x1f0840f]
+    0x787D87: 0000                   add      byte ptr [eax], al
+    0x787D89: 53                     push     ebx
+    0x787D8A: 53                     push     ebx
+    0x787D8B: 6893050000             push     0x593
+    0x787D90: 55                     push     ebp
+    0x787D91: 891dd87db700           mov      dword ptr [0xb77dd8], ebx
+    0x787D97: ff15ac147e00           call     dword ptr [0x7e14ac]
+    0x787D9D: b9c4000000             mov      ecx, 0xc4
+    0x787DA2: e899dbfeff             call     0x775940
+    0x787DA7: 3bc3                   cmp      eax, ebx
+    0x787DA9: 740f                   je       0x787dba
+    0x787DAB: 33d2                   xor      edx, edx
+    0x787DAD: 8bc8                   mov      ecx, eax
+    0x787DAF: 891dc87db700           mov      dword ptr [0xb77dc8], ebx
+    0x787DB5: e826dafeff             call     0x7757e0
+    0x787DBA: e851ddfeff             call     0x775b10
+    0x787DBF: 6840050000             push     0x540
+    0x787DC4: 50                     push     eax
+    0x787DC5: ffd7                   call     edi
+    0x787DC7: 3bc3                   cmp      eax, ebx
+    0x787DC9: 740b                   je       0x787dd6
+    0x787DCB: 8b35cc137e00           mov      esi, dword ptr [0x7e13cc]
+    0x787DD1: 50                     push     eax
+    0x787DD2: ffd6                   call     esi
+    0x787DD4: eb06                   jmp      0x787ddc
+    0x787DD6: 8b35cc137e00           mov      esi, dword ptr [0x7e13cc]
+    0x787DDC: 8b0d5035b700           mov      ecx, dword ptr [0xb73550]
+    0x787DE2: 51                     push     ecx
+    0x787DE3: ffd6                   call     esi
+    0x787DE5: 6a01                   push     1
+    0x787DE7: 55                     push     ebp
+    0x787DE8: ff1598147e00           call     dword ptr [0x7e1498]
+    0x787DEE: 55                     push     ebp
+    0x787DEF: ffd6                   call     esi
+    0x787DF1: 6840050000             push     0x540
+    0x787DF6: 55                     push     ebp
+    0x787DF7: ffd7                   call     edi
+    0x787DF9: 50                     push     eax
+    0x787DFA: ffd6                   call     esi
+    0x787DFC: 891dbc7db700           mov      dword ptr [0xb77dbc], ebx
+    0x787E02: 53                     push     ebx
+    0x787E03: e877280400             call     0x7ca67f
+    0x787E08: 8b35a0147e00           mov      esi, dword ptr [0x7e14a0]
+    0x787E0E: 83c404                 add      esp, 4
+    0x787E11: a3b87db700             mov      dword ptr [0xb77db8], eax
+    0x787E16: 6a14                   push     0x14
+    0x787E18: 6a00                   push     0
+    0x787E1A: 688436b700             push     0xb73684
+    0x787E1F: 6a12                   push     0x12
+    0x787E21: ff153c117e00           call     dword ptr [0x7e113c]  <== CALL SITE
+    0x787E27: 8bd8                   mov      ebx, eax
+    0x787E29: 81fb02010000           cmp      ebx, 0x102
+    0x787E2F: 0f8502010000           jne      0x787f37
+    0x787E35: e8c67affff             call     0x77f900
+    0x787E3A: a1d87db700             mov      eax, dword ptr [0xb77dd8]
+    0x787E3F: 85c0                   test     eax, eax
+    0x787E41: 0f84d1000000           je       0x787f18
+    0x787E47: 6a00                   push     0
+    0x787E49: 683d050000             push     0x53d
+    0x787E4E: 55                     push     ebp
+    0x787E4F: ffd7                   call     edi
+    0x787E51: 50                     push     eax
+    0x787E52: ffd6                   call     esi
+    0x787E54: 6a00                   push     0
+    0x787E56: 68ee060000             push     0x6ee
+    0x787E5B: 55                     push     ebp
+    0x787E5C: ffd7                   call     edi
+    0x787E5E: 50                     push     eax
+    0x787E5F: ffd6                   call     esi
+    0x787E61: 6a00                   push     0
+    0x787E63: 682d060000             push     0x62d
+    0x787E68: 55                     push     ebp
+    0x787E69: ffd7                   call     edi
+    0x787E6B: 50                     push     eax
+    0x787E6C: ffd6                   call     esi
+    0x787E6E: 6a00                   push     0
+    0x787E70: 682b060000             push     0x62b
+    0x787E75: 55                     push     ebp
+    0x787E76: ffd7                   call     edi
+    0x787E78: 50                     push     eax
+    0x787E79: ffd6                   call     esi
+    0x787E7B: 6a00                   push     0
+    0x787E7D: 6889060000             push     0x689
+    0x787E82: 55                     push     ebp
+    0x787E83: ffd7                   call     edi
+    0x787E85: 50                     push     eax
+    0x787E86: ffd6                   call     esi
+    0x787E88: 6a00                   push     0
+    0x787E8A: 6888060000             push     0x688
+    0x787E8F: 55                     push     ebp
+    0x787E90: ffd7                   call     edi
+    0x787E92: 50                     push     eax
+    0x787E93: ffd6                   call     esi
+    0x787E95: 6a00                   push     0
+    0x787E97: 68a3070000             push     0x7a3
+    0x787E9C: 55                     push     ebp
+    0x787E9D: ffd7                   call     edi
+    0x787E9F: 50                     push     eax
+    0x787EA0: ffd6                   call     esi
+    0x787EA2: 6a00                   push     0
+    0x787EA4: 68a6070000             push     0x7a6
+    0x787EA9: 55                     push     ebp
+    0x787EAA: ffd7                   call     edi
+    0x787EAC: 50                     push     eax
+    0x787EAD: ffd6                   call     esi
+    0x787EAF: 6a00                   push     0
+    0x787EB1: 681f060000             push     0x61f
+    0x787EB6: 55                     push     ebp
+    0x787EB7: ffd7                   call     edi
+    0x787EB9: 50                     push     eax
+    0x787EBA: ffd6                   call     esi
+    0x787EBC: 6a00                   push     0
+  decoded call: 0x787E21 call dword ptr [0x7e113c] ; operands=1
+  preceding pushes (up to 12): [('0x787df9', 'eax'), ('0x787e02', 'ebx'), ('0x787e16', '0x14'), ('0x787e18', '0'), ('0x787e1a', '0xb73684'), ('0x787e1f', '0x12')]
+  inferred pushed parameter order (right-to-left) last4=['0x14', '0', '0xb73684', '0x12']
+  bWaitAll (first push of 4)=0x14 -> NOT 1 ; dwMilliseconds=0 (is_0x12=False)
+  first EAX touch after call: ('0x787e27', 'mov', 'ebx, eax')
+  WAIT_TIMEOUT(0x102) test: 0x787E29 cmp ebx, 0x102 ; following branch: ('0x787e2f', 'jne', '0x787f37')
+  first forward terminators: [('0x78814f', 'ret'), ('0x788623', 'ret'), ('0x78865d', 'ret')]
+  plausible function entries reaching site (nearest 6): ['0x7878fb', '0x7878fa', '0x787896', '0x78781d', '0x7877f7', '0x787770']
+  E8 direct-call xrefs to entry 0x7878FB: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x7878FA: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x787896: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x78781D: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x7877F7: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x787770: count=1 verified=1 examples=['0x77b44b']
+  window: 96 instructions decoded (base=0x787E83):
+
+--- SITE VA=0x787F23 ---
+  call machine bytes: ff153c117e00
+    0x787E83: ffd7                   call     edi
+    0x787E85: 50                     push     eax
+    0x787E86: ffd6                   call     esi
+    0x787E88: 6a00                   push     0
+    0x787E8A: 6888060000             push     0x688
+    0x787E8F: 55                     push     ebp
+    0x787E90: ffd7                   call     edi
+    0x787E92: 50                     push     eax
+    0x787E93: ffd6                   call     esi
+    0x787E95: 6a00                   push     0
+    0x787E97: 68a3070000             push     0x7a3
+    0x787E9C: 55                     push     ebp
+    0x787E9D: ffd7                   call     edi
+    0x787E9F: 50                     push     eax
+    0x787EA0: ffd6                   call     esi
+    0x787EA2: 6a00                   push     0
+    0x787EA4: 68a6070000             push     0x7a6
+    0x787EA9: 55                     push     ebp
+    0x787EAA: ffd7                   call     edi
+    0x787EAC: 50                     push     eax
+    0x787EAD: ffd6                   call     esi
+    0x787EAF: 6a00                   push     0
+    0x787EB1: 681f060000             push     0x61f
+    0x787EB6: 55                     push     ebp
+    0x787EB7: ffd7                   call     edi
+    0x787EB9: 50                     push     eax
+    0x787EBA: ffd6                   call     esi
+    0x787EBC: 6a00                   push     0
+    0x787EBE: 68c2050000             push     0x5c2
+    0x787EC3: 55                     push     ebp
+    0x787EC4: ffd7                   call     edi
+    0x787EC6: 50                     push     eax
+    0x787EC7: ffd6                   call     esi
+    0x787EC9: 6a00                   push     0
+    0x787ECB: 6886060000             push     0x686
+    0x787ED0: 55                     push     ebp
+    0x787ED1: ffd7                   call     edi
+    0x787ED3: 50                     push     eax
+    0x787ED4: ffd6                   call     esi
+    0x787ED6: 32c9                   xor      cl, cl
+    0x787ED8: e8530b0000             call     0x788a30
+    0x787EDD: 83f8ff                 cmp      eax, -1
+    0x787EE0: 751c                   jne      0x787efe
+    0x787EE2: 6a01                   push     1
+    0x787EE4: 6886060000             push     0x686
+    0x787EE9: 55                     push     ebp
+    0x787EEA: ffd7                   call     edi
+    0x787EEC: 50                     push     eax
+    0x787EED: ffd6                   call     esi
+    0x787EEF: 8b159836b700           mov      edx, dword ptr [0xb73698]
+    0x787EF5: 52                     push     edx
+    0x787EF6: ff1534127e00           call     dword ptr [0x7e1234]
+    0x787EFC: eb10                   jmp      0x787f0e
+    0x787EFE: 6a00                   push     0
+    0x787F00: 6a00                   push     0
+    0x787F02: 6893050000             push     0x593
+    0x787F07: 55                     push     ebp
+    0x787F08: ff15ac147e00           call     dword ptr [0x7e14ac]
+    0x787F0E: c705d87db70000000000   mov      dword ptr [0xb77dd8], 0
+    0x787F18: 6a14                   push     0x14
+    0x787F1A: 6a00                   push     0
+    0x787F1C: 688436b700             push     0xb73684
+    0x787F21: 6a12                   push     0x12
+    0x787F23: ff153c117e00           call     dword ptr [0x7e113c]  <== CALL SITE
+    0x787F29: 8bd8                   mov      ebx, eax
+    0x787F2B: 81fb02010000           cmp      ebx, 0x102
+    0x787F31: 0f84fefeffff           je       0x787e35
+    0x787F37: 8b049d8436b700         mov      eax, dword ptr [ebx*4 + 0xb73684]
+    0x787F3E: 50                     push     eax
+    0x787F3F: ff1578117e00           call     dword ptr [0x7e1178]
+    0x787F45: 85db                   test     ebx, ebx
+    0x787F47: 744f                   je       0x787f98
+    0x787F49: 83fb06                 cmp      ebx, 6
+    0x787F4C: 7420                   je       0x787f6e
+    0x787F4E: 83fb0f                 cmp      ebx, 0xf
+    0x787F51: 7413                   je       0x787f66
+    0x787F53: 83fb05                 cmp      ebx, 5
+    0x787F56: 7440                   je       0x787f98
+    0x787F58: 83fb07                 cmp      ebx, 7
+    0x787F5B: 0f84ef010000           je       0x788150
+    0x787F61: e9b0feffff             jmp      0x787e16
+    0x787F66: c744241402000000       mov      dword ptr [esp + 0x14], 2
+    0x787F6E: 66c705d07ab7000000     mov      word ptr [0xb77ad0], 0
+    0x787F77: 33db                   xor      ebx, ebx
+    0x787F79: 33d2                   xor      edx, edx
+    0x787F7B: 8bcd                   mov      ecx, ebp
+    0x787F7D: e85ed8feff             call     0x7757e0
+    0x787F82: e87979ffff             call     0x77f900
+    0x787F87: a16c11ac00             mov      eax, dword ptr [0xac116c]
+    0x787F8C: 33ed                   xor      ebp, ebp
+    0x787F8E: 3bc3                   cmp      eax, ebx
+    0x787F90: 7406                   je       0x787f98
+    0x787F92: 8b10                   mov      edx, dword ptr [eax]
+    0x787F94: 50                     push     eax
+    0x787F95: ff5224                 call     dword ptr [edx + 0x24]
+    0x787F98: b9c4000000             mov      ecx, 0xc4
+    0x787F9D: e89ed9feff             call     0x775940
+    0x787FA2: 33db                   xor      ebx, ebx
+    0x787FA4: 3bc3                   cmp      eax, ebx
+    0x787FA6: 740f                   je       0x787fb7
+    0x787FA8: 33d2                   xor      edx, edx
+    0x787FAA: 8bc8                   mov      ecx, eax
+    0x787FAC: 891dc87db700           mov      dword ptr [0xb77dc8], ebx
+    0x787FB2: e829d8feff             call     0x7757e0
+    0x787FB7: e854dbfeff             call     0x775b10
+    0x787FBC: 6840050000             push     0x540
+    0x787FC1: 50                     push     eax
+  decoded call: 0x787F23 call dword ptr [0x7e113c] ; operands=1
+  preceding pushes (up to 12): [('0x787efe', '0'), ('0x787f00', '0'), ('0x787f02', '0x593'), ('0x787f07', 'ebp'), ('0x787f18', '0x14'), ('0x787f1a', '0'), ('0x787f1c', '0xb73684'), ('0x787f21', '0x12')]
+  inferred pushed parameter order (right-to-left) last4=['0x14', '0', '0xb73684', '0x12']
+  bWaitAll (first push of 4)=0x14 -> NOT 1 ; dwMilliseconds=0 (is_0x12=False)
+  first EAX touch after call: ('0x787f29', 'mov', 'ebx, eax')
+  WAIT_TIMEOUT(0x102) test: 0x787F2B cmp ebx, 0x102 ; following branch: ('0x787f31', 'je', '0x787e35')
+  first forward terminators: [('0x78814f', 'ret'), ('0x788623', 'ret'), ('0x78865d', 'ret')]
+  plausible function entries reaching site (nearest 6): ['0x7878fb', '0x7878fa', '0x787896', '0x78781d', '0x7877f7', '0x787770']
+  E8 direct-call xrefs to entry 0x7878FB: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x7878FA: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x787896: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x78781D: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x7877F7: count=0 verified=0 examples=[]
+  E8 direct-call xrefs to entry 0x787770: count=1 verified=1 examples=['0x77b44b']
+
+=== [5] Hypothesis verdict ===
+total static IAT-target sites=3 ; sites with explicit 0x102 test=3
+sites: [('0x664639', True), ('0x787e21', True), ('0x787f23', True)]
+VERDICT: H2 (multiple real call sites) - 3 direct KERNEL32!WaitForMultipleObjects IAT calls with WAIT_TIMEOUT(0x102) consumption detected; all are actual ff15 indirect call encodings, not data/bait.
+NOTE: cdecl right-to-left push order means chronological pushes = [bWaitAll, dwMilliseconds, lpHandles, nCount]. Measured at 0x787E21/0x787F23: bWaitAll=0x14(nonzero/TRUE), dwMilliseconds=0, lpHandles=0xB73684, nCount=0x12(=18). The card hint 'bWaitAll=1,dwMilliseconds=0x12' is NOT confirmed by bytes: 0x12 measured as nCount. At 0x664639: bWaitAll=ecx, dwMilliseconds=0, lpHandles=esi, nCount=1.
+NOTE: function-entry xrefs: 0x664610 has 4 verified E8 calls, but the exact prologue for 0x664639 measured as 0x664634 (push 0) has 0 direct E8 xrefs (intra-function inline code path). For 0x787E21/0x787F23 the nearest prologue-like candidates 0x7878FA/0x7877F7 have 0 verified E8 xrefs; only 0x787770 has 1 xref (0x77B44B), but it is 500+ bytes away and could not be proven to linearly reach both sites. Marked STILL-MISSING with reason: non-standard cdecl push-args-only body without push ebp/mov ebp,esp or sub esp prologue.

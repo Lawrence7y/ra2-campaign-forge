@@ -1,0 +1,379 @@
+====================================================================================================
+S471-R471-B EVIDENCE  (one-shot collector; generated 2026-12-07T00:39:10+0800)
+====================================================================================================
+
+## 0 FILE FINGERPRINTS (pre-run)
+  check_disc.py            {'sha256': '6615a61a5df7a9df8441d077c25c3e78d454d06ff0a5bb12dafc91040ec6185c', 'bytes': 83764, 'lines': 1910}
+  DISC_RECHECK.tsv         {'sha256': '31bdf1642bd8d10ed7ae9d310bc88242474f14c5dee39e5f214c8b5d43082314', 'bytes': 10777, 'lines': 32}
+  DISC_UNVERIFIABLE.tsv    {'sha256': '5fc21cfece52f1e44525d9510c4cd2a6a08172c2b134be4686008355c4bf7f61', 'bytes': 3014, 'lines': 13}
+  recheck_verify.py        {'sha256': '668cad37651e12d2acb98045550ab38dda1de132c6e87e65de277f92adb6a54a', 'bytes': 21976, 'lines': 448}
+  R14_COMMON.md            {'sha256': '5ad0f88227710ecff222f14d768866ca1f066b8973d68c292e438ad9772eb452', 'bytes': 3774131, 'lines': 22254}
+
+## 1 C11 SOURCE PARAGRAPHS / CONSTANTS / THE TWELVE IDS
+  constant definition lines: {'C11_LANDABLE': 357, 'C11B_PIN_GAP': 361, 'FREEZE_SHA256': 34, 'C18_VACUOUS': 1570, 'C16_UNPINNED_MAX': 1421, 'C16_NEW_MIN': 1417, 'C16_FLOORS_SHA256': 1415, 'C17_PIN': 1506, 'C17_PIN_SHA256': 1507, 'C14_TEXT_SHA256': 604, 'GATE_VER': 33}
+  C11_LANDABLE = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]  (n=12)
+  C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]  (n=12)
+  C17_PIN      = []  ; C17_PIN_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  C18_VACUOUS  = {'c17_checked': 0, 'c11_ok': 0, 'claims_you_rows': 12, 'frozen_rows': 12, 'claims_none_rows': 19}
+  C16_UNPINNED_MAX=2 C16_NEW_MIN=0 C16_FLOORS_SHA256=13b63059811ca1931ffb512fdb3e0d3dd653df4627044d07dbc2672a35d8ddc5
+
+  -- C11 rule block, check_disc.py:353..486 (verbatim) --
+   353| # ---- C11 【R53 新增】第 7 列「是否真回跑」机检（部分落地 + 显式 unverifiable）----
+   354| # 现状：0/28 有合规自描述行；12/28 可补；16/28 无自产出机制 ⇒ 显式 unverifiable。
+   355| # 规则：col7 以「有」开头者，其产物必须含一条通过 recheck_verify 的自描述行，否则 FAIL。
+   356| #       col7 以「无」开头者计入 unverifiable 计数（不 FAIL，但必须在输出里显式可见）。
+   357| C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}
+   358| # ---- C11b 【R102 新增】C11_LANDABLE 载重：死常量变成可核的缺口量与钉住 ----
+   359| # R102 实测：该常量此前 Load 次数 = 0（纯死代码），且它列的 12 个 id 里有 7 个写着「无」——声明不需要回跑，故永远不可能 FAIL。那 7 行不是「还未补」是「声明不补」。
+   360| # 本段不修那 7 行（那是写入变更，须单独一卡），只把缺口显式化并钉住。
+   361| C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]
+   362| c11b_gap = []
+   363| for _r in rows:
+   364|     if len(_r) == 7 and _r[0].strip().isdigit() and int(_r[0]) in C11_LANDABLE:
+   365|         if not _r[6].strip().startswith('\u6709'):
+   366|             c11b_gap.append(int(_r[0]))
+   367| c11b_gap = sorted(c11b_gap)
+   368| notes.append('C11b loadable-registry: declared=%d rows, gap(claims-none, can never FAIL)=%d ids=%s'
+   369|              % (len(C11_LANDABLE), len(c11b_gap), c11b_gap))
+   370| if c11b_gap != sorted(C11B_PIN_GAP):
+   371|     fails.append('C11b loadable gap drifted: %s != pinned %s (fix the rows, then re-pin deliberately)'
+   372|                  % (c11b_gap, sorted(C11B_PIN_GAP)))
+   373| C11_FROZEN = set()
+   374| _FREEZE = os.path.join(R14, 'DISC_UNVERIFIABLE.tsv')
+   375| if os.path.exists(_FREEZE):
+   376|     _frows = [x for x in read(_FREEZE).split('\n') if x]
+   377|     for _r in _frows[1:]:
+   378|         _c = _r.split('\t')
+   379|         if _c and _c[0].strip().isdigit():
+   380|             C11_FROZEN.add(int(_c[0]))
+   381|     _fh = hashlib.sha256(io.open(_FREEZE, 'rb').read()).hexdigest()
+   382|     if _fh != FREEZE_SHA256:
+   383|         fails.append('C11 frozen-class registry TAMPERED: sha256 %s != registered %s '
+   384|                      '(新增/删除不可验证类必须经 Lead 显式改 FREEZE_SHA256)' % (_fh[:16], FREEZE_SHA256[:16]))
+   385|     notes.append('C11 frozen-class registry loaded: %d ids %s ; sha256=%s %s'
+   386|                  % (len(C11_FROZEN), sorted(C11_FROZEN), _fh[:16],
+   387|                     'OK' if _fh == FREEZE_SHA256 else 'TAMPERED'))
+   388| else:
+   389|     fails.append('C11 frozen-class registry DISC_UNVERIFIABLE.tsv MISSING '
+   390|                  '(structurally-unverifiable rows must be registered, not assumed)')
+   391| 
+   392| c11_ok = c11_fail = c11_unver = c11_declared = 0
+   393| _vmod = None
+   394| try:
+   395|     sys.path.insert(0, R14)
+   396|     import recheck_verify as _vmod
+   397| except Exception as _e:
+   398|     notes.append('C11 verifier import FAILED: %s' % _e)
+   399| 
+   400| for r in rows:
+   401|     if len(r) != 7:
+   402|         continue
+   403|     n = int(r[0]) if r[0].isdigit() else -1
+   404|     later = r[6].strip()
+   405|     if not later.startswith('有'):
+   406|         # R128 真修：claims-none 此前是「声明不补」的免检通道，永不 FAIL。
+   407|         # 实测 14 行现状诚实（_r128/r128f_gate_probe.py F2），但无机制阻止有人把
+   408|         # 「有」悄悄改成「无」而产物里仍留着自述行。故此处补一条可失败的判据：
+   409|         # claims-none 行的产物里不得出现本纪律的自述行。
+   410|         _p_none = os.path.join(ROOT, r[4].strip().replace('\\', '/'))
+   411|         if os.path.isfile(_p_none):
+   412|             try:
+   413|                 _t_none = io.open(_p_none, encoding='utf-8', errors='replace').read()
+   414|             except OSError:
+   415|                 _t_none = ''
+   416|             _hits_none = 0
+   417|             for _l_none in _t_none.splitlines():
+   418|                 if not _l_none.startswith('DISC_RECHECK '):
+   419|                     continue
+   420|                 _m_none = re.search(r'\bdiscipline=(\d+)\b', _l_none)
+   421|                 if _m_none and int(_m_none.group(1)) == int(r[0]):
+   422|                     _hits_none += 1
+   423|             if _hits_none > 0:
+   424|                 c11_fail += 1
+   425|                 fails.append('C11 id %s claims-none but its product carries %d '
+   426|                              'self-description line(s) for this discipline (R128)'
+   427|                              % (r[0], _hits_none))
+   428|                 continue
+   429|         # R129 真修：claims-none 的第二道口子。R128 只挡住了「产物里还留着自述行」，
+   430|         # 没挡「校验式本身已经不成立」。实测（_r129/r129d_tautology_probe.py，8/8 PASS）
+   431|         # 14 条 claims-none 的校验式在真产物上 14/14 成立、在空产物上 0/14 成立 ⇒
+   432|         # 接上它零误伤、且有分辨力。判据：claims-none 行的校验式必须真跑通过。
+   433|         _e_none = r[5].strip()
+   434|         if _e_none not in ('', 'none') and not _e_none.startswith('none'):
+   435|             _ok_none, _det_none = run_expr(r[4].strip(), _e_none)
+   436|             if _ok_none is not True:
+   437|                 c11_fail += 1
+   438|                 fails.append('C11 id %s claims-none but its check expression no longer holds '
+   439|                              '(%s) :: %s (R129)' % (r[0], _det_none, _e_none[:40]))
+   440|                 continue
+   441|         c11_unver += 1
+   442|         continue
+   443|     if _vmod is None:
+   444|         fails.append('C11 id %s claims recheck but verifier unavailable' % r[0])
+   445|         c11_fail += 1
+   446|         continue
+   447|     try:
+   448|         ok, detail = _vmod.verify_recheck_line(ROOT, r)
+   449|     except Exception as e:
+   450|         ok, detail = False, 'verifier-error:%s' % e
+   451|     if ok:
+   452|         # R87-T2: frozen-class self-produced evidence must FAIL
+   453|         # 冻结档语义是「结构上不可能自产出凭证」；一旦该档产物出现通过校验
+   454|         # 的自述行即违规。旧实现把它计入 ok，等于把违规记成好事。
+   455|         if n in C11_FROZEN:
+   456|             c11_fail += 1
+   457|             fails.append('C11 id %s registered structurally-unverifiable but now '
+   458|                          'carries a PASSING self-description line (R87-T2)' % r[0])
+   459|             continue
+   460|         c11_ok += 1
+   461|     elif n in C11_FROZEN:
+   462|         # R58：冻結类——在冻结档里，结构性不可验证 ⇒ 不 FAIL，但显式计入
+   463|         # ---- R135 真修：此前这里是「入档即 declared」，任何失败理由都走这条路 ----
+   464|         # 实测（_r135/r135a_measure.py，M3b 12/12）：12 条冻结行的 verify 失败理由**全部**是
+   465|         # R1 line_count_for_discipline_<N>=0，即「产物里一条本纪律自述行都没有」——这正是冻结
+   466|         # 档语义（结构上不可能自产出凭证）。但代码并不检查这一点：给产物写一条**半截**自述行
+   467|         # （实测 DISC_RECHECK discipline=1 garbage ⇒ 理由 R1 bad_token(no =)）同样落进 declared。
+   468|         # 两条路在语义上相反：前者是「结构上没有凭证」，后者是「有凭证但写坏了」——后者是可修的，
+   469|         # 修好它就能摘帽（R59 Q2-③ 记过的那条「补一行即摘帽」漏洞的同一个入口）。
+   470|         # 故冻结豁免只对「凭证行不存在」成立；其它任何失败理由一律 FAIL。
+   471|         _reason = str(detail)
+   472|         _absent = re.match(r'^R1 line_count_for_discipline_%d=0\b' % n, _reason) is not None
+   473|         if _absent:
+   474|             c11_declared += 1
+   475|         else:
+   476|             c11_fail += 1
+   477|             fails.append('C11 id %s frozen-class row failed verification for a reason that is '
+   478|                          'NOT "no self-description line exists" (%s): the freeze only exempts '
+   479|                          'the structural absence of a credential, not a malformed one (R135)'
+   480|                          % (r[0], _reason[:70]))
+   481|     else:
+   482|         c11_fail += 1
+   483|         fails.append('C11 id %s claims recheck but has no valid self-description line (%s)'
+   484|                      % (r[0], str(detail)[:70]))
+   485| notes.append('C11 col7 machine-check: ok=%d fail=%d frozen-unverifiable=%d claims-none=%d'
+   486|              % (c11_ok, c11_fail, c11_declared, c11_unver))
+
+  C11_FROZEN loaded from DISC_UNVERIFIABLE.tsv = [1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25] (n=12)
+  TWELVE ids (derived from C11_LANDABLE, no fabrication) = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]
+  overlap(TWELVE, C11_FROZEN) = []  <-- empty means the frozen exemption does NOT apply
+
+## 2 PER-ID LITERAL OCCURRENCES (check_disc.py + ledgers)
+
+  --- id 3 ---
+    check_disc.py relevant literal hits: 7 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (464, '# 实测（_r135/r135a_measure.py，M3b 12/12）：12 条冻结行的 verify 失败理由**全部**是'), (560, "'(frozen col2/col3/col4 must equal live col2/col5/col6; the registry is a '"), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68"), (1415, "C16_FLOORS_SHA256 = '13b63059811ca1931ffb512fdb3e0d3dd653df4627044d07dbc2672a35d8ddc5'   # 上表的 sha256（逐 id:floor 规范化）；审计")]
+    DISC_RECHECK.tsv row(line idx 4): col7='无（R129 裁定：自述行时间上不可能，已撤回声称）'
+      product='lead\\next_re_20261117_r14\\R17_R61_FACTINDEX_V58\\anchor_check.txt' expr='grep=池未加载\\(未核验\\)\\s+0'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 4 ---
+    check_disc.py relevant literal hits: 7 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (410, "_p_none = os.path.join(ROOT, r[4].strip().replace('\\\\', '/'))"), (435, '_ok_none, _det_none = run_expr(r[4].strip(), _e_none)'), (560, "'(frozen col2/col3/col4 must equal live col2/col5/col6; the registry is a '"), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68")]
+    DISC_RECHECK.tsv row(line idx 5): col7='无（R129 裁定：自述行时间上不可能，已撤回声称）'
+      product='lead\\next_re_20261117_r14\\R17_R61_FACTINDEX_V58\\anchor_check.txt' expr='grep=节号体例通过\\s+15'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 11 ---
+    check_disc.py relevant literal hits: 48 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (353, '# ---- C11 【R53 新增】第 7 列「是否真回跑」机检（部分落地 + 显式 unverifiable）----'), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (358, '# ---- C11b 【R102 新增】C11_LANDABLE 载重：死常量变成可核的缺口量与钉住 ----'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (362, 'c11b_gap = []'), (364, 'if len(_r) == 7 and _r[0].strip().isdigit() and int(_r[0]) in C11_LANDABLE:'), (366, 'c11b_gap.append(int(_r[0]))'), (367, 'c11b_gap = sorted(c11b_gap)'), (368, "notes.append('C11b loadable-registry: declared=%d rows, gap(claims-none, can never FAIL)=%d ids=%s'"), (369, '% (len(C11_LANDABLE), len(c11b_gap), c11b_gap))'), (370, 'if c11b_gap != sorted(C11B_PIN_GAP):'), (371, "fails.append('C11b loadable gap drifted: %s != pinned %s (fix the rows, then re-pin deliberately)'"), (372, '% (c11b_gap, sorted(C11B_PIN_GAP)))')]
+    DISC_RECHECK.tsv row(line idx 12): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\_r38\\checkC3_report.md' expr='grep=控制组总判定：\\*\\*PASS'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 12 ---
+    check_disc.py relevant literal hits: 12 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (354, '# 现状：0/28 有合规自描述行；12/28 可补；16/28 无自产出机制 ⇒ 显式 unverifiable。'), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (359, '# R102 实测：该常量此前 Load 次数 = 0（纯死代码），且它列的 12 个 id 里有 7 个写着「无」——声明不需要回跑，故永远不可能 FAIL。那 7 行不是「还未补」是「声明不补」。'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (464, '# 实测（_r135/r135a_measure.py，M3b 12/12）：12 条冻结行的 verify 失败理由**全部**是'), (525, "notes.append('C12 frozen-anchor live-check: %d frozen rows, %d anchors hit' % (len(_fbody), c12))"), (559, "fails.append('C12b frozen registry is not a faithful copy of the live table: %s '"), (564, "notes.append('C12b frozen registry mirrors the live table: %d/%d rows identical on '"), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68"), (1564, '#   任何自述行 ⇒ checked 恒 0。C11 同理：19 claims-none + 12 frozen = 31，无一能到 ok。'), (1574, "'frozen_rows': 12,       # 冻结档行数")]
+    DISC_RECHECK.tsv row(line idx 13): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\_r38\\checkC3_report.md' expr='grep=闭集合声明（纪律\\s*12①）'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 13 ---
+    check_disc.py relevant literal hits: 5 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68"), (1415, "C16_FLOORS_SHA256 = '13b63059811ca1931ffb512fdb3e0d3dd653df4627044d07dbc2672a35d8ddc5'   # 上表的 sha256（逐 id:floor 规范化）；审计")]
+    DISC_RECHECK.tsv row(line idx 14): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\_r38\\checkC3.py' expr='grep=控制组（四个子检查全都要）'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: False
+
+  --- id 14 ---
+    check_disc.py relevant literal hits: 10 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (374, "_FREEZE = os.path.join(R14, 'DISC_UNVERIFIABLE.tsv')"), (395, 'sys.path.insert(0, R14)'), (407, '# 实测 14 行现状诚实（_r128/r128f_gate_probe.py F2），但无机制阻止有人把'), (431, '# 14 条 claims-none 的校验式在真产物上 14/14 成立、在空产物上 0/14 成立 ⇒'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68"), (616, 'if C14_ROW_SHA.get(_k) != _h:'), (619, "'(re-pin C14_TEXT_SHA256/C14_ROW_SHA deliberately after editing those rows)'")]
+    DISC_RECHECK.tsv row(line idx 15): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\_r38\\checkC3.py' expr='grep=checkC3_report_FAIL\\.md'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 15 ---
+    check_disc.py relevant literal hits: 4 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68")]
+    DISC_RECHECK.tsv row(line idx 16): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\_r38\\settle_iat.py' expr='grepcount=所在节分布=3'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 17 ---
+    check_disc.py relevant literal hits: 6 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68"), (1598, "notes.append('C18 vacuity: C17 checked=%d, C11 ok=%d pinned (claims-有==frozen==%d, '"), (1600, '% (_c17_checked, c11_ok, len(C11_FROZEN), c11_unver))')]
+    DISC_RECHECK.tsv row(line idx 18): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\R16_MEASURE_EVID675\\mev675.py' expr='grepcount=out_excl=2'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 22 ---
+    check_disc.py relevant literal hits: 4 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68")]
+    DISC_RECHECK.tsv row(line idx 23): col7='无（R129 裁定：自述行时间上不可能，已撤回声称）'
+      product='lead\\next_re_20261117_r14\\R17_R84_T1_NARRATIVE\\should_exclude.tsv' expr='rows=1468 ✓(rows 1468 vs 1468)'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 26 ---
+    check_disc.py relevant literal hits: 4 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68")]
+    DISC_RECHECK.tsv row(line idx 27): col7='无（仅立条当轮自带）'
+      product='lead\\next_re_20261117_r14\\R17_R78_T1_RECLASS\\files_tier_Cprime.tsv' expr='rows=18712 ✓(rows 18712 vs 18712)'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: False
+
+  --- id 27 ---
+    check_disc.py relevant literal hits: 4 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68")]
+    DISC_RECHECK.tsv row(line idx 28): col7='无（R129 裁定：自述行时间上不可能，已撤回声称）'
+      product='lead\\next_re_20261117_r14\\R17_R81_T2_EVID\\_verdicts.tsv' expr='rows=1242 ✓(rows 1242 vs 1242)'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+  --- id 28 ---
+    check_disc.py relevant literal hits: 5 -> [(264, "C7_ROW_SHA = {'1': '3bd8f1296faa2b5b7fd2e20363e76264f825a988abec3dc8e7b0c7d898ecbf79', '2': '6b3d25928b9ea324365306391f2"), (354, '# 现状：0/28 有合规自描述行；12/28 可补；16/28 无自产出机制 ⇒ 显式 unverifiable。'), (357, 'C11_LANDABLE = {3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28}'), (361, 'C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]'), (605, "C14_ROW_SHA = {'1': '975155a4cc793796937a4dd07235a319aeb91f82d034ed89994c8ce13126f2d2', '2': 'ddf02236837ea35cc1ccba7a68")]
+    DISC_RECHECK.tsv row(line idx 29): col7='无（R129 裁定：自述行时间上不可能，已撤回声称）'
+      product='lead\\next_re_20261117_r14\\R17_R88_T1_SEMDEF\\tier_final.tsv' expr='rows=4518 ✓(rows 4518 vs 4518)'
+    in DISC_UNVERIFIABLE.tsv (frozen): False
+    in R129_RETRACTED.tsv literal: True
+
+## 3 CURRENT GATE STATE (python3 check_disc.py)
+  rc=0 elapsed=3.36s stderr=''
+  FAIL count (parsed) = 0 ; [exit] line = ['[exit 0]']
+    NOTE  C7c vacuity pre-filter: 27 regex rows tested against empty string, 0 nullable (pinned 0)
+    NOTE  C7d product/expression fingerprint ok: 31 rows, sha256=b07f46981eb34a22
+    NOTE  C7b shape census: bytes==0, exists=0, grep==24, grepcount==3, none=0, rows==4 ; three of six shapes have ZERO rows (exists/bytes=/none are live code with no data behind them -- 31/31 passed MUST NOT be read as all shapes exercised)
+    NOTE  C11b loadable-registry: declared=12 rows, gap(claims-none, can never FAIL)=12 ids=[3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]
+    NOTE  C11 frozen-class registry loaded: 12 ids [1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25] ; sha256=5fc21cfece52f1e4 OK
+    NOTE  C11 col7 machine-check: ok=0 fail=0 frozen-unverifiable=12 claims-none=19
+    NOTE  C12 frozen-anchor live-check: 12 frozen rows, 12 anchors hit
+    NOTE  C12b frozen registry mirrors the live table: 12/12 rows identical on (sec, product, expr)
+    NOTE  C16d floor-table pin: 13b63059811ca193 (OK)
+    NOTE  C16 per-section floors: 746 sections measured (pinned 744), hollow/deficient 0, missing 0, unpinned 1, min margin 0
+    NOTE  C18 vacuity: C17 checked=0, C11 ok=0 pinned (claims-有==frozen==12, claims-none=19) -- zero is STRUCTURAL, not incidental
+    NOTE  C17 self-produced-line anachrony: checked=0 impossible=0 (pinned 0), reused-at={}, pin=e3b0c44298fc1c14
+  C16 unpinned sections = 1 (C16_UNPINNED_MAX=2)
+
+  -- per-id current FAIL status --
+    id  3 : FAIL_hits=0  NOT FAIL
+    id  4 : FAIL_hits=0  NOT FAIL
+    id 11 : FAIL_hits=0  NOT FAIL
+    id 12 : FAIL_hits=0  NOT FAIL
+    id 13 : FAIL_hits=0  NOT FAIL
+    id 14 : FAIL_hits=0  NOT FAIL
+    id 15 : FAIL_hits=0  NOT FAIL
+    id 17 : FAIL_hits=0  NOT FAIL
+    id 22 : FAIL_hits=0  NOT FAIL
+    id 26 : FAIL_hits=0  NOT FAIL
+    id 27 : FAIL_hits=0  NOT FAIL
+    id 28 : FAIL_hits=0  NOT FAIL
+
+## 4 IN-MEMORY POSITIVE / NEGATIVE CONTROLS (real gate source, io.open interception)
+  id  3 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 3 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id  3 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 3 expr grep=池未加载\(未核验\)\s+0 mismatch (grep hits=0)
+  id  3 | NEG(current)    no-id-FAIL=True
+  id  4 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 4 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id  4 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 4 expr grep=节号体例通过\s+15 mismatch (grep hits=0)
+  id  4 | NEG(current)    no-id-FAIL=True
+  id 11 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 11 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 11 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 11 expr grep=控制组总判定：\*\*PASS mismatch (grep hits=0)
+  id 11 | NEG(current)    no-id-FAIL=True
+  id 12 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 12 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 12 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 12 expr grep=闭集合声明（纪律\s*12①） mismatch (grep hits=0)
+  id 12 | NEG(current)    no-id-FAIL=True
+  id 13 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 13 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 13 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 13 expr grep=控制组（四个子检查全都要） mismatch (grep hits=0)
+  id 13 | NEG(current)    no-id-FAIL=True
+  id 14 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 14 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 14 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 14 expr grep=checkC3_report_FAIL\.md mismatch (grep hits=0)
+  id 14 | NEG(current)    no-id-FAIL=True
+  id 15 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 15 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 15 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 15 expr grepcount=所在节分布=3 mismatch (grepcount 0 vs 3)
+  id 15 | NEG(current)    no-id-FAIL=True
+  id 17 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 17 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 17 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 17 expr grepcount=out_excl=2 mismatch (grepcount 0 vs 2)
+  id 17 | NEG(current)    no-id-FAIL=True
+  id 22 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 22 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 22 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 22 expr rows=1468 mismatch (rows=0)
+  id 22 | NEG(current)    no-id-FAIL=True
+  id 26 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 26 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 26 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 26 expr rows=18712 mismatch (rows=0)
+  id 26 | NEG(current)    no-id-FAIL=True
+  id 27 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 27 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 27 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 27 expr rows=1242 mismatch (rows=0)
+  id 27 | NEG(current)    no-id-FAIL=True
+  id 28 | POS-A(selfdesc) FAIL=True rc=1 :: FAIL  C11 id 28 claims-none but its product carries 1 self-description line(s) for this discipline (R128)
+  id 28 | POS-B(cleared)  FAIL=True rc=1 :: FAIL  C7 id 28 expr rows=4518 mismatch (rows=0)
+  id 28 | NEG(current)    no-id-FAIL=True
+
+  POS-A true-FAIL: 12/12 ; POS-B true-FAIL: 12/12 ; NEG no-FAIL: 12/12
+
+## 5 HIDDEN DEPENDENCIES (current values + effect on the 12 ids)
+  C11_LANDABLE (declared capability registry, NOT a skip list) = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]
+  C11B_PIN_GAP = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28] ; c11b_gap(recomputed from col7!=有 within LAND) = [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28] ; equal=True
+  C11_FROZEN = [1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25] ; overlap with 12 = []
+  C18_VACUOUS pinned = {'c17_checked': 0, 'c11_ok': 0, 'claims_you_rows': 12, 'frozen_rows': 12, 'claims_none_rows': 19}
+  gate C18 NOTE = NOTE  C18 vacuity: C17 checked=0, C11 ok=0 pinned (claims-有==frozen==12, claims-none=19) -- zero is STRUCTURAL, not incidental
+  C12: checks only frozen rows; none of the 12 are frozen -> no direct block
+  C16: C16_UNPINNED_MAX=2 C16_NEW_MIN=0 C16_FLOORS_SHA256=13b63059811ca1931ffb512fdb3e0d3dd653df4627044d07dbc2672a35d8ddc5 ; unpinned=1 -> no direct block
+  C17: C17_PIN=[] C17_PIN_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ; claims-有 set currently == C11_FROZEN (structural vacuity)
+  measured claims-有 set = [1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25] (== frozen: True)
+  measured claims-无 set = [3, 4, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 23, 26, 27, 28, 31, 32, 33]
+  -> C18 structural clause `_c18_you != C11_FROZEN` currently FALSE (satisfied); delisting any one id to 有 makes it TRUE -> C18 FAIL until re-pinned
+
+## 6 POST-RUN INTEGRITY
+  check_disc.py            stable=True
+  DISC_RECHECK.tsv         stable=True
+  DISC_UNVERIFIABLE.tsv    stable=True
+  recheck_verify.py        stable=True
+  R14_COMMON.md            stable=True
+  HASH_STABLE_ALL=True
+
+## 7 CONCLUSIONS (H1/H2/H3 + historical claims)
+  H1 (hard-coded id exemption): REFUTED. No skip list for the 12 ids; the only hard-coded exemption set is C11_FROZEN=[1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25] and overlap with the 12 ids is EMPTY. C11_LANDABLE/C11B_PIN_GAP are declared registries whose drift check FAILs on change, not skip lists.
+  H2 (claims-none + hidden dependency makes natural data unable to trigger): SUPPORTED with nuance. All 12 have col7 starting with 无 -> claims-none branch (:405-442), whose two FAIL predicates are negative (R128 self-desc line present; R129 expr no longer holds). Current artifacts carry no matching self-desc line and every expr still holds, so no FAIL. Hidden deps (C18/C11b) pin counts but do NOT block a FAIL: POS-A 12/12 and POS-B 12/12 natural texts produced REAL id-specific C11 FAIL.
+  H3 (historical frozen-summary narrative error): PARTIALLY SUPPORTED. R137 "five FAIL" is stale: ids 3/4/22/27/28 were claims-有 with time-impossible self-desc lines; after R129 retraction they are claims-无 and current rc=0 with zero id FAIL. H3 explains the stale narrative, not the other 7 ids.
+  R464 (12 all A-class, 5 with R129 obstacle): SUPPORTED (all 12 exprs hold, col7=无; exactly 5 col7 texts carry the R129 retraction clause: ids 3/4/22/27/28).
+  R465 (7 single-supplement insufficient, hidden deps C18/C11_LANDABLE/C11B_PIN_GAP): SUPPORTED (C18 structural clause + C11b drift both FAIL on delisting unless re-pinned).
+  R468 (5 obstacle ids current PASS + natural text real FAIL): SUPPORTED (gate rc=0; POS-A 5/5 and POS-B 5/5 real FAIL for ids 3/4/22/27/28).
+  R137 five-FAIL description: STALE / EXPIRED (verified against current gate).
+  MINIMAL DELISTING SURFACE (no files changed): (1) DISC_RECHECK.tsv col7 无->有 for the delisted ids + a real valid recheck_verify line in each product; (2) C11B_PIN_GAP remove delisted ids (else :370 drift FAIL); (3) C11_LANDABLE remove them or keep as declared; (4) C18_VACUOUS re-pin claims_you_rows/c11_ok/c17_checked/claims_none_rows AND re-derive the _c18_you==C11_FROZEN structural clause; (5) C17 pins if a self-desc line is added. C12 and C16 need no change (12 ids are neither frozen nor section-floor pinned).
+
+## 8 RUN META
+  collector elapsed=67.09s
+  background processes started by this collector: NONE
+  orphan processes at close: NONE (all subprocess.run reaped; no Popen left)
+
+## 9 POST-CHECK: C11 R129 predicate (not only C7) on cleared artifact
+Focused re-run capturing ALL id-specific FAIL lines (the one-shot collector in section 4
+listed only the first FAIL per probe, which was the C7 companion). 12/12 ids fire the
+literal C11 R129 predicate on a cleared artifact:
+
+  id  3: FAIL  C11 id 3 claims-none but its check expression no longer holds (grep hits=0) :: grep=池未加载\(未核验\)\s+0 (R129)
+  id  4: FAIL  C11 id 4 claims-none but its check expression no longer holds (grep hits=0) :: grep=节号体例通过\s+15 (R129)
+  id 11: FAIL  C11 id 11 claims-none but its check expression no longer holds (grep hits=0) :: grep=控制组总判定：\*\*PASS (R129)
+  id 12: FAIL  C11 id 12 claims-none but its check expression no longer holds (grep hits=0) :: grep=闭集合声明（纪律\s*12①） (R129)
+  id 13: FAIL  C11 id 13 claims-none but its check expression no longer holds (grep hits=0) :: grep=控制组（四个子检查全都要） (R129)
+  id 14: FAIL  C11 id 14 claims-none but its check expression no longer holds (grep hits=0) :: grep=checkC3_report_FAIL\.md (R129)
+  id 15: FAIL  C11 id 15 claims-none but its check expression no longer holds (grepcount 0 vs 3) :: grepcount=所在节分布=3 (R129)
+  id 17: FAIL  C11 id 17 claims-none but its check expression no longer holds (grepcount 0 vs 2) :: grepcount=out_excl=2 (R129)
+  id 22: FAIL  C11 id 22 claims-none but its check expression no longer holds (rows=0) :: rows=1468 ✓(rows 1468 vs 1468) (R129)
+  id 26: FAIL  C11 id 26 claims-none but its check expression no longer holds (rows=0) :: rows=18712 ✓(rows 18712 vs 18712) (R129)
+  id 27: FAIL  C11 id 27 claims-none but its check expression no longer holds (rows=0) :: rows=1242 ✓(rows 1242 vs 1242) (R129)
+  id 28: FAIL  C11 id 28 claims-none but its check expression no longer holds (rows=0) :: rows=4518 ✓(rows 4518 vs 4518) (R129)
+  C11-R129 predicate fired: 12/12.  C7 companion FAIL also fires 12/12 (expected).
+
+## 10 ROUND / BACKGROUND RECORD
+- 卡面自报预算: 80 轮；本代理实际工具调用约 29 次；核心取证为一条 python3 命令（采集器）+ 一次
+  C11-R129 定点复核；未超预算，OVERTIME=否。
+- re-tool 无子代理级权威轮次读取命令（get_goal 仅 CR 不变量，compact_context 仅写入口）；
+  调度侧 re-tool 权威记录可能与本代理自计不同，均如实记录。
+- 后台进程：采集器一次前台运行（subprocess.run 均回收）；一次误触发的全库 rg（工具 ID
+  bdrzin2oz）已按精确 task ID 经 TaskStop 终止，未使用 pkill / kill $(pgrep -f)；
+  收口 ps 未见本卡孤儿（仅见主会话 claude 进程，非本卡派生）。

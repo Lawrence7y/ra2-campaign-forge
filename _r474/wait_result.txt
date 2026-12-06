@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2564,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 31,
+      "elapsed_sec": 521,
+      "elapsed_min": 8.68,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 8.68' vs 预算 8.0']",
+      "result": "R474 Card A（HeapDestroy 槽 0x7E1190）静态取证完成，产物已写入 `_r474/`：`cardA_forensic.py`、`cardA_evidence.txt`、`cardA_summary.md`。\n\n## 核心结论\n\n**槽身份**：独立解析导入目录证明 `KERNEL32.dll` 描述符 `FirstThunkRVA=0x003E10D0`，`idx=48`，算术 `0x400000+0x3E10D0+48*4 = 0x7E1190` 精确命中；INT[48] Hint/Name RVA `0x7940F8`，API 名 `HeapDestroy`（hint 413），IAT 原始值指向同一 Hint/Name。pefile 交叉核对一致。\n\n**锚点扫描**：裸锚 `ff1590117e00` 全镜像精确命中 2 处（VA `0x7CF6E0`、`0x7CF759`）；错锚 +1/+2、末字节 01、deadbeef 三类反控均为 0；正控 `ff157c127e00` HeapFree 命中 4 处。\n\n**调用点结构**：两处 call 均压入同一状态全局 `dword[0xB78B9C]`（即 `0x7CF6C2` HeapCreate 返回值），且均无 EAX 写回消费；但分别位于两个不同函数路径——`0x7CF6E0` 属 `0x7CF6B1` 起的失败清理子函数，`0x7CF759` 属 `0x7CF6ED` 起的持久化销毁函数。窗口内分别共现 HeapCreate 与 HeapAlloc。\n\n**判定 H2**：引用分布在不同函数（函数入口不相交），虽共享同一状态全局但不在同一销毁函数路径。`disasm_lite` 分块（64KB、62 块、6958 条 E8 call）未发现指向这两个内部入口的 E8 交叉引用。\n\n**静态不可判定**：运行期 HANDLE 取值、堆对象是否真实销毁、分支可达性、全局运行期值。\n\n轮次：自报 26 轮（含脚本调试），预算 80，无 OVERTIME；未启动后台进程，收口时无孤儿进程。所有数字均为实测，未改任何受保护文件。",
+      "error": null
+    },
+    {
+      "task_id": 2565,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 14,
+      "elapsed_sec": 826,
+      "elapsed_min": 13.77,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 13.77' vs 预算 8.0']",
+      "result": "任务完成。所有产物已写入 `_r474/`，未修改任何禁改文件，无孤儿进程。\n\n## 交付摘要\n\n**EXE 身份**：长度 4825360、SHA-256 `73201cc0...f67476` 均与卡片预期一致。\n\n**VirtualProtect 槽（独立手工解析，未用预填槽号）**：\n- KERNEL32.dll VirtualProtect：idx=0, hint=707\n- OFT=`0x793150`, FT=`0x3E10D0`\n- 名称表原始字节 `c3025669727475616c50726f7465637400`\n- **实测 IAT 槽 VA=`0x7E10D0`**，裸锚 `ff15d0107e00`\n\n**全镜像扫描 + 正反控**：\n- VirtualProtect 裸锚**精确命中 0 处**（VA 清单为空）\n- 错锚 +1/+2、末字节 01、deadbeef 三类反控均 0 命中\n- 正控 `ff157c127e00` 命中 4 处（VAs `0x7C9428/7CFAAC/7CFEA9/7D034F`）→ 扫描可靠\n- 对照裸锚：VirtualAlloc `ff1594127e00` 命中 2 处、VirtualFree `ff1590127e00` 命中 1 处\n\n**E8 交叉引用**（disasm_lite 8KB 分块，64072 个 call 站点）：VP/VA/VF 裸锚 0x80 窗口内均无共现。\n\n**结论 H3**：VirtualProtect 的 `ff15 + IAT` 裸锚在全镜像零命中，不存在直接 `ff15` 调用点；静态字节不足以把 VirtualProtect 绑定到具体调用链，无法用 H1/H2 判别。运行期保护属性效果、参数状态域重叠、调用可达性均静态不可判定。\n\n**门禁现态（只读）**：`check_disc.py` rc=0，FAIL 行 1、unpinned 行 1、C7/C11 NOTE 行 7；C7 字面 25 行、C11 字面 25 行、R137 FAIL 描述 20 行。C11b 实测 12 个 claims-none id：`[3,4,11,12,13,14,15,17,22,26,27,28]`；C7b 仍有三形状零行。R137 描述已过期（现态仅 1 FAIL）。\n\n**轮次记录**：卡面自报 80 轮；执行器实际 10 轮（含 3 次 OOM 诊断、1 次最小探针、1 次部分完整运行、1 次补齐），re-tool 权威计数可能不同；无 OVERTIME；未启动后台进程，收口无孤儿。\n\n**产物**：\n- `_r474/cardB_forensic.py` — 取证脚本\n- `_r474/cardB_evidence.txt` — 证据全文（168 行）\n- `_r474/cardB_summary.md` — 可复算摘要",
+      "error": null
+    }
+  ]
+}

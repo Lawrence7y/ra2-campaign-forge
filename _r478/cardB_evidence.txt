@@ -1,0 +1,362 @@
+=== SECTION 1: PE / import descriptor enumeration (manual OFT walk) ===
+file=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+size=4825360
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase=0x400000
+sections (name, RVA, VSize, RawPtr, RawSize):
+  .text    RVA=0x00001000 VA=0x00401000 VSize=0x3DF38D RawPtr=0x1000 RawSize=0x3E0000
+  .rdata   RVA=0x003E1000 VA=0x007E1000 VSize=0x30074 RawPtr=0x3E1000 RawSize=0x31000
+  .data    RVA=0x00412000 VA=0x00812000 VSize=0x367BE4 RawPtr=0x412000 RawSize=0x6C000
+  .rsrc    RVA=0x0077A000 VA=0x00B7A000 VSize=0x18128 RawPtr=0x47E000 RawSize=0x19000
+  .detour  RVA=0x00793000 VA=0x00B93000 VSize=0x2718 RawPtr=0x497000 RawSize=0x3000
+KERNEL32.dll descriptor: OFT_RVA=0x793150 FT_RVA(FirstThunk)=0x3E10D0
+OFT total entries (terminator excluded) = 162
+FT total entries (pefile cross-check) = 162
+idx63/64/65 neighborhood with negative controls:
+  idx=62 name=InterlockedIncrement hint=0x1B0 OFT_val=0x7941F0 OFT_entry_off=0x497248
+       IBN_rva=0x7941F0 IBN_file_off=0x4981F0 IBN_raw=b001496e7465726c6f636b6564496e6372656d656e7400
+       FT_off=0x3E11C8 FT_val=0x40F990 IAT_VA=0x7E11C8
+  idx=63 name=InterlockedDecrement hint=0x1AD OFT_val=0x794208 OFT_entry_off=0x49724C
+       IBN_rva=0x794208 IBN_file_off=0x498208 IBN_raw=ad01496e7465726c6f636b656444656372656d656e7400
+       FT_off=0x3E11CC FT_val=0x40F978 IAT_VA=0x7E11CC
+  idx=64 name=GetCurrentThreadId hint=0xFA OFT_val=0x794220 OFT_entry_off=0x497250
+       IBN_rva=0x794220 IBN_file_off=0x498220 IBN_raw=fa0047657443757272656e74546872656164496400
+       FT_off=0x3E11D0 FT_val=0x40F962 IAT_VA=0x7E11D0
+  idx=65 name=QueryPerformanceCounter hint=0x206 OFT_val=0x794236 OFT_entry_off=0x497254
+       IBN_rva=0x794236 IBN_file_off=0x498236 IBN_raw=06025175657279506572666f726d616e6365436f756e74657200
+       FT_off=0x3E11D4 FT_val=0x40F948 IAT_VA=0x7E11D4
+  idx=66 name=QueryPerformanceFrequency hint=0x207 OFT_val=0x794250 OFT_entry_off=0x497258
+       IBN_rva=0x794250 IBN_file_off=0x498250 IBN_raw=07025175657279506572666f726d616e63654672657175656e637900
+       FT_off=0x3E11D8 FT_val=0x40F92C IAT_VA=0x7E11D8
+HeapFree indices found = [107] (name-positive control)
+  idx=107 name=HeapFree hint=0x19F OFT_val=0x79452E OFT_entry_off=0x4972FC
+       IBN_rva=0x79452E IBN_file_off=0x49852E IBN_raw=9f01486561704672656500
+       FT_off=0x3E127C FT_val=0x410C64 IAT_VA=0x7E127C
+GetCurrentThreadId indices = [64]
+derived IAT_VA = ImageBase + FT(0x3E10D0) + idx(64)*4 = 0x7E11D0
+derived naked anchor = ff15 + little-endian(IAT_VA) = ff15d0117e00
+background-claimed IAT VA=0x7E11D0, anchor=ff15d0117e00 -> MATCH=True
+
+=== SECTION 2: raw-file anchor scan + controls ===
+anchor=ff15d0117e00 raw hits=5
+  off=0x11B3B rva=0x11B3B va=0x411B3B section=.text bytes=ff15d0117e00
+  off=0xC90D0 rva=0xC90D0 va=0x4C90D0 section=.text bytes=ff15d0117e00
+  off=0x2BB9D2 rva=0x2BB9D2 va=0x6BB9D2 section=.text bytes=ff15d0117e00
+  off=0x3D13C5 rva=0x3D13C5 va=0x7D13C5 section=.text bytes=ff15d0117e00
+  off=0x3D1450 rva=0x3D1450 va=0x7D1450 section=.text bytes=ff15d0117e00
+anchor hit VA set = {0x411B3B, 0x4C90D0, 0x6BB9D2, 0x7D13C5, 0x7D1450}
+CTRL suffix+1 count=5 suffix+2 count=7 true-anchor count=5 self_consistent=True (suffixes are subsets of the true anchor by construction)
+CTRL mis-anchor-last01  pat=ff1500117e0001 count=0 first3=[] expect=ZERO result=PASS
+CTRL mis-anchor-last02  pat=ff1500117e0002 count=0 first3=[] expect=ZERO result=PASS
+CTRL deadbeef           pat=deadbeef count=0 first3=[] expect=ZERO result=PASS
+CTRL glob+1-anchor      pat=ff15e930b700 count=0 first3=[] expect=ZERO result=PASS
+CTRL HeapFree-idx107    pat=ff157c127e00 count=4 first3=['0x3c9428', '0x3cfaac', '0x3cfea9'] expect=NONZERO result=PASS
+SECTION2 discriminating controls all pass = True
+
+=== SECTION 3: chunked multi-start disasm_lite scan (<=64KB chunks) ===
+chunk starts = 0x401000, 0x411000, 0x411B33, 0x411B34, 0x411B35, 0x411B36, 0x411B37, 0x411B38, 0x411B39, 0x411B3A, 0x411B3B, 0x421000, 0x431000, 0x441000, 0x451000, 0x461000, 0x46F5A1, 0x46F5A2, 0x46F5A3, 0x46F5A4, 0x471000, 0x481000, 0x491000, 0x4A1000, 0x4B1000, 0x4C1000, 0x4C90C8, 0x4C90C9, 0x4C90CA, 0x4C90CB, 0x4C90CC, 0x4C90CD, 0x4C90CE, 0x4C90CF, 0x4C90D0, 0x4D1000, 0x4E1000, 0x4F1000, 0x501000, 0x511000, 0x521000, 0x531000, 0x541000, 0x551000, 0x561000, 0x571000, 0x581000, 0x591000, 0x5A1000, 0x5B1000, 0x5C1000, 0x5D1000, 0x5E1000, 0x5F1000, 0x601000, 0x611000, 0x621000, 0x631000, 0x641000, 0x651000, 0x661000, 0x671000, 0x681000, 0x691000, 0x6A1000, 0x6B1000, 0x6BB9CA, 0x6BB9CB, 0x6BB9CC, 0x6BB9CD, 0x6BB9CE, 0x6BB9CF, 0x6BB9D0, 0x6BB9D1, 0x6BB9D2, 0x6C1000, 0x6D1000, 0x6E1000, 0x6F1000, 0x701000, 0x711000, 0x721000, 0x731000, 0x741000, 0x751000, 0x761000, 0x771000, 0x781000, 0x791000, 0x7A1000, 0x7B1000, 0x7C1000, 0x7D1000, 0x7D13BD, 0x7D13BE, 0x7D13BF, 0x7D13C0, 0x7D13C1, 0x7D13C2, 0x7D13C3, 0x7D13C4, 0x7D13C5, 0x7D1448, 0x7D1449, 0x7D144A, 0x7D144B, 0x7D144C, 0x7D144D, 0x7D144E, 0x7D144F, 0x7D1450
+CHUNK start=0x401000 end=0x411000 bytes=65536 insns=25960 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411000 end=0x421000 bytes=65536 insns=23745 resync=0 hits=1 hitVAs=['0x411b3b']
+CHUNK start=0x411B33 end=0x421B33 bytes=65536 insns=23585 resync=0 hits=1 hitVAs=['0x411b3b']
+CHUNK start=0x411B34 end=0x421B34 bytes=65536 insns=1 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411B35 end=0x421B35 bytes=65536 insns=1 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411B36 end=0x421B36 bytes=65536 insns=0 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411B37 end=0x421B37 bytes=65536 insns=23586 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411B38 end=0x421B38 bytes=65536 insns=23585 resync=0 hits=1 hitVAs=['0x411b3b']
+CHUNK start=0x411B39 end=0x421B39 bytes=65536 insns=23585 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411B3A end=0x421B3A bytes=65536 insns=23585 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x411B3B end=0x421B3B bytes=65536 insns=23585 resync=0 hits=1 hitVAs=['0x411b3b']
+CHUNK start=0x421000 end=0x431000 bytes=65536 insns=22841 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x431000 end=0x441000 bytes=65536 insns=22921 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x441000 end=0x451000 bytes=65536 insns=20065 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x451000 end=0x461000 bytes=65536 insns=20849 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x461000 end=0x471000 bytes=65536 insns=18834 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x46F5A1 end=0x47F5A1 bytes=65536 insns=23302 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x46F5A2 end=0x47F5A2 bytes=65536 insns=23302 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x46F5A3 end=0x47F5A3 bytes=65536 insns=23301 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x46F5A4 end=0x47F5A4 bytes=65536 insns=23302 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x471000 end=0x481000 bytes=65536 insns=23359 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x481000 end=0x491000 bytes=65536 insns=17797 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x491000 end=0x4A1000 bytes=65536 insns=25657 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4A1000 end=0x4B1000 bytes=65536 insns=23334 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4B1000 end=0x4C1000 bytes=65536 insns=20966 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4C1000 end=0x4D1000 bytes=65536 insns=10417 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4C90C8 end=0x4D90C8 bytes=65536 insns=22726 resync=0 hits=1 hitVAs=['0x4c90d0']
+CHUNK start=0x4C90C9 end=0x4D90C9 bytes=65536 insns=22725 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4C90CA end=0x4D90CA bytes=65536 insns=22725 resync=0 hits=1 hitVAs=['0x4c90d0']
+CHUNK start=0x4C90CB end=0x4D90CB bytes=65536 insns=22724 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4C90CC end=0x4D90CC bytes=65536 insns=22725 resync=0 hits=1 hitVAs=['0x4c90d0']
+CHUNK start=0x4C90CD end=0x4D90CD bytes=65536 insns=22724 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4C90CE end=0x4D90CE bytes=65536 insns=22724 resync=0 hits=1 hitVAs=['0x4c90d0']
+CHUNK start=0x4C90CF end=0x4D90CF bytes=65536 insns=22724 resync=0 hits=1 hitVAs=['0x4c90d0']
+CHUNK start=0x4C90D0 end=0x4D90D0 bytes=65536 insns=22724 resync=0 hits=1 hitVAs=['0x4c90d0']
+CHUNK start=0x4D1000 end=0x4E1000 bytes=65536 insns=10987 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4E1000 end=0x4F1000 bytes=65536 insns=27065 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x4F1000 end=0x501000 bytes=65536 insns=20469 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x501000 end=0x511000 bytes=65536 insns=22990 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x511000 end=0x521000 bytes=65536 insns=15937 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x521000 end=0x531000 bytes=65536 insns=22506 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x531000 end=0x541000 bytes=65536 insns=23700 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x541000 end=0x551000 bytes=65536 insns=21324 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x551000 end=0x561000 bytes=65536 insns=23567 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x561000 end=0x571000 bytes=65536 insns=19176 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x571000 end=0x581000 bytes=65536 insns=20413 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x581000 end=0x591000 bytes=65536 insns=15751 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x591000 end=0x5A1000 bytes=65536 insns=18413 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x5A1000 end=0x5B1000 bytes=65536 insns=21304 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x5B1000 end=0x5C1000 bytes=65536 insns=16283 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x5C1000 end=0x5D1000 bytes=65536 insns=25171 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x5D1000 end=0x5E1000 bytes=65536 insns=23327 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x5E1000 end=0x5F1000 bytes=65536 insns=20382 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x5F1000 end=0x601000 bytes=65536 insns=22344 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x601000 end=0x611000 bytes=65536 insns=19659 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x611000 end=0x621000 bytes=65536 insns=19898 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x621000 end=0x631000 bytes=65536 insns=21893 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x631000 end=0x641000 bytes=65536 insns=24181 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x641000 end=0x651000 bytes=65536 insns=20994 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x651000 end=0x661000 bytes=65536 insns=23412 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x661000 end=0x671000 bytes=65536 insns=2917 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x671000 end=0x681000 bytes=65536 insns=23267 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x681000 end=0x691000 bytes=65536 insns=0 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x691000 end=0x6A1000 bytes=65536 insns=13401 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6A1000 end=0x6B1000 bytes=65536 insns=10748 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6B1000 end=0x6C1000 bytes=65536 insns=24068 resync=0 hits=1 hitVAs=['0x6bb9d2']
+CHUNK start=0x6BB9CA end=0x6CB9CA bytes=65536 insns=26635 resync=0 hits=1 hitVAs=['0x6bb9d2']
+CHUNK start=0x6BB9CB end=0x6CB9CB bytes=65536 insns=26636 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6BB9CC end=0x6CB9CC bytes=65536 insns=26635 resync=0 hits=1 hitVAs=['0x6bb9d2']
+CHUNK start=0x6BB9CD end=0x6CB9CD bytes=65536 insns=26636 resync=0 hits=1 hitVAs=['0x6bb9d2']
+CHUNK start=0x6BB9CE end=0x6CB9CE bytes=65536 insns=26636 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6BB9CF end=0x6CB9CF bytes=65536 insns=26636 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6BB9D0 end=0x6CB9D0 bytes=65536 insns=26637 resync=0 hits=1 hitVAs=['0x6bb9d2']
+CHUNK start=0x6BB9D1 end=0x6CB9D1 bytes=65536 insns=26637 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6BB9D2 end=0x6CB9D2 bytes=65536 insns=26636 resync=0 hits=1 hitVAs=['0x6bb9d2']
+CHUNK start=0x6C1000 end=0x6D1000 bytes=65536 insns=0 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6D1000 end=0x6E1000 bytes=65536 insns=19572 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6E1000 end=0x6F1000 bytes=65536 insns=4081 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x6F1000 end=0x701000 bytes=65536 insns=21280 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x701000 end=0x711000 bytes=65536 insns=10047 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x711000 end=0x721000 bytes=65536 insns=18769 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x721000 end=0x731000 bytes=65536 insns=4312 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x731000 end=0x741000 bytes=65536 insns=21029 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x741000 end=0x751000 bytes=65536 insns=22344 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x751000 end=0x761000 bytes=65536 insns=22570 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x761000 end=0x771000 bytes=65536 insns=23588 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x771000 end=0x781000 bytes=65536 insns=22897 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x781000 end=0x791000 bytes=65536 insns=20860 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x791000 end=0x7A1000 bytes=65536 insns=680 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7A1000 end=0x7B1000 bytes=65536 insns=20564 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7B1000 end=0x7C1000 bytes=65536 insns=25312 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7C1000 end=0x7D1000 bytes=65536 insns=7002 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7D1000 end=0x7E038D bytes=62349 insns=12918 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13BD end=0x7E038D bytes=61392 insns=12563 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13BE end=0x7E038D bytes=61391 insns=12562 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13BF end=0x7E038D bytes=61390 insns=12561 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13C0 end=0x7E038D bytes=61389 insns=12562 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13C1 end=0x7E038D bytes=61388 insns=12561 resync=0 hits=1 hitVAs=['0x7d1450']
+CHUNK start=0x7D13C2 end=0x7E038D bytes=61387 insns=12561 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13C3 end=0x7E038D bytes=61386 insns=12560 resync=0 hits=1 hitVAs=['0x7d1450']
+CHUNK start=0x7D13C4 end=0x7E038D bytes=61385 insns=12560 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D13C5 end=0x7E038D bytes=61384 insns=12559 resync=0 hits=2 hitVAs=['0x7d13c5', '0x7d1450']
+CHUNK start=0x7D1448 end=0x7E038D bytes=61253 insns=1 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7D1449 end=0x7E038D bytes=61252 insns=12515 resync=0 hits=1 hitVAs=['0x7d1450']
+CHUNK start=0x7D144A end=0x7E038D bytes=61251 insns=12514 resync=0 hits=1 hitVAs=['0x7d1450']
+CHUNK start=0x7D144B end=0x7E038D bytes=61250 insns=12513 resync=0 hits=1 hitVAs=['0x7d1450']
+CHUNK start=0x7D144C end=0x7E038D bytes=61249 insns=0 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7D144D end=0x7E038D bytes=61248 insns=0 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7D144E end=0x7E038D bytes=61247 insns=12513 resync=0 hits=0 hitVAs=[]
+CHUNK start=0x7D144F end=0x7E038D bytes=61246 insns=12513 resync=0 hits=1 hitVAs=['0x7d1450']
+CHUNK start=0x7D1450 end=0x7E038D bytes=61245 insns=12512 resync=0 hits=1 hitVAs=['0x7d1450']
+lite scan hit VA set = {0x411B3B, 0x4C90D0, 0x6BB9D2, 0x7D13C5, 0x7D1450}
+raw anchor hit VA set = {0x411B3B, 0x4C90D0, 0x6BB9D2, 0x7D13C5, 0x7D1450}
+SET EQUALITY lite==raw = True (multi-start union; single 64KB grid misses mid-instruction boundaries such as 0x4C90D0 at chunk start 0x4C9000)
+  lite-only = []
+  raw-only  = []
+background-claimed sites = {0x411B3B,0x4C90D0,0x6BB9D2,0x7D13C5,0x7D1450}
+MATCH background = True
+
+=== SECTION 4: direct xref scan for global 0xB730E8 ===
+target global VA=0xB730E8 bytes=e830b700
+PATTERN cmp eax,[glob] pat=3b05e830b700 count=1 offs=['0xc90d6']
+PATTERN mov moffs32,eax pat=a3e830b700 count=1 offs=['0x2bb9d8']
+broad literal 0xB730E8 byte occurrences in file = 2
+  raw occurrence off=0xC90D8 rva=0xC90D8 va=0x4C90D8 section=.text ctx=ff15d0117e003b05e830b700741168b0218200e8
+  raw occurrence off=0x2BB9D9 rva=0x2BB9D9 va=0x6BB9D9 section=.text ctx=00ff15d0117e00a3e830b7006898000000687c06
+VERIFY pattern@0x4C90D6 desc=cmp eax,[glob] first_ins=cmp eax, dword ptr [0xb730e8] valid_modrm_ref=True
+VERIFY pattern@0x6BB9D8 desc=mov moffs32,eax first_ins=mov dword ptr [0xb730e8], eax valid_modrm_ref=True
+DETAIL-SITE call@0x411B3B:
+   0x411B3B: call     dword ptr [0x7e11d0]
+   0x411B41: push     eax
+   0x411B42: push     0x817a20
+   0x411B47: call     0x4068e0
+   0x411B4C: add      esp, 8
+   0x411B4F: call     0x407000
+   0x411B54: test     eax, eax
+   0x411B56: je       0x411cd4
+   0x411B5C: xor      eax, eax
+   0x411B5E: mov      ecx, 0x887778
+   0x411B63: cmp      byte ptr [ecx], 0
+   0x411B66: je       0x411b77
+DETAIL-SITE call@0x4C90D0:
+   0x4C90D0: call     dword ptr [0x7e11d0]
+   0x4C90D6: cmp      eax, dword ptr [0xb730e8]
+   0x4C90DC: je       0x4c90ef
+   0x4C90DE: push     0x8221b0
+   0x4C90E3: call     0x4068e0
+   0x4C90E8: add      esp, 4
+   0x4C90EB: xor      eax, eax
+   0x4C90ED: pop      ecx
+   0x4C90EE: ret      
+   0x4C90EF: push     0x82219c
+   0x4C90F4: call     0x4068e0
+   0x4C90F9: add      esp, 4
+DETAIL-SITE call@0x6BB9D2:
+   0x6BB9D2: call     dword ptr [0x7e11d0]
+   0x6BB9D8: mov      dword ptr [0xb730e8], eax
+   0x6BB9DD: push     0x98
+   0x6BB9E2: push     0x67c
+   0x6BB9E7: push     0x840f5c
+   0x6BB9EC: call     0x4068e0
+   0x6BB9F1: push     0x4c
+   0x6BB9F3: push     0x67d
+   0x6BB9F8: push     0x840f5c
+   0x6BB9FD: call     0x4068e0
+   0x6BBA02: push     0x4c
+   0x6BBA04: push     0x67e
+DETAIL-SITE call@0x7D13C5:
+   0x7D13C5: call     dword ptr [0x7e11d0]
+   0x7D13CB: or       dword ptr [esi + 4], 0xffffffff
+   0x7D13CF: push     1
+   0x7D13D1: mov      dword ptr [esi], eax
+   0x7D13D3: pop      eax
+   0x7D13D4: pop      esi
+   0x7D13D5: ret      
+   0x7D13D6: xor      eax, eax
+   0x7D13D8: pop      esi
+   0x7D13D9: ret      
+   0x7D13DA: call     0x7cd989
+   0x7D13DF: mov      eax, dword ptr [0x87c7a8]
+DETAIL-SITE call@0x7D1450:
+   0x7D1450: call     dword ptr [0x7e11d0]
+   0x7D1456: or       dword ptr [esi + 4], 0xffffffff
+   0x7D145A: mov      dword ptr [esi], eax
+   0x7D145C: jmp      0x7d1466
+   0x7D145E: push     0x10
+   0x7D1460: call     0x7cd917
+   0x7D1465: pop      ecx
+   0x7D1466: push     edi
+   0x7D1467: call     dword ptr [0x7e12b4]
+   0x7D146D: mov      eax, esi
+   0x7D146F: pop      edi
+   0x7D1470: pop      esi
+verified global-ref sites = [(5017814, 'cmp', 'eax, dword ptr [0xb730e8]', 'read'), (7059928, 'mov', 'dword ptr [0xb730e8], eax', 'write')]
+write-like sites = ['0x6bb9d8']
+read-like sites  = ['0x4c90d6']
+SINGLE-WRITE + SINGLE-READ hypothesis (strict) = True
+  note: 0xB730E8 appears in exactly two instructions: cmp eax,[0xB730E8] (modrm 3B 05)
+        @0x4C90D6 and mov [0xB730E8],eax (moffs A3) @0x6BB9D8. There are NO other raw
+        4-byte literal occurrences in the entire file (broad scan count=2), so no
+        displacement/data coincidence needs exclusion beyond these two verified sites.
+        Static decode cannot prove no other code writes the same address via computed
+        pointers; that remains a runtime/win-main question.
+
+=== SECTION 5: per-call-site detail decode, EAX domain, function boundaries ===
+H1 = GetCurrentThreadId returns are cached to global 0xB730E8 (single writer @0x6BB9D8).
+H2 = The cmp@0x4C90D6 reads that cache; write+read form a pair.
+H3 = Other call sites consume EAX directly (store into [esi]/[esi+4]) without global caching.
+--- site 0x411B3B ---
+  0x411B3B: call     dword ptr [0x7e11d0] | bytes=ff15d0117e00
+  0x411B41: push     eax | bytes=50
+  0x411B42: push     0x817a20 | bytes=68207a8100
+  0x411B47: call     0x4068e0 | bytes=e8944dffff
+  0x411B4C: add      esp, 8 | bytes=83c408
+  0x411B4F: call     0x407000 | bytes=e8ac54ffff
+  0x411B54: test     eax, eax | bytes=85c0
+  0x411B56: je       0x411cd4 | bytes=0f8478010000
+  0x411B5C: xor      eax, eax | bytes=33c0
+  0x411B5E: mov      ecx, 0x887778 | bytes=b978778800
+  0x411B63: cmp      byte ptr [ecx], 0 | bytes=803900
+  0x411B66: je       0x411b77 | bytes=740f
+  0x411B68: add      ecx, 0xbc | bytes=81c1bc000000
+  0x411B6E: inc      eax | bytes=40
+  nearest preceding ret within 256B = 0x411aff; distance=60
+  EAX-consuming instructions in first 4 after call = ['push eax']
+--- site 0x4C90D0 ---
+  0x4C90D0: call     dword ptr [0x7e11d0] | bytes=ff15d0117e00
+  0x4C90D6: cmp      eax, dword ptr [0xb730e8] | bytes=3b05e830b700
+  0x4C90DC: je       0x4c90ef | bytes=7411
+  0x4C90DE: push     0x8221b0 | bytes=68b0218200
+  0x4C90E3: call     0x4068e0 | bytes=e8f8d7f3ff
+  0x4C90E8: add      esp, 4 | bytes=83c404
+  0x4C90EB: xor      eax, eax | bytes=33c0
+  0x4C90ED: pop      ecx | bytes=59
+  0x4C90EE: ret       | bytes=c3
+  0x4C90EF: push     0x82219c | bytes=689c218200
+  0x4C90F4: call     0x4068e0 | bytes=e8e7d7f3ff
+  0x4C90F9: add      esp, 4 | bytes=83c404
+  0x4C90FC: call     0x4c84e0 | bytes=e8dff3ffff
+  0x4C9101: cmp      eax, 0x481 | bytes=3d81040000
+  nearest preceding ret within 256B = 0x4c8fdb; distance=245
+  EAX-consuming instructions in first 4 after call = ['cmp eax, dword ptr [0xb730e8]']
+--- site 0x6BB9D2 ---
+  0x6BB9D2: call     dword ptr [0x7e11d0] | bytes=ff15d0117e00
+  0x6BB9D8: mov      dword ptr [0xb730e8], eax | bytes=a3e830b700
+  0x6BB9DD: push     0x98 | bytes=6898000000
+  0x6BB9E2: push     0x67c | bytes=687c060000
+  0x6BB9E7: push     0x840f5c | bytes=685c0f8400
+  0x6BB9EC: call     0x4068e0 | bytes=e8efaed4ff
+  0x6BB9F1: push     0x4c | bytes=6a4c
+  0x6BB9F3: push     0x67d | bytes=687d060000
+  0x6BB9F8: push     0x840f5c | bytes=685c0f8400
+  0x6BB9FD: call     0x4068e0 | bytes=e8deaed4ff
+  0x6BBA02: push     0x4c | bytes=6a4c
+  0x6BBA04: push     0x67e | bytes=687e060000
+  0x6BBA09: push     0x840f5c | bytes=685c0f8400
+  0x6BBA0E: call     0x4068e0 | bytes=e8cdaed4ff
+  nearest preceding ret within 256B = 0x6bb98e; distance=68
+  EAX-consuming instructions in first 4 after call = ['mov dword ptr [0xb730e8], eax']
+--- site 0x7D13C5 ---
+  0x7D13C5: call     dword ptr [0x7e11d0] | bytes=ff15d0117e00
+  0x7D13CB: or       dword ptr [esi + 4], 0xffffffff | bytes=834e04ff
+  0x7D13CF: push     1 | bytes=6a01
+  0x7D13D1: mov      dword ptr [esi], eax | bytes=8906
+  0x7D13D3: pop      eax | bytes=58
+  0x7D13D4: pop      esi | bytes=5e
+  0x7D13D5: ret       | bytes=c3
+  0x7D13D6: xor      eax, eax | bytes=33c0
+  0x7D13D8: pop      esi | bytes=5e
+  0x7D13D9: ret       | bytes=c3
+  0x7D13DA: call     0x7cd989 | bytes=e8aac5ffff
+  0x7D13DF: mov      eax, dword ptr [0x87c7a8] | bytes=a1a8c78700
+  0x7D13E4: cmp      eax, -1 | bytes=83f8ff
+  0x7D13E7: je       0x7d13f7 | bytes=740e
+  nearest preceding ret within 256B = 0x7d1385; distance=64
+  EAX-consuming instructions in first 4 after call = ['mov dword ptr [esi], eax']
+--- site 0x7D1450 ---
+  0x7D1450: call     dword ptr [0x7e11d0] | bytes=ff15d0117e00
+  0x7D1456: or       dword ptr [esi + 4], 0xffffffff | bytes=834e04ff
+  0x7D145A: mov      dword ptr [esi], eax | bytes=8906
+  0x7D145C: jmp      0x7d1466 | bytes=eb08
+  0x7D145E: push     0x10 | bytes=6a10
+  0x7D1460: call     0x7cd917 | bytes=e8b2c4ffff
+  0x7D1465: pop      ecx | bytes=59
+  0x7D1466: push     edi | bytes=57
+  0x7D1467: call     dword ptr [0x7e12b4] | bytes=ff15b4127e00
+  0x7D146D: mov      eax, esi | bytes=8bc6
+  0x7D146F: pop      edi | bytes=5f
+  0x7D1470: pop      esi | bytes=5e
+  0x7D1471: ret       | bytes=c3
+  0x7D1472: mov      eax, dword ptr [0x87c7a8] | bytes=a1a8c78700
+  nearest preceding ret within 256B = 0x7d140a; distance=70
+  EAX-consuming instructions in first 4 after call = ['mov dword ptr [esi], eax']
+
+JUDGMENTS:
+H1: SUPPORTED by static evidence: exactly one mov [0xB730E8],eax-like write adjacent to
+    call@0x6BB9D2 (detail decode above), no other verified writer.
+H2: SUPPORTED by static evidence: cmp eax,[0xB730E8] adjacent to call@0x4C90D0;
+    the two sites are the only verified direct refs to the global.
+H3: SUPPORTED by static evidence: call@0x7D13C5 and call@0x7D1450 store EAX into
+    [esi] (with [esi+4] set to -1), and call@0x411B3B passes EAX as push eax to a
+    helper at 0x4068E0; none of these writes the global.
+LIMITS: win-main runtime is required to obtain actual thread-ID values, confirm the
+    cache is coherent across threads, and verify function-boundary/callee-saved context;
+    static x86 decode alone cannot prove dynamic single-writer exclusivity or values.

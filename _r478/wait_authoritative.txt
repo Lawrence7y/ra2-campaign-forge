@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2576,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 46,
+      "elapsed_sec": 428,
+      "elapsed_min": 7.13,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R478 执行卡 A 已完成。三个产物全部位于 `_r478/`，脚本独立重跑退出码 0，所有断言通过。\n\n## 关键实测结果\n\n**导入表核验**：KERNEL32!WaitForMultipleObjects 位于 idx 27，hint `0x2CC`，OFT RVA `0x793150`，FT RVA `0x3E10D0`，IAT VA `0x7E113C`。注意 FT[27] 原始槽为 `0x40FDD8`（预解析 VA 形式，非 RVA），且 `IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT=0`。\n\n**裸锚与扫描闭合**：`ff153c117e00` 在 `.text` 内 3 处命中（`0x664639`/`0x787E21`/`0x787F23`）。分块多起点 `disasm_lite` 得到同一集合，`disasm−raw=0`、`raw−disasm=0`。对齐起点在 `~0x66301c` 被 HLT 截断，已用定向 resync 覆盖。\n\n**判定 H2（多处真实调用）**：3 处均为真实 `ff15` call，且每处都有显式 `WAIT_TIMEOUT(0x102)` 消费分支。\n\n**与调度卡提示不符的实测事实**：卡面提示 `bWaitAll=1, dwMilliseconds=0x12` 未被字节证实。实际 cdecl 参数（右→左压栈）为：\n- `0x664639`：bWaitAll=ecx, dwMilliseconds=0, lpHandles=esi, **nCount=1**\n- `0x787E21`/`0x787F23`：bWaitAll=0x14(TRUE), dwMilliseconds=0, lpHandles=0xB73684, **nCount=0x12(18)**\n\n**函数入口/xref**：`0x664610` 有 4 个已验证 E8 调用；`0x787E21`/`0x787F23` 无稳定 prologue 入口可达，已明确标记 STILL-MISSING 并说明原因（非标准 push-args-only 函数体）。",
+      "error": null
+    },
+    {
+      "task_id": 2577,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 23,
+      "elapsed_sec": 325,
+      "elapsed_min": 5.42,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R478 执行卡 B 完成。三个产物已写入 `_r478/`，未触碰任何其它文件。\n\n## 交付物\n\n| 文件 | 说明 |\n|---|---|\n| `_r478/cardB_forensic.py` | 可独立重跑的取证脚本，自带正反控自测 |\n| `_r478/cardB_evidence.txt` | 脚本完整 stdout（362 行），重复运行哈希一致 |\n| `_r478/cardB_summary.md` | 中文总结，全部数字来自实测 |\n\n## 核心结论\n\n1. **导入表**：手工遍历 KERNEL32 OFT（162 项），GetCurrentThreadId idx=64/hint=0xFA，独立算出 IAT VA `0x7E11D0`、裸锚 `ff15d0117e00`，与背景口径一致。HeapFree 名称正控 idx=107。\n2. **裸锚搜索**：5 处命中全部在 `.text`（`0x411B3B`/`0x4C90D0`/`0x6BB9D2`/`0x7D13C5`/`0x7D1450`）；判别性反控（末字节 01/02、deadbeef、glob+1）全为 0，HeapFree 正控 4 处 —— PASS。\n3. **分块 lite 扫描**：64KB 分块 + 命中点多起点重同步，111 块 resync 全为 0；站点集合与裸锚**完全相等**。发现单一 64KB 网格会在 `0x4C9000` 切在指令中间漏掉 `0x4C90D0`，多起点修复了该盲点。\n4. **全局交叉引用**：0xB730E8 全文件仅 2 处字面量——`0x4C90D6: cmp eax,[glob]`（读）与 `0x6BB9D8: mov [glob],eax`（写，moffs A3 形式）。**严格单写单读假设成立**。\n5. **H1/H2/H3 均由静态证据充分支撑**；线程 ID 实际值、跨线程缓存一致性、间接寻址改写可能、完整控制流边界需 win-main 运行期确认。\n\n脚本语法校验通过、可重复执行且输出稳定；`git status` 确认无越界改动。",
+      "error": null
+    }
+  ]
+}

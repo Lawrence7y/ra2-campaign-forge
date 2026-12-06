@@ -1,0 +1,22 @@
+# S473-R473-A cardA summary (recomputable)
+
+- EXE: `/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe`
+- length: 4825360
+- sha256: `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`
+- slot: idx=113 name=VirtualAlloc hint=0x2BB OFT=0x793150 FT=0x3E10D0 IAT=0x7E1294
+- slot Name bytes: `5669727475616c416c6c6f63`
+- anchor TARGET count=2 VAs=0x7CFE92, 0x7CFF1E
+- control TARGET_CALL_ff1594127e00 count=2
+- control MISMATCH_plus1_ff1595127e00 count=0
+- control MISMATCH_plus2_ff1596127e00 count=0
+- control LASTBYTE_01_ff1594127e01 count=0
+- control DEADBEEF_deadbeef count=0
+- control POSITIVE_HeapFree_ff157c127e00 count=4
+- per-hit prologues: NOT_FOUND, 0x7CFECD
+- EAX use kinds: test, test
+- EAX writeback domains: TEST, TEST
+- xrefs to candidates: 0x7CFE92=0, 0x7CFECD=0, 0x7CFF1E=0
+- verdict: **H2** — prologue not resolved for all hits within 0x300 window (['NOT_FOUND', '0x7CFECD']), function identity via prologue not fully established by window rule; but hit1 RET at 0x7CFECC immediately followed by prologue 0x7CFECD for hit2 proves two separate adjacent functions; neither call stores the returned pointer to a shared state domain (both only test/discard EAX); hit1 function ends with RET at 0x7CFECC immediately followed by prologue 0x7CFECD: two adjacent functions
+- static undecidable: runtime parameter values
+- evidence: `/home/t628/projects/ra2-campaign-forge/_r473/cardA_evidence.txt`
+- script: `/home/t628/projects/ra2-campaign-forge/_r473/cardA_forensic.py`

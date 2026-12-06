@@ -1,0 +1,198 @@
+=== [ENV] ===
+pe_path=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+file_size=4825360
+file_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+image_base=0x00400000 entry_point=0x007cd80f
+capstone/pefile versions printed via modules: capstone=5.0.7 pefile=2024.8.26
+text_sec VA=0x00401000 VSize=003df38d RawPtr=00001000 RawSize=003e0000
+section .text    VA=0x00401000 RawPtr=00001000 RawSize=003e0000
+section .rdata   VA=0x007e1000 RawPtr=003e1000 RawSize=00031000
+section .data    VA=0x00812000 RawPtr=00412000 RawSize=0006c000
+section .rsrc    VA=0x00b7a000 RawPtr=0047e000 RawSize=00019000
+section .detour  VA=0x00b93000 RawPtr=00497000 RawSize=00003000
+
+=== [IMPORT_TABLE] ===
+dll=KERNEL32.dll descriptor OriginalFirstThunk=0x00793150 FirstThunk=0x003e10d0 TimeDateStamp=00000000
+manually walked entries=162
+first 8 entries (idx/hint/name/IAT VA):
+  idx=000 hint=707  VirtualProtect               IAT=0x007e10d0
+  idx=001 hint=349  GetSystemTime                IAT=0x007e10d4
+  idx=002 hint=397  GlobalMemoryStatus           IAT=0x007e10d8
+  idx=003 hint=68   CreateProcessA               IAT=0x007e10dc
+  idx=004 hint=87   DeleteFileA                  IAT=0x007e10e0
+  idx=005 hint=355  GetTempFileNameA             IAT=0x007e10e4
+  idx=006 hint=381  GetWindowsDirectoryA         IAT=0x007e10e8
+  idx=007 hint=366  GetTimeFormatA               IAT=0x007e10ec
+neighbours of GetTickCount:
+  idx=025 hint=710  VirtualQuery                 IAT=0x007e1134 
+  idx=026 hint=365  GetTickCount                 IAT=0x007e1138 <<< TARGET
+  idx=027 hint=716  WaitForMultipleObjects       IAT=0x007e113c 
+TARGET=GetTickCount idx=26 hint=365 OFT_val=0x00793f6a FT_val=0x0040fbd8 pefile_imp.address=0x007e1138
+derived IAT VA=0x007e1138  bare anchor bytes=38 11 7e 00
+IAT-VA-independent check: ImageBase(0x00400000)+FirstThunk(0x003e10d0)+idx*4(104)=0x007e1138
+
+=== [SELFTEST] ===
+backend=disasm_lite (streaming generator; no full detail=True list)
+POS synthetic ff15+anchor: search_hits=1 lite_call_count=1 lite_call_mnem=call decoded_target=0x007e1138
+NEG synthetic wrong+1 anchor: raw_hits=1
+DETAIL synthetic call: mnem=call op=dword ptr [0x7e1138]
+
+=== [RAW_ANCHOR_HITS] ===
+bare anchor 38 11 7e 00 raw-file hit count=7
+  off=0012fdf0 va=0x0052fdf0 section=.text    bytes=ff 15 38 11 7e 00 a3 94
+  off=002081ce va=0x006081ce section=.text    bytes=8b 1d 38 11 7e 00 ff d3
+  off=0020a9d4 va=0x0060a9d4 section=.text    bytes=ff 15 38 11 7e 00 8b d5
+  off=0021579b va=0x0061579b section=.text    bytes=ff 15 38 11 7e 00 8b 96
+  off=00215c69 va=0x00615c69 section=.text    bytes=ff 15 38 11 7e 00 8b 96
+  off=003958b7 va=0x007958b7 section=.text    bytes=ff 15 38 11 7e 00 50 ff
+  off=003c849c va=0x007c849c section=.text    bytes=ff 25 38 11 7e 00 ff 25
+raw 6-byte 'ff15+anchor' pattern hits=5  (VA list follows)
+  off=0012fdee va=0x0052fdee section=.text
+  off=0020a9d2 va=0x0060a9d2 section=.text
+  off=00215799 va=0x00615799 section=.text
+  off=00215c67 va=0x00615c67 section=.text
+  off=003958b5 va=0x007958b5 section=.text
+
+=== [CONTROLS] ===
+anchor+1 wrong                     needle=39 11 7e 00 count=0 
+anchor+2 wrong                     needle=3a 11 7e 00 count=0 
+last-byte-01 wrong                 needle=38 11 7e 01 count=0 
+deadbeef control                   needle=ef be ad de count=0 
+HeapFree bare anchor POS control   needle=7c 12 7e 00 count=6 first_off=003c942a,003cf6f9,003cfaae,003cfeab,003d0351,003dce64
+
+=== [LITE_SWEEP] ===
+swept .text VA=0x00401000..0x007e1000 bytes=4063232 with backend=disasm_lite (64KB multi-origin resync)
+blocks touched=62 of 62 ; distinct lite insns=1198194
+all 'call' instructions decoded=80685 ; ff15 indirect calls=3230
+ff15 target == 0x007e1138 : 4 sites
+  VA=0x0052fdee size=6 call dword ptr [0x7e1138]
+  VA=0x0060a9d2 size=6 call dword ptr [0x7e1138]
+  VA=0x00615799 size=6 call dword ptr [0x7e1138]
+  VA=0x00615c67 size=6 call dword ptr [0x7e1138]
+per-site independent lite decode of all raw ff15+anchor sites:
+  0x0052fdee -> call dword ptr [0x7e1138]
+  0x0060a9d2 -> call dword ptr [0x7e1138]
+  0x00615799 -> call dword ptr [0x7e1138]
+  0x00615c67 -> call dword ptr [0x7e1138]
+  0x007958b5 -> call dword ptr [0x7e1138]
+verified ff15 call sites (lite decoded target == 0x007e1138) = 5
+lite block-scan hit set == raw text ff15+anchor VA set ? False
+  blockscan_only=[]
+  raw_only      =['0x007958b5']
+verified set == raw text ff15+anchor VA set ? True
+reference API anchors (raw ff15 pattern count / lite ff15 call count):
+  VirtualProtect           IAT=0x007e10d0 raw=0 lite=0
+  GetSystemTime            IAT=0x007e10d4 raw=4 lite=3
+  GetTickCount             IAT=0x007e1138 raw=5 lite=4
+  HeapFree                 IAT=0x007e127c raw=4 lite=0
+  QueryPerformanceCounter  IAT=0x007e11d4 raw=1 lite=1
+  Sleep                    IAT=0x007e11f0 raw=22 lite=19
+
+=== [DETAIL_CONTEXT] ===
+--- call site 0x0052fdee ---
+  0x0052fdcf    call     0x661770                               R={esp,eip} W={esp} 
+  0x0052fdd4    mov      eax, dword ptr [0xa8ed98]              R={} W={} 
+  0x0052fdd9    test     eax, eax                               R={} W={eflags} 
+  0x0052fddb    jne      0x52fdf4                               R={eflags} W={} 
+  0x0052fddd    push     4                                      R={esp} W={esp} 
+  0x0052fddf    push     0xa8ed94                               R={esp} W={esp} 
+  0x0052fde4    mov      ecx, 0xa8e7b0                          R={} W={} 
+  0x0052fde9    call     0x661c10                               R={esp,eip} W={esp} 
+  0x0052fdee    call     dword ptr [0x7e1138]                   R={esp} W={esp} hit
+  0x0052fdf4    mov      dword ptr [0xa8ed94], eax              R={} W={} 
+  0x0052fdf9    mov      edx, dword ptr [0xa8ed94]              R={} W={} 
+  0x0052fdff    push     edx                                    R={esp} W={esp} 
+  0x0052fe00    push     0x8265f0                               R={esp} W={esp} 
+  0x0052fe05    call     0x4068e0                               R={esp,eip} W={esp} 
+  0x0052fe0a    mov      eax, dword ptr [0xa8ed94]              R={} W={} 
+  0x0052fe0f    add      esp, 8                                 R={} W={eflags} 
+  0x0052fe12    lea      ecx, [esp + 0x1c]                      R={} W={} 
+  EAX write-back domain (next insns touching eax): 0x0052fdf4 mov dword ptr [0xa8ed94], eax R={} W={}; 0x0052fe0a mov eax, dword ptr [0xa8ed94] R={} W={}
+--- call site 0x0060a9d2 ---
+  0x0060a9b0    mov      edi, eax                               R={} W={} 
+  0x0060a9b2    call     0x603870                               R={esp,eip} W={esp} 
+  0x0060a9b7    mov      dword ptr [esi + 0x78], eax            R={} W={} 
+  0x0060a9ba    mov      dword ptr [esi + 0x74], edi            R={} W={} 
+  0x0060a9bd    mov      al, byte ptr [esp + 0x13]              R={} W={} 
+  0x0060a9c1    mov      byte ptr [esi + 0x7c], al              R={} W={} 
+  0x0060a9c4    mov      edi, dword ptr [esp + 0x14]            R={} W={} 
+  0x0060a9c8    mov      dword ptr [esi + 0x98], 0              R={} W={} 
+  0x0060a9d2    call     dword ptr [0x7e1138]                   R={esp} W={esp} hit
+  0x0060a9d8    mov      edx, ebp                               R={} W={} 
+  0x0060a9da    mov      ecx, edi                               R={} W={} 
+  0x0060a9dc    mov      dword ptr [esi + 0x9c], eax            R={} W={} 
+  0x0060a9e2    call     0x603240                               R={esp,eip} W={esp} 
+  0x0060a9e7    mov      dword ptr [esi + 0xa0], eax            R={} W={} 
+  0x0060a9ed    mov      eax, dword ptr [esi + 0xa0]            R={} W={} 
+  0x0060a9f3    test     eax, eax                               R={} W={eflags} 
+  0x0060a9f5    jle      0x60aa21                               R={eflags} W={} 
+  EAX write-back domain (next insns touching eax): 0x0060a9dc mov dword ptr [esi + 0x9c], eax R={} W={}; 0x0060a9e7 mov dword ptr [esi + 0xa0], eax R={} W={}; 0x0060a9ed mov eax, dword ptr [esi + 0xa0] R={} W={}; 0x0060a9f3 test eax, eax R={} W={eflags}
+--- call site 0x00615799 ---
+  0x00615782    sete     al                                     R={eflags} W={} 
+  0x00615785    test     bl, bl                                 R={} W={eflags} 
+  0x00615787    mov      byte ptr [esp + 0x12], al              R={} W={} 
+  0x0061578b    jne      0x615799                               R={eflags} W={} 
+  0x0061578d    test     cl, cl                                 R={} W={eflags} 
+  0x0061578f    jne      0x615799                               R={eflags} W={} 
+  0x00615791    test     al, al                                 R={} W={eflags} 
+  0x00615793    je       0x615b4f                               R={eflags} W={} 
+  0x00615799    call     dword ptr [0x7e1138]                   R={esp} W={esp} hit
+  0x0061579f    mov      edx, dword ptr [esi + 0x9c]            R={} W={} 
+  0x006157a5    mov      ecx, dword ptr [esi + 0xa0]            R={} W={} 
+  0x006157ab    sub      eax, edx                               R={} W={eflags} 
+  0x006157ad    cmp      eax, ecx                               R={} W={eflags} 
+  0x006157af    jle      0x615b4f                               R={eflags} W={} 
+  0x006157b5    mov      eax, dword ptr [esp + 0x3c]            R={} W={} 
+  0x006157b9    mov      edx, dword ptr [esp + 0x44]            R={} W={} 
+  0x006157bd    mov      ecx, dword ptr [esp + 0x40]            R={} W={} 
+  EAX write-back domain (next insns touching eax): 0x006157ab sub eax, edx R={} W={eflags}; 0x006157ad cmp eax, ecx R={} W={eflags}; 0x006157b5 mov eax, dword ptr [esp + 0x3c] R={} W={}
+--- call site 0x00615c67 ---
+  0x00615c4f    cmp      eax, 2                                 R={} W={eflags} 
+  0x00615c52    mov      byte ptr [esp + 0x13], cl              R={} W={} 
+  0x00615c56    je       0x615ccb                               R={eflags} W={} 
+  0x00615c58    cmp      eax, 3                                 R={} W={eflags} 
+  0x00615c5b    je       0x615ccb                               R={eflags} W={} 
+  0x00615c5d    xor      bl, bl                                 R={} W={eflags} 
+  0x00615c5f    test     cl, cl                                 R={} W={eflags} 
+  0x00615c61    je       0x6162c5                               R={eflags} W={} 
+  0x00615c67    call     dword ptr [0x7e1138]                   R={esp} W={esp} hit
+  0x00615c6d    mov      edx, dword ptr [esi + 0x9c]            R={} W={} 
+  0x00615c73    mov      ecx, dword ptr [esi + 0xa0]            R={} W={} 
+  0x00615c79    sub      eax, edx                               R={} W={eflags} 
+  0x00615c7b    cmp      eax, ecx                               R={} W={eflags} 
+  0x00615c7d    jle      0x6162c5                               R={eflags} W={} 
+  0x00615c83    test     bl, bl                                 R={} W={eflags} 
+  0x00615c85    jne      0x615c99                               R={eflags} W={} 
+  0x00615c87    mov      al, byte ptr [esp + 0x13]              R={} W={} 
+  EAX write-back domain (next insns touching eax): 0x00615c79 sub eax, edx R={} W={eflags}; 0x00615c7b cmp eax, ecx R={} W={eflags}
+--- call site 0x007958b5 ---
+  0x00795896    mov      ebp, eax                               R={} W={} 
+  0x00795898    push     0x84c8f0                               R={esp} W={esp} 
+  0x0079589d    call     0x4068e0                               R={esp,eip} W={esp} 
+  0x007958a2    add      esp, 4                                 R={} W={eflags} 
+  0x007958a5    lea      edx, [esp + 0x88]                      R={} W={} 
+  0x007958ac    lea      eax, [esp + 0x84]                      R={} W={} 
+  0x007958b3    push     edx                                    R={esp} W={esp} 
+  0x007958b4    push     eax                                    R={esp} W={esp} 
+  0x007958b5    call     dword ptr [0x7e1138]                   R={esp} W={esp} hit
+  0x007958bb    push     eax                                    R={esp} W={esp} 
+  0x007958bc    call     dword ptr [0xb7792c]                   R={esp} W={esp} 
+  0x007958c2    test     eax, eax                               R={} W={eflags} 
+  0x007958c4    jne      0x795904                               R={eflags} W={} 
+  0x007958c6    push     0x84c8d4                               R={esp} W={esp} 
+  0x007958cb    call     0x4068e0                               R={esp,eip} W={esp} 
+  0x007958d0    add      esp, 4                                 R={} W={eflags} 
+  0x007958d3    push     ebx                                    R={esp} W={esp} 
+  EAX write-back domain (next insns touching eax): 0x007958bb push eax R={esp} W={esp}; 0x007958c2 test eax, eax R={} W={eflags}
+
+=== [VERDICT] ===
+H1 (import present + >=1 direct ff15 call, verified set == raw set): CONFIRMED
+H2 (import present, anchor bytes exist, but no ff15 call site): REJECTED
+H3 (bare anchor zero hits in whole file => dead import): REJECTED
+zero-hit same-shape reference (VirtualProtect raw ff15): ZERO-HIT (usable as H3 reference)
+
+=== [CROSSCHECK_WITH_CARD_A] ===
+independent derivation: descriptor OFT/FT walk -> idx=26 hint=365 IAT=0x007e1138 anchor=38 11 7e 00
+card A should be checked against: IAT=0x7E1138, raw anchor hits=7, verified ff15 call sites=5, block-scan sites=4, verified_set==raw_set=True
+if card A used pefile imp.address or Ghidra decompilation only, defer to raw-byte + lite set in this card.
+=== DONE ===

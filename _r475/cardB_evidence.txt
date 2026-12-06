@@ -1,0 +1,192 @@
+==============================================================================
+[1] EXE LENGTH / SHA-256
+==============================================================================
+path   = ra2bench/gamemd.exe
+length = 4825360 bytes (0x49A110)
+sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+
+==============================================================================
+[2] PE IMAGEBASE + SECTION TABLE (manual)
+==============================================================================
+e_lfanew=0x50  num_sections=5  magic=0x10B
+ImageBase=0x00400000  SectionAlign=0x1000  FileAlign=0x1000  SizeOfHeaders=0x1000
+ImportDir: RVA=0x007955C0  Size=0x154
+SECTION         VSize         VA    RawSize     RawPtr
+.text      0x003DF38D 0x00001000 0x003E0000 0x00001000
+.rdata     0x00030074 0x003E1000 0x00031000 0x003E1000
+.data      0x00367BE4 0x00412000 0x0006C000 0x00412000
+.rsrc      0x00018128 0x0077A000 0x00019000 0x0047E000
+.detour    0x00002718 0x00793000 0x00003000 0x00497000
+
+CARD-PREMISE ARITHMETIC: 0x400000 + 0x3E10D0 = 0x007E10D0 ; card claims 0xBE10D0
+  => claim consistent only if ImageBase==0x800000; actual ImageBase=0x00400000
+
+==============================================================================
+[3] IMPORT DESCRIPTORS (manual walk) + KERNEL32 IAT SLOTS
+==============================================================================
+descriptor count = 16
+  DESC xyr.dll                  OFT=0x00793148 FT=0x00793758
+  DESC KERNEL32.dll             OFT=0x00793150 FT=0x003E10D0
+  DESC USER32.dll               OFT=0x007933DC FT=0x003E1394
+  DESC GDI32.dll                OFT=0x00793560 FT=0x003E1058
+  DESC ADVAPI32.dll             OFT=0x007935BC FT=0x003E1000
+  DESC SHELL32.dll              OFT=0x007935E4 FT=0x003E138C
+  DESC ole32.dll                OFT=0x007935EC FT=0x003E15C8
+  DESC OLEAUT32.dll             OFT=0x0079362C FT=0x003E135C
+  DESC WINMM.dll                OFT=0x0079365C FT=0x003E1528
+  DESC WSOCK32.dll              OFT=0x00793674 FT=0x003E1540
+  DESC DDRAW.dll                OFT=0x007936C4 FT=0x003E1048
+  DESC DSOUND.dll               OFT=0x007936CC FT=0x003E1050
+  DESC VERSION.dll              OFT=0x007936D4 FT=0x003E1518
+  DESC COMCTL32.dll             OFT=0x007936E4 FT=0x003E1028
+  DESC IMM32.dll                OFT=0x00793704 FT=0x003E10B4
+  DESC binkw32.dll              OFT=0x00793720 FT=0x003E1590
+
+KERNEL32.dll descriptor: FirstThunk RVA=0x003E10D0 -> IAT base VA=0x007E10D0
+KERNEL32 IAT slot count=162  range=[0x007E10D0,0x007E1358)
+
+NAME                    IDX     IAT_VA     HINT NAME_BYTES
+VirtualProtect            0 0x007E10D0   0x02C3 5669727475616c50726f74656374
+VirtualQuery             25 0x007E1134   0x02C6 5669727475616c5175657279
+HeapDestroy              48 0x007E1190   0x019D 4865617044657374726f79
+HeapFree                107 0x007E127C   0x019F 4865617046726565
+VirtualFree             112 0x007E1290   0x02BF 5669727475616c46726565
+VirtualAlloc            113 0x007E1294   0x02BB 5669727475616c416c6c6f63
+
+--- pefile cross-check of KERNEL32 IAT ---
+pefile KERNEL32 import count = 162
+  VirtualProtect   manual=0x007E10D0  pefile=0x007E10D0  MATCH=True
+  VirtualQuery     manual=0x007E1134  pefile=0x007E1134  MATCH=True
+  HeapDestroy      manual=0x007E1190  pefile=0x007E1190  MATCH=True
+  HeapFree         manual=0x007E127C  pefile=0x007E127C  MATCH=True
+  VirtualAlloc     manual=0x007E1294  pefile=0x007E1294  MATCH=True
+  VirtualFree      manual=0x007E1290  pefile=0x007E1290  MATCH=True
+
+==============================================================================
+[4] ANCHOR HITS: full-image count / VA / section / IAT-range / disasm
+==============================================================================
+
+--- HeapDestroy      0x7E anchor ff1590117e00 : 2 hit(s) ---
+    off=0x3CF6E0 rva=0x003CF6E0 va=0x007CF6E0 sec=.text   
+      call_target=0x007E1190 in_KERNEL32_IAT=True matched_slot=['HeapDestroy']
+      disasm=call dword ptr [0x7e1190] (size=6)
+      pre16=15e8a900000085c0750fff359c8bb700  suf16=33c0c36a0158c35333db391d948bb700
+    off=0x3CF759 rva=0x003CF759 va=0x007CF759 sec=.text   
+      call_target=0x007E1190 in_KERNEL32_IAT=True matched_slot=['HeapDestroy']
+      disasm=call dword ptr [0x7e1190] (size=6)
+      pre16=6a00ff359c8bb700ffd5ff359c8bb700  suf16=5d5bc3a184c58700c38b4424043df803
+
+--- HeapDestroy      0xBE anchor ff159011be00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+--- HeapFree         0x7E anchor ff157c127e00 : 4 hit(s) ---
+    off=0x3C9428 rva=0x003C9428 va=0x007C9428 sec=.text   
+      call_target=0x007E127C in_KERNEL32_IAT=True matched_slot=['HeapFree']
+      disasm=call dword ptr [0x7e127c] (size=6)
+      pre16=09e83846000059566a00ff359c8bb700  suf16=5ec3ff35c482b700ff742408e8030000
+    off=0x3CFAAC rva=0x003CFAAC va=0x007CFAAC sec=.text   
+      call_target=0x007E127C in_KERNEL32_IAT=True matched_slot=['HeapFree']
+      disasm=call dword ptr [0x7e127c] (size=6)
+      pre16=a1908bb700ff70106a00ff359c8bb700  suf16=a1948bb7008b15988bb7008d0480c1e0
+    off=0x3CFEA9 rva=0x003CFEA9 va=0x007CFEA9 sec=.text   
+      call_target=0x007E127C in_KERNEL32_IAT=True matched_slot=['HeapFree']
+      disasm=call dword ptr [0x7e127c] (size=6)
+      pre16=c789460c7514ff761057ff359c8bb700  suf16=33c0eb17834e08ff893e897e04ff0594
+    off=0x3D034F rva=0x003D034F va=0x007D034F sec=.text   
+      call_target=0x007E127C in_KERNEL32_IAT=True matched_slot=['HeapFree']
+      disasm=call dword ptr [0x7e127c] (size=6)
+      pre16=b700017e43ff70106a00ff359c8bb700  suf16=a1948bb7008b15988bb7008d0480c1e0
+
+--- HeapFree         0xBE anchor ff157c12be00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+--- VirtualAlloc     0x7E anchor ff1594127e00 : 2 hit(s) ---
+    off=0x3CFE92 rva=0x003CFE92 va=0x007CFE92 sec=.text   
+      call_target=0x007E1294 in_KERNEL32_IAT=True matched_slot=['VirtualAlloc']
+      disasm=call dword ptr [0x7e1294] (size=6)
+      pre16=10742a6a046800200000680000100057  suf16=3bc789460c7514ff761057ff359c8bb7
+    off=0x3CFF1E rva=0x003CFF1E va=0x007CFF1E sec=.text   
+      call_target=0x007E1294 in_KERNEL32_IAT=True matched_slot=['VirtualAlloc']
+      disasm=call dword ptr [0x7e1294] (size=6)
+      pre16=e70f03790c6800100000680080000057  suf16=85c0750883c8ffe9930000008d970070
+
+--- VirtualAlloc     0xBE anchor ff159412be00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+--- VA_7E1290        0x7E anchor ff1590127e00 : 1 hit(s) ---
+    off=0x3D02E2 rva=0x003D02E2 va=0x007D02E2 sec=.text   
+      call_target=0x007E1290 in_KERNEL32_IAT=True matched_slot=['VirtualFree']
+      disasm=call dword ptr [0x7e1290] (size=6)
+      pre16=00400000c1e10f03480c680080000051  suf16=8b0d888bb700a1908bb700ba00000080
+
+--- VA_7E1290        0xBE anchor ff159012be00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+--- VirtualProtect   0x7E anchor ff15d0107e00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+--- VirtualProtect   0xBE anchor ff15d010be00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+--- VA_7E1134        0x7E anchor ff1534117e00 : 1 hit(s) ---
+    off=0x0CB4E5 rva=0x000CB4E5 va=0x004CB4E5 sec=.text   
+      call_target=0x007E1134 in_KERNEL32_IAT=True matched_slot=['VirtualQuery']
+      disasm=call dword ptr [0x7e1134] (size=6)
+      pre16=ab8d442418bdb0ac4c005068b0ac4c00  suf16=85c00f84820000008b4c24208b442414
+
+--- VA_7E1134        0xBE anchor ff153411be00 : 0 hit(s) ---
+    (no occurrences anywhere in image)
+
+==============================================================================
+[5] COUNTER-CONTROLS: misaligned +1/+2, last-byte 01, deadbeef
+==============================================================================
+HeapDestroy      0x7E correct=2 | misalign(+1)=2 misalign(+2)=4 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+HeapDestroy      0xBE correct=0 | misalign(+1)=0 misalign(+2)=0 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+HeapFree         0x7E correct=4 | misalign(+1)=4 misalign(+2)=6 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+HeapFree         0xBE correct=0 | misalign(+1)=0 misalign(+2)=0 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VirtualAlloc     0x7E correct=2 | misalign(+1)=2 misalign(+2)=3 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VirtualAlloc     0xBE correct=0 | misalign(+1)=0 misalign(+2)=0 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VA_7E1290        0x7E correct=1 | misalign(+1)=1 misalign(+2)=4 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VA_7E1290        0xBE correct=0 | misalign(+1)=0 misalign(+2)=0 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VirtualProtect   0x7E correct=0 | misalign(+1)=0 misalign(+2)=2 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VirtualProtect   0xBE correct=0 | misalign(+1)=0 misalign(+2)=0 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VA_7E1134        0x7E correct=1 | misalign(+1)=1 misalign(+2)=2 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+VA_7E1134        0xBE correct=0 | misalign(+1)=0 misalign(+2)=0 | hit@+1=0 hit@+2=0 | lastbyte01=0 | deadbeef=0
+
+AGGREGATE: correct 0x7E hits=10 ; correct 0xBE hits=0
+AGGREGATE controls (sum over 12 patterns): mis1=10 mis2=21 lastbyte01=0 deadbeef=0
+POSITIVE CONTROL: correct anchors hit while mutated anchors largely do not -> byte pattern is specific
+
+==============================================================================
+[6] H1 / H2 / H3 DETERMINATION
+==============================================================================
+actual IAT range bits[23:16] = 0x7E ; 0x7E-family = 0x7E ; 0xBE-family = 0xBE
+0x7E hits: total=10  target-in-real-IAT=10  decoded-as-call[...]=10
+0xBE hits: total=0  target-in-real-IAT=0  decoded-as-call[...]=0
+VERDICT = H1
+REASON  = Real ImageBase=0x00400000 puts KERNEL32 IAT at 0x007E10D0..0x007E1358 (0x7E page). All 10 historic 0x7E anchors decode as genuine `call dword ptr [IAT]` into real KERNEL32 slots; all six 0xBE anchors occur zero times in the image. The card's 0xBE premise is an arithmetic error: 0x400000 + 0x3E10D0 = 0x7E10D0, not 0xBE10D0 (0xBE would require ImageBase 0x800000). Historic 0x7E card conclusions are aliases of the genuine IAT call sites, NOT accidental bytes.
+
+--- historical R469..R474 high-address conclusions ---
+  ImageBase premise '0x400000' : CONFIRMED by PE header
+  '0xBE...' IAT-VA rebase        : REFUTED (arithmetic inconsistent with ImageBase=0x400000)
+  VirtualProtect   real IAT VA=0x007E10D0 (idx 0) | 0x7E hits=0 (in-IAT=0) | 0xBE hits=0 (in-IAT=0)
+  VirtualQuery     real IAT VA=0x007E1134 (idx 25) | 0x7E hits=0 (in-IAT=0) | 0xBE hits=0 (in-IAT=0)
+  HeapDestroy      real IAT VA=0x007E1190 (idx 48) | 0x7E hits=2 (in-IAT=2) | 0xBE hits=0 (in-IAT=0)
+  HeapFree         real IAT VA=0x007E127C (idx 107) | 0x7E hits=4 (in-IAT=4) | 0xBE hits=0 (in-IAT=0)
+  VirtualAlloc     real IAT VA=0x007E1294 (idx 113) | 0x7E hits=2 (in-IAT=2) | 0xBE hits=0 (in-IAT=0)
+  VirtualFree      real IAT VA=0x007E1290 (idx 112) | 0x7E hits=0 (in-IAT=0) | 0xBE hits=0 (in-IAT=0)
+  => Historic 0x7E IAT-VA conclusions are CONFIRMED as genuine call sites for the slots with in-IAT hits (HeapDestroy, HeapFree, VirtualAlloc, VirtualQuery↔0x7E1134). VirtualProtect's 0x7E10D0 slot is REAL per pefile/manual parse, but this particular ff15d0107e00 direct-call anchor has 0 hits — its call sites use a different encoding, so the direct-call claim must be DOWNGRADED while the slot existence stands. The 0xBE rebase claim must be VOIDED (arithmetic error).
+
+--- per-anchor 0x7E call-site status ---
+  HeapDestroy      anchor=ff1590117e00 hits=2 genuine_IAT_calls=2 VAs=0x007CF6E0,0x007CF759
+  HeapFree         anchor=ff157c127e00 hits=4 genuine_IAT_calls=4 VAs=0x007C9428,0x007CFAAC,0x007CFEA9,0x007D034F
+  VirtualAlloc     anchor=ff1594127e00 hits=2 genuine_IAT_calls=2 VAs=0x007CFE92,0x007CFF1E
+  VA_7E1290        anchor=ff1590127e00 hits=1 genuine_IAT_calls=1 VAs=0x007D02E2
+  VirtualProtect   anchor=ff15d0107e00 hits=0 genuine_IAT_calls=0 VAs=-
+  VA_7E1134        anchor=ff1534117e00 hits=1 genuine_IAT_calls=1 VAs=0x004CB4E5
+
+--- statically undecidable ---
+  * Runtime resolved addresses of imported functions (requires loader / debug).
+  * Whether a given IAT slot was actually executed at any point (dynamic).
+  * Semantics of the surrounding non-call code at accidental 0xBE byte sites.
+  * Any claim that depends on a process image with a different loaded ImageBase.

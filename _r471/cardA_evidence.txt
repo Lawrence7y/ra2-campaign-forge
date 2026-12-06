@@ -1,0 +1,333 @@
+S471-R471-A  static forensic evidence
+generated: 2026-12-07 00:40:09 HKT
+script   : _r471/cardA_forensic.py
+
+##########################################################################
+## A1  EXE identity, section table, import descriptor proof
+##########################################################################
+EXE path   : /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+length     : 4825360
+SHA-256    : 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase  : 0x400000
+section table (Name, VA, VSize, RawPtr, RawSize):
+  .text    VA=0x00001000 VSize=0x3DF38D Raw=0x00001000 RawSize=0x3E0000
+  .rdata   VA=0x003E1000 VSize=0x30074 Raw=0x003E1000 RawSize=0x31000
+  .data    VA=0x00412000 VSize=0x367BE4 Raw=0x00412000 RawSize=0x6C000
+  .rsrc    VA=0x0077A000 VSize=0x18128 Raw=0x0047E000 RawSize=0x19000
+  .detour  VA=0x00793000 VSize=0x2718 Raw=0x00497000 RawSize=0x3000
+Import directory RVA=0x7955C0 -> file off=0x4995C0
+Import descriptors parsed: 16 ; total IAT slots: 372
+TARGET slot 0x7E12A4:
+  descriptor index   : 1 ; DLL: KERNEL32.dll
+  thunk index        : 117
+  API name           : HeapReAlloc
+  hint               : 418
+  algorithm          : IAT_VA = ImageBase + FirstThunk + 4*idx
+                       = 0x400000 + 0x3E10D0 + 4*117 = 0x7E12A4
+  FirstThunk (RVA)   : 0x3E10D0  (IAT)
+  OriginalFirstThunk : 0x793150  (INT)
+  INT entry VA       : 0xB93324  value = 0x7945C6
+  IMAGE_IMPORT_BY_NAME raw bytes (hint:u16 + ascii + NUL):
+    hex : a201486561705265416c6c6f6300
+    repr: b'\xa2\x01HeapReAlloc\x00'
+pefile cross-check for 0x7E12A4 : NONE
+pefile cross-check for 0x7E127C : []
+IAT neighbourhood (slot -> API):
+  0x7E1294 -> VirtualAlloc
+  0x7E1298 -> HeapCreate
+  0x7E129C -> IsBadWritePtr
+  0x7E12A0 -> HeapSize
+  0x7E12A4 -> HeapReAlloc
+  0x7E12A8 -> LCMapStringW
+  0x7E12AC -> TlsSetValue
+  0x7E12B0 -> LCMapStringA
+  0x7E12B4 -> SetLastError
+
+##########################################################################
+## A2  bare-anchor scan, operand check and controls
+##########################################################################
+anchor ff15a4127e00 exact hits : 2
+  file off=0x3CFE44  VA=0x007CFE44  bytes=ff15a4127e00
+  file off=0x3D104D  VA=0x007D104D  bytes=ff15a4127e00
+  operand check @0x7CFE44 : call dword ptr [0x7e12a4]
+  operand check @0x7D104D : call dword ptr [0x7e12a4]
+negative controls (must be 0 for a clean anchor):
+  wrong_disp_+1  ff15a5127e00    -> 0 
+  wrong_disp_+2  ff15a6127e00    -> 0 
+  last_byte_01   ff15a4127e01    -> 0 
+  deadbeef                       -> 0 
+positive control ff157c127e00 (HeapFree slot 0x7E127C) hits : 4
+  VAs : 0x7C9428, 0x7CFAAC, 0x7CFEA9, 0x7D034F
+
+##########################################################################
+## A3  per-site detail=True disassembly (call -0x80 .. call +0x80)
+##########################################################################
+--------------------------------------------------------------------------
+SITE 0x7CFE44  window [0x7CFDC4,0x7CFEC4)  81 instructions
+  007CFDC4  ee                   out      dx, al                            
+  007CFDC5  0937                 or       dword ptr [edi], esi              
+  007CFDC7  8b4df8               mov      ecx, dword ptr [ebp - 8]          
+  007CFDCA  85c9                 test     ecx, ecx                          
+  007CFDCC  740b                 je       0x7cfdd9                          
+  007CFDCE  890a                 mov      dword ptr [edx], ecx              
+  007CFDD0  894c11fc             mov      dword ptr [ecx + edx - 4], ecx    
+  007CFDD4  eb03                 jmp      0x7cfdd9                          
+  007CFDD6  8b4df8               mov      ecx, dword ptr [ebp - 8]          
+  007CFDD9  8b75f0               mov      esi, dword ptr [ebp - 0x10]       
+  007CFDDC  03d1                 add      edx, ecx                          
+  007CFDDE  8d4e01               lea      ecx, [esi + 1]                    
+  007CFDE1  890a                 mov      dword ptr [edx], ecx              
+  007CFDE3  894c32fc             mov      dword ptr [edx + esi - 4], ecx    
+  007CFDE7  8b75f4               mov      esi, dword ptr [ebp - 0xc]        
+  007CFDEA  8b0e                 mov      ecx, dword ptr [esi]              
+  007CFDEC  85c9                 test     ecx, ecx                          
+  007CFDEE  8d7901               lea      edi, [ecx + 1]                    
+  007CFDF1  893e                 mov      dword ptr [esi], edi              
+  007CFDF3  751a                 jne      0x7cfe0f                          
+  007CFDF5  3b1d908bb700         cmp      ebx, dword ptr [0xb78b90]         
+  007CFDFB  7512                 jne      0x7cfe0f                          
+  007CFDFD  8b4dfc               mov      ecx, dword ptr [ebp - 4]          
+  007CFE00  3b0d888bb700         cmp      ecx, dword ptr [0xb78b88]         
+  007CFE06  7507                 jne      0x7cfe0f                          
+  007CFE08  8325908bb70000       and      dword ptr [0xb78b90], 0           
+  007CFE0F  8b4dfc               mov      ecx, dword ptr [ebp - 4]          
+  007CFE12  8908                 mov      dword ptr [eax], ecx              
+  007CFE14  8d4204               lea      eax, [edx + 4]                    
+  007CFE17  5f                   pop      edi                               
+  007CFE18  5e                   pop      esi                               
+  007CFE19  5b                   pop      ebx                               
+  007CFE1A  c9                   leave                                      
+  007CFE1B  c3                   ret                                        
+  007CFE1C  a1948bb700           mov      eax, dword ptr [0xb78b94]         
+  007CFE21  8b0d848bb700         mov      ecx, dword ptr [0xb78b84]         
+  007CFE27  56                   push     esi                               
+  007CFE28  57                   push     edi                               
+  007CFE29  33ff                 xor      edi, edi                          
+  007CFE2B  3bc1                 cmp      eax, ecx                          
+  007CFE2D  7530                 jne      0x7cfe5f                          
+  007CFE2F  8d448950             lea      eax, [ecx + ecx*4 + 0x50]         
+  007CFE33  c1e002               shl      eax, 2                            
+  007CFE36  50                   push     eax                               
+  007CFE37  ff35988bb700         push     dword ptr [0xb78b98]              
+  007CFE3D  57                   push     edi                               
+  007CFE3E  ff359c8bb700         push     dword ptr [0xb78b9c]              
+  007CFE44  ff15a4127e00         call     dword ptr [0x7e12a4]               <<< CALL
+  007CFE4A  3bc7                 cmp      eax, edi                          
+  007CFE4C  7461                 je       0x7cfeaf                          
+  007CFE4E  8305848bb70010       add      dword ptr [0xb78b84], 0x10        
+  007CFE55  a3988bb700           mov      dword ptr [0xb78b98], eax         
+  007CFE5A  a1948bb700           mov      eax, dword ptr [0xb78b94]         
+  007CFE5F  8b0d988bb700         mov      ecx, dword ptr [0xb78b98]         
+  007CFE65  68c4410000           push     0x41c4                            
+  007CFE6A  6a08                 push     8                                 
+  007CFE6C  8d0480               lea      eax, [eax + eax*4]                
+  007CFE6F  ff359c8bb700         push     dword ptr [0xb78b9c]              
+  007CFE75  8d3481               lea      esi, [ecx + eax*4]                
+  007CFE78  ff1578127e00         call     dword ptr [0x7e1278]              
+  007CFE7E  3bc7                 cmp      eax, edi                          
+  007CFE80  894610               mov      dword ptr [esi + 0x10], eax       
+  007CFE83  742a                 je       0x7cfeaf                          
+  007CFE85  6a04                 push     4                                 
+  007CFE87  6800200000           push     0x2000                            
+  007CFE8C  6800001000           push     0x100000                          
+  007CFE91  57                   push     edi                               
+  007CFE92  ff1594127e00         call     dword ptr [0x7e1294]              
+  007CFE98  3bc7                 cmp      eax, edi                          
+  007CFE9A  89460c               mov      dword ptr [esi + 0xc], eax        
+  007CFE9D  7514                 jne      0x7cfeb3                          
+  007CFE9F  ff7610               push     dword ptr [esi + 0x10]            
+  007CFEA2  57                   push     edi                               
+  007CFEA3  ff359c8bb700         push     dword ptr [0xb78b9c]              
+  007CFEA9  ff157c127e00         call     dword ptr [0x7e127c]              
+  007CFEAF  33c0                 xor      eax, eax                          
+  007CFEB1  eb17                 jmp      0x7cfeca                          
+  007CFEB3  834e08ff             or       dword ptr [esi + 8], 0xffffffff   
+  007CFEB7  893e                 mov      dword ptr [esi], edi              
+  007CFEB9  897e04               mov      dword ptr [esi + 4], edi          
+  007CFEBC  ff05948bb700         inc      dword ptr [0xb78b94]              
+  ARG PUSHES (<=6 before call, in order):
+    007CFE27  push esi
+    007CFE28  push edi
+    007CFE36  push eax
+    007CFE37  push dword ptr [0xb78b98]
+    007CFE3D  push edi
+    007CFE3E  push dword ptr [0xb78b9c]
+  NULL / BOUNDS CHECKS before call:
+    007CFE00  cmp ecx, dword ptr [0xb78b88]
+    007CFE06  jne 0x7cfe0f
+    007CFE2B  cmp eax, ecx
+    007CFE2D  jne 0x7cfe5f
+  FIRST EAX STORE after call : (8191573, 'mov', 'dword ptr [0xb78b98], eax')
+  FIRST RET after call       : None
+  NEAREST PROLOGUE within 0x300 (backward): NOT FOUND (window not expanded)
+  equivalent frame patterns 83ec/6a??/53/56/57 in window: E0,02,50,FF,35,98,8B,B7,00,57,FF,35,9C,8B,B7,00
+--------------------------------------------------------------------------
+SITE 0x7D104D  window [0x7D0FCD,0x7D10CD)  101 instructions
+  007D0FCD  53                   push     ebx                               
+  007D0FCE  57                   push     edi                               
+  007D0FCF  e84cfaffff           call     0x7d0a20                          
+  007D0FD4  53                   push     ebx                               
+  007D0FD5  ff750c               push     dword ptr [ebp + 0xc]             
+  007D0FD8  e80be8ffff           call     0x7cf7e8                          
+  007D0FDD  83c414               add      esp, 0x14                         
+  007D0FE0  85ff                 test     edi, edi                          
+  007D0FE2  7540                 jne      0x7d1024                          
+  007D0FE4  85f6                 test     esi, esi                          
+  007D0FE6  7503                 jne      0x7d0feb                          
+  007D0FE8  6a01                 push     1                                 
+  007D0FEA  5e                   pop      esi                               
+  007D0FEB  83c60f               add      esi, 0xf                          
+  007D0FEE  83e6f0               and      esi, 0xfffffff0                   
+  007D0FF1  56                   push     esi                               
+  007D0FF2  6a00                 push     0                                 
+  007D0FF4  ff359c8bb700         push     dword ptr [0xb78b9c]              
+  007D0FFA  ff1578127e00         call     dword ptr [0x7e1278]              
+  007D1000  8bf8                 mov      edi, eax                          
+  007D1002  85ff                 test     edi, edi                          
+  007D1004  741e                 je       0x7d1024                          
+  007D1006  8b43fc               mov      eax, dword ptr [ebx - 4]          
+  007D1009  48                   dec      eax                               
+  007D100A  3bc6                 cmp      eax, esi                          
+  007D100C  7202                 jb       0x7d1010                          
+  007D100E  8bc6                 mov      eax, esi                          
+  007D1010  50                   push     eax                               
+  007D1011  53                   push     ebx                               
+  007D1012  57                   push     edi                               
+  007D1013  e808faffff           call     0x7d0a20                          
+  007D1018  53                   push     ebx                               
+  007D1019  ff750c               push     dword ptr [ebp + 0xc]             
+  007D101C  e8c7e7ffff           call     0x7cf7e8                          
+  007D1021  83c414               add      esp, 0x14                         
+  007D1024  6a09                 push     9                                 
+  007D1026  e82bcaffff           call     0x7cda56                          
+  007D102B  59                   pop      ecx                               
+  007D102C  eb27                 jmp      0x7d1055                          
+  007D102E  6a09                 push     9                                 
+  007D1030  e821caffff           call     0x7cda56                          
+  007D1035  85f6                 test     esi, esi                          
+  007D1037  59                   pop      ecx                               
+  007D1038  7503                 jne      0x7d103d                          
+  007D103A  6a01                 push     1                                 
+  007D103C  5e                   pop      esi                               
+  007D103D  83c60f               add      esi, 0xf                          
+  007D1040  83e6f0               and      esi, 0xfffffff0                   
+  007D1043  56                   push     esi                               
+  007D1044  53                   push     ebx                               
+  007D1045  6a00                 push     0                                 
+  007D1047  ff359c8bb700         push     dword ptr [0xb78b9c]              
+  007D104D  ff15a4127e00         call     dword ptr [0x7e12a4]               <<< CALL
+  007D1053  8bf8                 mov      edi, eax                          
+  007D1055  85ff                 test     edi, edi                          
+  007D1057  751d                 jne      0x7d1076                          
+  007D1059  833dc482b70000       cmp      dword ptr [0xb782c4], 0           
+  007D1060  7414                 je       0x7d1076                          
+  007D1062  56                   push     esi                               
+  007D1063  e880f6ffff           call     0x7d06e8                          
+  007D1068  85c0                 test     eax, eax                          
+  007D106A  59                   pop      ecx                               
+  007D106B  0f8504ffffff         jne      0x7d0f75                          
+  007D1071  e9f8feffff           jmp      0x7d0f6e                          
+  007D1076  8bc7                 mov      eax, edi                          
+  007D1078  5f                   pop      edi                               
+  007D1079  5e                   pop      esi                               
+  007D107A  5b                   pop      ebx                               
+  007D107B  5d                   pop      ebp                               
+  007D107C  c3                   ret                                        
+  007D107D  56                   push     esi                               
+  007D107E  6a09                 push     9                                 
+  007D1080  e870c9ffff           call     0x7cd9f5                          
+  007D1085  8b74240c             mov      esi, dword ptr [esp + 0xc]        
+  007D1089  56                   push     esi                               
+  007D108A  e82ee7ffff           call     0x7cf7bd                          
+  007D108F  59                   pop      ecx                               
+  007D1090  85c0                 test     eax, eax                          
+  007D1092  59                   pop      ecx                               
+  007D1093  7410                 je       0x7d10a5                          
+  007D1095  8b76fc               mov      esi, dword ptr [esi - 4]          
+  007D1098  6a09                 push     9                                 
+  007D109A  83ee09               sub      esi, 9                            
+  007D109D  e8b4c9ffff           call     0x7cda56                          
+  007D10A2  59                   pop      ecx                               
+  007D10A3  eb19                 jmp      0x7d10be                          
+  007D10A5  6a09                 push     9                                 
+  007D10A7  e8aac9ffff           call     0x7cda56                          
+  007D10AC  59                   pop      ecx                               
+  007D10AD  56                   push     esi                               
+  007D10AE  6a00                 push     0                                 
+  007D10B0  ff359c8bb700         push     dword ptr [0xb78b9c]              
+  007D10B6  ff15a0127e00         call     dword ptr [0x7e12a0]              
+  007D10BC  8bf0                 mov      esi, eax                          
+  007D10BE  8bc6                 mov      eax, esi                          
+  007D10C0  5e                   pop      esi                               
+  007D10C1  c3                   ret                                        
+  007D10C2  55                   push     ebp                               
+  007D10C3  8bec                 mov      ebp, esp                          
+  007D10C5  6aff                 push     -1                                
+  007D10C7  68f0987f00           push     0x7f98f0                          
+  ARG PUSHES (<=6 before call, in order):
+    007D1019  push dword ptr [ebp + 0xc]
+    007D1024  push 9
+    007D102E  push 9
+    007D103A  push 1
+    007D1043  push esi
+    007D1044  push ebx
+    007D1045  push 0
+    007D1047  push dword ptr [0xb78b9c]
+  NULL / BOUNDS CHECKS before call:
+    007D1035  test esi, esi
+    007D1038  jne 0x7d103d
+  FIRST EAX STORE after call : (8196179, 'mov', 'edi, eax')
+  FIRST RET after call       : (8196220, 'ret', '')
+  NEAREST PROLOGUE within 0x300 (backward): 0x7D0F45(push ebp;mov ebp,esp)
+  equivalent frame patterns 83ec/6a??/53/56/57 in window: 83,C6,0F,83,E6,F0,56,53,6A,00,FF,35,9C,8B,B7,00
+
+##########################################################################
+## A4  disasm_lite chunked .text scan for E8 rel32 call targets
+##########################################################################
+.text VA=0x401000 raw=0x1000 size=0x3E0000
+instructions disassembled (lite): 1150117 ; direct E8 calls: 55424 ; distinct targets: 5793
+caveat: chunk boundaries at 0x10000 may mis-align a few instructions; targets are E8 rel32 only
+xrefs of interest:
+  0x7CFE44 (call-site #1                      ) : 0
+  0x7D104D (call-site #2                      ) : 0
+  0x7D0F45 (prologue entry for call-site #2   ) : 0
+post-call 0x40 window: non-HeapReAlloc indirect IAT calls
+  site #1 @0x7CFE44: all indirect calls=[(8191608, 12456568, '?')]
+           non-target=[(8191608, 12456568, '?')] ; heap-like non-target=[]
+  site #2 @0x7D104D: all indirect calls=[]
+           non-target=[] ; heap-like non-target=[]
+
+##########################################################################
+## A5  comparison table and H1/H2/H3 verdict
+##########################################################################
+| item | site #1 | site #2 |
+|---|---|---|
+| call VA | 0x7CFE44 | 0x7D104D |
+| nearest prologue entry | NOT FOUND | 0x7D0F45 |
+| arg pushes | push esi; push edi; push eax; push dword ptr [0xb78b98]; push edi; push dword ptr [0xb78b9c] | push 9; push 1; push esi; push ebx; push 0; push dword ptr [0xb78b9c] |
+| null/bounds checks | cmp ecx, dword ptr [0xb78b88]; jne 0x7cfe0f; cmp eax, ecx; jne 0x7cfe5f | test esi, esi; jne 0x7d103d |
+| first EAX store | 0x7CFE55 mov dword ptr [0xb78b98], eax | 0x7D1053 mov edi, eax |
+| first ret | (none) | 0x7D107C ret |
+| xref count to entry | n/a | 0 |
+| xref count to call site | 0 | 0 |
+
+site #1 frame cost (0x7CFE1C -> ret/leave)   : None
+site #2 frame cost (0x7D103D -> ret)         : None
+site #1 leaf-style (no 55/8bec in 0x300)     : True
+site #2 standard frame                       : True
+shared heap-handle globals in push operands  : ['0xb78b9c']
+same prologue entry      : False
+identical EAX store      : False
+FINAL VERDICT            : H2
+verdict basis:
+  site #1: no 55/8bec in backward 0x300; body begins 0x7CFE1C (push esi/push edi/...),
+           EAX write-back to global dword [0xB78B98] at 0x7CFE55.
+  site #2: 55/8bec at 0x7D0F45 (standard frame), EAX -> EDI at 0x7D1053 and
+           EDI returned to caller at 0x7D1076; local/caller storage domain.
+  => distinct enclosing functions, disjoint write-back domains; the shared
+     [0xB78B9C] is the stdcall hMem input required by every HeapReAlloc call,
+     NOT evidence of a shared output object/structure. H2 per card rule.
+statically UNDETERMINABLE: runtime argument values, realloc() returned pointer,
+                           heap handle value, whether the two IAT calls share a
+                           runtime heap object beyond byte-level evidence.
+elapsed seconds: 7.44

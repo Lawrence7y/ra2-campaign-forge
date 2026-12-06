@@ -1,0 +1,164 @@
+=== 1. FILE / PE ===
+path       = /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+length     = 4825360 bytes (0x49A110)
+sha256     = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+e_lfanew   = 0x50  sig=b'PE\x00\x00'
+PE32 magic = 0x10B  numsec=5  optsz=224  ImageBase=0x400000
+  section[0] name=.text    VA=0x00001000 raw=0x00001000 VirtualSize=0x3DF38D RawSize=0x3E0000
+  section[1] name=.rdata   VA=0x003E1000 raw=0x003E1000 VirtualSize=0x30074 RawSize=0x31000
+  section[2] name=.data    VA=0x00412000 raw=0x00412000 VirtualSize=0x367BE4 RawSize=0x6C000
+  section[3] name=.rsrc    VA=0x0077A000 raw=0x0047E000 VirtualSize=0x18128 RawSize=0x19000
+  section[4] name=.detour  VA=0x00793000 raw=0x00497000 VirtualSize=0x2718 RawSize=0x3000
+check .text: VA=0x1000 raw=0x1000 => off=VA-0x400000 confirmed
+
+=== 1b. IMPORT DESCRIPTOR + INT PROOF ===
+ImportDirectory RVA=0x7955C0 size=0x154
+  desc[0] dll=xyr.dll OriginalFirstThunk(INT RVA)=0x793148 FirstThunk(IAT RVA)=0x793758 IATbaseVA=0xB93758
+           entries=1
+  desc[1] dll=KERNEL32.dll OriginalFirstThunk(INT RVA)=0x793150 FirstThunk(IAT RVA)=0x3E10D0 IATbaseVA=0x7E10D0
+           entries=162
+  desc[2] dll=USER32.dll OriginalFirstThunk(INT RVA)=0x7933DC FirstThunk(IAT RVA)=0x3E1394 IATbaseVA=0x7E1394
+           entries=96
+  desc[3] dll=GDI32.dll OriginalFirstThunk(INT RVA)=0x793560 FirstThunk(IAT RVA)=0x3E1058 IATbaseVA=0x7E1058
+           entries=22
+  desc[4] dll=ADVAPI32.dll OriginalFirstThunk(INT RVA)=0x7935BC FirstThunk(IAT RVA)=0x3E1000 IATbaseVA=0x7E1000
+           entries=9
+  desc[5] dll=SHELL32.dll OriginalFirstThunk(INT RVA)=0x7935E4 FirstThunk(IAT RVA)=0x3E138C IATbaseVA=0x7E138C
+           entries=1
+  desc[6] dll=ole32.dll OriginalFirstThunk(INT RVA)=0x7935EC FirstThunk(IAT RVA)=0x3E15C8 IATbaseVA=0x7E15C8
+           entries=15
+  desc[7] dll=OLEAUT32.dll OriginalFirstThunk(INT RVA)=0x79362C FirstThunk(IAT RVA)=0x3E135C IATbaseVA=0x7E135C
+           entries=11
+  desc[8] dll=WINMM.dll OriginalFirstThunk(INT RVA)=0x79365C FirstThunk(IAT RVA)=0x3E1528 IATbaseVA=0x7E1528
+           entries=5
+  desc[9] dll=WSOCK32.dll OriginalFirstThunk(INT RVA)=0x793674 FirstThunk(IAT RVA)=0x3E1540 IATbaseVA=0x7E1540
+           entries=19
+  desc[10] dll=DDRAW.dll OriginalFirstThunk(INT RVA)=0x7936C4 FirstThunk(IAT RVA)=0x3E1048 IATbaseVA=0x7E1048
+           entries=1
+  desc[11] dll=DSOUND.dll OriginalFirstThunk(INT RVA)=0x7936CC FirstThunk(IAT RVA)=0x3E1050 IATbaseVA=0x7E1050
+           entries=1
+  desc[12] dll=VERSION.dll OriginalFirstThunk(INT RVA)=0x7936D4 FirstThunk(IAT RVA)=0x3E1518 IATbaseVA=0x7E1518
+           entries=3
+  desc[13] dll=COMCTL32.dll OriginalFirstThunk(INT RVA)=0x7936E4 FirstThunk(IAT RVA)=0x3E1028 IATbaseVA=0x7E1028
+           entries=7
+  desc[14] dll=IMM32.dll OriginalFirstThunk(INT RVA)=0x793704 FirstThunk(IAT RVA)=0x3E10B4 IATbaseVA=0x7E10B4
+           entries=6
+  desc[15] dll=binkw32.dll OriginalFirstThunk(INT RVA)=0x793720 FirstThunk(IAT RVA)=0x3E1590 IATbaseVA=0x7E1590
+           entries=13
+  >>> TARGET dll=KERNEL32.dll
+      INT(OriginalFirstThunk) RVA      = 0x793150
+      FirstThunk(IAT) RVA              = 0x3E10D0  VA=0x7E10D0
+      entry index                      = 114 (0x72)
+      INT slot file offset             = 0x497318
+      INT value (RVA to hint/name)     = 0x79459C
+      hint/name file offset            = 0x49859C
+      hint                             = 411 (0x19B)
+      exported symbol name             = HeapCreate
+      IAT VA                           = 0x7E1298
+      arithmetic check FirstThunkVA+idx*4 = 0x7E1298 == 0x7E1298 -> True
+      STRICT CONCLUSION: 0x7E1298 == KERNEL32.dll!HeapCreate
+  pefile cross-check -> [('KERNEL32.dll', 'HeapCreate', 411, 114)]
+
+=== 2. BARE-ANCHOR FULL-IMAGE SCAN / CONTROLS ===
+  MAIN      ff1598127e00: count=1  VA(first40)=['0x7cf6c2']
+  POSCTRL   ff1578127e00: count=5  VA(first40)=['0x7c94b3', '0x7cf78c', '0x7cfe78', '0x7d0ffa', '0x7d33c9']
+  NEG last+1 ff1598127e01: count=0  VA(first40)=[]
+  NEG op -1  ff1597127e00: count=0  VA(first40)=[]
+  NEG op +1  ff1599127e00: count=0  VA(first40)=[]
+  NEG op +2  ff159a127e00: count=0  VA(first40)=[]
+  NEG deadbeef deadbeef: count=0  VA(first40)=[]
+  main anchor unique -> True
+  hit VA=0x7CF6C2 off=0x3CF6C2 operand=0x7E1298 operand_self_consistent=True
+    before16 = c06a003944240868001000000f94c050
+    opcode6  = ff1598127e00
+    after16  = 85c0a39c8bb7007415e8a900000085c0
+    resolved operand import = ('KERNEL32.dll', 'HeapCreate', 411, 7947676)
+
+=== 3. DISASSEMBLY WINDOW / PARAM DECODE / EAX WRITEBACK / BOUNDS ===
+  capstone detail=True enabled on bounded windows only
+  window VA 0x7CF602..0x7CF782 (+-0xC0), decoded 147 instructions
+  call instruction index in window = 84
+     68 0x007CF6A2: 7504               jne     0x7cf6a8
+     69 0x007CF6A4: 6a02               push    2
+     70 0x007CF6A6: eb02               jmp     0x7cf6aa
+     71 0x007CF6A8: 6a01               push    1
+     72 0x007CF6AA: 58                 pop     eax
+     73 0x007CF6AB: c9                 leave   
+     74 0x007CF6AC: c3                 ret     
+     75 0x007CF6AD: 33c0               xor     eax, eax
+     76 0x007CF6AF: c9                 leave   
+     77 0x007CF6B0: c3                 ret     
+     78 0x007CF6B1: 33c0               xor     eax, eax
+     79 0x007CF6B3: 6a00               push    0
+     80 0x007CF6B5: 39442408           cmp     dword ptr [esp + 8], eax
+     81 0x007CF6B9: 6800100000         push    0x1000
+     82 0x007CF6BE: 0f94c0             sete    al
+     83 0x007CF6C1: 50                 push    eax
+     84 0x007CF6C2: ff1598127e00       call    dword ptr [0x7e1298]
+     85 0x007CF6C8: 85c0               test    eax, eax
+     86 0x007CF6CA: a39c8bb700         mov     dword ptr [0xb78b9c], eax
+     87 0x007CF6CF: 7415               je      0x7cf6e6
+     88 0x007CF6D1: e8a9000000         call    0x7cf77f
+     89 0x007CF6D6: 85c0               test    eax, eax
+     90 0x007CF6D8: 750f               jne     0x7cf6e9
+     91 0x007CF6DA: ff359c8bb700       push    dword ptr [0xb78b9c]
+     92 0x007CF6E0: ff1590117e00       call    dword ptr [0x7e1190]
+     93 0x007CF6E6: 33c0               xor     eax, eax
+     94 0x007CF6E8: c3                 ret     
+     95 0x007CF6E9: 6a01               push    1
+     96 0x007CF6EB: 58                 pop     eax
+     97 0x007CF6EC: c3                 ret     
+     98 0x007CF6ED: 53                 push    ebx
+     99 0x007CF6EE: 33db               xor     ebx, ebx
+  -- HeapCreate args (stdcall: pushed right-to-left) --
+    push#0 0x7CF6B3: 6a00 push 0  => dwMaximumSize source = imm 0x0
+    push#1 0x7CF6B9: 6800100000 push 0x1000  => dwInitialSize source = imm 0x1000
+    push#2 0x7CF6C1: 50 push eax  => flOptions source = reg eax
+    flOptions derivation: 0x7CF6B1 xor eax,eax -> 0x7CF6B5 cmp dword ptr [esp+8],eax -> 0x7CF6BE sete al -> 0x7CF6C1 push eax
+      => flOptions = (dword ptr [esp+8] == 0) ? 1 : 0, i.e. runtime-dependent among 0/1 (HEAP_NO_SERIALIZE); 0x1000 and 0 are hard immediates.
+  -- first EAX writeback after call --
+    insn 0x7CF6CA: a39c8bb700 mov dword ptr [0xb78b9c], eax
+    target = mem [0xB78B9C]  classification = GLOBAL_ABSOLUTE_SLOT
+    total EAX->mem writebacks in window = 2
+  -- backward prologue search (max 0x300 bytes) --
+    FOUND prologue(s): [('0x3cf64c', '558bec')]
+    nearest entry VA=0x7CF64C off=0x3CF64C bytes=558bec5151dd4508 distance=0x76 bytes
+  -- forward ret search --
+    nearest ret VA=0x7CF6E8 bytes=c3 mnemonic=ret
+    function span: 0x7CF64C -> 0x7CF6E9, length=0x9D bytes
+  -- all E8 / FF calls inside function --
+    function decoded 66 instructions from 0x7CF64C to 0x7CF6E9
+    E8 rel32 calls: 4
+      0x7CF659: e8b19c0000 call 0x7d930f
+      0x7CF66C: e872980000 call 0x7d8ee3
+      0x7CF695: e849980000 call 0x7d8ee3
+      0x7CF6D1: e8a9000000 call 0x7cf77f
+    FF indirect calls: 2
+      0x7CF6C2: ff1598127e00 call dword ptr [0x7e1298] targetVA=0x7e1298 import=('KERNEL32.dll', 'HeapCreate', 411, 7947676)
+      0x7CF6E0: ff1590117e00 call dword ptr [0x7e1190] targetVA=0x7e1190 import=('KERNEL32.dll', 'HeapDestroy', 413, 7946488)
+    EAX->mem writebacks in whole function: 1
+      0x7CF6CA: a39c8bb700 mov dword ptr [0xb78b9c], eax
+
+=== 4. FULL-IMAGE E8 rel32 CROSS-REFERENCE SCAN (byte-level) ===
+  total E8 opcodes scanned = 82661
+  E8 targeting function entry 0x7CF64C = 1  samples=[('0x7cf5ef', '0x58')]
+  E8 targeting call site 0x7CF6C2 = 0  samples=[]
+  call entries inside function = E8 4 + FF 2 = 6
+  caveat: E8 scan is byte-level over mapped raw bytes; 0xE8 inside immediate/data may appear as false positive
+
+=== 5. HYPOTHESIS DECISION ===
+  unique_call=True
+  first_writeback_kind=GLOBAL_ABSOLUTE_SLOT
+  total_writebacks_in_function=1 multi_writeback=False
+  downstream_allocation_calls_inside_function=[]
+  xref_to_entry=1  xref_to_callsite=0
+  H2 prerequisite 'handle enters object/register-relative field' = False (must be True for H2)
+  note: FF call after HeapCreate is HeapDestroy (deallocation, not allocation); E8 targets are internal calls, not resolved import allocators
+  VERDICT = H1
+  reason  = unique call site + handle stored to one global absolute slot + no downstream allocation call in function
+  statically undeterminable items:
+    - runtime flOptions / dwInitialSize / dwMaximumSize values (if sourced from registers)
+    - actual HeapCreate return handle value
+    - downstream consumers of the stored handle (no reliable xref to entry observed)
+    - byte-level E8 scan cannot exclude data false positives
+  FORBIDDEN: do not promote the data slot 0x7E1298 into a function pointer or call semantics

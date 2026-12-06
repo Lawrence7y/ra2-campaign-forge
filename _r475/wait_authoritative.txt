@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2567,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 9,
+      "elapsed_sec": 174,
+      "elapsed_min": 2.9,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。产物已写入 `_r475/`，未触碰任何共享台账文件。\n\n## 执行结果\n\n**关键发现：调度卡的核心前提被证伪**\n\n卡片声称 VirtualQuery 真实 IAT 槽为 `0xBE1134`（\"ImageBase 导致 IAT VA 为 0xBE 开头\"）。独立复算否定了这一点：\n\n- PE ImageBase = `0x400000`（卡片自己给的基准也是这个值）\n- KERNEL32.dll FirstThunk RVA = `0x3E10D0`，VirtualQuery idx=25（hint=710）\n- IAT VA = `0x400000 + 0x3E10D0 + 4×25` = **`0x7E1134`**\n- `0xBE1134` 需要 ImageBase=`0x800000`，与 PE 头和卡片自身段表（`.rdata VA=0x7E1000`）矛盾\n- 卡片所谓\"历史误写 `ff1534117e00`\"恰是**正确编码**\n\n**实测锚点结果**\n| 模式 | 命中 | VA |\n|---|---|---|\n| 卡片槽 `ff153411be00` | 0 | — |\n| 真实槽 `ff1534117e00` | 1 | `0x4CB4E5` |\n| 正控 HeapFree `ff157c127e00` | 4 | `0x7C9428` 等 |\n| 反控 deadbeef / 末字节01 | 0 / 0 | — |\n\n**结论**\n- 卡片字面槽 `0xBE1134` → **H3**（零命中，锚点算术上不可能存在）\n- 实测真实槽 `0x7E1134` → **H1**：唯一调用点 `0x4CB4E5`，最近 prologue `0x4CB4C0`，EAX 首次写回 `mov esi,eax @0x4CB50A`，单函数路径\n- 静态不可判定：运行期参数值、`MEMORY_BASIC_INFORMATION` 内容、分支结果\n\n**取证规模**：`.text` 分 62 块（≤64KB）disasm_lite 扫描，E8 call 总数 68245（raw E8 字节 81715）；每处命中单独 capstone `detail=True` 反汇编 ±0x80。\n\n**产物**\n- `_r475/cardA_forensic.py`（296 行，最终纠错版）\n- `_r475/cardA_evidence.txt`（186 行，证据全文）\n- `_r475/cardA_summary.md`（含轮次记录）\n\n**轮次/进程**：自报 6 轮（申请 80，未 OVERTIME）；无后台进程；两次收口检查均无孤儿进程。re-tool 权威轮次以调度侧为准。\n\n建议 lead 注意：卡片的 `0xBE` 前提需要修正，否则后续基于该槽的动态采样会在错误地址上取证。",
+      "error": null
+    },
+    {
+      "task_id": 2568,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 15,
+      "elapsed_sec": 136,
+      "elapsed_min": 2.27,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "All artifacts finalized and verified. Report to the main session:\n\n## S475-R475-B 结论（HY4-free 静态取证）\n\n### 判定：**H1** — 历史 0x7E 卡面命中是真实 KERNEL32 IAT 调用点的别名证据，不是偶然字节\n\n**关键取证（一条命令一次完成）：**\n\n| 项 | 实测值 |\n|---|---|\n| EXE SHA-256 | `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`（4,825,360 字节） |\n| PE ImageBase | `0x00400000`（卡面前提正确） |\n| KERNEL32 FirstThunk RVA | `0x003E10D0` |\n| 真实 IAT VA 范围 | `0x007E10D0..0x007E1358`（162 槽），**并非 0xBE** |\n| 0x7E 锚点命中 | 10/10 全部落入真实 KERNEL32 IAT，全部反汇编为 `call dword ptr [IAT]` |\n| 0xBE 锚点命中 | 6 条锚点全镜像 **0 命中** |\n| 反控 | 末字节 01、deadbeef 均 0；错锚 +1/+2 命中不与正确锚同位，正控成立 |\n\n**卡面算术错误：** `0x400000 + 0x3E10D0 = 0x7E10D0`，不是 `0xBE10D0`（0xBE 要求 ImageBase=0x800000）。pefile 与手工导入解析对 6 个目标槽（VirtualProtect idx0、VirtualQuery idx25、HeapDestroy idx48、HeapFree idx107、VirtualFree idx112、VirtualAlloc idx113）逐一交叉核对全部 MATCH。\n\n**历史 R469–R474 结论处置：**\n- HeapDestroy / HeapFree / VirtualAlloc / VirtualQuery 的 0x7E 口径调用点结论 **确认成立**。\n- VirtualProtect 槽 `0x7E10D0` 本体真实存在，但 `ff15d0107e00` 直接调用锚点 0 命中 → 该具体直接调用声明**降级**（调用点使用其他编码）。\n- 0xBE 重基址结论 **作废**（算术错误，且 0xBE 锚点无任何偶然字节残迹）。\n- 静态不可判定：运行时解析地址、槽是否被执行、非 IAT 域语义、其他 ImageBase 镜像。\n\n**产物：** `_r475/cardB_forensic.py`（499 行）、`_r475/cardB_evidence.txt`（192 行全文）、`_r475/cardB_summary.md`（43 行可复算摘要）、`_r475/cardB_run.log`。\n\n**轮次/收口：** 自报 Bash 轮次 8 次（含 3 次因分类器高位字节提取 bug 与文案修正的复跑，均在 80 轮预算内）；re-tool 权威轮次未获取，以本卡自报为准。**未 OVERTIME**。本卡**未启动任何后台进程**；精确 /proc 排除自身与祖先的孤儿检查结果为 **NONE**。未修改 gamemd.exe / FACT_INDEX.tsv / R14_COMMON.md / check_disc.py / 门禁常量 / 四件套（EXE md5 `4f37486e5b0dbe2ae5f45aeee0f98367` 取证前后一致）。",
+      "error": null
+    }
+  ]
+}

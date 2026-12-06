@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2561,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 37,
+      "elapsed_sec": 709,
+      "elapsed_min": 11.82,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 11.82' vs 预算 8.0']",
+      "result": "取证完成，三件产物已写入 `_r473/`，未触碰任何受保护文件，未启动后台进程，收口时无孤儿。\n\n## 核心结果\n\n**结论：H2** — 两处 `VirtualAlloc` 调用落在相邻的两个不同函数，返回指针按不同逻辑处理，不是同一提交/保留路径。\n\n| 项 | 实测值 |\n|---|---|\n| 槽身份 | KERNEL32.dll idx=113，hint=0x2BB，名称 `VirtualAlloc`（字节 `5669727475616c416c6c6f63`），FT=0x3E10D0 + 4×113 = **0x7E1294** ✓ |\n| 裸锚命中 | `ff1594127e00` **2 处**：0x7CFE92、0x7CFF1E |\n| 反控 | +1 / +2 / 末字节01 / deadbeef 全部 **0** |\n| 正控 | `ff157c127e00`（HeapFree）**4 处** |\n| 函数边界 | hit1 函数 `ret @0x7CFECC`，紧随其后 `0x7CFECD` 即 hit2 的 prologue → 两个相邻独立函数 |\n| 参数 | hit1: edi / 0x100000 / 0x2000（MEM_COMMIT）；hit2: edi / 0x8000 / 0x1000（MEM_RESERVE） |\n| EAX 首次使用 | 两处均 `test/cmp`（成功性检查），无共享状态全局写回 |\n| 静态不可判定 | 运行期参数实际值（lpAddress/dwSize/flProtect） |\n\n关键区分证据：`0x7CFE92` 之后 `cmp eax,edi` → `mov [esi+0xC],eax` 是 HeapAlloc 对象的回填；`0x7CFF1E` 之后 `test eax,eax` → 失败返回 -1、成功进入堆头链接初始化。两者分属不同函数、不同对象域，故 H1 排除、H2 成立。\n\n## 产物\n\n- `_r473/cardA_forensic.py`（491 行，可重跑，sha256 `083a39bb…`）\n- `_r473/cardA_evidence.txt`（528 行全文证据，sha256 `3504baa9…`）\n- `_r473/cardA_summary.md`（22 行可复算摘要，sha256 `b9fd0374…`）\n\n## 轮次记录\n\n- **自报实际轮次**：33 轮（含 5 次脚本执行，其中 3 次因导入/字节类型错误修正，1 次最终定稿；3 次失败均为脚本自身 bug，非外部中断）\n- **re-tool 权威轮次**：以调度方统计为准，可能与自报不同\n- **预算**：80 轮，**未 OVERTIME**\n- **后台进程**：本卡未启动（全部前台 timeout 300s 包裹）\n- **收口孤儿**：无（`pgrep -f '^python3 cardA_forensic.py$'` 与 timeout wrapper 均 NONE）",
+      "error": null
+    },
+    {
+      "task_id": 2562,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 24,
+      "elapsed_sec": 213,
+      "elapsed_min": 3.55,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "Task complete. Deliverables in `_r473/`.\n\n## 交付结果\n\n**产物**：`_r473/cardB_forensic.py`（400 行）、`_r473/cardB_evidence.txt`（269 行）、`_r473/cardB_summary.md`（36 行），另有 stdout 记录 `cardB_run_stdout.txt`。\n\n**静态主攻结论（H2 局部 / H3 仅运行期）**：\n- IAT `0x7E1290` 独立导入表遍历严格证明为 KERNEL32.dll `VirtualFree`（desc=1 / thunk idx=112 / hint `0x2BF` / 名称字节 `5669727475616c46726565`）。\n- 裸锚 `ff1590127e00` 全镜像唯一命中 `0x7D02E2`；错锚 +1/+2、末字节 01、deadbeef 反控均 0，HeapFree 正控 4。\n- 该唯一调用点三实参恰好对应 VirtualFree 签名（cdecl 3 参）：`push 0x4000`（MEM_RELEASE）、`push 0x8000`（dwSize）、`push ecx`（由 `[0xB78B88]<<0xF + [eax+0xC]` 派生的 lpAddress）；call 后 EAX 首次写为 0x7D02EE 重载 `[0xB78B90]`，真正状态写回落在 `[0xB78B90]+8/+0xC4 等堆管理器全局位，未见 EAX→内存写回。\n- VirtualAlloc 两站点 `0x7CFE92`/`0x7CFF1E` 与 VF 相距 964/1104 字节，非同 0x80 窗口，VF ±0x80 内 E8 rel32 入站/本地调用均 0。`55 8b ec` 前向 0x300 仅命中一个未映射的字节巧合，未扩窗、不声称 prologue。\n- 无 Card A 证据落盘，故跨函数状态域是否同一未断言（H3 限运行期参数/频次）。\n\n**门禁现态（只读）**：`check_disc.py` rc=0、FAIL=0、unpinned=NONE；C7 三死分支（exists/bytes/none）作为数据行仍为 0，C11 十二 claims-none id gap=12 且零 FAIL；R137「5 FAIL」描述确认过期，与看板既有裁定一致。\n\n**纪律**：全程只写 `_r473/`；未改 EXE、FACT_INDEX、R14_COMMON、check_disc.py 或任何门禁常量；未启动后台进程，无孤儿。两处脚本 bug（偶数长度十六进制控制 pattern、未映射 RVA 格式化）在早期运行中发现并修复，最终一次完整取证 rc=0。\n\n**轮次**：卡面申请 80；执行实际 14 次 Bash + 7 次文件操作；re-tool 权威计数未在本卡查询，可能不同；无 OVERTIME。",
+      "error": null
+    }
+  ]
+}
+
+[exited with code 0]
