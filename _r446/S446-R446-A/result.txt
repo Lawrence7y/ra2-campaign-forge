@@ -1,0 +1,26 @@
+S446-R446-A RESULT (static t628 only, no gamemd.exe execution)
+
+VERDICT_KEY: H1 (single statically-locatable leaf return source) at byte level; runtime object identity NOT upgraded (win-main dynamic card).
+
+SHA256_MATCH: PASS (73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476)
+E8_XREF_0x7CF7E8: 0x7C9406, 0x7D0FD8, 0x7D101C (3 direct calls, full-file E8 rel32 scan)
+
+ARG_CHAIN:
+  0x7C9406: push eax @0x7C9405 (50); eax <- E8 return of call 0x7C93F9 -> leaf 0x7CF7BD
+  0x7D0FD8: push [ebp+0xc] @0x7D0FD5 (FF 75 0C); slot written @0x7D0F8E (89 45 0C) from eax <- E8 return of call 0x7D0F88 -> leaf 0x7CF7BD
+  0x7D101C: push [ebp+0xc] @0x7D1019 (FF 75 0C); same slot/write chain as above -> leaf 0x7CF7BD
+LEAF_SAME: YES, all three derive from leaf 0x7CF7BD E8 return value.
+
+FIELD_READ_CORROBORATION (0x7CF7E8 body):
+  0x7CF7F1 mov ecx,[ebp+8]
+  0x7CF7F6 mov eax,[ecx+0x10]  ; object-base field read
+  0x7CF7FB sub esi,[ecx+0xc]   ; object-base field read
+  0x7CFB03 mov [0xB78B90],eax ; 0x7CFB08 mov [0xB78B88],esi
+
+SLOT_LITERAL_COUNTS: 0xB78B90=21  0xB78B88=8  0xB78B8C=4  0xB78B8E=0 (negative control)
+NEG_CONTROL: fake 0x7D0FD7 decode bytes 0C E8 0B E8 FF FF 83 C4 != real call site E8 0B E8 FF FF
+
+LIMITATION: 0xB78B90/88/8C are pointer-valued immediates (cross-segment pointer constants), not mapped module VAs. Offline static evidence never upgrades to runtime object identity; per R445, identity remains a win-main dynamic task.
+
+ACTUAL_ROUNDS: 31
+OVERTIME: none

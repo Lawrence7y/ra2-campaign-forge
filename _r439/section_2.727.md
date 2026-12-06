@@ -1,0 +1,4 @@
+## 2.727 0x7CD9F5 单参数 cdecl 边界与 0x7E127C 读取槽 ebp 双调用 H1（R439）
+- 任务2453 S439-R439-A（HY4-free 请80/实际12轮2.93min无OVERTIME）：0x7CD9F5 入口 558bec8b450856833c85a8c28700008d；首个 ret 0x7CDA55 c3 无 imm，函数体 97B/37 指令；下一字节 0x55 为相邻函数序言。边界内 mov eax,[ebp+8] 等价入口 [esp+4] 单参；无 ecx 取 this、无 ret imm、无调用者栈槽回写；内部 7 处调用/间接跳转（含 push 0x18 后 call 0x7C9430、自调用形态 call 0x7CD9F5、call 0x7C93E8）说明非纯释放辅助，但调用约定 H1 成立、H2 三判据排除、H3 不适用。
+- 任务2454 S439-R439-B（HY4-free 请80/实际4轮2.45min无OVERTIME）：0x7CF6F7 读取点编码实测为 8b2d7c127e00（mov ebp,dword ptr [0x7E127C]），调度卡称 A1 不成立（A1 只能装入 eax）；函数边界内 ebp 两处 0x7CF733/0x7CF751 均为 FF D5 call ebp（前三 push 实参），无 [ebp+off] 基址使用，0x7CF75F pop ebp、首 ret 0x7CF761。H1 函数指针解释获静态支持；[ebp+8]/[ebp+0xc] 位于 ret 后的 0x7CF7EE/0x7CF7F1，属下一函数 0x7CF7E8，不计入本函数。
+- 全文件字节扫描：指向 0x7CD9F5 的 E8 调用点 55（含 0x7C93F3）；FF D5 命中 616、FF E5 命中 16（原始字节口径，含数据巧合，未整段 detail）。主会话 _r439/verify_cards.py 25/25 PASS（正反控、E8 站点 VA 公式、函数边界与 A1 纠偏）。静态数值不升格为运行期目标；运行期间接 call 目标与对象身份留 win-main 动态卡建议。

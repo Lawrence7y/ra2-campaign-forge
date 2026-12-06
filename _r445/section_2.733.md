@@ -1,0 +1,4 @@
+## 2.733 上游赋值 H2 与状态槽写入完备性 H1（R445）
+- 任务2471 S445-R445-A（HY4-free 请80/实17轮3.55min无OVERTIME）：主会话复算确认 0x7C93E8 56、0x7C93E9 8b742408、0x7C93F9 e8bf630000、0x7C9404 56、0x7C9405 50、0x7C9406 e8dd630000、0x7CFB00 8b4508、0x7CFB03 a3908bb700、0x7CFB08 8935888bb700 全部命中；E8 rel32 交叉引用 0x7C93E0=0、0x7C93E8=172、0x7CF7E8=3、0x7CF7BD=3。esi 来自 0x7C93E9 [esp+8] 入参，eax 来自 0x7C93F9 叶子返回但写回前被 0x7CFB00 [ebp+8] 重载；0x7CF7E8 内 [ebp+8] 只读无构造链，判 H2 异源/布局等价，H3 运行期身份不升格。
+- 任务2472 S445-R445-B（HY4-free 请80/实39轮3.67min无OVERTIME）：全文件字面计数 0xB78B90=21、0xB78B88=8、0xB78B8C=4、虚构 0xB78B8E=0；写者 0xB78B90 四处 0x7CF79C/0x7CFB03/0x7CFE08/0x7D0387（后三除已知写外均为 and [0xB78B90],0 清零），0xB78B88 仅 0x7CFB08；FF15/FF25/LEA_ABS 对两槽引用均为零，H1 状态槽补强，不升格函数指针。
+- 主会话 _r445/verify_final.txt 复算 30/30 PASS（首轮仅有 .text 虚拟大小阈值口径过严，按 SizeOfRawData=0x3e0000 与 Misc_VirtualSize=0x3df38d 修正；字节锚点、字面计数、E8 xref、局部解码与正反控均通过）。未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。

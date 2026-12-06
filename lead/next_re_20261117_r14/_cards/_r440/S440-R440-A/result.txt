@@ -1,0 +1,59 @@
+SCRIPT_PATH=/home/t628/projects/ra2-campaign-forge/lead/next_re_20261117_r14/_cards/_r440/S440-R440-A/evidence.py
+SCRIPT_SHA256=614a25bd4931c876966622dacb3272cbe343fc2ac0706c6fd741e3a4589103d5
+EXE_PATH=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+IDENTITY size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 result=PASS
+SECTION_TABLE ImageBase=0x400000
+SECTION name=.text va=0x401000 vsize=0x3df38d raw=0x1000 rsize=0x3e0000
+SECTION name=.rdata va=0x7e1000 vsize=0x30074 raw=0x3e1000 rsize=0x31000
+SECTION name=.data va=0x812000 vsize=0x367be4 raw=0x412000 rsize=0x6c000
+SECTION name=.rsrc va=0xb7a000 vsize=0x18128 raw=0x47e000 rsize=0x19000
+SECTION name=.detour va=0xb93000 vsize=0x2718 raw=0x497000 rsize=0x3000
+MAP_TARGET va=0x7c9430 section=.text va_range=0x401000..0x7e1000 raw_off=0x3c9430
+MAP_CALLER va=0x7cda0e section=.text va_range=0x401000..0x7e1000 raw_off=0x3cda0e
+
+=== CALLER WINDOW 0x7cda0d..0x7cda1a ===
+CALLER_RAW=57 6a 18 e8 1b ba ff ff 8b f8 59 85 ff 75
+CALLER 0x7cda0d 57 push edi
+CALLER 0x7cda0e 6a 18 push 0x18
+CALLER 0x7cda10 e8 1b ba ff ff call 0x7c9430
+CALLER 0x7cda15 8b f8 mov edi, eax
+CALLER 0x7cda17 59 pop ecx
+CALLER 0x7cda18 85 ff test edi, edi
+E8_ARITH site=0x7cda10 opcode=e8 rel32=0xffffba1b (-17893) next_va=0x7cda15 target=0x7c9430 match=PASS
+
+=== TARGET WINDOW 0x7c9430 LENGTH 0x300 ===
+ENTRY16=ff 35 c4 82 b7 00 ff 74 24 08 e8 03 00 00 00 59
+FIRST_RET va=0x7c9441 bytes=c3 mnemonic=ret operands='' imm_imm=C3_NO_IMM
+BODY byte_count=0x12 instruction_count=6 from=0x7c9430 to=0x7c9441
+BODY 0x7c9430 ff 35 c4 82 b7 00        push   dword ptr [0xb782c4]             stack_delta_before=+0 tags=PUSH maps=-
+BODY 0x7c9436 ff 74 24 08              push   dword ptr [esp + 8]              stack_delta_before=-4 tags=ESP+0x8,PUSH maps=entry_disp=+4
+BODY 0x7c943a e8 03 00 00 00           call   0x7c9442                         stack_delta_before=-8 tags=CALL maps=-
+BODY 0x7c943f 59                       pop    ecx                              stack_delta_before=-8 tags=POP,ECX_WRITE maps=-
+BODY 0x7c9440 59                       pop    ecx                              stack_delta_before=-4 tags=POP,ECX_WRITE maps=-
+BODY 0x7c9441 c3                       ret                                     stack_delta_before=+0 tags=- maps=-
+
+=== MARKED INSTRUCTIONS (exact bytes) ===
+MARKED 0x7c9430 bytes=ff 35 c4 82 b7 00 push dword ptr [0xb782c4] tags=PUSH maps=-
+MARKED 0x7c9436 bytes=ff 74 24 08 push dword ptr [esp + 8] tags=ESP+0x8,PUSH maps=entry_disp=+4
+MARKED 0x7c943a bytes=e8 03 00 00 00 call 0x7c9442 tags=CALL maps=-
+MARKED 0x7c943f bytes=59 pop ecx tags=POP,ECX_WRITE maps=-
+MARKED 0x7c9440 bytes=59 pop ecx tags=POP,ECX_WRITE maps=-
+MARKED_SUMMARY ecx_read=0 ecx_write=2 ebp_arg_tags=NONE esp_entry_disp=4
+AFTER_FIRST_RET va=0x7c9442 byte=0x83 prologue_0x55=NO
+ENTRY16_RAW_SCAN count=1 scope=whole_file data_coincidences_included=YES
+E8_SITES target=0x7c9430 total=54 first10=0x4086cf,0x4086ef,0x409d13,0x409d60,0x433ae7,0x434713,0x4c17f8,0x759590,0x75a308,0x777e55
+E8_SITES_FAKE target=0x7c9431 total=0 first10=
+SCAN_NOTE mode=raw_E8_byte_scan detail_disassembly=small_windows_only whole_text_detail=NO
+
+=== CONTROLS ===
+CONTROL POS1 e8@0x7cda10 expected=e81bbaffff actual=e81bbaffff result=PASS
+CONTROL POS2 push@0x7cda0e expected=6a18 actual=6a18 result=PASS
+CONTROL NEG1 fake_target=0x7c9431 decoded_sites=0 result=PASS
+CONTROL NEG2 disasm@0x7c9431 first16=35 c4 82 b7 00 ff 74 24 08 e8 03 00 00 00 59 59 entry16=ff 35 c4 82 b7 00 ff 74 24 08 e8 03 00 00 00 59 result=PASS
+CONTROLS total=4 pass=4 fail=0
+
+=== VERDICT ===
+CALLER_OTHER bytes=8bf859 present=True (mov edi,eax then pop ecx cdecl cleanup)
+VERDICT=H1_SUPPORTED
+BASIS=0x7c9430 push [0xb782c4]; 0x7c9436 reads [esp+8] at stack_delta=-4 so entry_disp=+4 (the single 0x18 stack arg); 0x7c943a call 0x7c9442; 0x7c943f and 0x7c9440 are pop ecx stack cleanup with ecx_read=0; 0x7c9441 ret bytes c3 no imm; caller 0x7cda0e push 0x18, 0x7cda10 call, 0x7cda15 mov edi,eax, 0x7cda17 pop ecx cleans the dword. No [ebp+0xC], no entry [esp+8]/[esp+0xC], no this-pointer use.
+SCOPE=static_bytes_only; no runtime values, object identities, function names, or function-pointer semantics inferred

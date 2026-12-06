@@ -1,0 +1,7 @@
+## 2.726（2026-12-06 R438）0x7C93E8 下游四释放子调用实参混合 H2 与 0x7E127C 只读指针槽 H1
+- 静态主攻问题一：0x7C93E8 释放体的 4 个下游 E8 子调用是否都以同一 esi 对象为实参、连续释放？可区分观察：若每个 call 前紧邻连续 push 均为 esi 派生且 esi 在调用序列中不被改写，则 H1；若至少一个 call 的紧邻实参为立即数或其他寄存器，则 H2。问题二：0x7E127C 静态槽是只读函数指针槽还是可写状态变量？可区分观察：限定编码内若只有读取/间接 call/jmp、无写入且段只读、静态初值指向 .text，则偏 H1；若有写入或初值为 0/非代码则 H2。
+- 任务2450（Card A，HY4-free 请80/实际13轮3.33min无OVERTIME）：0x7C93E8 入口 568b742408、首条 ret 0x7C9416、47 字节；4 个 E8 子调用 0x7C93F3→0x7CD9F5(rel32=0x45FD)、0x7C93F9→0x7CF7BD(0x63BF)、0x7C9406→0x7CF7E8(0x63DD)、0x7C940D→0x7CDA56(0x4644)。紧邻连续 push 实参依次为 push 9、push esi、push esi+push eax(eax 来自 0x7CF7BD 返回)、push 9；esi 在入口 mov [esp+8] 与出口 pop esi 之间无改写。全文件字节级 E8 命中 0x7CD9F5×55、0x7CF7BD×3、0x7CF7E8×3、0x7CDA56×71 共 132（含数据误匹配局限）。3/4 call 实参非 esi 派生，判 H2 混合/异族释放。
+- 任务2451（Card B，HY4-free 请80/实际5轮1.9min无OVERTIME；卡内自报3轮，以 harness 为准）：段纠偏 0x7E127C 实落 .rdata（Char=0x40000040，R/W/X=1/0/0）非 .data，raw=0x3E127C；静态 dword=0x00410C64 落 .text，前后 17 个 dword 均为 0x0040xxxx/0x0041xxxx 常量表。限定 mod=00,rm=101 disp32 绝对编码 A1–A5 得 6 条 xref：读取 1（0x7CF6F7 mov ebp,[槽]）、间接 call 4（0x7C9428/0x7CFAAC/0x7CFEA9/0x7D034F）、间接 jmp 1（0x7DCE62 相邻槽连跳）；写入/lea/cmp 各 0。证据倾向 H1 只读函数指针槽；mod=01/10 或寄存器中转未覆盖，H3 静态边界不能完全排除。
+- 主会话规则 D 独立复算 _r438/verify_cards.py 31/31 PASS：EXE sha、4 个 call 的 VA/rel32/目标、4 组紧邻 push、esi 仅入口写+出口 pop 无中间改写、4 个被调函数入口 16 字节、E8 命中 55/3/3/71=132、.rdata 段属性、静态 dword、17 dword 表、6 条 xref 地址与指令、正反控全部复算一致，无反例。
+- 边界：未改 EXE/FACT_INDEX，未启动 gamemd.exe，未整段 detail；0x7E127C 运行期目标值、4 个子调用的实际对象身份与 NULL 分支是否触发只整理 win-main 动态卡建议，t628 静态轮不做动态取证。
+

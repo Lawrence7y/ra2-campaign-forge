@@ -14178,3 +14178,73 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 主会话 _r383/lead/lead_recompute.py.out.json 31/31 PASS：SHA256、段表、9 组正控、负控、两入口逐指令和 callee 全局写入、71/55 E8 集合、索引严格相邻验证、7 个额外索引上游初始化器 E8、两卡 verdict 与不变量。复算中修正了主脚本自身段名解析/E8 VA 映射/十进制立即数解析错误，修正后无反例。
 - 卫生：看板超 260 行时先归档最早两段再追加本轮；五项 CR 保持 1081/337/137/0/2952，归档 CR 不变；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
 
+## R384 · 2026-12-06 · 0x7ceaff API 探测与 0x7cda56 残留索引溯源
+
+- 任务 2259（S384-R384-A，HY4-free 80 申请 / harness 20 轮 / 自报 9，无 OVERTIME）判 H1：0x7ceaff 以 push KERNEL32 / call dword [0x7e1240] / push IsProcessorFeaturePresent / push eax / call dword [0x7e1250] / call eax 做 API 解析，两个 IAT 由 PE 导入表解析为 KERNEL32.dll!GetModuleHandleA 与 GetProcAddress；0x7ceaaf 的两个立即数 0x30000/0x10000 是 x87 精度控制 mask/value，经 0x7cbf49 掩码后由 0x7cbf14 执行 wait/fnstcw/fldcw 链，非分配 size 参数；全局读点 0x7cef82 cmp dword [0xb781a0],1 与 0x7ce687/0x7d2597/0x7dd8ea call dword [0x87c4d4] 均 detail 验证。零 .rdata 格式串与 printf 类调用。
+- 任务 2260（S384-R384-B，HY4-free 80 申请 / harness 13 轮 / 自报 9，无 OVERTIME）判 H3：71 个 0x7cda56 E8 调用点中 70 个的 96 字节回看窗口无 0x87c2a8/0x87c368 字面；其中 19 个窗口无到 0x7cd9f5 的直接 E8；初始化器 0x7cd9f5 为按索引 cmp/lea 加递归调用，无 48 槽上界常量。有界证据不足以判同一初始化种群，也无第二表字节证据。
+- 任务 2261（deepseek 跨家族审计，11 轮，只读）复算确认上述 8 个子项全部 PASS，并独立提出两处措辞更正：FPU 位于 0x7cbf49→0x7cbf14 包装链而非 0x7ceaff 本体；0x30000/0x10000 为精度控制 mask/value 而非 size 参数。主会话 _r384/lead/lead_recompute.py 53/53 PASS，含 0x7cef82 7 字节整指令与 0x7cef83 伪指令对照、0x7c8aaf/0x7c8de1/0x7c940d 重同步、19/70 窗口计数与负控。
+- 卫生：五项 CR 保持 1081/337/137/0/2952；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R385 · 2026-12-06 · 0xb781a0 读点守卫与 0x7cda56 残留站点局部 H2
+
+- 任务 2263（S385-R385-A，HY4-free 80 申请 / harness 27 轮 / 自报 18，无 OVERTIME）判限定 H1：0x7cef82 cmp dword [0xb781a0],1 经 0x7cef89 je 守卫 0x7cef8f 直接 call 0x7d86d1；全文件 raw a081b700 两处为 0x7c8f50 写与 0x7cef82 读；0x7ceb20 call eax 由 GetProcAddress(IsProcessorFeaturePresent) 解析，零 .rdata 格式串与 printf 类调用。
+- 任务 2264（S385-R385-B，HY4-free 80 申请 / harness 43 轮 / 自报 7，[OVERTIME: 实测 16.02 分 vs 预算 8.0 分]）判 H2 但主会话复算降级为局部 H2：71/55/19 站点计数正确，三处替代基址中 0x80a43d78ffffff00 与 0x836402fc00 分别实为 0x7cdc4a/0x7d4b2c 的 and 指令而非索引表达式，仅 0x7d947c lea ecx,[ebx*4+0xb78a80] 在残留站点 0x7d94b5 前窗成立。
+- 主会话 _r385/lead/lead_recompute.py 48/48 PASS，含 0x7cef82/0x7ceb20 逐字节、IAT、19/71/55 计数、BSS 无 raw 与负控。
+- 交叉家族审计任务 2265（deepseek 只读 14 轮）判 A1/A2/A4/B1/B2/B4 PASS、A3 QUALIFIED、B3 FAIL，主会话复算采纳。
+- 卫生：看板 266 行先归档最早两段至 255 行再追加本轮；五项 CR 保持 1081/337/137/0/2952，归档 CR 不变；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R386 · 2026-12-06 · 0x7d86d1 判 H2 与 0xb78a80 表构造器 writer 改判 H1
+
+- 任务 2267（S386-R386-A，HY4-free 80 申请 / harness 6 轮 / 自报 5，无 OVERTIME）判 H2：0x7d86d1 为 8 指令 21 字节 FPU 包装器（0x7d86e5 ret），唯一 direct call 0x7d7ee0 的传递闭包在 0x7d7f02 ret 且无 probe-chain 引用；守卫窗口 0x87c4f0/0x87c4fa 为 fld xword 读取点属另一常量族。
+- 任务 2268（S386-R386-B，HY4-free 80 申请 / harness 15 轮 / 自报 10，无 OVERTIME）原判 H2 被审计 2269（deepseek 26 轮，[OVERTIME: 8.37' vs 8.0']）推翻，主会话复算改判 H1：0x7d3186 mov [0xb78a80],esi 是 0x480 字节表构造器 writer，ebx 为 0x7d93b1 xor→0x7d9452 inc 循环计数器，0x7d947c lea ecx,[ebx*4+0xb78a80] 为 scale4 索引；0x87c2a8 族含 0x7cda38 register-indirect writer。审计 B3/B4 FAIL 被采纳。
+- 主会话 _r386/lead/lead_recompute.py 50/50 PASS（含 4 处首版判据错误修正：call 目标非全局、函数按首 ret 截断、fld 内存操作数、C3 窗口扩至 0x7cda80）。
+- 卫生：看板 263 行先归档 R341/R342 两段至 252 行再追加本轮；五项 CR 保持 1081/137/337/0/2952，归档 CR=2952；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R387 · 2026-12-06 · 0x7d3186 32记录表构造静态 H1 与 0x87c2a8 初始化器边界 H2
+
+- 任务 2271（S387-R387-A，HY4-free 80 申请/harness 19 轮/自报 19，[OVERTIME: 9.1' vs 8.0']）判静态 H1：0x7d3186 mov [0xb78a80],esi 为 writer，0x7d318c mov [0xb78b80],0x20 为 sentinel，0x7d3196 lea eax,[esi+0x480] 首轮上界，0x7d31af/0x7d31b7 重载重算，0x7d31b4 add esi,0x24 唯一归纳写，0x7d31bc jmp 0x7d319c 回边，0x7d31be 出口；0x480/0x24=32 余 0。0xb78a80 BSS-only，未声明运行时事实。
+- 任务 2272（S387-R387-B，HY4-free 80 申请/harness 11 轮/自报 11，无 OVERTIME）判 H2：0x7cd9f5 初始化器 97 字节至 0x7cda55 ret，唯一槽写 0x7cda38 mov [esi],edi，递归 0x7cda26→0x7cd9f5，辅助 0x7cda44→0x7cda56；IAT 0x7e11f4/0x7e11e8/0x7e11ec 解析为 KERNEL32!InitializeCriticalSection/EnterCriticalSection/LeaveCriticalSection；48 槽边界 0x87c368-0x87c2a8=0xc0 在相邻 teardown 0x7cd9ca/0x7cd9d0 的 cmp/jl 中，初始化器内无 48/0x30/0x87c368 比较。
+- 审计 2273（HY4-free 只读 5 轮，无 OVERTIME）A1/B1 QUALIFIED（两处卡片正控为 15 字节前缀）、A2/B2/B3 PASS、A3/A4/B4 QUALIFIED；主会话复算确认 ebx 五处写入并接受 A3 限定。_r387/lead/lead_recompute.py 65/65 PASS。
+- 卫生：看板 259 行无需归档，追加后 <=300；五项 CR 保持 1081/337/137/0/2952，归档 CR=2952；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R388 · 2026-12-06 · 0xb78a80/0x87c2a8 独立两族 H2 与 0x87c2a8 teardown H1
+- 任务 2275 S388-R388-A HY4-free 80申请/harness20轮/自报5：H2，179 指令与 68 命中无跨族同指令引用；0x7d94f1 cmp [0x87c2a4],1 只是 B 族标志读取，0x7d951f 写回仍为 A 族槽。
+- 任务 2276 S388-R388-B HY4-free 80申请/harness10轮/自报9：H1，teardown 0x7cd989..0x7cd9f4 34 指令，esi 从 0x87c2a8 每轮 +4 至 0x87c368 回边，edi=[0x7e11e4]=KERNEL32!DeleteCriticalSection，尾部四槽 push/call edi 同族，0xc0=48 dwords。
+- 主会话 _r388/lead/lead_recompute.json 39/39 PASS；12 处 bytes16 正控、5 个 raw 计数、IAT 4字节 stride、teardown 边界与尾部调用均复算；看板 266 行无需归档，追加后 273 行；五项 CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R389（2026-12-06）
+
+- 静态主攻两项并复算：任务 2278(Card A，HY4-free 请求80/实际7轮，无OVERTIME)方法误用绝对 dword census 得 H2；任务 2280(Card A2，请求80/实际5轮，无OVERTIME)用 .text 64KB 分块 disasm_lite 重算得 H1，11 个直接 call：0x7d94c4 在 0x7d5647/0x7d9679，0x7d96a8 在 0x7d2a9e/0x7d3101/0x7d7662/0x7d94ad，0x7d9707 在 0x7d2aac/0x7d3148/0x7d570c/0x7d7678/0x7d969a，0x7d9601 零直接调用；A2 与主会话逐项一致。
+- 任务 2279(Card B，HY4-free 请求80/实际10轮，无OVERTIME)判 H1：0x87c2a4 四处 raw 命中均为 cmp dword ptr [0x87c2a4],1 的 READ，分属 0x7d5fxx/0x7d94fxx 两族，单一共享 dword 标志，非局部状态字节；未断言运行时值。
+- 主会话 _r389/lead/lead_recompute.json 51/51 PASS(13 组 bytes16/raw 计数/flag 分类/11 调用者/IAT 4字节步长/teardown/正负控/符号表)；看板 252 行无需归档，追加后 261 行；五项 CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R390（2026-12-06）
+
+- 静态主攻两项并复算：任务 2282(Card A，HY4-free 请求80/实际16轮/自报7，无OVERTIME)判 H2，0x7d9679→0x7d94c4(e846feffff,-442) 与 0x7d94ad→0x7d96a8(e8f6010000,+502) 为分离调用者，pre-call 参数装配各自独立，ret 0x7d94c3 精确位于 caller/callee 之间，无共享栈帧。
+- 任务 2283(Card B，HY4-free 请求80/实际7轮/自报6，无OVERTIME)判 H2，0x87c2a4 全文件 4 处 raw dword，全 .text 分块扫描 4 个指令命中全为 READ(cmp [0x87c2a4],1)，零静态 WRITE；raw 命中地址=指令起点+2 口径两方一致。
+- 主会话 _r390/lead/lead_recompute.json 24/24 PASS、_r390/lead/audit_subagents.json 30/30 PASS；看板 257 行无需归档追加后 262 行；五项 CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R391（2026-12-06）
+
+- 静态主攻两项+审计并复算：任务 2285(Card A，HY4-free 请求80/实际30轮/自报13，无OVERTIME)判 H2，剩余 9 个 rel32 调用者逐指令有界 decode 全部有 pre-call push/mov 与 caller/callee 间 ret/leave，无共享栈帧。
+- 任务 2286(Card B，HY4-free 请求80/实际11轮/自报10，无OVERTIME)判 H2，0x87c2a4 全文件 4 处 raw dword 全为 cmp READ，全 .text 分块扫描 4 命中/0 立即数装载/0 静态间接写。
+- 任务 2287(Audit，HY4-free 请求65/实际17轮/自报14，无OVERTIME)：9/9 A + B + 27 控制全 CONFIRMED，0 findings；如实记录 0x7e2aac jo 例外。主会话 146/146 + 75/75 PASS；看板先归档 R347/R348 两段后 248 行，追加后 255 行；五项 CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R392（2026-12-06）
+
+- 静态主攻两项并复算：任务 2289(Card A，HY4-free 请求80/实际20轮/自报10，无OVERTIME)卡片正控制错配如实记录，按真实字节判 H2：0x7d94c4/0x7d96a8/0x7d9707 不共享单一 vtable，0x7d96a8 ret 在 0x7d9706、0x7d9716 模式归属 0x7d9707。
+- 任务 2290(Card B，HY4-free 请求80/实际11轮/自报5，无OVERTIME)判 H2：0x87c2a4 四处 raw dword 全为 cmp READ，全 .text 64KB 分块 1,150,117 指令中 0 立即数装载/0 写指令。
+- 任务 2291(Audit，HY4-free 请求65/实际45轮/自报40/SUMMARY写12，无OVERTIME)：A/B CONFIRMED、13/13 控制 CONFIRMED、0 findings。主会话 35/35 PASS；看板先归档 R349/R350 两段至 239 行，追加后 243 行；CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R393（2026-12-06）
+
+- 静态主攻两项并复算：任务 2293(Card A，HY4-free 请求80/实际24轮/自报9，无OVERTIME)判 H1，0xb78a80 三处 0x480 分配链写表槽与计数，36 字节对象 +0/+4/+8 有静态写、+0xc 仅临界区参数；0x87c2a8 独立 4 字节句柄表由 0x7cda38 写入。
+- 任务 2294(Card B，HY4-free 请求80/实际16轮/自报8，无OVERTIME)判 H1，三入口 stride=(idxand31)*9*4=36；其 IAT 子项全部 unresolved 被判 DISPUTED。
+- 任务 2295(Audit，HY4-free 请求65/实际37轮/自报13，无OVERTIME)：A/B 主结论 CONFIRMED、控制全 CONFIRMED、10 findings 均为 IAT 子项。主会话 59/59 + 11/11 PASS；看板 245 行无需归档，追加后 248 行；CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R394（2026-12-06）
+
+- 静态主攻两项并 HY4 审计+主会话复算：任务 2297(Card A，HY4-free 请求80/实际6轮/自报4，无OVERTIME)判 H1 核心，0x7c9430 到 0x7c9442 到 0x7d06e8 的直接边成立，末端 mov eax,[0xb782c8]/call eax 是全局回调 thunk 而非具名分配 API；11 调用者子项被否证(实测54)。
+- 任务 2298(Card B，HY4-free 请求80/实际18轮/自报13，无OVERTIME)判 H1 核心，0xb78b80 计数比较加 jae 守卫 0xb78a80 表访问，三处计数写回 0x7d318c/0x7d3210/0x7d9475；扫描数与控制串误抄指控均被否证。
+- 任务 2299(Audit，HY4-free 请求65/实际16轮/自报15，无OVERTIME)：A1/A2/A3/B2/B3/B5 CONFIRMED，A4/B1/B4 QUALIFIED；主会话重同步扫描 1,394,300 指令/54 调用者/38+21 引用复算一致，54/54 PASS。看板 251 行无需归档，追加后 255 行；CR 全 OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R395（2026-12-06）
+
+- 静态主攻：0xb782c8 setter 写入 0x7d06d2 a3c882b700 实证；BSS 零填充；直接 thunk 调用者 skipdata 口径 3 处（0x7c9461/0x7d1063/0x7d33df）。任务 2301/2302/2303 分别 34/1/13 harness 轮，2302 标记 OVERTIME（14.95min vs 8min），主会话 25/25 + 6 项审计复核收口。CR OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+

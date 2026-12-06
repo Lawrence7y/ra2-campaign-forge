@@ -1,0 +1,123 @@
+=== 1. FILE IDENTITY ===
+path: ra2bench/gamemd.exe
+size: 4825360
+sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+expected_sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+identity: PASS
+
+=== SECTION TABLE (read-only pefile) ===
+ImageBase: 0x400000
+section .text    RVA=0x00001000 VA=0x00401000 VSize=0x3DF38D raw=0x00001000 RSize=0x3E0000
+section .rdata   RVA=0x003E1000 VA=0x007E1000 VSize=0x30074 raw=0x003E1000 RSize=0x31000
+section .data    RVA=0x00412000 VA=0x00812000 VSize=0x367BE4 raw=0x00412000 RSize=0x6C000
+section .rsrc    RVA=0x0077A000 VA=0x00B7A000 VSize=0x18128 raw=0x0047E000 RSize=0x19000
+section .detour  RVA=0x00793000 VA=0x00B93000 VSize=0x2718 raw=0x00497000 RSize=0x3000
+
+=== VA MAPPING ===
+ALLOC VA=0x7C9430 -> section .text file_off=0x3c9430
+CALLEE VA=0x7C9442 -> section .text file_off=0x3c9442
+SLOT VA=0xB782C4 -> section UNMAPPED file_off=n/a
+
+=== 2. ALLOCATOR WINDOW 0x7C9430..0x7C9450 (detail=True) ===
+push [0xB782C4] at 0x7C9430 raw bytes: ff35c482b700
+note: push [0xB782C4] at 0x7C9430 places the global pointer at [esp+4] on callee entry.
+0x7C9430  ff35c482b700          push     dword ptr [0xb782c4]
+0x7C9436  ff742408              push     dword ptr [esp + 8]
+0x7C943A  e803000000            call     0x7c9442
+0x7C943F  59                    pop      ecx
+0x7C9440  59                    pop      ecx
+0x7C9441  c3                    ret      
+0x7C9442  837c2404e0            cmp      dword ptr [esp + 4], -0x20
+0x7C9447  7722                  ja       0x7c946b
+0x7C9449  ff742404              push     dword ptr [esp + 4]
+0x7C944D  e81c000000            call     0x7c946e
+
+E8 rel32 decode at 0x7C943A:
+  raw bytes: e803000000
+  rel32 signed = 3 (0x00000003)
+  arithmetic: target = next_va + rel32 = 0x7C943F + 3 = 0x7C9442
+  target matches 0x7C9442: PASS
+
+=== 3. BOUNDED BODY AT 0x7C9442 (<= 0x200 bytes, detail=True) ===
+entry 16 bytes: 837c2404e07722ff742404e81c000000
+first ret VA: 0x7C946D  bytes: c3  mnemonic: ret
+body: entry 0x7C9442 through first ret 0x7C946D
+body byte count: 0x2C (44)
+body instruction count: 16
+
+--- body instructions (address, bytes, mnemonic, operands, marks) ---
+0x7C9442  837c2404e0                cmp      dword ptr [esp + 4], -0x20    READ_ESP+4
+0x7C9447  7722                      ja       0x7c946b                      BRANCH_OR_CALL
+0x7C9449  ff742404                  push     dword ptr [esp + 4]           STACK_OP
+0x7C944D  e81c000000                call     0x7c946e                      BRANCH_OR_CALL
+0x7C9452  85c0                      test     eax, eax                      -
+0x7C9454  59                        pop      ecx                           PUSH_POP_ECX_STACK_CLEANUP|ECX_WRITTEN_BY_POP|STACK_OP
+0x7C9455  7516                      jne      0x7c946d                      BRANCH_OR_CALL
+0x7C9457  39442408                  cmp      dword ptr [esp + 8], eax      READ_ESP+8
+0x7C945B  7410                      je       0x7c946d                      BRANCH_OR_CALL
+0x7C945D  ff742404                  push     dword ptr [esp + 4]           STACK_OP
+0x7C9461  e882720000                call     0x7d06e8                      BRANCH_OR_CALL
+0x7C9466  85c0                      test     eax, eax                      -
+0x7C9468  59                        pop      ecx                           PUSH_POP_ECX_STACK_CLEANUP|ECX_WRITTEN_BY_POP|STACK_OP
+0x7C9469  75de                      jne      0x7c9449                      BRANCH_OR_CALL
+0x7C946B  33c0                      xor      eax, eax                      -
+0x7C946D  c3                        ret                                    FIRST_RET
+
+--- marked instructions with exact bytes ---
+0x7C9442  bytes=837c2404e0  cmp dword ptr [esp + 4], -0x20  marks=READ_ESP+4
+0x7C9447  bytes=7722  ja 0x7c946b  marks=BRANCH_OR_CALL
+0x7C9449  bytes=ff742404  push dword ptr [esp + 4]  marks=STACK_OP
+0x7C944D  bytes=e81c000000  call 0x7c946e  marks=BRANCH_OR_CALL
+0x7C9454  bytes=59  pop ecx  marks=PUSH_POP_ECX_STACK_CLEANUP|ECX_WRITTEN_BY_POP|STACK_OP
+0x7C9455  bytes=7516  jne 0x7c946d  marks=BRANCH_OR_CALL
+0x7C9457  bytes=39442408  cmp dword ptr [esp + 8], eax  marks=READ_ESP+8
+0x7C945B  bytes=7410  je 0x7c946d  marks=BRANCH_OR_CALL
+0x7C945D  bytes=ff742404  push dword ptr [esp + 4]  marks=STACK_OP
+0x7C9461  bytes=e882720000  call 0x7d06e8  marks=BRANCH_OR_CALL
+0x7C9468  bytes=59  pop ecx  marks=PUSH_POP_ECX_STACK_CLEANUP|ECX_WRITTEN_BY_POP|STACK_OP
+0x7C9469  bytes=75de  jne 0x7c9449  marks=BRANCH_OR_CALL
+0x7C946D  bytes=c3  ret   marks=FIRST_RET
+
+first byte after first ret (0x7C946E): 0x56
+first byte after ret is not 0x55; no adjacent-function prologue inferred at this boundary.
+
+classification signals:
+  reads [esp+8] (extra cdecl arg): True
+  ecx mutated by pop (stack cleanup, not receiver): True
+  memory write before first ret: False
+  first ret is C3 with no imm: True
+
+=== 4. WHOLE-FILE CENSUS ===
+direct E8 call sites targeting 0x7C9442: total=2
+first ten site VAs: 0x7c8e1d, 0x7c943a
+literal LE4 0xB782C4 (c4 82 b7 00) occurrences: total=3
+first ten file offsets: 0x3c9432, 0x3d105b, 0x3d33d7
+
+mapped VAs for first ten offsets:
+  off=0x3C9432 -> VA=0x7c9432 section=.text
+  off=0x3D105B -> VA=0x7d105b section=.text
+  off=0x3D33D7 -> VA=0x7d33d7 section=.text
+
+context classification table (up to 20 entries):
+off        VA          prev  prev2  class              bytes
+0x3C9432  0x7c9432    35    FF     possible_push_ff35         7e005ec3ff35c482b700
+0x3D105B  0x7d105b    3D    83     cmp_dword_mem_imm83_3d_read 85ff751d833dc482b700
+0x3D33D7  0x7d33d7    3D    83     cmp_dword_mem_imm83_3d_read 85ff7522833dc482b700
+
+=== 5. CONTROLS ===
+PC1 0x7C9430 push bytes: ff35c482b700 -> PASS
+PC2 0x7C9442 entry16: 837c2404e07722ff742404e81c000000 -> PASS
+NC1 fake 0x7C9443 E8 call sites=0 -> PASS
+NC2 0x7C9443 bytes16: 7c2404e07722ff742404e81c00000085 -> PASS
+total controls: 4
+total PASS: 4
+
+=== 6. VERDICT ===
+verdict: H2
+reason: body at 0x7C9442 reads [esp+4] at 0x7C9442 and [esp+8] at 0x7C9457 (multi-argument cdecl),
+        pops ecx at 0x7C9454/0x7C9468 as cdecl stack cleanup, not as a this pointer; no memory write
+        through the pointer occurs before first ret 0x7C946D (C3, no imm). The next byte 0x56 is
+        push esi at 0x7C946E, consistent with a new adjacent function; 0x7C945B/0x7C9469 branch to
+        0x7C946D. So this is a multi-argument cdecl helper (H2 on args), not a thiscall, not a slot writer.
+slot 0xB782C4 census: 3 literal refs, all reads (one push at 0x7C9430, two cmp [mem],imm at
+0x7D105B and 0x7D33D7); no literal write reference found.

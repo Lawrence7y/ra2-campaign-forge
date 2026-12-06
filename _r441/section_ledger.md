@@ -1,0 +1,4 @@
+## §1776（2026-12-06 · R441）
+- 0x7CF7E8 调用方双参装配 H1：0x7C93E9 mov esi,[esp+8]、0x7C93F9 call 0x7CF7BD→eax；0x7C9404 push esi、0x7C9405 push eax、0x7C9406 e8dd630000→0x7CF7E8，被调 [ebp+8]=ESI、[ebp+0xC]=EAX。首 ret 实测 0x7CFB12 c3（有界 0x400/264 指令）；[ebp+8] 九处重读（0x7CF7F1/0x7CF867/0x7CF88C/0x7CF925/0x7CF94A/0x7CF9C1/0x7CF9E7/0x7CFADB/0x7CFB00），尾部 0x7CFB03 a3908bb700 写 [0xB78B90]、0x7CFB08 8935888bb700 写 [0xB78B88]；E8 命中 3 处，伪目标 0。卡面 0x7CB12 低于 ImageBase 未映射，子代理 0x7CFAF0 起点非边界误解码已由主会话按原始字节纠正。
+- 0x7C9442 多参 cdecl 非 thiscall H2：0x7C9430 ff35c482b700、0x7C9436 ff742408、0x7C943A e803000000→0x7C9442；入口 837c2404e07722ff742404e81c000000，首 ret 0x7C946D c3，体 44B/16 指令；0x7C9442 读 [esp+4]、0x7C9457 读 [esp+8]，0x7C9454/0x7C9468 pop ecx 清栈；ret 前无内存写，ret 后 0x56。E8 命中 2 处（0x7C8E1D/0x7C943A）；0xB782C4 字面 3 处全读。
+- 任务2459/2460 均 HY4-free 请80/实15与17轮、无 OVERTIME；主会话规则 D 复算 50/50 PASS；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未做整段 detail。

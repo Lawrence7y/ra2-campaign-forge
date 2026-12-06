@@ -1,0 +1,161 @@
+=== R441 CARD A STATIC EVIDENCE ===
+EXE_PATH: ra2bench/gamemd.exe
+EXE_SIZE: 4825360
+EXE_SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+EXPECTED_SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+IDENTITY_CHECK: PASS
+PE_IMAGEBASE: 0x400000
+SECTION: .text     VA=0x1000 VS=0x3e0000 RAW=0x1000 RS=0x3e0000 CHR=0x60000020
+SECTION: .rdata    VA=0x3e1000 VS=0x31000 RAW=0x3e1000 RS=0x31000 CHR=0x40000040
+SECTION: .data     VA=0x412000 VS=0x367be4 RAW=0x412000 RS=0x6c000 CHR=0xc0000040
+SECTION: .rsrc     VA=0x77a000 VS=0x19000 RAW=0x47e000 RS=0x19000 CHR=0x40000040
+SECTION: .detour   VA=0x793000 VS=0x3000 RAW=0x497000 RS=0x3000 CHR=0xc0000040
+
+=== 1) ADDRESS MAPPING ===
+VA=0x7c9406 RAW=0x3c9406 SECTION=.text BYTES16=e8dd6300006a09e84446000083c40c5e
+VA=0x7cf7e8 RAW=0x3cf7e8 SECTION=.text BYTES16=558bec83ec148b550c8b4d0853568b41
+VA=0x7cb12 RAW=UNMAPPED SECTION=- BYTES16=-
+VA=0x7cf7e9 RAW=0x3cf7e9 SECTION=.text BYTES16=8bec83ec148b550c8b4d0853568b4110
+LITERAL_TAIL_VA=0x7caf0 RAW=UNMAPPED BELOW_IMAGEBASE=True
+LITERAL_TAIL_VA=0x7cb30 RAW=UNMAPPED BELOW_IMAGEBASE=True
+NOTE: card literal 0x7CB12/0x7CAF0/0x7CB30 are below ImageBase 0x400000 and unmapped;
+      the true first-ret neighbourhood is 0x7CFB12 (window corrected to 0x7CFAF0..0x7CFB30).
+
+=== 2) CALLER WINDOW: 0x7c93d0..0x7c9420 ===
+0x7c93d0  3b542410  cmp    edx, dword ptr [esp + 0x10]  ; MEM_READ
+    READS: [base=esp,disp=0x10]
+0x7c93d4  7708  ja     0x7c93de  ; -
+0x7c93d6  7207  jb     0x7c93df  ; -
+0x7c93d8  3b44240c  cmp    eax, dword ptr [esp + 0xc]  ; MEM_READ
+    READS: [base=esp,disp=0xc]
+0x7c93dc  7601  jbe    0x7c93df  ; -
+0x7c93de  4e  dec    esi  ; -
+0x7c93df  33d2  xor    edx, edx  ; -
+0x7c93e1  8bc6  mov    eax, esi  ; MOV_GPR
+0x7c93e3  5e  pop    esi  ; -
+0x7c93e4  5b  pop    ebx  ; -
+0x7c93e5  c21000  ret    0x10  ; -
+0x7c93e8  56  push   esi  ; PUSH
+0x7c93e9  8b742408  mov    esi, dword ptr [esp + 8]  ; MOV_GPR,MEM_READ
+    READS: [base=esp,disp=0x8]
+0x7c93ed  85f6  test   esi, esi  ; -
+0x7c93ef  743d  je     0x7c942e  ; -
+0x7c93f1  6a09  push   9  ; PUSH
+0x7c93f3  e8fd450000  call   0x7cd9f5  ; -
+0x7c93f8  56  push   esi  ; PUSH
+0x7c93f9  e8bf630000  call   0x7cf7bd  ; -
+0x7c93fe  59  pop    ecx  ; -
+0x7c93ff  85c0  test   eax, eax  ; -
+0x7c9401  59  pop    ecx  ; -
+0x7c9402  7413  je     0x7c9417  ; -
+0x7c9404  56  push   esi  ; PUSH
+0x7c9405  50  push   eax  ; PUSH
+0x7c9406  e8dd630000  call   0x7cf7e8  ; -
+0x7c940b  6a09  push   9  ; PUSH
+0x7c940d  e844460000  call   0x7cda56  ; -
+0x7c9412  83c40c  add    esp, 0xc  ; -
+0x7c9415  5e  pop    esi  ; -
+0x7c9416  c3  ret      ; -
+0x7c9417  6a09  push   9  ; PUSH
+0x7c9419  e838460000  call   0x7cda56  ; -
+0x7c941e  59  pop    ecx  ; -
+0x7c941f  56  push   esi  ; PUSH
+
+=== 2b) E8 REL32 ARITHMETIC AT 0x7C9406 ===
+E8_RAW: e8dd630000
+REL32_SIGNED: 25565 (0x63dd)
+TARGET_CALC: 0x7c9406 + 5 + 0x63dd = 0x7cf7e8
+TARGET_MATCHES_0x7CF7E8: PASS
+PUSH_SEQUENCE_BEFORE_CALL:
+  0x7c93fe 59 pop ecx
+  0x7c93ff 85c0 test eax, eax
+  0x7c9401 59 pop ecx
+  0x7c9402 7413 je 0x7c9417
+  0x7c9404 56 push esi
+  0x7c9405 50 push eax
+  0x7c9406 e8dd630000 call 0x7cf7e8
+IMMEDIATE_PUSH_BYTES: 0x7C9404 push esi = 56 ; 0x7C9405 push eax = 50
+PUSHED_VALUE_PRODUCER: 0x7C93F9 call 0x7CF7BD returns EAX; 0x7C93FF test eax,eax gates the call;
+  0x7C9404 pushes ESI (loaded at 0x7C93E9 mov esi,[esp+8] from caller's stack),
+  0x7C9405 pushes EAX. Callee [ebp+8] = ESI; [ebp+0xC] = EAX.
+
+=== 3) CALLEE ENTRY / FIRST RET (bounded 0x400 from entry) ===
+ENTRY16: 558bec83ec148b550c8b4d0853568b41
+FIRST_RET_VA: 0x7cfb12
+FIRST_RET_BYTES: c3
+FIRST_RET_MNEMONIC: ret
+INSNS_BEFORE_RET: 263
+LITERAL_0x7CB12_IS_FIRST_RET: NO (literal is unmapped; actual=0x7cfb12)
+
+=== 3b) CORRECTED TAIL WINDOW: 0x7cfaf0..0x7cfb30 ===
+0x7cfaf0  e8148b0d98  call   0x988a8609  ; -
+0x7cfaf5  8bb700890d8c  mov    esi, dword ptr [edi - 0x73f27700]  ; MOV_GPR,MEM_READ
+    READS: [base=edi,disp=0x-73f27700]
+0x7cfafb  8bb700eb038b  mov    esi, dword ptr [edi - 0x74fc1500]  ; MOV_GPR,MEM_READ
+    READS: [base=edi,disp=0x-74fc1500]
+0x7cfb01  45  inc    ebp  ; -
+0x7cfb02  08a3908bb700  or     byte ptr [ebx + 0xb78b90], ah  ; -
+0x7cfb08  8935888bb700  mov    dword ptr [0xb78b88], esi  ; MEM_WRITE
+    WRITES: [disp=0xb78b88]
+0x7cfb0e  5f  pop    edi  ; -
+0x7cfb0f  5e  pop    esi  ; -
+0x7cfb10  5b  pop    ebx  ; -
+0x7cfb11  c9  leave    ; -
+0x7cfb12  c3  ret      ; -
+0x7cfb13  55  push   ebp  ; PUSH
+0x7cfb14  8bec  mov    ebp, esp  ; -
+0x7cfb16  83ec14  sub    esp, 0x14  ; -
+0x7cfb19  a1948bb700  mov    eax, dword ptr [0xb78b94]  ; MOV_GPR,MEM_READ
+    READS: [disp=0xb78b94]
+0x7cfb1e  8b15988bb700  mov    edx, dword ptr [0xb78b98]  ; MOV_GPR,MEM_READ
+    READS: [disp=0xb78b98]
+0x7cfb24  53  push   ebx  ; PUSH
+0x7cfb25  56  push   esi  ; PUSH
+0x7cfb26  8d0480  lea    eax, [eax + eax*4]  ; MEM_READ
+    READS: [base=eax,idx=eax*4,disp=0x0]
+0x7cfb29  57  push   edi  ; PUSH
+0x7cfb2a  8d3c82  lea    edi, [edx + eax*4]  ; MEM_READ
+    READS: [base=edx,idx=eax*4,disp=0x0]
+0x7cfb2d  8b4508  mov    eax, dword ptr [ebp + 8]  ; MOV_GPR,MEM_READ
+    READS: [base=ebp,disp=0x8]
+
+=== 3c) ARGUMENT SLOT RE-READ IN TAIL (0x7CF700..0x7CFB12) ===
+SLOT8_READ 0x7cf7f1 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cf867 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cf88c 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cf925 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cf94a 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cf9c1 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cf9e7 8b4d08 mov ecx, dword ptr [ebp + 8]
+SLOT8_READ 0x7cfadb 8b4508 mov eax, dword ptr [ebp + 8]
+SLOT8_READ 0x7cfb00 8b4508 mov eax, dword ptr [ebp + 8]
+SLOT8_READ_COUNT_BEFORE_RET: 9
+TAIL_SLOT8_REREAD_PRESENT: YES
+TAIL_MEMORY_READ_COUNT: 7
+TAIL_MEMORY_WRITE_COUNT: 1
+
+=== 4) DIRECT E8 CALL SITES (linear byte scan, VA arithmetic) ===
+TARGET_0x7CF7E8_COUNT: 3
+TARGET_0x7CF7E8_FIRST10: 0x7c9406 0x7d0fd8 0x7d101c
+TARGET_0x7CF7E9_COUNT: 0
+TARGET_0x7CF7E9_FIRST10: 
+
+=== 5) CONTROLS ===
+POS1_E8_BYTES_e8dd630000_at_0x7C9406: PASS
+POS2_ENTRY16_558bec83ec148b550c8b4d0853568b41: PASS
+NEG1_FAKE_TARGET_0x7CF7E9_ZERO_E8_SITES: PASS
+NEG2_FAKE_ENTRY_DISASM_NOT_MATCHING_ENTRY16: PASS
+CONTROLS_TOTAL: 4
+CONTROLS_PASS: 4
+CONTROLS_FAIL: 0
+
+=== VERDICT ===
+H1_vs_H2: H1 (persistent-object state update) is supported.
+Reason: caller at 0x7C9404/0x7C9405 pushes ESI+EAX; ESI was loaded from a stack slot
+  at 0x7C93E9 (mov esi,[esp+8]) and EAX from call 0x7CF7BD; callee reads [ebp+8]
+  repeatedly (0x7CF7F1, 0x7CF867, 0x7CF88C, 0x7CF925, 0x7CF94A, 0x7CF9C1, 0x7CF9E7,
+  0x7CFADB, 0x7CFB00) and at 0x7CFB00 re-reads [ebp+8] immediately before storing EAX to
+  global 0xB78B90 at 0x7CFB03, then restores edi/esi/ebx and leave/ret at 0x7CFB0E..0x7CFB12.
+  This is a pointer-derived object state write, not a one-shot pop-and-return.
+Card-literal 0x7CB12 is BELOW ImageBase and cannot be a ret address; actual first ret = 0x7CFB12.
+REPORT_LINE_COUNT: 160

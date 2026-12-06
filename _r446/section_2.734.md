@@ -1,0 +1,5 @@
+## 2.734 0x7CF7E8 三调用点同源于叶子 0x7CF7BD 与 C11 现态复核（R446）
+- 任务2474 S446-R446-A（HY4-free 请80/实31轮2.53min无OVERTIME）：全文件 E8 rel32 直接调用 0x7CF7E8 恰三处 0x7C9406/0x7D0FD8/0x7D101C。0x7C9405 push eax 的 eax 来自 0x7C93F9 call 0x7CF7BD 返回；0x7D0FD5/0x7D1019 push [ebp+0xc] 的槽由 0x7D0F8E mov [ebp+0xc],eax 从 0x7D0F88 call 0x7CF7BD 返回写入。0x7CF7F1 mov ecx,[ebp+8]、0x7CF7F6 mov eax,[ecx+0x10]、0x7CF7FB sub esi,[ecx+0xc] 佐证对象基址字段读取；字节级判 H1 单一静态叶子来源，运行期对象身份不升格，留 win-main 动态卡。
+- 任务2475 S446-R446-B（HY4-free 请80；wait 报告 1 轮/12.22min，带 [OVERTIME 12.22min vs 预算8min] 后台探索超时说明，产物完整）：复核 R434 C11 十二 id（3/4/11/12/13/14/15/17/22/26/27/28）现态仍为 12/12 可修缺行，三表 sha 前16与 R434 全一致；C11b gap=12 正控、伪造 id9999 反控通过。五处子项判据仍成立；唯一差异为 C9 描述过期：现盘 place_r87 v4 ASCII 前缀匹配可抓 GARBAGE-CRITERION-OTHER，比 R434 精确匹配描述更强，非判据失效。
+- 主会话 _r446/verify_final.txt 复算 61/61 PASS：EXE sha、16 个字节锚点、E8 xref 三调用点、状态槽字面计数 21/8/4/0、C11 表 sha 与前16、C16 floor733=1360/sha41b8d1e2、正反控；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿取证进程。
+- 收口补记：R14_COMMON §2.733 正文在 C16 口径下为 1359 B，较钉值 1360 B 少 1 B（R445 写入时遗留）；本轮在 §2.733 内补 1 个 ASCII 句点恢复至 1360 B，wx 备份 R14_COMMON.md.R446_C16REPAIR，门禁 0 FAIL，未改 C16_FLOORS 或其 sha 钉。
