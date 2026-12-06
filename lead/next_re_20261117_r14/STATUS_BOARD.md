@@ -1,22 +1,3 @@
-## R431（补充裁定）审计卡挑战与主会话复算口径差异
-- 任务2427(HY4-free 审计 请65/实际11轮，3.27min 无OVERTIME)：主会话规则D复算55/55 PASS。Card B 229/18/4直接线性口径复现、审计246/1/4对齐投票口径复现，17处差异均为错对齐；Card C thunk实为14字节，返回值紧接4条=6/6条=11，审计12/19未复现；Card A H3=4弱保留。
-- 新增2.719；C16 floor718=2526/floor719=2496重钉sha；看板251行未达归档线；四件套wx备份+sha/CR断言写入；未改EXE/FACT_INDEX、未启动gamemd.exe、无孤儿进程。
-## R432 治理双卡 + 静态 disp 分型收口
-- 任务2429(HY4-free 请80/实7轮2.75min无OVERTIME)：C16_FLOORS 自动派生否决，15/15反事实攻击静默通过，推荐每轮重钉；3–5轮批量与C16b MAX=2冲突。
-- 任务2430(HY4-free 请80/实12轮2.22min无OVERTIME)：R294–R429七类主题可独立版本化，F23/F35缺底数不动、86.19%不动、不绕过D7，V657最小bump路径。
-- 任务2431(HY4-free 请80/实22轮4.57min无OVERTIME)：0x431b80 251 E8中246 LEA_STACK，disp 61种top3=22.4%，H2多模板，H3身份不可判。
-- 主会话规则D复算全PASS；新增2.720/§1767/ABU R432；C16 floor719=2495/新增720=1587重钉sha；看板255行未达归档线；未改EXE/FACT_INDEX、未启动gamemd.exe、无孤儿进程。
-
-
-## R433（2026-12-06）0x89E410 写零非配对、FACT 分类治理与 C16 重钉
-- 任务2433(HY4-free 请80/实际15轮2.67min无OVERTIME)：0x47AAEE/0x47ADF6 分属两个同构清表函数，非 push/pop head 配对；15 处直接引用/反控0/六写点/47 E8 到 0x431b80=0 复算 PASS，冻结链转静态边界。
-- 任务2434(HY4-free 请80/实际19轮5.32min无OVERTIME)：V657 75行/571709B/sha54ba09d8/13行不齐，coverage/function_atlas 0 命中；F01–F06 可版本化、F23/F35 缺底数、L59–L71 人工裁定；不 bump/不回填。
-- 主会话规则 D 独立复算全 PASS；新增 2.721/§1768/ABV R433；C16 floor720/floor721 显式重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、不整段 detail、无孤儿进程。
-## R434（2026-12-06）清表函数调用方 H2、片段同构与 C11 可修缺口
-- 任务2436(HY4-free 请80/实际7轮3.4min无OVERTIME)：0x47AAC0/0x47ADC0 各仅一 E8 调用点 0x4A837F/0x6BEA61，前 0x40 无 0x431b80 参数准备，H2 独立算法复用。
-- 任务2437(HY4-free 请80/实际7轮2.22min无OVERTIME)：同构收窄为主干同构，A 尾 jmp+nop、B 尾 mov[head],edi+ret，归一后 18 差异。
-- 任务2438(HY4-free 请80/实际21轮5.47min无OVERTIME)：C11 十二 id 12/12 可修缺行，R137 5 FAIL 过期。
-- 主会话 _r434/verify_cards.py 20/20 PASS；C16 重钉；看板归档两节至 259 行；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
 ## R435（2026-12-06）清表调用方参数来源 H2 与 FACT_INDEX V658 只读治理
 - 任务2440(HY4-free 请80/实际14轮2.37min无OVERTIME)：0x4A837F 入口在回看窗外，this 来自全局/数组写栈槽 [esp+0x10]，无 0x431b80 构造族，call 后不读同槽；H2 主 + H3 入口与 0x47ADA0 限定。
 - 任务2441(HY4-free 请80/实际5轮3.3min无OVERTIME)：0x6BEA61 无 0x431b80/栈槽写，ecx 末写 0x87F7E8，调用方对八全局逐个清零；H2 异族复用 + 入口 H3 限制。
@@ -250,3 +231,33 @@
 ## R485 · 2026-12-07
 - 2598/2599/2600 三张 HY4-free 执行卡各申请 80 轮，73/27/39 轮交付，均有 OVERTIME 标注；主会话复算 _r485/main_recompute.py 52/52 PASS。
 - 8 个四槽初始化站点分属 8 函数边界判共享接口布局兄弟类构造函数；+0/+4 为函数表、+8/+12 数据指针同基址消费者 0；C11 现态零 FAIL，R137 五 FAIL 过期。归档 2 段后看板 249 行，未改判据/EXE，无孤儿。
+## R486 · 2026-12-07
+- 2602/2603 两张 HY4-free 执行卡各申请 80 轮，72/40 轮交付且均 OVERTIME；主会话复算 _r486/main_recompute.py 65/65 PASS。
+- 25+6 方法体逐项解码，三项 COM IUnknown 式 thunk；0x4d266e call [edx+0x60] 落 0x7e8b38 槽 24 的 0x4d28d0，EDI 为入口带入对象指针。归档 2 段后看板 242 行，未改判据/EXE，无孤儿。
+
+## R487（2026-12-07）· slot24 叶子 helper 与跨接口相邻槽
+- 2605 HY4-free 30轮/5.85min（无 OVERTIME）、2606 HY4-free 22轮/9.97min（OVERTIME）；均 succeeded，卡内申请 80 轮。
+- 0x4d28d0 只读 +0x34/+0x38 并写栈参指针；直接 E8 0，唯一静态引用是 0x7e8b38 slot 24；call [reg+0x60] 211 处含 0x4d266e。
+- 两表写入同一对象相邻槽，21 个双常量窗口全在安装器序列；slot-copy 不跨表复制，运行期指针别名未判。
+- 主会话规则 D 复算 48/48 PASS；看板 245 行无需归档；未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+## 第 488 轮（2026-12-07）· 0x7e8b1c 槽体分类与 disp 0x60 全覆盖
+- 2608/2609 HY4-free 均 succeeded，分别 17 轮/2.6 分与 40 轮/7.4 分，均无 OVERTIME；卡内申请 80 轮。
+- 0x7e8b1c 25 槽分类：thunk 3 / reset 4 / real method 7 / const stub 8 / unknown 2 / out-of-text 1。
+- 全 .text skipdata 全覆盖：disp 0x60 共 234 处，0/234 前 16 指令直接链接两表常量；R487 的 211 为漏扫无效字节，本轮纠错。
+- 主会话复算 26/26 PASS；看板 251+4=255 行无需归档；未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+
+## 第 489 轮（2026-12-07）· 安装器同基址相邻写入与 disp60 调用字段来源
+- 卡片：2611 A / 2612 B，HY4-free 各申请80轮，实 15/32 轮，均 succeeded 无 OVERTIME。
+- 产物：_r489/cardA、cardB 的 forensic.py/evidence.json/summary.md；主会话 _r489/main_recompute.py 29/29 PASS。
+- 关键结果：8 物理安装器站点将 0x7e8b38/0x7e8b1c 写入同基址相邻 disp 0/4；233/234 call [reg+0x60] 有 [base+0/4] 定义；0/234 字面 64 字节 locality 含表常量；slot-copy 不跨表。
+- 收口：未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+## 第 490 轮（2026-12-07）· 安装器第二写者排除与 32 槽字节实证
+- 卡片：2614 A / 2615 B，HY4-free 各申请80轮，实 30轮/15.13min 与 44轮/9.37min，均 succeeded 但有 OVERTIME；产物 _r490/cardA/cardB 的 forensic.py/evidence.json/summary.md。
+- 主会话 _r490/main_recompute.py 30/30 PASS：全文件 dword 扫描 8+8 处，逐址反汇编确认 8 个物理安装器把 0x7e8b38/0x7e8b1c 写入 esi/edi 的 disp0/4，第二写者 0；0x7e8b38 32 槽 31 在 .text、1 出界 0x8007d0，与 0x7e8b1c 共享 18 目标且逐位置相等 0；0x887680/84/88 各 2 命中，0x4104c0 读三全局写本对象 +0/+4/+8，未见跨表消费者。
+- 分类标签（const-stub/method/reset/thunk）为启发式，主会话独立解码得 20/5/6/1+1 与卡片 16/10/4/1+1 不一致，不作硬事实；客观字节、首个 ret、共享目标与全局引用均复算一致。
+- 看板归档 R433/R434 两段后 254 行追加本段 259 行；未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+## 第 491 轮（2026-12-07）· 安装器函数边界证伪与 0x8007d0/全局链实证
+- 卡片 2617 A / 2618 B，HY4-free 各申请80轮；2617 实 61轮/9.4min 报 error_max_turns 但产物完整（12/12 自检），2618 实 9轮/2.67min succeeded；产物 _r491/cardA/cardB 三件套。
+- 主会话 _r491/main_recompute.py 39/39 PASS：8 个安装器 disp0/disp4 相邻写复算一致；卡片 8 构造函数体结论未独立确认，最近 ret 边界仅得 4 个共享/未解入口区，5 处 ecx 来源、3 处未解。
+- 0x8007d0 属 .rdata（0x40000040 不可执行）且为 0x7e8b38 表 slot25，slot29 实测 0x4d2930，非直接代码指针；0x887680/84/88 由 0x410110 单 xor eax,eax 块零写，0x4104c0 读后写对象 +0/+4/+8，与两表无静态汇聚。
+- 未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，全段 lite 扫描 1162057 指令/64KB 分块，无整段 detail，无孤儿。

@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2598,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 73,
+      "elapsed_sec": 1139,
+      "elapsed_min": 18.98,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 18.98' vs 预算 8.0']",
+      "result": "Task complete. Only the three assigned files were written inside `_r485/cardA`.\n\n## 产物\n\n- `forensic.py` — 611 行，单次运行完成全部取证、自检、正反对照；可重复运行。\n- `evidence.json` — 完整机器可读证据。\n- `summary.md` — 188 行，无反引号，全部数字来自实测。\n\n## 关键结论\n\n- 八个站点分别落在 **8 个不同的函数边界**（入口 `0x4d0860`、`0x4d08b0`、`0x4d09d7`、`0x4d0c44`、`0x4d0ef4`、`0x4d13e1`、`0x4d1654`、`0x4d2544`）。\n- `.text` 线性扫描：62 个 ≤64KB 分块，1,150,145 个指令边界，5,793 个 E8 目标，1,536 个 E9 目标。\n- 八个入口的 E8 直接入边均为 0；正对照 `0x6b9d00` 有 192 次 E8 入边，负对照 8 个地址全部 0 入边，证明扫描本身有效。\n- 5 个站点在第四次写入后立刻读取了同一基址的 `[base+0]`；0 个站点在紧邻写入前有 import 可解析的 allocator 调用。\n- 归类：**sibling per-class constructors sharing one interface layout**（同一接口布局的兄弟类构造函数）。最强判别证据：八个站点各自处于不同的函数边界，同时写入相同的四槽布局。\n\n自检 33/33 全部通过；`detail=True` 仅用于 1,690 条单独选中的指令，未执行 `gamemd.exe`。",
+      "error": null
+    },
+    {
+      "task_id": 2599,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 27,
+      "elapsed_sec": 725,
+      "elapsed_min": 12.08,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 12.08' vs 预算 8.0']",
+      "result": "R485 Card B is complete. One consolidated static run produced all three deliverables in `_r485/cardB`, with 25/25 self-tests passing and no backticks in `summary.md`.\n\nKey findings:\n\n- **Full .text sweep**: 1,394,120 instructions in 177 bounded chunks. Memory-read histogram at disp 0/4/8/c = 32689/14042/11112/7754; indirect call/jmp = 824/659/1714/1527.\n- **Initializer windows**: All four slot constants are installed through the same base register at each of the eight sites. No qualified direct read of +8/+12 through that same register was found outside the initializer instructions. Apparent `[esi+8]` reads after a `[edi]` initializer are a different object and were excluded.\n- **Pointer constants**: 0x7e8b38, 0x7e8b1c, 0x7e8b14, 0x7e8b0c each have 8 raw dword occurrences and 8 mov-immediate references, all at the eight initializers. The +0/+4 pair are code-table bases; +8/+12 are standalone data pointers.\n- **Tables**: 25 targets at 0x7e8b38 (0 thunks), 6 at 0x7e8b1c (3 thunks). The first three 0x7e8b1c entries thunk into table38 indices 0, 1, 2. None of the 31 decoded targets references the +8/+12 absolute addresses in its first eight instructions.\n- **Controls**: positive disp+8 read found at 0x4016bd; 8-sample negative control detected zero indirect disp+8 calls.\n- **Verdict**: The data slots have no statically observed consumer under a same-base, literal-displacement test. Attributing the 18,842 unqualified global reads requires alias/dataflow analysis, which static disassembly alone cannot provide here.\n\nArtifacts: `forensic.py`, `evidence.json`, `summary.md`. No files outside `_r485/cardB` were touched.",
+      "error": null
+    },
+    {
+      "task_id": 2600,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 39,
+      "elapsed_sec": 641,
+      "elapsed_min": 10.68,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 10.68' vs 预算 8.0']",
+      "result": "任务完成。三个产物已写入 `_r485/cardC/`，未触碰任何其他文件。\n\n## 结论摘要\n\n**核心发现**：R137 声称的 C11 五个 id（3、4、22、27、28）\"5 FAIL\" 已过期。\n\n**当前实测状态**（live 运行 `check_disc.py`）：\n- exit=1，但唯一 FAIL 是 C16b（unpinned sections），不是任何 C11 id\n- C11 machine-check: `ok=0 fail=0 frozen-unverifiable=12 claims-none=19`\n- 12 个 landable id 全部 col7=无（claims-none），当前零 FAIL\n\n**机制区分**：\n- 五个 id **不是** \"never FAIL by construction\"。它们走 claims-none 分支（L400-L442），仍有两个可达的 FAIL 出口：R128（L410-L427，产物出现自述行）和 R129（L433-L440，校验式不再成立）。\n- 它们 \"currently not FAIL\" 是因为当前产物没有触发这两条，而非结构上不可能失败。\n- 历史上确实 FAIL 过：`_r293/.../R17_R87_T2_EXEC/raw_output_A_gate.txt` 记录了五条 FAIL，条件是 claims-有 路径（L481-L484）自述行不在有效时间窗内。\n- 真正 frozen 的是另外 12 个 id（1,2,5,6,7,8,9,10,18,20,24,25），来自 `DISC_UNVERIFIABLE.tsv`，C18 把 `c11_ok=0`、`claims-有 == frozen` 钉住，使 ok 路径结构性空转。\n\n**交付物**：\n- `forensic.py` — 可重跑、自校验，一条命令完成所有取证与正反控\n- `evidence.json` — 26,797 字节，全部数字实测\n- `summary.md` — 8,474 字节，零反引号，含完整表格与判据\n\nselfcheck 全部 PASS。",
+      "error": null
+    }
+  ]
+}

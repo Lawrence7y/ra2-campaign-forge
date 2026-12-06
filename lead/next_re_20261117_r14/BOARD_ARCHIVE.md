@@ -14421,3 +14421,22 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 任务2425(Card C HY4-free 旧口径请80/实派60轮/实际21轮，4.17min 无OVERTIME)：0x7c8e17 push-1 thunk→0x7c9442 分配器；三处 [0x89e410]=esi 入表，0x47aded 出表，H1 强支持。
 - 主会话 40/40 复算 PASS；C16 floor717=2426/floor718=2527 重钉 sha；看板 246 行未达归档线；max_turns=60 差异如实记录，R432 起显式 80；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿进程。
 
+## R431（补充裁定）审计卡挑战与主会话复算口径差异
+- 任务2427(HY4-free 审计 请65/实际11轮，3.27min 无OVERTIME)：主会话规则D复算55/55 PASS。Card B 229/18/4直接线性口径复现、审计246/1/4对齐投票口径复现，17处差异均为错对齐；Card C thunk实为14字节，返回值紧接4条=6/6条=11，审计12/19未复现；Card A H3=4弱保留。
+- 新增2.719；C16 floor718=2526/floor719=2496重钉sha；看板251行未达归档线；四件套wx备份+sha/CR断言写入；未改EXE/FACT_INDEX、未启动gamemd.exe、无孤儿进程。
+## R432 治理双卡 + 静态 disp 分型收口
+- 任务2429(HY4-free 请80/实7轮2.75min无OVERTIME)：C16_FLOORS 自动派生否决，15/15反事实攻击静默通过，推荐每轮重钉；3–5轮批量与C16b MAX=2冲突。
+- 任务2430(HY4-free 请80/实12轮2.22min无OVERTIME)：R294–R429七类主题可独立版本化，F23/F35缺底数不动、86.19%不动、不绕过D7，V657最小bump路径。
+- 任务2431(HY4-free 请80/实22轮4.57min无OVERTIME)：0x431b80 251 E8中246 LEA_STACK，disp 61种top3=22.4%，H2多模板，H3身份不可判。
+- 主会话规则D复算全PASS；新增2.720/§1767/ABU R432；C16 floor719=2495/新增720=1587重钉sha；看板255行未达归档线；未改EXE/FACT_INDEX、未启动gamemd.exe、无孤儿进程。
+
+
+## R433（2026-12-06）0x89E410 写零非配对、FACT 分类治理与 C16 重钉
+- 任务2433(HY4-free 请80/实际15轮2.67min无OVERTIME)：0x47AAEE/0x47ADF6 分属两个同构清表函数，非 push/pop head 配对；15 处直接引用/反控0/六写点/47 E8 到 0x431b80=0 复算 PASS，冻结链转静态边界。
+- 任务2434(HY4-free 请80/实际19轮5.32min无OVERTIME)：V657 75行/571709B/sha54ba09d8/13行不齐，coverage/function_atlas 0 命中；F01–F06 可版本化、F23/F35 缺底数、L59–L71 人工裁定；不 bump/不回填。
+- 主会话规则 D 独立复算全 PASS；新增 2.721/§1768/ABV R433；C16 floor720/floor721 显式重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、不整段 detail、无孤儿进程。
+## R434（2026-12-06）清表函数调用方 H2、片段同构与 C11 可修缺口
+- 任务2436(HY4-free 请80/实际7轮3.4min无OVERTIME)：0x47AAC0/0x47ADC0 各仅一 E8 调用点 0x4A837F/0x6BEA61，前 0x40 无 0x431b80 参数准备，H2 独立算法复用。
+- 任务2437(HY4-free 请80/实际7轮2.22min无OVERTIME)：同构收窄为主干同构，A 尾 jmp+nop、B 尾 mov[head],edi+ret，归一后 18 差异。
+- 任务2438(HY4-free 请80/实际21轮5.47min无OVERTIME)：C11 十二 id 12/12 可修缺行，R137 5 FAIL 过期。
+- 主会话 _r434/verify_cards.py 20/20 PASS；C16 重钉；看板归档两节至 259 行；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。

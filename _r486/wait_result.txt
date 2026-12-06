@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2602,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 72,
+      "elapsed_sec": 843,
+      "elapsed_min": 14.05,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 14.05' vs 预算 8.0']",
+      "result": "R486 Card A 完成。仅写入 `_r486/cardA/` 内三个文件，未触碰其他目录。\n\n**交付物**\n- `_r486/cardA/forensic.py`\n- `_r486/cardA/evidence.json`\n- `_r486/cardA/summary.md`\n\n**结果**\n- 静态扫描：`.text` 分 62 个 64KB 窗口，1,150,117 条指令，55,424 个直接 E8 调用。detail=True 仅用于 31 个方法体和 8 个安装器入口。\n- 表项：0x7e8b38 解出 25 项，0x7e8b1c 解出 6 项，全部落在 .text 且互不重复。\n- COM 三元组：0x4105e0/0x4105f0/0x410600 均为 `sub [esp+4],4` 后跳到 0x410260/0x410300/0x410310。0x410260 实测为 GUID 比较加 `ret 0xc` 的 QueryInterface 形态；后两者为 `mov eax,1` / `ret 4` 无状态写入的 AddRef/Release 形态。\n- 签名簇：24 类。一个 slot-reset 方法 0x410230，写 `[this+0xc]=0`。另有一组 slot-copy 方法写 `[this+0]/[+4]/[+8]`。\n- 安装器：8 个站点定位到 8 个不同函数入口，入口对齐验证通过。5 个站点在扫描体内还写其他对象偏移，3 个站点未写。\n- 入边：31 个方法中 25 个直接 E8 入边为 0，6 个非零。正控 0x7c8b3d 有 3,790 入边；8 个负控全部为 0。\n- 自检：25/25 通过。summary.md 无反引号。\n\n完整逐指令证据、签名、调用者、控制组和裁定见 `evidence.json`；结论与不可判定项见 `summary.md`。",
+      "error": null
+    },
+    {
+      "task_id": 2603,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 40,
+      "elapsed_sec": 1103,
+      "elapsed_min": 18.38,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 18.38' vs 预算 8.0']",
+      "result": "已完成 R486 Card B，三份产物均写入 `_r486/cardB/`，未触碰其它文件。\n\n## 核心结论\n\n**EDI 来源**：EDI 是**函数入口时传入的 EDI**（调用方传入的对象指针），**不是** 0x4D2DB0 的返回值，也不是 ECX/EDX 或栈局部变量。\n- 0x4D2544..0x4D2570 窗口内**没有任何写 EDI 的指令**\n- 0x4D2545 传 `ECX=ESI` 给 0x4D2DB0，返回值在 EAX\n- 0x4D25A3 随后用循环计数器覆盖 EAX，全程没有 mov edi,eax\n\n**0x4D266E 的间接调用目标**：`0x7E8B38` slot 24 = **0x4D28D0**（25 个槽中唯一出现）。该方法读 `[ecx+0x34]` 和 `[ecx+0x38]`，写两个栈字和一处 `[eax]` dword，与 R482 台账中的 slot24 记载一致。\n\n**其它实测**：\n- 0x4D2DB0：5 个 E8 直接调用点（含 0x4D2547），40 条指令内仅 1 个 call（0x7C8E17）\n- `.text` 线性扫描 1,394,226 条指令 / 100% 覆盖，112 处 `mov edx,[reg] ... call [edx+0x60]` 模式，安装器这处是唯一位于 0x4D2xxx 的\n- 8 个安装器入口 E8/E9 入站均为 0；正控 0x4101C0 有 44 个 E8，8 个负控 E8/E9 均为 0\n- 脚本自测全部通过，summary.md 无反引号\n\n产物：\n- `_r486/cardB/forensic.py`（41 KB，可重跑）\n- `_r486/cardB/evidence.json`（168 KB）\n- `_r486/cardB/summary.md`（19 KB）",
+      "error": null
+    }
+  ]
+}

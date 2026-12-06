@@ -1,0 +1,16 @@
+# R487 Card B · cross-interface identity of the four-slot object (80 rounds)
+
+Game-code question: The eight installer bodies each write the same four pointers 0x7e8b38, 0x7e8b1c, 0x7e8b14, 0x7e8b0c into consecutive object slots. R486 found that 0x7e8b1c entries 0-2 are thunks to 0x7e8b38 entries 0-2, and slot-copy methods at 0x4104c0/0x4104f0/0x410540 write [this+0], [this+4], [this+8]. Does the same object expose two interface views, or are these independent per-object pointer tables with no shared identity? Discriminating observation: whether any code loads both table pointers together, whether slot-copy methods copy from one table to the other, and whether field accesses to [this+0], [this+4], [this+8], [this+0xc] show consistent reuse across the installer and interface methods.
+
+Environment: t628 static-only. EXE /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe, image base 0x400000, pefile + python3-capstone. Never start gamemd.exe. Memory hard limit: full-.text linear scans with disasm_lite in <=64KB chunks only; detail=True only on individually selected addresses; never bulk detail=True.
+
+Deliverable: write /home/t628/projects/ra2-campaign-forge/_r487/cardB/forensic.py, evidence.json, summary.md. One consolidated Python run emits all evidence plus self-tests and positive/negative controls; no one-off probes. Script rerunnable and self-checking. No backticks in summary.md. All numbers measured.
+
+Required evidence:
+1. Disassemble detail=True the three slot-copy methods 0x4104c0, 0x4104f0, 0x410540 through their first ret with raw bytes and operands. Report every source and destination operand of the writes to [this+0], [this+4], [this+8], and state whether any source is the other table pointer 0x7e8b1c or a dword loaded from a table entry. Also decode 0x410220 and 0x410230 fully.
+2. Full .text linear scan with disasm_lite in <=64KB chunks to find (a) instructions whose immediate or raw dword operand equals 0x7e8b38 or 0x7e8b1c, grouped by function-sized windows; (b) any 8-instruction window containing both constants; (c) any instruction that moves one of these constants into an object slot [reg+disp]. Report all addresses and per-chunk coverage/resync.
+3. For each of the eight R485 installer entry VAs 0x4d0860, 0x4d08b0, 0x4d09d7, 0x4d0c44, 0x4d0ef4, 0x4d13e1, 0x4d1654, 0x4d2544, decode detail=True from the entry to at least 0x80 bytes or first ret. Report every read of [base+0], [base+4], [base+8], [base+0xc] where the same base receives the four pointers, and whether that base is ecx, edx, esi, edi, or eax.
+4. Controls: positive control = two different .text addresses with nonzero dword reference count measured by the same scan; negative control = 8 random addresses with zero same-constant occurrences. Also include an internal negative control that swaps 0x7e8b1c with 0x7e8b1d and verifies zero occurrences in the same script.
+5. Final verdict: state which observations support or refute shared object identity between the two interface tables, and what can only be settled by runtime identity. Do not assert class names or runtime types.
+
+Do not touch any file outside _r487/cardB. No source of harness/server.py, re_guardian.py, re-tool, COMPACT_STATE slots, or st_mtime_ns.

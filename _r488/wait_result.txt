@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2608,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 17,
+      "elapsed_sec": 156,
+      "elapsed_min": 2.6,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R488 Card A 完成。三份产物已写入 `_r488/cardA/`，未触碰任何目录外文件，也未修改 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE。\n\n## 交付产物\n\n| 文件 | 说明 |\n|---|---|\n| `_r488/cardA/forensic.py` | 605 行，一次运行产出全部证据、自检、对照；可重跑且结果确定 |\n| `_r488/cardA/evidence.json` | 4403 行完整证据 |\n| `_r488/cardA/summary.md` | 115 行摘要，0 个反引号 |\n\n## 关键结论\n\n- **PE**：size 4825360, SHA256 `73201cc0…476`, ImageBase `0x400000`；表 `0x7e8b1c` → RVA/raw `0x3e8b1c`。\n- **槽位确认**：前三目标 `0x4105e0/0x4105f0/0x410600` 正确；slot 6 = `0x800768`，位于 `.text` 之外，静态不可分类。\n- **分类计数**：thunk 3, reset helper 4, real method 7, constant stub 8, unknown 2, out-of-text 1。\n- **此前未分类槽的实体**：\n  - slot 3/4/11/20 = reset helper\n  - slot 5/10/12/13/14/15 = real method\n  - slot 18/19/21/22/23/24 = constant stub\n  - slot 16/17 = 空 `ret` 桩，归为 unknown（静态无法区分语义）\n- **静态不可判定**：slot 6 越界；slot 16 `0x410470`（`ret`）、slot 17 `0x410480`（`ret imm8`）为空返回桩，无法从字节判定是 no-op 还是常量返回语义。\n- **交叉核对**：24 个等价类；18 个目标与 `0x7e8b38` 表共享。\n- **对照**：正对照（thunk `0x4105e0`、constant stub `0x410300`）、负对照（偏移 +1/+2、篡改末字节、deadbeef 搜索）全部按语义通过；9 项自检全过；重跑输出逐字节一致。",
+      "error": null
+    },
+    {
+      "task_id": 2609,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 40,
+      "elapsed_sec": 444,
+      "elapsed_min": 7.4,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R488 Card B 已完成，产物均写入 `_r488/cardB/`，未触碰其他文件。\n\n## 交付物\n\n- `_r488/cardB/forensic.py` — 单次可重跑、自校验的整合脚本（718 行）\n- `_r488/cardB/evidence.json` — 完整证据（556 KB，JSON 校验通过）\n- `_r488/cardB/summary.md` — 摘要（99 行，0 个反引号）\n\n## 关键实测结论\n\n| 指标 | 结果 |\n|---|---|\n| 二进制 | 4,825,360 字节，SHA256 `73201cc0...f67476` |\n| `.text` lite 扫描 | 62 个 64KB 分块，1,394,300 条指令，139 次 resync |\n| `call [reg+disp]` | 18,082 条；disp 0x60 = **234**，disp 0x0c = 1,525，disp 0x5c = 166 |\n| disp 0x60 源寄存器 | edx=111, eax=88, ecx=35 |\n| 16 指令前窗直接表常量链接 | **0 / 234**（全部 unresolved） |\n| 原始 dword 0x7e8b38 / 0x7e8b1c | 各 8 处命中，8 个 installer-like 64 字节窗口 |\n| 已知 0x4d266e | detail=True 确认 `call [edx+0x60]`，前窗 `mov edx,[edi]` 阳性对照成立 |\n| 阴性对照 | +1/+2 偏移与 deadbeef 搜索均为 0；错位模式 0 |\n| 自检 | 14 项全部 PASS |\n\n**与 R487 的差异**：独立扫描得到 234 个 disp 0x60 调用点，比 R487 的 211 多 23 个。直接前窗证据为 0，因此不能支持“这些调用点普遍直接引用 0x7e8b38/0x7e8b1c”的假设；但也不能据此认定为不同表——object pointer 可能在前窗之外建立。最近的静态写入点距离已知调用 0x4d266e 为 265 字节（writer 0x4d2565），属于间接静态邻接，不能证明运行时对象同一性。\n\n运行时对象身份核验仍需在 `win-main` 做动态注入采样；本卡未启动 `gamemd.exe`。",
+      "error": null
+    }
+  ]
+}

@@ -22307,3 +22307,39 @@ R457 静态主攻确认 0x7CF99B cmp ecx,[edx+8] 与 0x7CF99E jne 0x7CFA03 门�
 - 0x7e8b38(25 项)与 0x7e8b1c(6 项)为代码表，后者前三项 thunk 跳前者前三项；0x7e8b14/0x7e8b0c 为 +8/+12 数据指针，仅 8 处初始化出现，同基址静态消费者 0。
 - 次优先门禁：C11 十二可落 id 现态 col7 全为无，当前 FAIL=0；R137 所称 id 3/4/22/27/28 的“5 FAIL”过期，不应再作为现态描述；五 id 仍有 claims-none 可达 FAIL 分支，非结构永不 FAIL。
 - 三张 HY4-free 卡 2598/2599/2600 交付 _r485/cardA/cardB/cardC；主会话规则 D 复算 _r485/main_recompute.py 52/52 PASS；三卡均 OVERTIME 已如实记录。
+
+## 2.774 · 2026-12-07 · R486 四槽接口方法体语义与虚调用槽 0x60 落点
+- 静态主攻：0x7e8b38(25 项)与 0x7e8b1c(6 项)共 31 个方法体全部落 .text 且互异；0x7e8b1c 前三项 0x4105e0/0x4105f0/0x410600 是 sub [esp+4],4 + jmp 到 0x7e8b38 前三项的 COM IUnknown 式 thunk。
+- 0x410260 实测 QueryInterface-like 签名（null 返回 0x80004003、GUID 比较、ret 0xc）；0x410300/0x410310 为 mov eax,1; ret 4 常量桩；0x410230 为 slot-reset 签名写 [this+0xc]=eax。
+- 0x4d2544 安装窗口内 EDI 是入口带入对象指针而非 0x4d2db0 返回值；0x4d2665 mov edx,[edi] 后 0x4d266e call [edx+0x60] 命中 0x7e8b38 的第 24 项 0x4d28d0，该目标读 [ecx+0x34]/[ecx+0x38] 并写 [eax]。
+- 两张 HY4-free 卡 2602/2603 各申请 80 轮，实际 72 轮/14.05 分与 40 轮/18.38 分，均 succeeded 且均 OVERTIME；主会话规则 D 复算 _r486/main_recompute.py 65/65 PASS；看板归档 2 段后追加 R486。
+
+## 2.775（R487 静态取证 · slot24 叶子 helper 与双表相邻槽）
+- 两张 HY4-free 执行卡 2605/2606：2605 实 30 轮/5.85 分无 OVERTIME、自检 16/16；2606 实 22 轮/9.97 分带 OVERTIME、自检 188/188；均 succeeded。
+- 0x4d28d0 18 指令到 ret 4：读 [ecx+0x34]/[+0x38]，各 /256 四舍五入后合成 dword 经栈参指针写出；不读写 [ecx+0]/[+4]/[+8]/[+0xc]，不写对象槽。
+- 62 块 <=64KiB、1150117 指令、零 resync；0x4d28d0 直接 E8 为 0，唯一原始 dword 在 0x7e8b98；call [reg+0x60] 211 处，含 0x4d266e/edx。
+- 0x7e8b38/0x7e8b1c 各 8 次原始出现；8 安装器均写四常量到同一基址相邻槽，EDI 基址三处含 0x4d2544；21 个双常量窗口全在安装器序列。slot-copy 0x4104c0/4f0/540 不跨表复制，运行期别名身份未判。
+- 主会话规则 D 复算 _r487/main_recompute.py 48/48 PASS；未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+## 2.776
+
+- R488 静态主攻：两张 HY4-free 执行卡 2608/2609 各申请 80 轮，实 17 轮/2.6 分与 40 轮/7.4 分，均 succeeded 且无 OVERTIME。主会话规则 D 复算 _r488/main_recompute.py 26/26 PASS。
+- 0x7e8b1c 25 槽：thunk 3、reset helper 4、real method 7、constant stub 8、unknown 2、out-of-text 1；slot 6 为 0x800768 越界。0x410490/4a0/4b0 分别实测 or eax,-1 / xor eax,eax / xor eax,eax，均属常量桩。
+- 全 .text 用 skipdata 覆盖 62 块：1,392,706 条含 .byte 解码记录；18,090 处 call [reg+disp]，disp 0x60 共 234 处，源寄存器 eax 88 / ecx 35 / edx 111。R487 的 211 是未跳过无效字节导致漏扫；本轮 234 处地址与 cardB 完全一致，0x4d266e 在集合内。
+- 234 处 disp 0x60 的 16 指令前窗内直接出现 0x7e8b38/0x7e8b1c 表常量的为 0；两表原始 dword 各 8 次、8 个 installer-like 窗口。运行期对象同一性仍需 win-main 动态采样。
+
+## 2.777
+
+R489 measured gamemd.exe static evidence: both table constants 0x7e8b38 and 0x7e8b1c are written as adjacent dwords to a single base register at 8 physical installer sites; the 25-slot table at 0x7e8b1c has 24 in-.text and one out-of-.text target, the 32-slot table at 0x7e8b38 has 31 in-.text and one out-of-.text target, with 18 shared target values; slot-copy helpers at 0x4104c0/0x4104f0/0x410540 copy three dwords within one destination base and contain no table-constant immediates. A full .text disasm_lite scan found 234 call [reg+0x60] sites with source registers eax=88, ecx=35, edx=111, and 233 have a mov reg,[base+0 or +4] definition in the 32-instruction backward window. No site has a table-constant writer in a literal 64-byte locality. Runtime object identity remains undecidable statically.
+
+## 2.778 · R490 安装器第二写者排除与 0x7e8b38 32 槽字节实证（2026-12-07）
+游戏代码问题：两张函数表 0x7e8b38/0x7e8b1c 的相邻 disp0/4 写入是否只在 R489 的 8 个安装器，以及 32 槽能否与 25 槽按客观字节事实比较。区分观察：全文件 dword 原始出现次数、逐址反汇编写者、表槽目标集合与全局三重态引用。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，size 4825360，ImageBase 0x400000；两常量各 8 处原始 dword，逐址反汇编得 8 个物理安装器（0x4d088d/0x4d0909/0x4d0a06/0x4d0cb2/0x4d0fa5/0x4d140e/0x4d1663/0x4d255c）写 esi/edi 的 disp0=0x7e8b38、disp4=0x7e8b1c，第二写者 0。
+0x7e8b38 32 槽：31 目标在 .text、1 出界 0x8007d0；与 0x7e8b1c 25 槽共享 18 个精确目标 VA、逐位置相等 0；25 槽 24 在 .text。首字节 32 槽 600241000003410010034100d0274d00，25 槽 e0054100f00541000006410010024100。
+全局三重态 0x887680/0x887684/0x887688 各 2 命中：0x410112/117/11c 写、0x4104c4/ce/d7 在 0x4104c0 读并写本对象 +0/+4/+8；0x4104f0/0x410540 无全局引用，未见读一表写另一表的消费者。
+结论：安装器是静态可辨的唯一两表相邻写入族；两接口是否属于同一运行时对象、后续 mov reg,[base+0/4] 是否消费这些精确对象静态不可判，留 win-main。槽家族标签为启发式，不同脚本得 20/5/6/1+1 与 16/10/4/1+1，不作硬事实。反控：shift+1/shift+2/deadbeef 全 0；主会话规则 D 复算 30/30 PASS。
+
+## 2.779 · R491 安装器函数边界证伪与 0x8007d0 数据段实证（2026-12-07）
+游戏代码问题：8 个安装器是否属于 8 个不同构造函数体，以及 0x7e8b38 表出界目标 0x8007d0 是否为真实函数指针、全局 0x887680/84/88 是否与两表静态汇聚。区分观察：最近 ret 边界与基址寄存器来源、目标所在段与字节、全局写者的实际源值。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；8 个安装器写 esi/edi 基址 disp0=0x7e8b38、disp4=0x7e8b1c 复算一致。最近 ret 边界得共享/未解入口区 0x4d0820/0x4d0980/0x4d24a0 与 2 处未解，仅 5/8 基址来自 ecx；卡片 A 的 8 构造函数体结论未被主会话独立确认，不作硬事实。
+0x8007d0 映射 .rdata（VA 0x7e1000..0x811074，characteristics 0x40000040，无 MEM_EXECUTE），raw 0x4007d0 字节 00000000000000000000000098248200，非函数 prologue；该目标位于 0x7e8b38 表 slot25，slot29 实测 0x4d2930（R490 摘要的 slot29 说法纠正为 slot25）。32 槽中唯一 .text 外目标即 0x8007d0。
+全局 0x887680/0x887684/0x887688 各 2 处 raw 引用：0x410110 起单 xor eax,eax 块写 0x410112/117/11c，0x4104c4/ce/d7 读后写本对象 +0/+4/+8；0x4104c0/4f0/540 窗口无两表常量立即数，无静态汇聚。反控 shift+1/shift+2/deadbeef 均 0；主会话规则 D 复算 39/39 PASS。运行时对象同一性仍留 win-main。

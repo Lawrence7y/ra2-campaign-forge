@@ -1,0 +1,16 @@
+# R486 Card B · installer object origin and the 0x4d2665 virtual dispatch (80 rounds)
+
+Game-code question: In the installer at 0x4d2544, a call to 0x4d2db0 precedes the four-slot writes, and after a loop the code at 0x4d2665 executes mov edx,[edi] then call [edx+0x60]. R485 reported no E8 direct callers to the eight installer entries. Who supplies edi (the object receiving the four slots) and which concrete method is reached by [edx+0x60]? Discriminating observation: static dataflow of edi from the function entry through the call at 0x4d2547, plus the identity of vtable index 0x60/4 = 24 in the 25-entry table at 0x7e8b38.
+
+Environment: t628 static-only. EXE /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe, image base 0x400000, pefile + python3-capstone. Never start gamemd.exe. Memory hard limit: full-.text linear scan with disasm_lite in <=64KB chunks only; detail=True only on individually selected addresses; never bulk detail=True.
+
+Deliverable: write /home/t628/projects/ra2-campaign-forge/_r486/cardB/forensic.py, evidence.json, summary.md. One consolidated Python run emits all evidence plus self-tests and positive/negative controls; no one-off probes. Script rerunnable and self-checking. No backticks in summary.md. All numbers measured.
+
+Required evidence:
+1. Disassemble detail=True the full installer window from 0x4d2544 through 0x4d2690 (or to the first ret). Track every write to esi and edi from entry to the four-slot writes: report address, instruction, and source operand. Determine whether edi is derived from an argument register (ecx/edx), from the return value of call 0x4d2db0, from a stack local, or cannot be determined. Report the exact proving instructions.
+2. Decode the called function at 0x4d2db0: first 20 instructions, prologue type, call target list inside it up to 40 instructions, and what it returns in eax if statically visible. Also search raw dword occurrences and disasm_lite references to 0x4d2db0 in .text; report how many sites call it directly.
+3. Read the 25 dwords at 0x7e8b38 from raw bytes. Compute the index for displacement 0x60 (index 24), report its target VA, and disassemble the first 20 instructions of that target. Check whether it reads [ecx+0x34] and [ecx+0x38] and whether it writes to a stack word or object field; give addresses and bytes. Verify that no other entry among the 25 equals this target.
+4. Search .text linearly (disasm_lite, <=64KB chunks) for the byte pattern mov edx,[reg] followed within 8 instructions by call [edx+0x60], and report all matching addresses with the base register. For the eight installer entries, report any direct E8/E9 inbound and any absolute dword reference to their addresses across all sections; use a positive control function with known nonzero E8 inbound and 8 random .text addresses as negative control, both measured by the same script.
+5. Final verdict: give the strongest statically supported explanation of edi's origin and the method at [edx+0x60], and state exactly what cannot be decided without runtime identity or alias analysis. Do not assert a class name that is not measured.
+
+Do not touch any file outside _r486/cardB. No source of harness/server.py, re_guardian.py, re-tool, COMPACT_STATE slots, or st_mtime_ns.
