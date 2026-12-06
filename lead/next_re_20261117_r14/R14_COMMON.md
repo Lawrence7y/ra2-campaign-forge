@@ -22156,3 +22156,88 @@ R456 在 0x7CF7E8 中追 0x7CF821 mov [ebp-0x10],ecx 经 0x7CF97A/0x7CF986 mov e
 
 ## 2.745（R457 0x7CF998 相等门控与 C11 补写结构阻塞）
 R457 静态主攻确认 0x7CF99B cmp ecx,[edx+8] 与 0x7CF99E jne 0x7CFA03 门控 0x7CF9A0/0x7CF9AC 字节计数递增及 0x7CF9C4/0x7CF9D3/0x7CF9EA/0x7CF9FE 四个 dword OR 位图写入；不等分支跳过全部 OR，汇合点 0x7CFA00 后 0x7CFA06/0x7CFA08 写回不受该门控。相等原因不可升格为运行时双向链自洽。到 0x7CF7E8 的直接 E8 调用点 3 处：0x7C9406/0x7D0FD8/0x7D101C，逐候选局部对齐解码确认；disasm_lite 任意起点扫描漏报属口径差异。C11 12 个 gap id 与 C11_FROZEN 交集为空，产物 12/12 存在，最小自述行 tempfile 12/12 通过、36/36 反控拒绝；补写会触发 C11b/C17/C18 钉漂移，22/26/27/28 因产物路径轮号超过窗口表上限 R065 结构性无法避开 C17a。C17a 重钉 SHA 口径为整数 round 加竖线。
+
+## 2.746（2026-12-06）0x7CF7E8 三调用点 cdecl 栈清账与 IAT 条件纠偏
+- 2516/2517 HY4-free 执行卡（请80/实9/19轮）与 2518 HY4-free 审计（请65/实9轮）全回收无OVERTIME；主会话规则D复算 29/29 PASS。
+- 三处 E8→0x7CF7E8：0x7C9406 rel32 +25565、0x7D0FD8 -6133、0x7D101C -6201；0x7CF7E8 ret C3@0x7CFB12、0x7D0A20 ret C3@0x7D0B7E，唯一 ret，自清0。
+- 0x7D101C 后 add esp,0x14 回收 5 dword：3 个给 0x7D0A20（eax/ebx/edi@0x7D1010-1012）+2 个给 0x7CF7E8（ebx/[ebp+0xC]@0x7D1018-1019）；0x7C9406 后 add esp,0xC 回收 3 dword（esi/eax/push9）。
+- 审计复算确认 IAT 0x7E1278=KERNEL32.dll!HeapAlloc、0x7E127C=HeapFree、0x7E12A4=HeapReAlloc；卡A审计所谓导入表不存在被否证。栈基线相等仍依赖 0x7D0FFA 调用约定，静态仅证 ret C3 两 callee。
+
+## 2.747 R17 R459 静态二进制新事实：0x7D0A20 实为 memcpy 副本而非堆分配包装；0x7E1278 IAT 归属重钉
+
+- 本轮主攻可区分问题：0x7D0A20（ret C3@0x7D0B7E）内部到底调用 HeapAlloc 包装还是独立分配逻辑。区分观察为函数体内真实 E8 数、ret 前最后一次 EAX 写、导入表归属。结论：两者皆非，0x7D0A20 是编译器生成的 memcpy(dest,src,len) 跳转表分派实现；H1/H2 均排除。
+- 卡 A（2520，hy4-free 请80/实15轮，无OVERTIME）与卡 B（2521，hy4-free 请80/实26轮，无OVERTIME）分别交付 _r459/cardA_evidence.txt+cardA_summary.md 与 cardB_evidence.txt+cardB_summary.md；主会话规则 D 复算 _r459/main_recompute_final.txt 通过。
+- 实测：EXE SHA-256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，长度 4825360，ImageBase 0x400000，.text VA 0x401000 raw 0x1000 size 0x3E0000。0x7D0A20 入口 15 字节 558bec57568b750c8b4d108b7d088bc1（全镜像命中 2 处：0x7D0A20 与 0x7CA090，入口非唯一，禁止据此作唯一性断言）；首 ret 0x7D0B7E bytes c3；0x7D0B78 bytes 8b4508 mov eax,[ebp+8] 是 ret 前最后 EAX 写。
+- 局部 detail 线性解码 0x7D0A20..0x7D0B7F：真实 E8 指令 0 条；FF24 间接跳转表 8 条；rep movsd 4 处（0x7D0A53/0x7D0AB0/0x7D0AD6/0x7D0AF0）；裸字节 E8 两处 0x7D0B27/0x7D0B2B 均为 mov [reg+ecx*4-0x18] 的 disp8=0xE8 假阳性，按对齐解码不是 call。三参数语义 [ebp+8]=dest、[ebp+0xC]=src、[ebp+0x10]=len，EAX 返回 dest 指针，非分配结果。
+- 0x7E1278 导入表归属重钉（否证 R458 审计卡“仅 xyr.dll 一项、0x7E1278 不在导入表”的过期结论）：KERNEL32.dll 导入 162 项，HeapAlloc 为第 106 项，FirstThunk RVA 0x3E10D0 + 106*4 = 0x3E1278 → VA 0x7E1278；全表 16 DLL/372 项，DELAY/BOUND IMPORT 均不存在。ff15 78127e00 全镜像 5 处：0x7C94B3/0x7CF78C/0x7CFE78/0x7D0FFA/0x7D33C9，逐点均为 call dword ptr [0x7E1278]；错锚 ff15 79127e00 与 deadbeef 均 0。精确表述：0x7E1278 是 HeapAlloc 的 IAT 槽本身，磁盘值 0x00410C70 是预绑定值，不是可静态解析的 HeapAlloc 函数入口/thunk，禁止把数据等价升格为函数指针语义。
+- 对 0x7D0A20 的直接 E8 调用点两卡口径有分歧：主会话按对齐 rel32 扫描 .text 得 11 处（0x7C9549/0x7C9660/0x7CC8DA/0x7CDDDB/0x7CDE0C/0x7CE014/0x7CE02C/0x7D0FCF/0x7D1013/0x7D48B1/0x7D5EDC），卡 B 按其过滤口径报 3 处（0x7D1013/0x7D48B1/0x7D5EDC）；分歧未消解，不作为新事实登记，待下轮用统一口径复核。R458 栈账本结论不变（caller 侧 cdecl 清栈），但与 0x7D0A20 为 memcpy 的事实并列记录，不升格运行期身份。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py，未启动 gamemd.exe，未整段 detail，无孤儿进程。本项为静态事实，FACT_INDEX 版本化按治理流程另行安排，本轮不直接写入。
+- 门禁回归补记（同轮）：C16_FLOORS 新增 747:1466，整表 sha 9ab82e4d6f13c10f67ad0eaf9e403c92c774f7d93ccdd1801f1d349f55b8b2fb；生效 check_disc.py sha ea0a1e00d186f854，python3 check_disc.py rc=0/FAIL=0/unpinned=0/C16d OK。
+## 2.748 R17 R460 静态二进制新事实：0x7D0A20 直接调用点 11 处字节锚点闭合，3 处为单一起点对齐解码子集
+
+- 可区分问题：上一轮 0x7D0A20 直接 E8 调用点主扫 11 vs 卡 B 3 的分歧，是否源于裸扫假阳性、还是单一对齐起点解码不同步。区分观察：逐点 E8+rel32 自洽字节锚点。
+- 主会话规则 D 复算（_r460/main_recompute2.txt）：对 .text 每个 0xE8 读取自身 rel32 并算 target=VA+5+rel，命中 0x7D0A20 共 11 处：0x7C9549/0x7C9660/0x7CC8DA/0x7CDDDB/0x7CDE0C/0x7CE014/0x7CE02C/0x7D0FCF/0x7D1013/0x7D48B1/0x7D5EDC。逐点 5 字节为 e8d2740000/e8bb730000/e841410000/e8402c0000/e80f2c0000/e8072a0000/e8ef290000/e84cfaffff/e808faffff/e86ac1ffff/e83fabffff；rel 与目标自洽；错锚 target+1/+2 命中均 0。
+- 单一起点线性解码只得到 3 处（0x7D1013/0x7D48B1/0x7D5EDC），系跳转表/数据区导致对齐失步；不能据此否定有逐点字节锚点的 11 处。11 vs 3 分歧按"11 处合法直接调用、3 处为对齐子集"闭合，不再作为未决分歧。
+- 实参清栈复核（_r460/main_recompute3.txt）：7 处调用后紧邻 add esp,0xC（0x7C9556/0x7C966A/0x7CC8E5/0x7CE019/0x7CE031 为 0x7CE02C 共用/0x7D48B6/0x7D5EE1）；0x7D0FDD 与 0x7D1021 的 add esp,0x14 逐指令证实是 0x7D0A20 三参 + 0x7CF7E8 两参的合并清栈，非 memcpy 反例；0x7CDE14 为 add esp,0x20、0x7CDDDB 无紧邻清栈，需更大窗口，登记静态边界，不扩窗续投。
+- 结论：0x7D0A20 的 11 个直接调用点均有可复算 E8 字节锚点；memcpy(dest,src,len) 判读在已核对的 7 处 cdecl 0xC 清栈点成立，但"所有调用点统一三参形态"不成立，0x7CDE0C/0x7CDDDB 保留边界。
+- 两卡：2523 A（HY4-free 请80/实10轮）、2524 B（HY4-free 请80/实8轮）均 succeeded/OVERTIME 否；产物 _r460/cardA_evidence.txt+cardA_summary.md、cardB_evidence.txt+cardB_summary.md；主会话规则 D 复算 _r460/main_recompute2.txt 与 main_recompute3.txt。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK；未启动 gamemd.exe；未整段 detail；无孤儿进程。本项为静态事实，FACT_INDEX 版本化按治理流程另行安排，本轮不直接写入。
+
+
+## 2.749 R17 R461 静态二进制新事实：0x7D0A20 两处三参调用者异构，不能合并为同一对象游标推进
+
+- 可区分问题：0x7C9549/0x7C9660 是否在同一个对象上以计算长度 edi=min(待写长度,剩余容量) → 调用 0x7D0A20 → 同步写回 [esi+4]/[esi] 的方式推进缓冲区游标。区分观察为三 push 源、edi 链、ebx 来源与调用后字段写回是否同构。
+- 两卡：2526 A（HY4-free 请80/实11轮）、2527 B（HY4-free 请80/实6轮）均 succeeded/OVERTIME 否；产物 _r461/cardA_evidence.txt + cardA_summary.md、cardB_evidence.txt + cardB_summary.md + cardB_resync.txt。主会话规则 D 复算 _r461/main_recompute.txt：SHA-256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476、长度 4825360、两处 E8 rel32 自洽落 0x7D0A20、裸字节命中 11 处与逐址合法 11 处一致。
+- 实测 A 0x7C9549：push edi/[esi]/ebx，ebx 来自 [ebp+8]，调用后 sub [ebp+8],edi、sub [esi+4],edi、add [esi],edi；B 0x7C9660：push edi/[ebp+8]/[esi]，调用后 sub [esi+4],edi、add [esi],edi、add [ebp+8],edi。两处都有 edi=min(长度,[esi+4]) 与 add esp,0xC，但实参角色、ebx/esi 更新方向及 [ebp+8] 写回方向相反，判 H2 异构，不能归一为同一缓冲区复制/追加模式。
+- 错锚计数口径说明：两卡按对齐解码/反汇编锚点报错锚 0；主会话按错锚 VA+1 处取 5 字节窗口全镜像字节计数为 3，deadbeef 0。口径不同均记录，禁止把卡内错锚 0 当全镜像字节命中 0。
+- 静态边界：只能证明数据相关与字节形态，不能证明对象运行期身份或字段语义；不做运行期身份断言。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py，未启动 gamemd.exe，未整段 .text detail，无孤儿进程。
+## 2.750 R17 R462 静态二进制新事实：0x7CC8DA/0x7CE014 两处三参调用者 H2 异构，否证 R461 游标推广
+
+- 可区分问题：0x7CC8DA/0x7CE014 是否与 R461 的 0x7C9549/0x7C9660 同型（单一缓冲区游标推进），还是另一种实参/写回形态。区分观察：三 push 源与 call 后 0x40 字节内 [esi]/[esi+4]/[ebp+8]/ebx 写集合。
+- 两卡（2529 A HY4-free 请80/实12轮，2530 B 请80/实3轮，均无 OVERTIME）交付 _r462/cardA_evidence.txt+cardA_summary.md、cardB_evidence.txt+cardB_summary.md。
+- 主会话规则 D 复算 _r462/main_recompute.txt：EXE sha 73201cc0...67476/len 4825360 一致；0x7CC8DA e841410000 与 0x7CE014 e8072a0000 逐点 rel32 自洽落 0x7D0A20，紧随 add esp,0xC；裸 E8 全 .text 命中 11 处与 R460/R461 一致，两处均在集合内；错锚 0x7D0A21/随机锚 0x7D0A22/deadbeef 命中 0；e841410000=2、e8072a0000=2、入口字节=2。
+- 本轮实测实参三元组：0x7CC8DA=[push 0xAC(0x7cc8c8), push [0x87C1E0](0x7cc8d3), push ebx(0x7cc8d9)]，ebx 来自本窗 call 0x7C9430 返回；0x7CE014=[push 6(0x7ce00a), push 0xB782B8(0x7ce00c), push [ebp+0x10](0x7ce011)]，producer 窗口外不明。
+- 写回集：两处均 NOT FOUND sub [esi+4],edi / add [esi],edi / write [esi] / write [esi+4] / write [ebp+8]。0x7CC8DA 在 call 后算 sub [ebp-8],esi 写局部变量并经 mov [eax],edi(0x7cc8fb) / mov [ecx+eax],edi(0x7cc919) 间接写；0x7CE014 call 后 0x40 内只有 add esp,0xC 与 cmp [ebp+0x14],0 及兄弟调用 0x7CE02C，无内存写。
+- 结论 H2：两处彼此异构且与 R461 两处异构，不能推广为同一对象游标推进。H3 仅作静态边界注记：无运行期对象身份/别名证据，不断言字段用途。已排除：R461 游标签名适用、两处同构、aligned 3 处否定 11。
+- 主会话复算订正：固定 va-16 回溯的 boundary_ok 对 0x7D5EDC 假阴性（起点落在前置 jmp disp8 中间），独立 back=32/48/64 复核证实该处 call 合法；11 处集合不变。卡 B 摘要 push_norm 与实际三 push 的口径差异已标明，裁定以主会话复算为准。
+- 不写 FACT_INDEX/EXE；未启动 gamemd.exe、未整段 .text detail、无孤儿进程。
+
+## 2.751 R17 R463 静态二进制新事实：0x7D0FCF/0x7D1013 双调用合并清栈 H2；0x7CE02C 与 0x7CE014 同型兄弟；0x7CDE0C 后随 esi+0x87C488 虚表调用
+
+- 可区分问题：0x7D0A20 的 11 处直接调用者中未定性的双调用点 0x7D0FCF/0x7D1013 是否呈现 R461 式单一缓冲区游标推进，以及兄弟调用 0x7CE02C 是否与 0x7CE014 同型、0x7CDDDB/0x7CDE0C 是否出现 R461 写回。区分观察：三 push 源、第二个 call 目标、call 后 0x40 内 [esi]/[esi+4]/[ebp+8] 写集合、add esp 立即数。
+- 两卡（2532 A HY4-free 请80/re-tool 权威8轮；2533 B HY4-free 请80/权威13轮；均 succeeded、无 OVERTIME）交付 _r463/cardA_evidence.txt+cardA_summary.md、cardB_evidence.txt+cardB_summary.md。卡面自报 4/6 轮与 re-tool num_turns 8/13 差异如实记录，以权威值为准。
+- 主会话规则 D 复算 _r463/main_recompute.txt：EXE sha 73201cc0...67476/len 4825360 一致；11 处直接 E8->0x7D0A20 集合与 R460/R461/R462 一致；错锚 0x7D0A21、随机锚 0x7D0A22、deadbeef 命中均 0；函数入口字节命中 2；五个目标点 E8 自身 rel32 全部自洽落 0x7D0A20；裸字节 e84cfaffff/e808faffff/e8ef290000/e8402c0000/e80f2c0000 各命中 1。
+- 0x7D0FCF / 0x7D1013：字节模板 mov eax,esi / push eax / push ebx / push edi / call 0x7D0A20，两处仅首 E8 rel32 不同（e84cfaffff vs e808faffff），前缀 8 字节 c672028bc6505357 相同；call 后紧接 push ebx / push [ebp+0xC] / call 0x7CF7E8 / add esp,0x14（3+2 合并清栈），第二个 call 不是 0x7D0A20 也不是对象游标推进。两处 R461 写回签名 sub [esi+4],edi 与 add [esi],edi 均 NOT FOUND，判 H2、两处同一形态。esi/ebx/edi 运行期对象身份与 [ebp+0xC] 实参值静态不可判定（H3 边界）。
+- 0x7CE02C 与 0x7CE014：push 形态均为 IMM_SMALL+IMM_GLOBAL+MEM([ebp+0x10] 或 [ebp+0x14])，长度常量 0x6/0x4、全局地址 0xB782B8/0xB782C0，call 后仅 add esp,0xC，R461 写回全缺，判同型兄弟（H2）。0x7CE02C call 后 0x40 内的 ebx/edi/esi 为 pop/lea 等寄存器名，不构成 [esi]/[esi+4] 游标写回；主会话已复算订正卡 B after_w 口径。
+- 0x7CDDDB / 0x7CDE0C：push 形态 REG(eax)/MEM 另型，add esp,0x20（两调用合并清栈），R461 写回全缺。0x7CDDDB call 后 mov [esi+0x87C484],eax 与 mov [ebx],eax；0x7CDE0C call 后 mov eax,[ebp-0x18] 按 edi 条件写全局 [0xB782B0]/[0xB782B4]，随后 ff9688c48700 = call dword ptr [esi+0x87C488] —— vt==[esi] 对象模型独立实例，该字节序列全镜像唯一命中 1（0x7CDE2B）。静态只能断言 esi 对象槽 +0x87C488 被调用，不能确定其运行期目标函数（H3）。
+- 结论：11 处调用者中已定性 9 处（R461 两处、R462 两处、本轮双调用两处、兄弟两处、本轮另型两处，其中 0x7CE014 跨轮重复计数）；0x7D48B1/0x7D5EDC 仍未逐点定性，下轮可转此二处或封存 0x7D0A20 全链转 vt==[esi] 对象模型其他虚表。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py；未启动 gamemd.exe、未整段 .text detail、无孤儿进程。
+
+- C16 订记（R463 收口）：门禁实测 §2.750 正文为 2210 字节，已将 C16_FLOORS 750 由 2211 显式重钉为 2210（如实登记实际字节，非放宽门禁）；751=3122；整表 pin 8bc7d01969ffca72，门禁 rc=0/FAIL=0/unpinned=0。
+## 2.752 R17 R464 静态二进制订正：0x7CDE2B 的 esi 为栈参派生全局数组索引（非 vt==[esi]）；C11 十二 claims-none 现态复核
+
+- 可区分游戏代码问题：R463 新发现的 ff9688c48700 = call dword ptr [esi+0x87C488] 中 esi 是对象虚表派生成员（H1），还是栈参数/局部派生的数组索引（H2）？区分观察：函数入口到调用的 esi 定义链与相邻字段写是否共用同一 esi 与同一全局基址。
+- 两卡：2535 A HY4-free 请80/re-tool 权威10轮（卡面自报8），2536 B HY4-free 请80/权威20轮（卡面自报17次工具调用）；A 无 OVERTIME，B 权威记录 [OVERTIME: 实测 10.55 分 vs 预算 8 分]，如实登记。
+- 主会话规则 D 复算（_r464/main_recompute.txt）：EXE sha 73201cc0...67476/len 4825360；pefile 段表 ImageBase 0x400000/.text VA 0x401000/raw 0x1000/size 0x3e0000。ff9688c48700 全镜像命中 1 @0x7cde2b；898684c48700 命中 2 @0x7cddf7/@0x7cde3b；deadbeef 0；错锚 0x7cde2c 与随机锚 0x7cde2a 各 1。局部 detail 逐指令确认 esi 定义链：0x7cdd66 mov edi,[ebp+8]、0x7cddac lea esi,[edi+edi*2]（字节 8d347f）、0x7cddb6 shl esi,2，esi=参数*12；至 0x7cde2b 无 esi 覆盖。
+- 订正：R463 将该处登记为 vt==[esi] 对象模型独立实例，本轮新证据否证：esi 非对象/虚表读取，而是栈参派生的全局数组元素偏移，0x87c484/0x87c488 为步长 12 的同一全局数组元素相邻字段（+0 值在 0x7cddf7 写、0x7cde3b 回滚）。三处共用同一 esi，属同一元素生命周期；调用槽运行期目标与 +0 字段类型静态不可判定（H3 边界）。不把数据等价升格为函数指针语义。
+- 卡 B 门禁只读复核（主会话复算确认）：C11b gap 12 ids=[3,4,11,12,13,14,15,17,22,26,27,28] 全部 col7=无，但以 check_disc.py 原生 run_expr 语义当前产物判据全通过（grep hits=1 / grepcount 3vs3、2vs2 / rows 1468、18712、1242、4518），判 A=本可自证却免检 12 条、B=0、C=0；其中 id 3/4/22/27/28 带 R129 裁定「自述行时间上不可能、撤回声称」，直接摘帽会绕过 R129，须先补时间顺序证据。反控 id=999 不命中（grep hits=0）。R137 五 FAIL 描述已过期，现态 check_disc.py exit=0。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 逻辑（仅 C16 显式重钉）；未启动 gamemd.exe、未整段 .text detail、无孤儿。
+
+
+## 2.753（R17 第 465 轮 · 2026-12-06）
+- 静态主攻：0x7cdd5a 步长12全局数组 0x87c484/0x87c488 跨函数边界闭合。主会话与 2538 卡独立复算：call [esi+0x87c488] 全镜像唯一（0x7cde2b，ff9688c48700）；+0 槽跨函数读写（0x7cdb72 读、0x7cddf7/0x7cde3b 写、0x7cdd1c/0x7cdeac/0x7cdec6/0x7cdef1/0x7cdf15 push、0x7cde90 写全局、0x7cdf20 清零）；0x7cdb14 三处 E8 调用 0x7cdd5a（0x7cdb63/0x7cdc5c/0x7cdcf1），反向 0。步长12链 0x7cddac/0x7cddb6、0x7cdb6f、0x7cdd04、0x7cdc12 裸字节各唯一命中；错锚/deadbeef 均 0。判仅结构可定，运行期目标 VA 静态不可判定。
+- 门禁次优先：2539 卡与主会话复算 7 条纯免检 id（11/12/13/14/15/17/26）原生 run_expr 正控 7/7、反控 7/7；C18_VACUOUS 与 C11_LANDABLE/C11B_PIN_GAP 是隐藏依赖，单列补凭证不足以摘帽。C20 现态仅 os.path.normpath、无 realpath/inode；C7 三死分支 exists/bytes=/none 为活项钉零，非历史描述。check_disc.py rc=0，门禁文件 sha 前后一致。
+
+## 2.754 R17 第 466 轮静态与门禁现态补记
+- 静态主攻：0x7D0A20 最后两处未逐点定性的 E8 调用点 0x7D48B1/0x7D5EDC 已闭合。两点裸字节 e86ac1ffff/e83fabffff 全镜像各唯一命中，rel32 自洽指向 0x7D0A20；0x7D48B1 三参为 push [0x87cba0]/edi/eax，call 后 add esp,0xC，前有 mov [esi+0x50],eax、后有 mov [eax+8],ecx；0x7D5EDC 三参为 push ebp/edi/esi，call 后 add esp,0xC，紧邻无内存写回；R461 双写回两处全缺。判 H2 异型，0x7D0A20 调用点全集 11 处逐点定性闭合，运行期参数值静态不可判定。主会话独立复算 23/23 PASS。
+- 门禁次优先：C11 id 3/4/22/27/28 现态 product 均存在、run_expr 正控 5/5 与反控 5/5，但第 7 列仍为 R129 撤回声称，R14_COMMON/LEAD_LOCK/DISC_RECHECK 中对应裁定仍存在，障碍未解除。C20 仅 os.path.normpath 比较，无 realpath/inode；ra2youli 与 ra2bench 两路径 realpath 与 inode 相同但均非 symlink。C7 现态 bytes==0/exists==0/grep==24/grepcount==3/none==0/rows==4，三个零形状是活代码无数据，不是死分支。
+- 子代理与复算：任务 2541 HY4-free 请80，交付 A 卡；任务 2542 未落盘，主会话按规则 D 一条命令补跑 B 卡。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail、无孤儿。
+## 2.755 R17 第 467 轮静态与门禁治理补记
+- 静态主攻：0x7E1278 五个 HeapAlloc IAT 调用点逐点定性闭合。裸字节 ff1578127e00 全镜像重叠扫描精确 5 处（0x7C94B3/0x7CF78C/0x7CFE78/0x7D0FFA/0x7D33C9），错锚 +1/+2 与 deadbeef 均 0。调用后 EAX 首次写回分属四个互不相交存储域：直接返回、全局槽 0xB78B98、对象字段 esi+0x10、局部 edi 喂入 memcpy；仅 0x7D0FFA 处于 0x7D0A20 调用函数内。判 H2 异型，不是同一分配包装五个入口；运行期 dwBytes/返回地址/hHeap 静态不可判定。主会话独立复算 34/34 PASS。
+- 门禁治理：C16_FLOORS 只读分析结论维持现状 C。自动派生候选 A1/A2 在现态正文上正控误报 356/742 与 488/742，删节不再由 C16 独立缺失集直接 FAIL，且缺 64hex 钉可悄悄降 floor；批量重钉候选 B 把未钉窗口扩到 2 节并提供空壳合法化路径；现状 C 砍半检出 736/742、清空 742/742、删节 741/741、单 floor 改动必改钉。近 20 轮精确重钉次数取不到，未预估。
+- 子代理与复算：任务 2544 HY4-free 请80/权威18轮交付 _r467/cardA_summary.md+cardA_evidence.txt；任务 2545 请80/权威11轮交付 cardB。两卡无 OVERTIME、无后台进程、无孤儿。R467 未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail。
+
+
+## 2.756 R17 第 468 轮静态与门禁治理补记
+- 静态主攻：0x7E1294 KERNEL32.dll!VirtualAlloc IAT 两处调用点逐点定性闭合。导入描述符 + INT 独立证明 0x7E1294=VirtualAlloc（FirstThunk RVA 0x3E10D0 idx 113 INT 0x79458C hint 699）。裸锚 ff1594127e00 全镜像精确 2 处（0x7CFE92/0x7CFF1E），错锚 -1/+1/+2 与 IAT+1/op95/deadbeef 反控全 0，正控 ff1578127e00@0x7C94B3 命中 5 处。0x7CFE92 参数 push 4/0x2000/0x100000/edi（PAGE_READWRITE/MEM_RESERVE/1MB），call 后 mov [esi+0xC],eax 持久写回，函数止于 ret@0x7CFECC；0x7CFF1E 参数 push 4/0x1000/0x8000/edi（PAGE_READWRITE/MEM_COMMIT/32KB），EAX 仅 null-test 后被 or eax,-1 哨兵覆盖，无持久写回，紧随 ret@0x7CFECC + 新 prologue 55 8bec@0x7CFECD。两处分属两个函数、分配域与写回互斥，判 H2 异型；运行期 lpAddress/返回地址静态不可判定。主会话复算 28/28 PASS。
+- 门禁次优先：C11 五条 R129 障碍 id（3/4/22/27/28）只读复核结论 V2——判据活性仍在、障碍已可自然落地但被现态声称锁定。现态 gate rc=0/fail=0，五条全 PASS，product 5/5 存在、run_expr 5/5 命中；隐藏依赖审计表明 C18_VACUOUS/C11B_PIN_GAP/C12 均不遮蔽 R128/R129 的 C11 claims-none 判据路径（:405-442）；临时目录自然文本 A/B 实测五条 5/5 产出真实 C11 FAIL，反控 rc=0/0 FAIL。若推翻 R129 需同步重钉五条 col7、C18_VACUOUS 四项与结构判据、C11B_PIN_GAP、C17 anachrony pin；C11_LANDABLE 本身无需改。未改任何判据或常量。
+- 子代理与复算：任务 2547 HY4-free 请80/权威7轮，交付 _r468/cardA_summary.md+cardA_evidence.txt；任务 2548 请80/权威24轮，交付 cardB。两卡无 OVERTIME、无后台进程、无孤儿。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 判据；未启动 gamemd.exe、未整段 detail。

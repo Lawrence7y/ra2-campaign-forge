@@ -53825,3 +53825,64 @@ R456 静态主攻接 R455 的 0x204/0x144 合成链，验证 0x7CF821 写回 [eb
 
 ## §1792（R457 0x7CF998 门控事实与 C11 补写阻塞）
 R457 两执行卡加一审计卡均无 OVERTIME：2512(HY4-free 请80/实31)落 _r457/cardA_evidence.txt+summary，判 H3 但确认相等门控位图提交；2513(HY4-free 请80/实32)落 cardB_evidence.txt+summary，判 H2 补写结构阻塞；2514(HY4-free 审计请65/实22)落 audit_recheck.md，两卡均未被反证。主会话规则 D 复算 64 PASS/0 FAIL：3 处 E8 调用点、32 个锚点命中与错锚零、4 个 dword OR、C11 最小窗口与 C17a SHA d89488c62756629e51a81290550044922f04ef885ecad23b43af4b470b3f6781 全部复算一致。未改 EXE/FACT_INDEX/DISC_RECHECK/门禁常量，未启动 gamemd.exe，未整段 detail。
+
+## §1793（2026-12-06）R458 调用约定 cdecl 与 IAT 身份纠偏
+- 0x7D101C 清栈差额 0x14 由前序三参 helper 加本调用两参组成；callee 0x7CF7E8/0x7D0A20 都 ret C3，caller 侧 cdecl 清栈 H1 成立。
+- 主会话 29/29 复算含 E8 rel32、唯一 ret、IAT 名、锚点计数、错锚及三项反控；审计错误结论已复算否证。
+
+## §1794 R17 R459 收口记录
+
+- 静态主攻从 0x7D101C 清栈账本转 0x7D0A20 函数体。可区分问题：内部 E8 是 HeapAlloc 包装还是独立分配逻辑；区分观察为真实 E8 数、ret 前 EAX 写与 IAT 归属。实测结论：H1/H2 均排除，0x7D0A20 是 memcpy(dest,src,len) 跳转表实现（真实 E8=0、FF24=8、rep movsd=4、ret 前 mov eax,[ebp+8] 返回 dest）。
+- 两卡：2520 A（请80/实15轮）与 2521 B（请80/实26轮）均 HY4-free、无 OVERTIME；产物 _r459/cardA_evidence.txt+cardA_summary.md、cardB_evidence.txt+cardB_summary.md；主会话规则 D 复算 _r459/main_recompute_final.txt。
+- IAT 0x7E1278 重钉为 KERNEL32!HeapAlloc 槽（KERNEL32 第 106 项，FirstThunk 0x3E10D0+106*4=0x3E1278→VA 0x7E1278），ff15 78127e00 命中 5 处；否证 R458 审计卡“导入表仅 xyr.dll 一项”的错误叙述，保留“槽本身非 thunk/函数入口”的精确边界。
+- E8 直接调用点 11 vs 3 口径分歧未消解，不作为事实项；下轮统一口径复核。未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py；未动态取证；无孤儿。
+## 2.1795 R17 第 460 轮台账补记
+
+- 静态主攻：0x7D0A20 直接 E8 调用点分歧闭合。主会话规则 D 复算以逐点 E8+rel32 字节锚点确认 11 处合法直接调用，3 处为单一起点对齐解码子集；错锚 target+1/+2 命中 0。7 处 cdecl 0xC 清栈支持 memcpy 判读，0x7CDE0C/0x7CDDDB 保留静态边界。
+- 两卡：2523 A（HY4-free 请80/实10轮）、2524 B（HY4-free 请80/实8轮）均 succeeded/OVERTIME 否；产物 _r460/。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK；未动态；无孤儿。
+
+
+## §1795 R17 第 461 轮台账补记
+
+- 静态主攻从 0x7D0A20 调用点计数转两处 caller 实参/写回语义。可区分问题：0x7C9549/0x7C9660 是否同构地推进同一对象缓冲区游标。结论 H2 异构：两处虽同用 edi=min(长度,[esi+4]) 且写回 [esi+4]/[esi]，但三 push 源、ebx 来源与 [ebp+8] 写回方向相反，不能归一。
+- 两卡 2526 A（HY4-free 请80/实11轮）、2527 B（HY4-free 请80/实6轮）无 OVERTIME；产物 _r461/；主会话规则 D 复算 main_recompute.txt 验证 SHA、11 处逐址合法 E8、两处三 push 与写回。卡内错锚 0 为对齐口径，主会话错锚字节窗口计数 3，口径已标明。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py；未动态；无孤儿。
+## §1796 R17 第 462 轮台账补记
+
+- 静态主攻：0x7CC8DA/0x7CE014 判 H2 异构，两处 push 三元组与 call 后写回均与 R461 游标模型不同；主会话规则 D 复算 _r462/main_recompute.txt 校验 EXE sha、两处 rel32、11 处集合、反控与写回 NOT FOUND 均通过。
+- 两卡：2529 A（HY4-free 请80/实12轮）、2530 B（请80/实3轮）无 OVERTIME；产物 _r462/。
+- 0x7D5EDC 边界回溯假阴性已在主会话复算中订正，11 处集合不变。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK；未动态；无孤儿。
+## §1797 R17 第 463 轮台账补记
+
+- 静态主攻：0x7D0FCF/0x7D1013 双调用合并清栈判 H2 同一形态（三 push eax,ebx,edi，第二 call 0x7CF7E8，add esp,0x14，R461 写回全缺）；0x7CE02C 与 0x7CE014 判同型兄弟；0x7CDDDB/0x7CDE0C 另型。主会话规则 D 复算 _r463/main_recompute.txt 校验 EXE sha、11 处集合、五目标点 rel32、反控与写回 NOT FOUND 均通过。
+- 新静态事实：0x7CDE2B ff9688c48700 = call dword ptr [esi+0x87C488]，vt==[esi] 对象模型独立实例，字节序列全镜像唯一命中 1；不升格为运行期函数身份。
+- 两卡：2532 A（HY4-free 请80/权威8轮）、2533 B（请80/权威13轮）无 OVERTIME；产物 _r463/；卡面自报 4/6 轮与权威值差异已记录。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK；未动态；无孤儿。
+## §1798 R17 第 464 轮台账补记
+
+- 静态主攻：订正 R463 对 0x7cde2b call [esi+0x87c488] 的 vt==[esi] 判读。主会话复算确认 esi 来自 0x7cdd5a 栈参：0x7cdd66 mov edi,[ebp+8]、0x7cddac lea esi,[edi+edi*2]（8d347f）、0x7cddb6 shl esi,2，esi=参数*12；0x87c484（元素+0）与 0x87c488（元素+4）是步长 12 的全局数组元素相邻字段，0x7cddf7/0x7cde3b 两写与调用共用同一 esi，判 H2，H1 排除；运行期槽目标静态不可判定。
+- 两卡：2535 A（HY4-free 请80/权威10轮，卡面自报8）、2536 B（请80/权威20轮，卡面自报17次工具调用，权威 [OVERTIME 10.55分>预算8分]）；产物 _r464/cardA_evidence.txt+cardA_summary.md、cardB_evidence.txt+cardB_summary.md。
+- 门禁次优先：C11 十二 claims-none id 现态复测，A=12/B=0/C=0；5 条带 R129 障碍（3/4/22/27/28）；check_disc.py exit=0，R137 五 FAIL 描述过期；未改任何门禁判据。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK/check_disc.py 逻辑；未动态；无孤儿。
+
+## §1799（R17 第 465 轮 · 2026-12-06）
+- 收口 0x87c484 步长12全局数组跨函数拓扑：+4 间接调用唯一、+0 跨函数读写、0x7cdb14→0x7cdd5a 三处调用、反向零；判仅结构可定，运行期目标留 win-main。
+- C11 七条无 R129 障碍纯免检 id 最小改动面裁定：正控/反控各 7/7；单列补凭证不足，C18_VACUOUS 需显式重钉且每条须生成满足 R1–R6 的自述行。C20/C7 现态复测；门禁 rc=0、未改判据。
+
+## §1800 R17 第 466 轮台账补记
+- 静态：0x7D48B1 与 0x7D5EDC 两处 0x7D0A20 调用点 H2 异型闭合；锚点、rel32、push 源、清栈、写回与最近函数入口均可复算，运行期参数值静态不可判定。
+- 门禁：C11 五条 R129 障碍 id 正控/反控均有效但障碍仍在；C20 normpath-only；C7 三零形状为活项无数据。check_disc.py 从 gate 目录运行 rc=0。
+- 产物：_r466/cardA_evidence.txt、cardA_summary.md、cardB_evidence.txt、cardB_summary.md、main_recompute.txt、gate_final.out。
+
+## §1801 R17 第 467 轮台账补记
+- 静态：0x7E1278 五个 HeapAlloc IAT 调用点逐点定性，裸锚 5 处唯一、写回四域互斥、判 H2；运行期参数静态不可判定。
+- 门禁治理：C16_FLOORS 自动派生/批量重钉/现状三方案只读对照，推荐维持现状；A1/A2 正控误报 356/742、488/742，B 有窗口空壳合法化面。
+- 产物：_r467/cardA_summary.md、cardA_evidence.txt、cardB_summary.md、cardB_evidence.txt、main_recompute_final.txt（34/34 PASS）、gate_final.out（rc=0/FAIL=0）。
+
+
+## §1802 R17 第 468 轮台账补记
+- 静态：0x7E1294 VirtualAlloc IAT 两调用点 H2 异型闭合（0x7CFE92 MEM_RESERVE 1MB 写回 [esi+0xC]，0x7CFF1E MEM_COMMIT 32KB 仅 null-test），裸锚 2 处唯一、错锚/反控全 0、函数边界 ret@7CFECC+prologue@7CFECD，运行期参数静态不可判定。主会话复算 28/28 PASS。
+- 门禁治理：C11 五条 R129 障碍 id 只读复核 V2——判据活性在、可自然落地但被现态声称锁定；隐藏依赖不遮蔽；推翻需同步重钉 col7/C18/C11B_PIN_GAP/C17 pin；gate rc=0/fail=0，未改判据。
+- 产物：_r468/cardA_summary.md、cardA_evidence.txt、cardB_summary.md、cardB_evidence.txt、main_recompute_final.txt（28/28 PASS）。
