@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2142,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 10,
+      "elapsed_sec": 127,
+      "elapsed_min": 2.12,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "S350-R350-A 已完成，三个产物均写入 `_r350/cardA/`，LF only、零 CR、零反引号。\n\n**判定：H2**（基于静态证据，未运行 gamemd.exe）。\n\n关键结论：\n- ret 界定 body 为 `0x7cd9f4 .. 0x7cda55`，共 38 行。\n- 对象内唯一 store 是 `0x7cda38 893e mov dword ptr [esi],edi`（偏移 0），不存在 H1 所述的 `esi+4..+20` 五个指针写入。\n- 分配失败分支 `0x7cda1c..0x7cda23` 无表写入；`0x87c2a8` 在 body 内仅有读取/取址，`0x87c2a0` 是 body 外的 IAT slot。\n- IAT 解析：`0x7e11f4` = `InitializeCriticalSection`（hint 426），`0x7e11e8` = `EnterCriticalSection`（hint 102）。\n- 控制：两个 hash 均匹配、PE/TSV 字节全一致、18 个 fake target 全部通过、parse failures 为 0。\n\n另需说明：调度卡引用的字节序列与本 TSV 不一致——`0x7cda15` 实际是 `mov edi,eax`（非 `mov esi,eax`），`0x7cda1a` 是 `jne`（非 `je`），此差异已写入 SUMMARY_A.md。\n\n实际用了 7 个 assistant turns（预算 80）。",
+      "error": null
+    },
+    {
+      "task_id": 2143,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 26,
+      "elapsed_sec": 214,
+      "elapsed_min": 3.57,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。三份产物已生成并核验：\n\n- `_r350/cardB/evidence.py`：单次 TSV 流式扫描 + 单次 PE 解析，语法检查通过。\n- `_r350/cardB/result.txt`：318 行，含全部引用、writer body、三个 caller body、等价表和 controls。\n- `_r350/cardB/SUMMARY_B.md`：73 行，已清零 CR 和反引号。\n\n判定为 **H2**：\n\n- 0xb782c8 只有一个写入指令 `0x7d06d2`，但写入值来自 `0x7d06c6 mov eax,[esp+0xc]`，静态证据不支持“直接把 import slot 地址写入”的 H1 描述。\n- 三个 caller 都各有一个紧邻 push 且调用后 `test eax,eax`，但结果处理字节序列不同：`75de`、`0f8504ffffff`、`7414`，caller body 也不相同。\n- 所有哈希、行数、字节交叉核验和 fake-target 控制均通过，无 H3 条件。\n\n实际使用 15 个模型轮次，预算 80。",
+      "error": null
+    }
+  ]
+}

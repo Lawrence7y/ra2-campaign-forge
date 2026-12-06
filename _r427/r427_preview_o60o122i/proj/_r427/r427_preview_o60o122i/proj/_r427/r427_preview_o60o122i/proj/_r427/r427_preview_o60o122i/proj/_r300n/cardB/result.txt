@@ -1,0 +1,73 @@
+R300N CARD B RESULT: clustering of non-9 immediate lock-helper call sites
+TSV path _r281_lead/insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e lines 1392706
+PE path ra2bench/gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 imagebase 0x400000
+METHOD: backward window 8 decoded rows, stop at ret or call; recover last numeric push-immediate token in 0..255, skipping register pushes.
+METHOD: strict ret-bounded caller body = decoded rows between nearest preceding ret and nearest following ret around the call site.
+METHOD: vtable-write = mov-family with memory destination and immediate in 0x800000..0x8fffff.
+METHOD: allocation = indirect call through IAT slot resolved from PE import table to KERNEL32 HeapAlloc or HeapReAlloc.
+
+=== [1] DIRECT CALLS AND LAST-IMMEDIATE HISTOGRAM ===
+DIRECT CALLS: 0x7cd9f5=55 0x7cda56=71 total=126 negative_0x7cd9f6=0
+HISTOGRAM (full, value:count, descending count then value):
+  0x13:35
+  0x9:15
+  0x19:15
+  none:11
+  0x8:10
+  0x2:8
+  0x1:6
+  0xb:6
+  0x11:6
+  0x3:4
+  0xc:3
+  0xd:2
+  0x12:2
+  0x1b:2
+  0x15:1
+HISTOGRAM_SUM=126
+NON9_SITES_RECOVERED=100 NONE_SITES=11 NON9_PLUS_NONE=111 NINE=15
+BOOKKEEPING: lead premise 104 non-9 and 7 none (bucket sum 122); recomputed buckets reproduce all 14 value counts but yield 100 non-nine recovered and 11 none (sum 126). No site was fabricated to force the premise.
+
+=== [2] NON-9 IMMEDIATE GROUPS AND SIGNATURE BODIES ===
+IAT: 0x7e1278=HeapAlloc, 0x7e12a4=HeapReAlloc
+IMM_GROUP rows: immediate sites vt_bodies alloc_bodies examples (up to 3 call addresses):
+  0x1 6 0 0 0x7d48fe, 0x7d49a4, 0x7d49b5
+  0x2 8 0 0 0x7cb267, 0x7cb2ed, 0x7d2daf
+  0x3 4 0 0 0x7cd465, 0x7cd4d2, 0x7cd4e4
+  0x8 10 0 0 0x7dd1da, 0x7dd1e8, 0x7dd1f6
+  0xb 6 0 0 0x7d4ceb, 0x7d4d07, 0x7d4d10
+  0xc 3 0 0 0x7cbc14, 0x7cbc26, 0x7d4d35
+  0xd 2 0 0 0x7cbec3, 0x7cbecc
+  0x11 6 0 0 0x7cda26, 0x7cda44, 0x7d93e4
+  0x12 2 0 0 0x7d93ac, 0x7d94b5
+  0x13 35 0 0 0x7c8d90, 0x7c8de1, 0x7c9812
+  0x15 1 0 0 0x7d49e4
+  0x19 15 0 0 0x7cbb90, 0x7cbbd1, 0x7d16c0
+  0x1b 2 0 0 0x7c8a99, 0x7c8aaf
+  none 11 0 0 0x7cb416, 0x7cb435, 0x7cb468 (pseudo-group, no recoverable immediate)
+
+=== [3] CLAIM TEST AND VERDICT ===
+VT_GROUPS_WITH_NONZERO=
+ALLOC_GROUPS_WITH_NONZERO=
+CLAIM_TEST: at least one non-9 immediate group with nonzero vtable-write or allocation count = False
+VERDICT H2
+JUSTIFICATION: every non-9 immediate group has zero vtable-write bodies and zero allocation bodies in its strict ret-bounded caller body; no cluster shares either signature.
+VT_WRITES_TOTAL_TSV=192 HEAP_CALLS_TOTAL_TSV=7
+VT_WRITES_SHARING_ANY_HELPER_BODY=0
+HEAP_CALLS_SHARING_ANY_HELPER_BODY=4
+
+=== [4] PE POSITIVE AND NEGATIVE CONTROLS ===
+  0x7c8a93 got=c70694957f00e8574f00008b exp=c70694957f00e8574f00008b OK
+  0x7c8a99 got=e8574f00008b76045985f674 exp=e8574f00008b76045985f674 OK
+  0x7c8d8e got=6a13e8604c0000c704240100 exp=6a13e8604c0000c704240100 OK
+  0x7c8d90 got=e8604c0000c7042401000000 exp=e8604c0000c7042401000000 OK
+  0x7cd9f5 got=558bec8b450856833c85a8c28700 exp=558bec8b450856833c85a8c28700 OK
+  0x7cda56 got=558bec8b4508ff3485a8c28700 exp=558bec8b4508ff3485a8c28700 OK
+PE_ANCHORS_OK=6/6 NEGATIVE_CONTROL_0x7cd9f6_CALLS=0
+PE_VS_TSV_AGREEMENT=7/7 (6 anchors plus zero negative-control calls)
+PE_ANCHOR_0x7c8a93_VTABLE_LITERAL=0x7f9594 IN_CARD_RANGE_0x800000_0x8fffff=NO
+
+=== [5] INPUT HASHES ===
+TSV_SHA256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+PE_SHA256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+RESULT_SHA256 eb7a603634cb80525888fc82523eb2a092d5a589acc36024204da0137e6c7b90

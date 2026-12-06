@@ -1,0 +1,26 @@
+fallback-DST push order: ['edi', 'edi', 'edi', '2', 'edi', 'edi', 'ebx', '4', 'eax', 'ebx', 'ebx']
+  a1..a11: ['ebx', 'ebx', 'eax', '4', 'ebx', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+fallback-STD push order: ['edi', 'edi', 'edi', '2', 'edi', 'edi', '5', '0xa', 'dword ptr [esi + 0x14]', 'ebx', 'edi']
+  a1..a11: ['edi', 'ebx', 'dword ptr [esi + 0x14]', '0xa', '5', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS D-C6.1 兜底 DST 实参 a7=0(edi)、a8=2(eax 处为常量2) —— 2 是 hour 字段非 day | ['ebx', 'ebx', 'eax', '4', 'ebx', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS D-C6.2 兜底 STD 实参 a7=0、a8=2，a4=0xa a5=5（10月第5周日） | ['edi', 'ebx', 'dword ptr [esi + 0x14]', '0xa', '5', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS D-C6.3 0x7d50fe 之后的 0x7d5178 形参序：a7=[ebp+0x20] 是 day、a8=[ebp+0x24] 是 hour(0x7d5271 走 [ebp+0x24])
+0x7d5178 用到的 ebp 形参槽: ['0x10', '0x14', '0x18', '0x1c', '0x20', '0x24', '0x28', '0x2c', '0x30', '0xc', '8']
+PASS D-C6.4 0x7d5178 形参槽集 = 8,c,10,14,18,1c,20,24,28,2c,30 共 11 个（a1..a11） | ['0x8', '0xc', '0x10', '0x14', '0x18', '0x1c', '0x20', '0x24', '0x28', '0x2c', '0x30']
+PASS D-C6.5 帧内偏移 -> 形参号：entry+4 是 a1，故 [ebp+8]=a1,[ebp+0x24]=a8 ⇒ 常量 2 落 a8
+PASS D-C10.1 0x7dab4f 是 0x7daa34 的尾部 jmp（e9 e0 fe ff ff），不是 0x7dab4d | e9e0feffff
+PASS D-C10.2 0x7dab54 起字节 56 8b 35 e4 81 b7 00 = push esi / mov esi,[0xb781e4] | 568b35e481b700
+PASS D-C10.3 0x7dab4d 实际是 xor eax,eax（0x7daa31 的落点）
+PASS D-C10.4 0x7dab6c 是循环体内末尾的 call（e8 6e 9a ff ff）
+0x7d1311 linear: [('0x7d1311', 'push', 'ebp'), ('0x7d1312', 'mov', 'ebp, esp'), ('0x7d1314', 'push', 'ecx'), ('0x7d1315', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x7d1318', 'lea', 'ecx, [eax + 1]'), ('0x7d131b', 'cmp', 'ecx, 0x100'), ('0x7d1321', 'ja', '0x7d132f'), ('0x7d1323', 'mov', 'ecx, dword ptr [0x87c590]'), ('0x7d1329', 'movzx', 'eax, word ptr [ecx + eax*2]'), ('0x7d132d', 'jmp', '0x7d1381'), ('0x7d132f', 'mov', 'ecx, eax'), ('0x7d1331', 'push', 'esi'), ('0x7d1332', 'mov', 'esi, dword ptr [0x87c590]'), ('0x7d1338', 'sar', 'ecx, 8'), ('0x7d133b', 'movzx', 'edx, cl'), ('0x7d133e', 'test', 'byte ptr [esi + edx*2 + 1], 0x80'), ('0x7d1343', 'pop', 'esi'), ('0x7d1344', 'je', '0x7d1354'), ('0x7d1346', 'and', 'byte ptr [ebp - 2], 0'), ('0x7d134a', 'mov', 'byte ptr [ebp - 4], cl'), ('0x7d134d', 'mov', 'byte ptr [ebp - 3], al'), ('0x7d1350', 'push', '2'), ('0x7d1352', 'jmp', '0x7d135d'), ('0x7d1354', 'and', 'byte ptr [ebp - 3], 0'), ('0x7d1358', 'mov', 'byte ptr [ebp - 4], al'), ('0x7d135b', 'push', '1'), ('0x7d135d', 'pop', 'eax'), ('0x7d135e', 'lea', 'ecx, [ebp + 0xa]'), ('0x7d1361', 'push', '1'), ('0x7d1363', 'push', '0'), ('0x7d1365', 'push', '0'), ('0x7d1367', 'push', 'ecx'), ('0x7d1368', 'push', 'eax'), ('0x7d1369', 'lea', 'eax, [ebp - 4]'), ('0x7d136c', 'push', 'eax'), ('0x7d136d', 'push', '1'), ('0x7d136f', 'call', '0x7d9729'), ('0x7d1374', 'add', 'esp, 0x1c'), ('0x7d1377', 'test', 'eax, eax'), ('0x7d1379', 'jne', '0x7d137d'), ('0x7d137b', 'leave', ''), ('0x7d137c', 'ret', ''), ('0x7d137d', 'movzx', 'eax, word ptr [ebp + 0xa]'), ('0x7d1381', 'and', 'eax, dword ptr [ebp + 0xc]'), ('0x7d1384', 'leave', ''), ('0x7d1385', 'ret', '')]
+PASS D-C14.1 快路 0x7d132d jmp 0x7d1381（不是直接 ret）—— 两条路径共用 0x7d1381 的 and
+PASS D-C14.2 0x7d137c 是慢路失败返回：0x7d1377 test eax,eax / 0x7d1379 jne 0x7d137d / 0x7d137b leave / ret
+PASS D-C14.3 慢路成功 0x7d137d movzx eax,[ebp+0xa] 后落到 0x7d1381 and eax,[ebp+0xc]
+PASS D-C14.4 0x7d1385 返回 table_value&arg2 或 word@[ebp+0xa]&arg2，两条 ret 非「表值 vs 掩码」二分
+PASS D-C14.5 0x7d1311 ret 数恰 2，地址 0x7d137c / 0x7d1385
+PASS D-C14.6 快路同样经过 0x7d1381：0x7d132d jmp 后唯一可达 ret 是 0x7d1385
+PASS R1 0x7da725 返回值语义不受影响：raw 2(equal) 经 0x7d45df add eax,-2 变 0
+PASS R2 0x7d4fcc 调用点仍 4 个、全 0x7d5178
+PASS R3 0x7dab54 是新入口且 E8 调用者 1 个 0x7daa7f
+
+TOTAL PASS=18 FAIL=0

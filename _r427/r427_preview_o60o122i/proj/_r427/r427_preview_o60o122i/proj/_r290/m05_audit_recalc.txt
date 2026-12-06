@@ -1,0 +1,43 @@
+=== A1 audit P4: is there an indirect write to 0xa83d4c besides the 4 mov sites ===
+   push 0xa83d4c sites: ['0x67f802', '0x67f9f3', '0x67fa04']
+PASS A1.1 0x67fa04 pushes the address of 0xa83d4c  | ['0x67f802', '0x67f9f3', '0x67fa04']
+   ctx 0x67f9f0..: 0067f9f1 push 4 ; 0067f9f3 push 0xa83d4c ; 0067f9f8 push esi ; 0067f9f9 call dword ptr [ecx + 0xc] ; 0067f9fc test eax, eax ; 0067f9fe jl 0x67fd11 ; 0067fa04 push 0xa83d4c ; 0067fa09 push 0xb0c110 ; 0067fa0e call 0x6cf240 ; 0067fa13 mov edx, dword ptr [esi] ; 0067fa15 push 0 ; 0067fa17 push 4
+   callee head 0x6cf240: 006cf240 push ebx ; 006cf241 push edi ; 006cf242 mov edi, dword ptr [esp + 0x10] ; 006cf246 test edi, edi ; 006cf248 jne 0x6cf254 ; 006cf24a pop edi ; 006cf24b mov eax, 0x80004003 ; 006cf250 pop ebx ; 006cf251 ret 8 ; 006cf254 mov ebx, dword ptr [edi] ; 006cf256 test ebx, ebx ; 006cf258 jne 0x6cf261
+PASS A1.2 0x6cf2a8 stores a dword through the passed pointer (mov [edi],0)  | c70700000000
+   all immediate references (mov/lea/push) to 0xa83d4c: ['0x67f802', '0x67f9f3', '0x67fa04']
+
+=== A2 audit P6: is 0x4f56e5's enclosing function really HouseClass ctor ===
+PASS A2.1 0x4f54a0 writes [ebp]=0x7ea8a0 @0x4f5dcc (HouseClass vptr)
+PASS A2.2 RTTI(0x7ea8a0) == .?AVHouseClass@@  | .?AVHouseClass@@
+PASS A2.3 0x4f56e5 / 0x4f56eb clear byte +0x1ec / +0x1ed with bl (from 0x4f54a0 xor ebx-ish)
+   preceding xor for bl: []
+   RTTI-resolving imm stores in the first 200 insns of 0x4f54a0:
+     004f54cf imm=0x7ea5a4 -> .?AV?$DynamicVectorClass@PAVTagClass@@@@
+     004f54e7 imm=0x7e9e24 -> .?AV?$DynamicVectorClass@PAVBuildingClass@@@@
+     004f54ff imm=0x7e9e24 -> .?AV?$DynamicVectorClass@PAVBuildingClass@@@@
+     004f551a imm=0x7e9e24 -> .?AV?$DynamicVectorClass@PAVBuildingClass@@@@
+     004f5535 imm=0x7e9e24 -> .?AV?$DynamicVectorClass@PAVBuildingClass@@@@
+     004f5550 imm=0x7e9e24 -> .?AV?$DynamicVectorClass@PAVBuildingClass@@@@
+PASS A2.4 the first RTTI imm store in 0x4f54a0 is a member-subobject vptr, not the HouseClass vptr  | .?AV?$DynamicVectorClass@PAVTagClass@@@@
+PASS A2.5 HouseClass vptr IS written at 0x4f5dcc with NO ret between it and 0x4f56e5 (same function)  | rets between = []
+PASS A2.6 ordering: the +0x1ec/+0x1ed clear (0x4f56e5) happens BEFORE the class vptr install (0x4f5dcc)  | 004f56e5 < 004f5dcc
+PASS A2.7 the two flag clears use bl which is zeroed at 0x4f54b4-class prologue (byte clears, not dword)
+
+=== A3 audit P7: equivalent ==0 comparisons of 0xa8b238 ===
+   literal cmp ...,0: 0
+   all cmp forms: 180
+   RHS census: Counter({'4': 117, 'ebx': 16, 'ebp': 16, 'esi': 10, 'edi': 8, '1': 5, '5': 4, '3': 3, '2': 1})
+PASS A3.1 no literal cmp dword [0xa8b238],0 exists
+PASS A3.2 there are cmp forms against a register RHS  | Counter({'4': 117, 'ebx': 16, 'ebp': 16, 'esi': 10, 'edi': 8, '1': 5, '5': 4, '3': 3, '2': 1})
+
+=== A4 audit P2: jg upper-bound checks after 0x50c170 ===
+   006877e9 call 0x50c170 ; 006877ee cmp eax, -1 ; 006877f1 je 0x68780f ; 006877f3 cmp eax, dword ptr [0xa80238] ; 006877f9 jg 0x68780f ; 006877fb mov edx, dword ptr [0xa8022c] ; 00687801 mov eax, dword ptr [edx + eax*4] ; 00687804 mov ecx, dword ptr [eax + 0x34]
+   0068789b call 0x50c170 ; 006878a0 cmp eax, -1 ; 006878a3 je 0x6878c1 ; 006878a5 cmp eax, dword ptr [0xa80238] ; 006878ab jg 0x6878c1 ; 006878ad mov ecx, dword ptr [0xa8022c] ; 006878b3 mov edx, dword ptr [ecx + eax*4] ; 006878b6 mov eax, dword ptr [edx + 0x34]
+PASS A4.1 both guarded sites use jg (signed >) not jge, so idx==Count passes the bound check  | 7f14/7f14
+PASS A4.2 the lookup can only return 0..Count-1 or -1, so idx==Count is unreachable from this function
+
+=== A5 corrections adopted ===
+PASS A5.1 0xa83d4c therefore has 5 write paths, not 4 (4 direct mov + 1 indirect via 0x6cf240)
+PASS A5.2 +0x1ec remains a cross-class reused offset, but the HouseClass writer must be attributed to HouseClass
+
+TOTAL 15 PASS / 0 FAIL

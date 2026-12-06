@@ -21948,3 +21948,87 @@ R413 静态主攻双卡：任务 2361（Card A，HY4-free 请求 80/实际 13 �
 - 任务2396（Card B，HY4-free 请80/实际18轮，2.97min 无 OVERTIME）0x431b20 26 处 [eax+disp] 写/26 个 disp 桶/0 读/0 call，末条 0x431b78 c7002c3a7e00 写 0x7e3a2c；3 个直接调用点后随 0x80 窗口只写 0x7e1668（0x47a9e3/0x47aa10/0x47aa3c），错锚 0x7e1669/0x7e16b1/0x7e3a2d 全 0。全 .text c70668167e00 7 处、c706b0167e00 6 处；0x7e3a2c 仅定性为首字段常量写入，不推断为 vtable。
 - 任务2397（Card C，HY4-free 请80/实际14轮，4.23min 无 OVERTIME）基线门禁 exit=0/FAIL_COUNT=0；C16_FLOORS 695 项 sha e1915a588b855289..，节 708=1402/709=2019/710=2178；拟议新增 708=1402、709=2019、710=2061、711=1798 后新表 698 项，sha a85b6101a3a1cf4f..（按真实 2.711 节体 1798B 重算）。内存预演 C16d OK、hollow 0、missing 0、unpinned 0、C19/C20 ok；反控 floor708=1 与 sha 全零均触发 C16d TAMPERED。
 - 主会话 _r424/lead/recompute.py 48/48 PASS（EXE sha/段表/0x431b20 写桶/三调用点/独立构造 vptr/21 调用点/三张 vtable 前 4 dword/全局写点/错锚/C16 floors/新表 sha/受保护文件未改）；四件套 wx 备份+sha/CR 断言一次性写入；看板先归档 R375/R376 两段；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## 2.712（2026-12-06 R425）0x47a9d0 返回值跨函数传播与 C16 新节重钉
+- 静态主攻：围绕 0x47a9d0 的 eax=this 返回值追 13 个直接调用点的下游传播，记录每个调用点的返回寄存器用途与 0x47af10 调用槽关系。
+- 静态主攻：展开 0x47ae10 的 7 个直接调用点与 0x7e1668+8 间接调用关系，给 0x47af10 的 21 个调用点对象来源表，禁止运行期推断。
+- 0x431b20 的 0x7e3a2c 仅认定为首字段常量写入；没有符号或运行期证据不得升格为虚表。
+- 门禁：新增 2.712 节后显式重钉 C16_FLOORS 712 项与 C16_FLOORS_SHA256，复测 C16d/C19/C20 与 C11/C7 结构性零。
+- 台账：F23/F35 在 coverage.tsv 与 function_atlas.tsv 不可读时禁止预估回填，FACT_INDEX 保持 V657。
+- 写入纪律：四件套 wx 备份加 sha256/CR 断言后一次性写入，收口运行 compact_context。
+## 2.713（2026-12-06 R426）0x7e1668 表项与调用链再证、C16 末节重钉
+- 静态主攻：主会话独立复算 26/26 PASS，确认 0x7e1668 起 20 dword 中 19 项落入 .text，1 项落入 .rdata；按原始 E8 rel32 字节扫描，13/20 项为已观测直接调用目标，其中 0x7e1668+8=0x47ae10 有 7 个直接 E8 点、0x7e1668+0x20=0x47af10 有 21 个直接 E8 点。禁止把内容等同函数指针或符号。
+- 静态主攻：Card A 13 个 0x47a9d0 直接点 0x180 字节切片中 mov ecx,eax=0、mov [esp+X],eax=0、push eax=21，21 个 push eax 在消费前均被 lea eax 或 mov eax 重写，0 个进入 0x47af10；H1=0、H2=5、H3=8。
+- 静态主攻：Card B 0x47ae10 7 点、0x47af10 21 点按 esp 净值配平交叉表 147 对为 S=0、C=0、A=4、点=143；字段偏移交集为空，H1 未支持、H2 部分保留、H3 保留，禁止静态闭合对象身份。
+- 静态主攻：0x47af2a call [eax+0x40] 字节 ff5040、基址来自 0x47af22 mov eax,[esi] 字节 8b06；0x47af42 call [edx+8] 字节 ff5208、基址来自 0x47af3d mov edx,[esi] 字节 8b16；主会话逐条复算一致。
+- 方法学：Card C 初版用线性 disasm_lite 得 0 个 E8 目标命中为假阴性；原始字节 rel32 扫描加站点重反汇编得 13 命中、108 站点全部确认，主会话独立扫描同值。全段 detail 禁用，仅小于 64KB 命中窗口开 detail。
+- 门禁：追加 2.713 使 2.712 由末节变非末节，C16 split 尾空串减 1，floor712 900→899、新增 floor713=本节点字节数，重钉 C16_FLOORS_SHA256，复测 C16d/C19/C20 与 C11/C7 结构性零。
+- 台账：F23/F35 在 coverage.tsv 与 function_atlas.tsv 不可读时禁止预估回填，FACT_INDEX 保持 V657。
+- 写入纪律：四件套 wx 备份加 sha256/CR 断言后一次性写入，收口运行 compact_context。
+## 2.714（2026-12-06 R427）0x47ae10 尾段间接调用溯源与 C16 末节重钉
+- 静态主攻：任务2407 实测 0x47ae10 共 82 条指令至 0x47aeed ret 4，尾部 0x47aedc mov edx,[ebx] 字节 8b13 与 0x47aee0 call [edx+4] 字节 ff5204 是函数体内唯一 edx/ebx 间接调用；ebx 仅 0x47ae1e mov ebx,ecx 与 0x47aee6 pop ebx 两处写入，无静态全局/立即数锚点，H1 未支持、H2/H3 保留。
+- 静态主攻：任务2408 对 13 个 0x47a9d0 E8 点做 0x300 跨块切片，H1=0/H2=5/H3=8，R426 的 8 个 H3 站点全部保留，各给出首次不可判 jcc 地址，例 0x764daa 站点分界 0x764dbd je 0x764f0a；H1 未支持，禁止静态闭合。
+- 静态主攻：任务2409 核 0x7e1668+0x40 表项 0x7e16a8 内容 0x0065ca70 不在 13 项 E8 命中集合，+8 表项 0x7e1670 内容 0x0047ae10 在集合；0x47af2a/0x47af42 两条 call 基址均来自 0x47af22/0x47af3d mov reg,[esi]，不可静态解析为固定 VA，同表不同偏移静态共现 H1 未支持。
+- 主会话 _r427/lead/verify_cards.py 20/20 PASS（独立反汇编 82 指令、唯一 ff5204、13 站点 E8、ff5040/ff5208 字节、表项算术、正反控）与 verify_B_class.py 13/13 PASS（13 站点首次不可判 jcc 与 H2 eax 重写复核），recompute.py 28/28 PASS。
+- 方法学：0x47aedc+0x47aee0 仅有数据等价的 vptr 加载，无表范围常量锚点；禁止把 [ebx] 或 [esi] 升格为 0x7e1668 表或函数指针。
+- 门禁：追加 2.714 使 2.713 由末节变非末节，C16 split 尾空串减 1，floor713 1835→1834、新增 floor714=本节点字节数，重钉 C16_FLOORS_SHA256，复测 C16d/C19/C20 与 C11/C7 结构性零。
+- 台账：F23/F35 在 coverage.tsv 与 function_atlas.tsv 不可读时禁止预估回填，FACT_INDEX 保持 V657。
+- 写入纪律：四件套 wx 备份加 sha256/CR 断言后一次性写入，收口运行 compact_context。
+## 2.715（2026-12-06 R428）13 点 this 溯源、H3 双目标收敛与 0x65ca70 引用口径
+- 静态主攻：任务2411 对 13 个 0x47a9d0 E8 调用点向前 0x200 回溯 ecx 定义链，13/13 无 0x7e1668..0x7e16b4 表范围常量锚点；窗口内 mov ecx,imm 仅 0xb73590/0x84a00c/0x849ff4/0x849fdc 四个表外值；this 全为 lea ecx,[esp+X] 或 mov ecx,reg/[reg+4]/pop；call 后 0x100 写 [reg+disp] 与 0x47ae10 的 [ebx+disp] 读集 {0x0,0x54} 相交仅 4 点命中 0x54 且无 this 锚点，H1=0/H2=13/H3=0。
+- 静态主攻：任务2412 对 R427 的 8 个 H3 站点首次不可判 jcc 两臂各展开 0x100 字节，按直接跳转目标交集在 jcc+0x200 内判汇合：3 点有共同汇合点且两臂 eax 末次写文本相同（0x778abb mov eax,esi；0x779daa 与 0x77a02a 均 lea eax,[esp+0xc]），5 点无汇合点保留 H3；13 站点 0x180/0x300 两口径均复算 H1=0/H2=5/H3=8。该 3 点仅静态汇合收敛，不升格为对象语义。
+- 静态主攻：任务2413 严格 E8 rel32 字节口径 .text 扫描 0x65ca70 命中 0、0x47ae10 命中 7（0x473a1f/0x473a6b/0x473eb9/0x473f71/0x473fcc/0x47a9e9/0x47aa1e）；4 字节小端值口径 0x65ca70 命中 3 全在 .rdata（0x7e16a8 即 +0x40 表项、0x7e3a6c、0x7f0944），0x47ae10 命中 1 在 0x7e1670 即 +8 表项；.text 内两目标 LE4 均 0，0x65ca70 无 E8 目标，H1 限缩成立、H2 否证、H3 无需保留，不升格为函数指针。
+- 主会话 _r428/lead/recompute_baseline.py 28/28 PASS（EXE sha/段表/20 dword/字节锚点/五项 CR/门禁基线）与 verify_cards.py 45/45 PASS（13 站点 E8 与单指令复核、ebx 读集、13 点表锚点否证、4 点 0x54、8 个 jcc 字节与目标、3 个汇合点及 eax 末写相等、E8/LE4 计数、错锚控制）。
+- 方法学：capstone 5.0.7 的 ins.regs_write 对显式操作数可能返回空，A 卡以操作数 op.access 与绝对 VA 小窗口解码复核 ecx 写；窗口均不超过 0x500 字节，仅命中地址开 detail=True，未对整段 .text 一次性 detail 反汇编。
+- 门禁：追加 2.715 使 2.714 由末节变非末节，C16 split 尾空串减 1，floor714 1890→1889、新增 floor715=本节点字节数，重钉 C16_FLOORS_SHA256，复测 C16d/C19/C20 与 C11/C7 结构性零。
+- 台账：F23/F35 在 coverage.tsv 与 function_atlas.tsv 不可读时禁止预估回填，FACT_INDEX 保持 V657。
+- 写入纪律：四件套 wx 备份加 sha256/CR 断言后一次性写入，收口运行 compact_context。
+## 2.716（2026-12-06 R429）旧表写站点否证修正、0x89e410 读写图与三汇合点 H3
+- 静态主攻：任务2415 宣称 0x7e3a2c 零 raw 命中、零静态写，主会话复算否证：全文件 literal 小端 2c3a7e00 命中 4 处全在 .text；候选解码去重后为 4 个写站点 0x431a87 c7062c3a7e00 mov [esi],0x7e3a2c、0x431b78 c7002c3a7e00 mov [eax],0x7e3a2c、0x431b89 c7062c3a7e00 mov [esi],0x7e3a2c、0x432614 c7062c3a7e00 mov [esi],0x7e3a2c。旧任务卡把字节序写成 7e3a2c00 导致命中 0，主会话以 2c3a7e00 实测为准。
+- 静态主攻：0x7e3a2c..0x7e3a4c 8 个 dword 实测为 0x432610/0x401940/0x431e80/0x65d150/0x65d190/0x431f10/0x431f30/0x431f70，其中 5 个（0x431e80/0x65d150/0x65d190/0x431f10/0x431f70）在 .text 严格 E8 rel32 目标集合内；0x7e1668 写站点另实测 222 处 raw 命中，本轮不逐一认定对象语义。
+- 静态主攻：任务2416 实测 10e48900 全文件与 .text 均 15 命中，站点口径读 9（含 0x47ae31/0x47ae4f/0x47b020/0x52c3a8）、写 6（0x47aaee/0x47ac98/0x47acf6/0x47ad79/0x47aded/0x47adf6）；写源为 esi/edi/立即数 0，向前 0x100 无 0x7e1668 或 0x7e3a2c 表地址常量，静态 vptr 替换链不可闭合，保留 H3。
+- 静态主攻：任务2417 三汇合点 0x778abb/0x779daa/0x77a02a 后 0x200 字节均无 eax 间接调用，首个 ret 分别为 0x778b9e/0x779dcc/0x77a04c；0x779da5/0x77a025 均 call 0x526420 改写 eax 为隐式返回值，R428 所记 lea eax,[esp+0xc] 实际在 0x779d7a/0x779ffa 属汇合前较早写。聚合 H1=0/H2=0/H3=3，按提前 ret 保留 H3，不强行闭合。
+- 主会话 _r429/lead/recompute_baseline.py 22/22 PASS、verify_cards.py 50/50 PASS、recheck_A.py 8/8 PASS；独立复算覆盖 EXE sha/段表/关键字节/五项 CR、0x7e3a2c 4 写站点及 c706 与 c700 两种编码、0x89e410 9 读 6 写与源寄存器、三汇合点首 ret 与 eax 间接调用 0、错锚控制。
+- 方法学：粗扫用 bytes.find，候选起点小窗口开 detail=True，未对整段 .text 一次性 detail 反汇编；未启动 gamemd.exe，未改 EXE/FACT_INDEX；0x7e3a2c 立即数写只证明该 VA 被写入对象首字段，不升格为 vptr/函数指针语义。
+- 门禁：追加 2.716 使 2.715 由末节变非末节，C16 floor715 2492→2491、新增 floor716=本节点字节数，重钉 C16_FLOORS_SHA256，复测 C16d/C19/C20。
+- 台账：F23/F35 在 coverage.tsv 与 function_atlas.tsv 不可读时禁止预估回填，FACT_INDEX 保持 V657。
+- 写入纪律：看板 263 行先归档 R379/R380 两段再追加本轮；四件套 wx 备份加 sha/CR 断言一次性写入，收口运行 compact_context。
+## 2.717（2026-12-06 R430）旧表写点真实锚点校正、0x89e410 全局槽否定与审计复算
+- 静态主攻：任务2419（Card A，HY4-free 请80/实际13轮，5.07min 无OVERTIME）对 R429 记录的四个 0x7e3a2c 写站点做字节锚定校正：0x431a87 的真实 c706 在 0x431a8a（delta +3），0x432614 的真实 c706 在 0x432619（delta +5），0x431b78/0x431b89 与登记一致；四处实测为 c706/c700 + 2c3a7e00，mov [esi|eax],0x7e3a2c，无前缀。按最近 ret 粗定函数入口后，Card A 用 regs_write() 得目的寄存器定义 0 并判 H3=4；任务2421（审计，HY4-free 请65/实际13轮，4.93min 无OVERTIME）用 operand.access & CS_AC_WRITE 复算否证其证据链：4/4 站在 [entry,site) 内均有 mov dst,ecx（0x431a32 mov esi,ecx、0x431b20 mov eax,ecx、0x431b82 mov esi,ecx、0x432612 mov esi,ecx），regs_write() 仅含隐式写导致漏报。粗入口确为 NOP misalign，0x431b7f 真实入口 0x431b80 有 251 个 E8 直调（0x431b7f 为 0）。H3 结论保留（ecx 源未定型），但 Card A 的零定义证据被否定；未升格符号。
+- 静态主攻：任务2420（Card B，HY4-free 请80/实际12轮，3.98min 无OVERTIME）六处 0x89e410 实测为 c70510e4890000000000（0x47aaee/0x47adf6，写 imm0）与 893510e48900/893d10e48900（0x47ac98/0x47acf6/0x47ad79/0x47aded，写 esi/edi），目标恒为绝对地址 0x89e410（disp=9036816），不存在 mov [reg],0x89e410 形式；H1（对对象 vptr 写）否定。esi 来自 call 返回、edi 经 esi=[0x89e410]→edi=[esi] 的全局对象引用路径，H2 部分成立、H3 保留；仅 0x47aaee 前 0x100 命中 0x7e1668 构造点，其余五站无共现。
+- 主会话 _r430/lead/verify_cards.py 34/34 PASS（含审计 6 项复算）：VA→raw 映射 VA-0x400000、四站点 +-8 字节唯一锚点搜索、六处写指令字节、0x89e410 15 命中、正反控（错锚 0x47aa3d/0x431a87 与错映射）全部独立复算；primitives.py 9/9 自检 PASS。
+- 门禁：新增 2.717 使 2.716 由末节变非末节，字节数 2664→2663；C16_FLOORS 重钉 floor716=2663、新增 floor717 为本节实测字节数，并更新 C16_FLOORS_SHA256；预演与写入后门禁均 exit=0/FAIL=0/C16d OK/C19/C20 ok。
+- 写入纪律：看板 255 行未达归档线；四件套 wx 备份加 sha/CR 断言一次性写入；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## 2.718（2026-12-06 R431）0x431b80 调用族定型、0x7c8e17 thunk 分配链与调度口径差异
+- 静态主攻：任务2423（Card A，HY4-free 旧口径请80/实派60轮/实际24轮，2.80min 无OVERTIME）逐 VA 复核四个 0x7e3a2c 写点上游定义点 0x431a32/0x431b20/0x431b82/0x432612 与写站点 raw hex；用例内描述 0x431b20 后 call 0x47ae10 被证伪：0x431b20 起 24B 内无 call，首个 call 在 0x431b99→0x7c8b3d；0x47ae10 全段 E8 直调 7 处，0x431b80=251、0x431b7f=0。H3=4 弱判定保留，未跨函数强闭。
+- 静态主攻：任务2424（Card B，HY4-free 旧口径请80/实派60轮/实际14轮，2.80min 无OVERTIME）251 个 0x431b80 直调点前 0x40 内 ecx 最后定义分类：LEA_STACK 229（91.2%）、NONE 18（7.2%）、MOV_REG 4（1.6%）、全局/imm 0；push 数 0 占 246（98.0%）。同一 0x7e1668 栈对象构造族获强支持，H2 不成立，H3 部分保留 7.2%；不升格调用约定。
+- 静态主攻：任务2425（Card C，HY4-free 旧口径请80/实派60轮/实际21轮，4.17min 无OVERTIME）0x7c8e17 入口 8 字节 6a01ff742408e8200600 为 push-1 thunk，call 0x7c9442；真实分配路径在 0x7c9442：cmp [esp+4],-0x20、call 0x7cfb13、对齐与导入堆调用。三处 0x89e410 写站点 push 8→call→eax→esi→[0x89e410]；2832 个 0x7c8e17 直调点中 176 处前 6 指令含 push 8，6 处 eax 紧接写 esi/内存；0x47ad79 新节点入表与 0x47aded 下一节点出表构成同一全局槽改写模式。H1 强支持，符号/运行期未升格。
+- 主会话 _r431/lead/verify_cards.py 40/40 PASS：独立复算 sha、E8 计数、四站点字节、251 调用者集合与 ecx 分类、thunk 字节、allocator 判据、push8 176、全局槽三写站点与 edi 链，正反控（错锚 0x431b79/0x47ac99、虚构 E8 目标）通过。首次运行暴露主会话脚本自身四处口径偏差（expect 8bce 应为 8bf1、capstone.x86.CS_AC_WRITE 常量错误、thunk 截取 8 字节应为 10 hex、push8 窗口应为 0x30 取末 6 指令），已修正后全 PASS；不是子代理证据错误。
+- 调度差异：R431 三卡按旧口径派发，卡面写申请80轮但 re-tool 未传 --max-turns，实际 max_turns=60；实际轮次 24/14/21 均未触及上限。用户裁定 R432 起免费执行卡必须显式传 --max-turns 80。
+- 写入纪律：看板 246 行未达归档线，无归档；四件套 wx 备份加 sha/CR 断言一次性写入；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## 2.719（2026-12-06 R431 补充裁定）审计卡独立挑战、对齐口径差异与返回值计数裁定
+- 静态审计补充：任务2427（S431-R431-CARD-AUDIT，HY4-free 请65/实际11轮，3.27min 无OVERTIME）挑战三执行卡结论。主会话按规则D用 _r431/lead/verify_cards.py 独立复算55/55 PASS，不直接采信审计结论。
+- Card B 分型差异裁定：审计称 246 LEA_STACK/1 CALLRET/4 MOV_REG/0 NONE（Card B 为229/18/4）。主会话逐点复算证明：审计的246只在起点偏移 d=0..15 投票且末条指令终点恰为 callVA 的对齐口径下成立；Card B 自述的从 VA-0x40 直接线性解码口径下 229/18/4 复现。17个差异 VA 全部是该口径下起点落在指令中间的错对齐样本（如 0x49c53e 在 adj=1 才出现 0x49c52c lea ecx,[esp+0xcc]、0x531872 在 adj=2 才出现 0x531866 lea ecx,[esp+0x70]），不是新的确定 ecx 定义；0x401959 在 call 前只有 mov esi,ecx 与 mov [esi],0x7e1668，CALLRET/NONE 只是不可判标签差异。两口径并存登记，H1 方向一致但禁止强闭。
+- Card C 计数裁定：审计称 thunk 为14字节而非8字节、返回值紧接 esi/内存为12(4条)/19(6条)。主会话实测 thunk 字节 6a01ff742408e8200600005959c3 至末字节 c3 共14字节，故“8字节”表述修正为“14字节（至首个ret 0x7c8e24）”，功能链 push1/thunk→0x7c9442 不变。主会话按两种反汇编口径复算返回值去向：Card C 卡面明确窗口（call 后紧邻4条，0x20/0x30 前窗）均为6，扩到6条为11，审计的12/19在0x20/0x30两种前窗下均未复现；故保留 Card C 的6作为紧窗口径，不升格为确定对象身份。
+- Card A 弱判定维持：审计确认窗口内存在 mov/lea ecx 定义但多数位于写站点之后，且 0x47ae10 E8=7、0x431b20 后 24B 无 call、首 call 0x431b99→0x7c8b3d 的卡面偏差属实；H3=4 弱判定保留，未强闭 this 族。
+- 调度记录：本补充审计卡实际11轮无OVERTIME；R431 三执行卡实际24/14/21轮无OVERTIME，先前的 max_turns=60 差异已在 §2.718 记录，R432 起执行卡显式 --max-turns 80。
+- 写入与合规：看板 251 行未达归档线；新增 2.719 使 2.718 由末节变非末节，字节 2527→2526；C16 floor718 重钉为 2526、新增 floor719 为本节实测字节数，归一化 sha 同步重钉；门禁写入前后 exit=0/FAIL=0/C16d OK/C19/C20 ok；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+## 2.720
+
+- R432 三卡完成：任务2429(C16_FLOORS 自动派生只读治理，HY4-free 请80/实际7轮2.75min无OVERTIME)、任务2430(FACT_INDEX R294–R429 分类治理，请80/实际12轮2.22min无OVERTIME)、任务2431(0x431b80 调用族 disp 分型，请80/实际22轮4.57min无OVERTIME)。
+- C16 治理结论：floor 随正文自动派生(A1/A2)在 15/15 清空/腰斩/缩10%反事实攻击下全部静默通过，信息论上不可能区分合法缩写与篡改，sha 钉同步沦为恒真钉；3–5轮批量重钉与 C16_UNPINNED_MAX=2 直接冲突(batch>=3 即 FAIL)；推荐维持每轮显式重钉。
+- FACT_INDEX 治理结论：R294–R429 七类主题(虚表链/RTTI/门禁/E8调用族/栈对象族/堆描述符/读写图)证据自洽、可独立版本化；F23 五数与 F35 分母必须等待 coverage.tsv/function_atlas.tsv，禁止预估回填、86.19%原值不动、不绕过 D7；V657 现态75行、13行格式不齐、最高条目仅到R275。
+- 静态主攻：0x431b80 的251个E8直调点中 LEA_STACK=246，disp 取值61种(0x0..0x314)、top3=0x10/0x14/0xc合计22.4%，否证单一栈槽模板(H1)，支持多模板(H2)；帧序言仅1/251命中标准形式，对象身份归 H3；disp 相对 esp 不等于运行期对象身份，不升格函数指针/符号。
+- 主会话规则 D 复算：C16 节字节(715..719)=2491/2663/2426/2526/2496、15/15反事实、FACT_INDEX 75行/571709B/sha54ba09d8、grade分布、E8=251/错锚=0/虚构=0、disp=61/top3=22.4% 均独立复现；未改EXE/FACT_INDEX、未启动gamemd.exe、不整段detail、无孤儿进程。
+
+## 2.721（2026-12-06 R433）0x89E410 写零非配对、链表三段证据与 FACT 治理分类
+- 静态主攻问题：0x89E410 是否为 0x431b80 调用族共用 head，0x47AAEE 与 0x47ADF6 写零是否分别为 push/head 与 pop/head。可区分观察是两写零是否位于同一 push/pop 函数的互逆链操作。
+- 任务2433(HY4-free 请80/实际15轮2.67min无OVERTIME)给出独立反例：两写零分属 [0047AAC0,0047AB10) 与 [0047ADC0,0047AE02) 两个逐字节同构清表函数，均以 mov esi,[0x89e410] 读头、遍历 [esi] next 与 [esi+4] 串指针、调用 0x7c93e8/0x7c8b3d 释放后把 head 置零；不存在 mov [head],eax 与 mov eax,[head] 互逆字节模式。H1 否证，H2 对配对命题成立，H3 对 0x431b80 共用性保留。
+- 主会话规则 D 逐字节复算：EXE sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；0x89e410 直接引用 15 处、反控 0x89e411=0；六个写站点 0x47AAEE/0x47AC98/0x47ACF6/0x47AD79/0x47ADED/0x47ADF6；写来源 imm0(2)/esi(3)/edi(1)，链入 mov [head],esi 三处、链出 mov [head],edi(next) 一处；±0xc0 窗口 47 条 E8 直调、到 0x431b80 为 0。冻结链 0x7e1668/0x7e3a2c/0x89e410 的间接调用目标登记为静态边界，不外推、不扩窗。
+- 任务2434(HY4-free 请80/实际19轮5.32min无OVERTIME)只读治理：V657 FACT_INDEX.tsv 75 行 571709B sha54ba09d8，13 行格式不齐(L59/L60–L68/L69/L70–L71)，coverage.tsv/function_atlas.tsv 全库精确命中 0；H3 混合：F01–F06 可独立版本化，F23/F35 缺底数，L59–L71 需人工裁定；不 bump、不预估回填、86.19% 原值不动、不绕过 D7。
+- 主会话复算：V657 行数/字节/sha/13 行不齐、V658 目录 sha55b34749 未 adopted、指针仍 V657、缺底数 0 命中全部 PASS；未改 EXE/FACT_INDEX，未启动 gamemd.exe，不整段 detail，无孤儿进程。
+## 2.722（2026-12-06 R434）0x47AAC0/0x47ADC0 调用方与片段同构、C11 十二 id 可修缺口
+- 静态主攻问题：0x47AAC0/0x47ADC0 两清表函数的直接调用方是否把 0x431b80 构造族对象作为 this 传入，两函数是否逐字节同构。可区分观察：直接 E8 调用点前 0x40 内是否有 LEA_STACK 后 call 0x431b80 的参数准备；归一化地址常量后两函数是否仍逐字节相同。
+- 任务2436（HY4-free 请80/实际7轮3.4min无OVERTIME）：两目标各仅一个 E8 直接调用点，0x4A837F(rel32=-186564) 与 0x6BEA61(rel32=-2374822)，前 0x40 内 PARAM_SOURCE_CLASS=NONE、无 call 0x431b80、无 LEA_STACK ecx；绝对间接 FF15/FF25 命中两函数地址常量 0；结论 H2 独立算法复用，非同族回收。
+- 任务2437（HY4-free 请80/实际7轮2.22min无OVERTIME）：R433 的逐字节同构须收窄为清表主干同构。节点字段集 [esi]/[esi+4] 一致、释放调用序列 0x7C93E8 后 0x7C8B3D 一致；但 A 尾为 mov ecx,0x89E41C 后 jmp 0x47AB10 加 13 个 nop，B 尾为 mov [head],edi 后 pop esi/ret 且另有 mov [head],0；归一后仍有 18 处差异，结论 H2 片段同构。
+- 任务2438（HY4-free 请80/实际21轮5.47min无OVERTIME）：C11 十二 id（3/4/11/12/13/14/15/17/22/26/27/28）12/12 均为可修缺行，非结构性不可验证：产物存在、claims-none 校验式真、产物内 DISC_RECHECK discipline=<id> 行数 0，构成改「无」为「有」加补一行即摘帽的真实反向入口。3/4/22/27/28 是 R129 已撤回声称的过期描述，11/12/13/14/15/17/26 仅立条当轮自带、从未声称回跑；结构性不可验证的是冻结档另外 12 个 id，与这十二无交集。5 处永远通过中 C7 bytes=N 仍为死分支，C9/C10 两处仍可能漏非占位垃圾或同人改常量+登记。
+- 主会话规则 D 独立复算 _r434/verify_cards.py 20/20 PASS：EXE sha256=73201cc0…fcf67476；0x431b80 E8=251/反控 0x47AAC1=0；两 E8 站点与 rel32；u32 常量 0；两函数字段集与释放序列；A 仅 head:=0、B 有 head:=edi 与 head:=0；C11b gap=12 与 C11B_PIN_GAP 一致、12/12 校验式真、反控 id9999 零命中。未改 EXE/FACT_INDEX、未启动 gamemd.exe、不整段 detail、无孤儿进程。

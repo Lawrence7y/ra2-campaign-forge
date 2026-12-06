@@ -1,0 +1,62 @@
+R223-AUD1 汇总（家族=deepseek，角色=audit，只读复核）
+
+计数
+  TRUE  = 20   (C1..C20 全部成立)
+  FALSE = 0
+  DIFF  = 0
+  SKIP  = 0
+  附注  = 3 条 verdict 虽判 TRUE，但卡面有一处细节与实测不符，已在 a1.txt 内逐条标注：
+           C11（两函数尾部 pop ecx 数量/位置不同，骨架同构仍成立）
+           C20（0x7d465a 是 push ebp 方差实参，malloc 缓冲入栈在 0x7d465b；核心断言全部成立）
+           C2 （821 是 span 口径，指令尺寸求和 597，差额为嵌入代码中的跳转表与 nop）
+  INCR  = 3 条
+
+二进制
+  path   /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+  sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  size   4825360  SizeOfImage 0x796000
+  段     .text 0x401000 vend 0x7e038d rawend 0x7e1000
+         .rdata 0x7e1000 vend 0x811074
+         .data 0x812000 vend 0xb79be4 rawend 0x87e000
+         .rsrc 0xb7a000  .detour 0xb93000
+  注意   0xb78230 / 0xb78204 / 0xb78500 / 0xb781ec 位于 .data 虚拟尾部(>0x87e000)无文件字节 ⇒ 零初始化，
+         这是 C15 静态 no-op 与 C18 静态走 ExitProcess 分支的判定依据
+
+脚本与 stdout（均在 _r223_r17/audit_a/）
+  s1_bytes.py  -> s1.out   PE 段表/IAT 反查、C5..C10 字节锚点、C16 表 18 项全量
+  s2_cfg.py    -> s2.out   C1 lib cfg、C2 首版闭包、C4 各 ret 前 5 条
+  s3_full.py   -> s3.out   闭包间隙分析（表与 nop 占位）
+  s4.py        -> s4.out   闭包最终口径(214/821/8)、表项有效性、0x7d0a20.. 与 0x7d0b30.. 原始反汇编
+  s5.py        -> s5.out   C6/C9 反向路径反汇编、std/rep movsd/cld 全量定位
+  s6.py        -> s6.out   C11..C20 各函数 stats + 逐指令反汇编（含 IAT 槽静态值）
+  s7.py        -> s7.out   C18/C20 细节、IAT 名称映射、callee 头（0x7c9430/0x7c93e8/0x7da9cd）
+  s8.out               .data 文件背衬/BSS 判定、关键全局 refs_dword 站点、临界区助手闭包
+  s9/s10.out           独立闭包复算、闭包污染对照（8 项 vs 64 项表扫描）
+  memmove_full.txt     0x7d0a20 完整闭包 214 条指令清单（地址/长度/助记符/操作数）
+
+最小可复算命令（串，一次到位）
+  cd /home/t628/projects/ra2-campaign-forge && python3 -c "
+import sys;sys.path.insert(0,'_r220_r17');from lib_r220 import *
+for e in (0x7d0a20,0x7cd917,0x7cd93c,0x7cd960,0x7cd989,0x7d5ef8,0x7cbded,0x7cbe1c,0x7d461e):
+    s=stats(e);print(hex(e),s['insns'],s['bytes'],s['ret'],s['rets'])"
+
+关键取证地址速查
+  C5  0x7d0a34=3bfe / 0x7d0a36=7608→0x7d0a40 / 0x7d0a38=3bf8 / 0x7d0a3a=0f8278010000→0x7d0bb8
+  C6  0x7d0bd3=fd / 0x7d0bd4=f3a5 / 0x7d0bd6=fc
+  C7  0x7d0a74=ff248d780b7d00 / 0x7d0a63=83e904 / 0x7d0a66=720c→0x7d0a74 / 表 0x7d0b68 前4项=0x7d0b78,0x7d0b80,0x7d0b8c,0x7d0ba0
+  C8  0x7d0b78 起 8 dword 无一落在 [0x7d0a20,0x7d0d60)
+  C9  0x7d0be0=f7d9 / 0x7d0be2=ff248db00c7d00 / 表基实为 0x7d0c94，8 项 0x7d0cb4..0x7d0cf7
+  C10 0x7d0a80[0]=0x90007d0a / 0x7d0c08[0]=0x90007d0d，不可达由 0x7d0a46 jne 与 0x7d0bc6 jne 保证索引∈{1,2,3}
+  C12 0x7cd933=ff15a0c28700，0x87c2a0=0x7cbded / 0x7cd959=ff1514127e00，IAT 0x7e1214=ExitProcess
+  C13 IAT 0x7e11f4=InitializeCriticalSection，0x7cd967/d96f/d977/d97f 依次 push 0x87c2ec/dc/cc/ac
+  C14 IAT 0x7e11e4=DeleteCriticalSection，esi=0x87c2a8，0x7cd9ca cmp 0x87c368，尾部四槽 cc/dc/ec/ac
+  C15 [0xb78230]=0(BSS)、[0x87c2a4]=2(.data 02000000) ⇒ 静态直接 ret
+  C16 0x87cba8 stride8 至 0x87cc38，18 项；0xfc→0x822050(0d0a0000)、0xff→0x7f998c("runtime error ")
+  C17 0x7cbded=6a00 6a01 ff74240c e822000000 83c40c c3
+  C18 IAT 0x7e11a4=GetCurrentProcess / 0x7e11b0=TerminateProcess / 0x7e1214=ExitProcess；0x7cbec1=6a0d e8.. 59 c3，锁 id 0x0d
+  C19 IAT 0x7e124c=WideCharToMultiByte 经 0x7d4631 载入 ebx，两调用点 0x7d4641/0x7d4663，CodePage 立即数 0x7d463f=6a01、0x7d4661=6a01
+  C20 体内 call 目标仅 {ebx, 0x7c9430, 0x7da9cd}；无 0x7c93e8；失败出口 0x7d4687 83c8ff 不释放
+
+未做/受限
+  全程只读（读文件字节 + capstone 逐地址反汇编 + pefile 导入表），未运行 gamemd.exe，未修改任何托管文件。
+  未对 4MB .text 开 detail=True 全量反汇编；闭包均设有界（cap=30000，实际最大 368 条）。

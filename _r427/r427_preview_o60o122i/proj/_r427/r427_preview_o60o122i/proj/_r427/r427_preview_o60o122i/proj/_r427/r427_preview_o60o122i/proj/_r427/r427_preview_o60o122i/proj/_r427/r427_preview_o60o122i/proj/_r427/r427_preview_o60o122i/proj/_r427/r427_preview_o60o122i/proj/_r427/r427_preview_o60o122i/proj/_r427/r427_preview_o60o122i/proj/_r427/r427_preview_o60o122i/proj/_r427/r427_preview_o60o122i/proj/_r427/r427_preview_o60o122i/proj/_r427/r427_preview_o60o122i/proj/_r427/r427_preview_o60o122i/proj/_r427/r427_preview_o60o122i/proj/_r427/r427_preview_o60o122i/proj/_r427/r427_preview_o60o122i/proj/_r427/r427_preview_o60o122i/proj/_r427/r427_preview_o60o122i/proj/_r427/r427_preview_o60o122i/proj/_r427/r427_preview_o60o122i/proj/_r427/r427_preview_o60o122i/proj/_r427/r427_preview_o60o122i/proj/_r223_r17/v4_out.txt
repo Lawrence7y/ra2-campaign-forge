@@ -1,0 +1,44 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 
+
+== NOTE-1 (C11): pop ecx placement differs between the two abort variants ==
+  0x7cd917: [('0x7cd917', 'cmp', 'dword ptr [0xb78230], 1'), ('0x7cd91e', 'jne', '0x7cd925'), ('0x7cd920', 'call', '0x7d5ef8'), ('0x7cd925', 'push', 'dword ptr [esp + 4]'), ('0x7cd929', 'call', '0x7d5f31'), ('0x7cd92e', 'push', '0xff'), ('0x7cd933', 'call', 'dword ptr [0x87c2a0]'), ('0x7cd939', 'pop', 'ecx'), ('0x7cd93a', 'pop', 'ecx'), ('0x7cd93b', 'ret', '')]
+  0x7cd93c: [('0x7cd93c', 'cmp', 'dword ptr [0xb78230], 1'), ('0x7cd943', 'jne', '0x7cd94a'), ('0x7cd945', 'call', '0x7d5ef8'), ('0x7cd94a', 'push', 'dword ptr [esp + 4]'), ('0x7cd94e', 'call', '0x7d5f31'), ('0x7cd953', 'pop', 'ecx'), ('0x7cd954', 'push', '0xff'), ('0x7cd959', 'call', 'dword ptr [0x7e1214]'), ('0x7cd95f', 'ret', '')]
+PASS NOTE-1.1 0x7cd917 ends call 0x7d5f31 @0x7cd929 -> push 0xff @0x7cd92e -> call [0x87c2a0] @0x7cd933 -> pop ecx @0x7cd939 -> pop ecx @0x7cd93a -> ret @0x7cd93b (two pop ecx, both AFTER the call)  | [('call', 'dword ptr [0x87c2a0]'), ('pop', 'ecx'), ('pop', 'ecx'), ('ret', '')]
+PASS NOTE-1.2 0x7cd93c ends call 0x7d5f31 @0x7cd94e -> pop ecx @0x7cd953 -> push 0xff @0x7cd954 -> call [0x7e1214] @0x7cd959 -> ret @0x7cd95f (ONE pop ecx, BEFORE the push)  | [('pop', 'ecx'), ('push', '0xff'), ('call', 'dword ptr [0x7e1214]'), ('ret', '')]
+PASS NOTE-1.3 therefore the 'two pop ecx' in 0x7cd917 clean the push [esp+4] AND the push 0xff, while 0x7cd93c needs no epilogue because ExitProcess never returns -> auditor 附注 CORRECT
+
+== NOTE-2 (C20): 0x7d465a is push ebp, buffer is pushed at 0x7d465b ==
+PASS NOTE-2.1 0x7d4658 57 (push edi, lpUsedDefaultChar) / 0x7d4659 57 (push edi, lpDefaultChar) / 0x7d465a 55 (push ebp, cbMultiByte) / 0x7d465b 50 (push eax, lpMultiByteStr)  | 57575550
+PASS NOTE-2.2 ebp is the first-call return value (0x7d4643 mov ebp,eax, the required byte count), so it is the SECOND call's cbMultiByte -> auditor 附注 CORRECT, my card text was off by one byte
+
+== NOTE-3 (C2): span 821 vs instruction-size sum ==
+PASS NOTE-3.1 214 insns, size sum = 597 B, span (last_end - entry) = 821 B, gap = 224 B of embedded tables + nops  | (214, 597, 224)
+PASS NOTE-3.2 the 224 B gap is exactly the 7 dispatch tables (4+8+4+8+4+4+4 = 36 dwords = 144 B) plus the nop/lea padding between them  | 144 B tables + 80 B nop/lea padding
+PASS NOTE-3.3 lib stats['bytes'] on the BOUNDED cfg = 491 (stops at 0x7d0c04 indirect jmp); the full table-expanded graph span = 821. Both mean 'last_instr_end - entry', neither is a size sum  | (491, 821)
+
+== INCR-1: table-scan width pollution ==
+  declared/MM-END  insns=214 rets=8
+  wide64/MM-END    insns=237 rets=8
+  wide64/.text     insns=368 rets=9
+  declared/.text   insns=214 rets=8
+PASS INCR-1.1 with the target filter relaxed to all of .text, 64-entry scanning explodes the closure to 368 insns / 9 rets - exactly reproducing the auditor's INCR-1 numbers  | (368, 9)
+PASS INCR-1.2 the pollution injects a bogus ret at 0x498e7e (outside the function, inside .text)
+PASS INCR-1.3 declared sizes + .text-wide target filter stays at the clean 214/8, proving the declared table sizes (4/8/4/8/4/4/4) are the only self-consistent reading  | (214, 8)
+PASS INCR-1.4 the 9th dword past each code-adjacent table is code bytes, not an address: 0x7d0b78+32=0xc95f5e08, 0x7d0a80+16=0x068ad123, 0x7d0c08+16=0x2303468a  | ('0xc95f5e08', '0x68ad123', '0x2303468a')
+
+== INCR-2: 0x87c2a0 writable .data slot vs IAT slot ==
+PASS INCR-2.1 0x87c2a0 lives in .data (writable, holds a code pointer), 0x7e1214 lives in .rdata (IAT)  | ('.data', '.rdata')
+PASS INCR-2.2 .data Characteristics has IMAGE_SCN_MEM_WRITE (0x80000000)  | 0xc0000040
+PASS INCR-2.3 0x87c2a0 has file backing (raw 0xedbd7c00) so the value 0x7cbded is a real initialiser, not BSS zero
+
+== INCR-3: 0x7d466a reads a residual stack slot ==
+PASS INCR-3.1 0x7d4652 stores the malloc pointer at [esp+0x10]; after the 8-arg stdcall the stack is rebalanced, so the same value is re-read at [esp+0x14] by 0x7d466a
+PASS INCR-3.2 the two displacements differ by 4 exactly because 0x7d4669 pushes one dword (57) first
+PASS INCR-3.3 WideCharToMultiByte is stdcall (callee pops 32 B): the residual slot survives because the callee cleans up, not because of locals - auditor's reading is mechanistically sound
+
+== negative controls ==
+PASS N1 an out-of-range seed (0x7d0a1f) is rejected by the [MM,END) guard
+PASS N2 the 4-entry table 0x7d0b68 read at 4 entries gives all-in-range; at 8 entries the extra 4 are code bytes, so the declared size 4 is the only self-consistent one
+PASS N3 the two metrics differ: bounded stats bytes = 491, expanded span = 821, size sum = 597  | (491, 821, 597)
+
+==== TOTAL: 21 PASS / 0 FAIL ====

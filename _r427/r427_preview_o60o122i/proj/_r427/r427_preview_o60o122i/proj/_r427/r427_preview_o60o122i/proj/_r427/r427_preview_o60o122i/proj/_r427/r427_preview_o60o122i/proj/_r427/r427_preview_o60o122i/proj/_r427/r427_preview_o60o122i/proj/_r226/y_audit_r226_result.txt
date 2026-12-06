@@ -1,0 +1,41 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+SECTIONS .text va=0x401000 off=0x1000 rsz=0x3e0000 | .rdata va=0x7e1000 off=0x3e1000 rsz=0x31000 | .data va=0x812000 off=0x412000 rsz=0x6c000 | .rsrc va=0xb7a000 off=0x47e000 rsz=0x19000 | .detour va=0xb93000 off=0x497000 rsz=0x3000
+
+## A 入口与边界
+A1 PASS | 0x7c2cf9=c3 | 0x7c2cfa..ff=909090909090 (nop=6) | 0x7c2d00 first insn=push ecx bytes=51
+A2 PASS | first ret 0x7c30bf (ret,3 B) insns=278 | body 0x7c2d00..0x7c30c1 len=962 B | next padding-boundary entry=0x7c30d0 | decode drift=0
+A3 PASS | 0x7c3740 mov eax,0x84e7c4; ret@0x7c3745 | 0x7c3746..f nops=10 | 0x7c3750=push -> first ret 0x7c37f0 | len=161 B
+A4 PASS | 0x7c2584=c3+nops=11 | 0x7c2590 first insn=sub esp,0x10 bytes=83ec10
+
+## B 到达性
+B1 PASS | aligned sweep call/jmp=5 ['0x759ac8', '0x759b47', '0x759d2a', '0x759dde', '0x759e34'] (all-mn=5) | local linear 0x759900..0x759e80 drift=0 calls->0x7c2d00=5 ['0x759ac8', '0x759b47', '0x759d2a', '0x759dde', '0x759e34']
+B2 PASS | aligned sweep=2 ['0x7c2f32', '0x7c302b'] (all-mn=2) | local linear inside 0x7c2d00 function (drift=0) calls=2 ['0x7c2f32', '0x7c302b']
+B3 PASS | pure-byte rel32(full .text): 0x7c2d00=5 ['0x759ac8', '0x759b47', '0x759d2a', '0x759dde', '0x759e34'] | 0x7c3750=2 ['0x7c2f32', '0x7c302b']
+B4 PASS | 0x7c2cfa b32=0 b8=0 aligned=0 | 0x7c3746 b32=0 b8=0 aligned=0
+
+## C this 指针与调用者
+C1 PASS | site[win14_idx, prev3, prev_insn, adjacent, pat_present]: 0x759ac8:2:[('0x759abc', 'ecx,dwordptr[esi+0x200]'), ('0x759ac2', 'ebx'), ('0x759ac3', 'edx,1')]:edx,1:True:True 0x759b47:2:[('0x759b3b', 'ecx,dwordptr[esi+0x200]'), ('0x759b41', 'ebx'), ('0x759b42', 'edx,2')]:edx,2:True:True 0x759d2a:1:[('0x759d1d', 'ecx,dwordptr[esi+0x200]'), ('0x759d23', '0'), ('0x759d25', 'edx,1')]:edx,1:True:True 0x759dde:1:[('0x759dd1', 'ecx,dwordptr[esi+0x200]'), ('0x759dd7', '0'), ('0x759dd9', 'edx,2')]:edx,2:True:True 0x759e34:1:[('0x759e27', 'ecx,dwordptr[esi+0x200]'), ('0x759e2d', '0'), ('0x759e2f', 'edx,2')]:edx,2:True:True
+   PAT as instruction starts: [('0x759913', 'ecx,dwordptr[esi+0x200]'), ('0x75996a', 'ecx,dwordptr[esi+0x200]'), ('0x75998c', 'ecx,dwordptr[esi+0x200]'), ('0x7599fd', 'ecx,dwordptr[esi+0x200]'), ('0x759abc', 'ecx,dwordptr[esi+0x200]'), ('0x759af4', 'ecx,dwordptr[esi+0x200]'), ('0x759b3b', 'ecx,dwordptr[esi+0x200]'), ('0x759bdc', 'ecx,dwordptr[esi+0x200]'), ('0x759c50', 'ecx,dwordptr[esi+0x200]'), ('0x759c6e', 'ecx,dwordptr[esi+0x200]'), ('0x759c9d', 'ecx,dwordptr[esi+0x200]'), ('0x759d1d', 'ecx,dwordptr[esi+0x200]'), ('0x759d56', 'ecx,dwordptr[esi+0x200]'), ('0x759dd1', 'ecx,dwordptr[esi+0x200]'), ('0x759e27', 'ecx,dwordptr[esi+0x200]')]
+C2 PASS | padding-boundary entries in region=['0x759900', '0x759940', '0x759bc0', '0x759c30', '0x759e10', '0x759e50', '0x759e60'] | site->entry={'0x759940': ['0x759ac8', '0x759b47'], '0x759c30': ['0x759d2a', '0x759dde'], '0x759e10': ['0x759e34']} | candidates NOT entries (no ret+nop boundary)=['0x759bb2', '0x759d87', '0x759da5', '0x759db4']
+   0x759bb2 is_entry=False pad_before=0 xrefs=[('0x759ba1', '0x74')]
+   0x759bc0 is_entry=True pad_before=2 xrefs=[]
+   0x759d87 is_entry=False pad_before=0 xrefs=[('0x759d33', '0x7c')]
+   0x759da5 is_entry=False pad_before=0 xrefs=[('0x759d94', '0x75'), ('0x759d8a', '0x7c')]
+   0x759db4 is_entry=False pad_before=0 xrefs=[('0x759ce8', '0x85'), ('0x759d09', '0x85'), ('0x759d17', '0x85')]
+   boundaries(entry<-ret,+nop): 0x759940<-0x759938(+7) 0x759bc0<-0x759bbb(+2) 0x759c30<-0x759c22(+11) 0x759e10<-0x759e06(+7) 0x759e50<-0x759e41(+14) 0x759e60<-0x759e57(+8)
+
+## D 对象与工厂
+   factory body derived: 0x7c2590..0x7c2c5f (next padding-boundary entry=0x7c2c60) drift=0 insns=644 rets=17
+   boundaries inside window: 0x7c2c60<-0x7c2c54(+9)
+D1 PASS | insn-start push imm32=0x7dc inside factory body(0x7c2590..0x7c2c5f)=4 ['0x7c25e9', '0x7c260a', '0x7c2629', '0x7c2685'] | within window 0x7c2590..0x7c2cf9=5 adds 0x7c2ce0 which lies in separate function starting 0x7c2c60
+D2 PASS | 0x7c2635=b9f7010000 mov_ecx_0x1f7=True | 0x7c2641=f3ab rep_stosd=True insn-start=True | 0x1f7*4=0x7dc == 0x7dc
+D3 PASS | call 0x7be670 in body=1 [('0x7c2bff', 'call')] | byte-rel32 sites anywhere in body=1
+D4 PASS | 0x7c2c4d=8919 = mov dwordptr[ecx],ebx | insn-start=True in-body=True | tail: ['0x7c2c42:4', '0x7c2c45:ecx,dwordptr[esp+0x24]', '0x7c2c49:eax,esi', '0x7c2c4b:edi', '0x7c2c4c:esi', '0x7c2c4d:dwordptr[ecx],ebx', '0x7c2c4f:ebp', '0x7c2c50:ebx', '0x7c2c51:esp,0x10', '0x7c2c54:4']
+D5 PASS | 0x7be5d0 prologue=[('0x7be5d0', 'eax,dwordptr[esp+8]'), ('0x7be5d4', 'esi'), ('0x7be5d5', 'eax,-2'), ('0x7be5d8', 'esi,esi'), ('0x7be5da', 'eax,4'), ('0x7be5dd', '0x7be61a')] | jmp[eax*4+0x7be620] at ['0x7be5df'] | table@0x7be620=['0x7be5e6', '0x7be5f7', '0x7be608', '0x7be608', '0x7be610'] all-in-.text=True | drift=0
+
+## E 反控
+E1 PASS | pure-byte rel32=2 ['0x7bf112', '0x7bf15f'] | aligned=2 ['0x7bf112', '0x7bf15f']
+E2 PASS | rel32->0x7c3eb0=0 | rel8=1 [('0x7c3e8a', '0x7c')] | aligned=0 | bytes@0x7c3e89=897c242c8b | inside mov dwordptr[esp+0x2c],edi @0x7c3e89 size=4 (linear-0x7c3e40)
+
+RUN python3 _r226/y_audit_r226_claims.py  self-check sha256sum ra2bench/gamemd.exe = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+SUMMARY PASS=17 PARTIAL=0 FAIL=0

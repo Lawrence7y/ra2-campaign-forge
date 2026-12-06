@@ -1,0 +1,23 @@
+## §1291 · R208 第三段（2026-11-29）· TeamTypeClass vtable 0x7f47d0 slot[25] = 0x6f1090 INI 装载器 33 键全表（+0xf2..+0xf7 = AvoidThreats/IonImmune/TransportsReturnOnUnload/AreTeamMembersRecruitable/IsBaseDefense/OnlyTargetHouseEnemy）+ 0x763610/0x763690 = Waypoint 26 进制编解码对 + 0x407860 的 0x1b58 是 arg1<=0 默认地板（静态不可达）而非下限 + call 0x407860 真数 4（线性流失步自错）
+
+**一、vtable 身份（直读真表）.** `.?AVTeamTypeClass@@` 主视图 `0x7f47d0` 前 27 槽全非空，**slot[25] = `0x6f1090`**、**slot[26] = `0x6f1550`**。`0x6f1090` 体 **336 条** `[0x6f1090,0x6f1542)`、`ret 4`。体内三 reader：`0x5295f0`(`ret 0xc`, bool) ×21、`0x5276d0`(`ret 0xc`, int) ×6、`0x528a10`(`ret 0x14`, id) ×5。
+
+**二、键->偏移全表（33 键，含 29 个带直写站）.** 布尔 21：`Loadable`→`+0xa4`、`Full`→`+0xa5`、`Annoyance`→`+0xa6`、`GuardSlower`→`+0xa7`、`Recruiter`→`+0xa8`、`Autocreate`→`+0xa9`、`Prebuild`→`+0xaa`、`Reinforce`→`+0xab`、`Whiner`→`+0xac`、`Aggressive`→`+0xad`、`LooseRecruit`→`+0xae`、`Suicide`→`+0xaf`、`Droppod`→`+0xb0`、`UseTransportOrigin`→`+0xb1`、`OnTransOnly`→`+0xb3`、**`AvoidThreats`→`+0xf2`(`0x6f138b`)**、**`IonImmune`→`+0xf3`(`0x6f13ab`)**、**`TransportsReturnOnUnload`→`+0xf4`(`0x6f13f9`)**、**`AreTeamMembersRecruitable`→`+0xf5`(`0x6f141a`)**、**`IsBaseDefense`→`+0xf6`(`0x6f13ce`)**、**`OnlyTargetHouseEnemy`→`+0xf7`(`0x6f13d9`)**。int 8：`VeteranLevel`→`+0xa0`、`MindControlDecision`→`+0xc0`、`Priority`→`+0xb4`、`Max`→`+0xb8`、`TechLevel`→`+0xcc`、`Group`→`+0x9c`、`Waypoint`→`+0xd4`、`TransportWaypoint`→`+0xd8`。id 3（`Tag`/`Script`/`TaskForce`）读取后不落 `[esi+off],reg` 直写站。**29 键 29 偏移、零共享**；21 个布尔键前各恰 1 条「取旧值入 al/cl/dl」（`0x6f1150`…`0x6f13f3`）⇒ 读-改-写、默认值=旧值。`+0xf0`/`+0xf1` 零键站点（`+0xf0` 是 `word[+0xf0]` 低字节、`+0xf1` 由 ctor 清 0）。**R208 前段 QZI5 只认 `+0xf5` 的窄口径被本条扩到 `+0xf2..+0xf7` 六键。**
+
+**三、`0x763610`/`0x763690` = Waypoint 字母码编解码对（新取得）.** `0x763610` 36 条 `[0x763610,0x763681)`、3 个 ret；`ecx==-1`→清 `byte[0xb72654]` 返回；`ecx<0x1a`→`add 0x41`+`wsprintfA(buf,"%c")`；否则 `idiv 0x1a` 取余 `+0x41`、`0x4ec4ec4f` 魔乘+`sar 3` 取商 `+0x40`，`wsprintfA(buf,"%c%c",商,余)`（先压余后压商）。`0x847f44="%c"`、`0x847f3c="%c%c"`（均 `.data`）；`0x7e14b0`=**USER32.dll!wsprintfA**（PE 导入表）。`0x763690` 35 条到首 ret，`0x7c990e`(isalpha)×2 + `0x7c97d3`(toupper)×2，`lea eax,[eax+edx*2-0x27]` 中 `edx=13*(C0-0x41)` ⇒ 返回 **`26*(C0-0x41+1)+(C1-0x41)`**；`enc/dec` 在 `0..700` 全域互逆，锚点 `0→A`/`25→Z`/`26→AA`/`27→AB`/`51→AZ`/`52→BA`。7 处到达点全为单参 `ecx`，后四处由 `[esi+0xd4]`/`[esi+0xd8]` 供参 ⇒ **Waypoint 数值 ↔ 字母串的落盘/回读对**。
+
+**四、`0x1b58` 真语义订正（推翻本轮卡面 A6 与审计员 A6）.** `0x407860` 109 条 `[0x407860,0x4079bb)`、3 个 `ret 8`（`0x407872`/`0x40798e`/`0x4079b8`）⇒ callee-cleanup 2 参、`ecx`=全局池单例（`0x407010` 返 `[0x87e728]`）。`0x1b58`（`0x40787d` 唯一）**只在 arg1<=0 时**经 `0x407882 ja` 跳过条件后填入 `[esp+0x18]`（`0x407896`）⇒ 是「非法实参的默认地板」，**不是下限**。arg2 槽 `[esp+0x1c]` **全函数零访问** ⇒ 第二形参静态未使用（签名残缺，如实登记）。四静态站点 arg1 = `0x1388`/`0x4e20`/`0xbb8`/`0xbb8` 恒 >0 ⇒ 默认分支**静态不可达**。
+
+**五、`call 0x407860` 真数 = 4（自错 E1，审计反证成立）.** 单遍全段线性流给 3 处（漏 `0x72072b`）；E8 暴力扫给 4 处；`0x72072b` 字节 `e83071ceff` rel32 解算 = `0x407860`，带重同步局部解码确认在指令边界。**教训：跨全段 call 站点统计必须「E8 暴力臂 + 对齐臂」两臂对照，单臂只算下界。**
+
+**六、`0x408080`.** 11 条 `[0x408080,0x40809e)`：长度 `0x50`、源 `edx`、目标 `esi+0xa4`、`call 0x7c91d0`（strncpy 家族）、清 `+0xf3` 的指令**恰 7 字节 `c686f300000000`**（审计 A8「6 字节」说法错）。三到达点 `0x72073e`/`0x752311`/`0x752afc` 的 `edx` = `"Music Stream"`/`"EVA Stream"`/`"Taunt Stream"`。`0x407860` 自身把 `0x8162c8="Audio Stream"` 经 `repne scasb`+`rep movsd` 拷进 `+0xa4`。
+
+**七、同偏移跨类禁互代第 4 次复现.** `+0xf2`/`+0xf3` 在 TeamTypeClass = `AvoidThreats`/`IonImmune`；在 `0x407860` 隐私对象里 `+0xf3` = 装载标志（由 `0x408080` 清）、`+0xf2` 零站点。两类无继承（`0x407860`/`0x4036c0` 体内 vftable 安装 0，二者 `.rdata+.data` 引用各 0）。
+
+**八、判据.** `_r208/m41_suite.py` **62 断言 0 FAIL**（S1 5 / S2 6 / S3 5 / S4 10 / S5 8 / S6 10 / S7 8 / S8 3 / S9 5，含 6 反控）；`ins=1150117` 全程 `disasm_lite` 64KB 分块 + `resync()` 重同步，无整段 `detail=True`，无孤儿进程。自错 5 条 0 进结论：E1 线性流失步（3 vs 4）；E2 局部窗口起点非指令边界致 push 错位（加 `resync()`）；E3 bytes/str 混比假 FAIL 21 条；E4 `for i,k in enumerate(b)` 变量序颠倒；E5 两处 `or True` 永真空洞断言（改真实判据）。
+
+**九、跨家族.** exec `#623`（hy4，7 回合/4.18′，无 OVERTIME）T1–T8 + N1–N3 全一致，并**独立复现**「全段 `disasm_lite` 在内联数据处失步」（与 E1 同因）。审计 `#624`（deepseek，15 回合/4.63′，无 OVERTIME）10 TRUE / 2 FALSE：A7（4 站点）与 A8（7 字节）成立 ⇒ 订正；**A6 审计判 TRUE 但主会话复算为错，不采纳**（审计顺着卡面「下限」走、未查 `0x407882 ja` 跳过条件）。Q1/Q2/Q3 复算一致。
+
+**十、落盘与门禁.** R14_COMMON §2.241 CR 保持 1081；本 §1291 CR 保持 337；LEAD_LOCK QZJ CR 保持 137；STATUS_BOARD 第 208 轮第三段 CR 保持 0（开局 266 行 ≥260 ⇒ 先归档最早 2 段，ARCH CR 保持 2952，1604877→1609082 B，归档后 228 行，追加后 240 行 ≤300）。`gamemd.exe` sha256 `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`。
+
+**十一、未取得.** ① 三宿主 `0x720590`/`0x752290`/`0x752ad0` 类名（零 vftable 安装 + 零 dword 引用）；② `0x407860` arg2（`[esp+0x1c]`）声明语义（全函数零访问）；③ `+0x6cc` 死存意图；④ `0x4035f0` 的 `0x7f`/`0x666` 常量语义；⑤ `0x4093f0` 的 `[0x7e1760]`/`[0x7e1764]` 双指针宿主；⑥ `+0x0c` 守卫字节置位者。

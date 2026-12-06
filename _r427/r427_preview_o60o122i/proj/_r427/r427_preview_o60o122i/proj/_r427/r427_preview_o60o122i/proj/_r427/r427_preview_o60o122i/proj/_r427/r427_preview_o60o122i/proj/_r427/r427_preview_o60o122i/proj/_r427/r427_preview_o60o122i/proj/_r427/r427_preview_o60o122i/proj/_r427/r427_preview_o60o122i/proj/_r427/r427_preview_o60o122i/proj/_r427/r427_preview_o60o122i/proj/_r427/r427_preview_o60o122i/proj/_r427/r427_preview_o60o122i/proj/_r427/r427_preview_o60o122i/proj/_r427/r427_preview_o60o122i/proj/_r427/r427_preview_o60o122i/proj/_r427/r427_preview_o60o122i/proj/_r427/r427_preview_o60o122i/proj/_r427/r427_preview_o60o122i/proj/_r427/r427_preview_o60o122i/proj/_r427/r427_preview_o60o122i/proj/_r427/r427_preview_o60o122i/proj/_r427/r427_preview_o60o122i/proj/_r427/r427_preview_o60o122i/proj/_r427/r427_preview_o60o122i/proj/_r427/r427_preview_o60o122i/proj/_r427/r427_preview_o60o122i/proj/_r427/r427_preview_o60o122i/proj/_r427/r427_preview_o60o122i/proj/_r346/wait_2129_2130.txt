@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2129,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 51,
+      "elapsed_sec": 721,
+      "elapsed_min": 12.02,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 12.02' vs 预算 8.0']",
+      "result": "已完成 S346 R346 Card A，产物均已写入 `_r346/cardA/`：\n\n- `evidence.py`\n- `result.txt`\n- `SUMMARY_A.md`\n\n结论：H1。\n\n关键证据：\n\n- 严格 ret 有界调用体：`0x7c946e`–`0x7c94bb`\n- 前一 ret：`0x7c946d`\n- body 行数：30\n- `0x7c9484` 行：`e88a660000 call 0x7cfb13`，TSV 与 PE 字节一致\n- body 入边：`0x7c944d e81c000000 call 0x7c946e`\n- body 直接出边：\n  - `0x7c947e call 0x7cd9f5`\n  - `0x7c9484 call 0x7cfb13`\n  - `0x7c948d call 0x7cda56`\n- body 间接调用：\n  - `0x7c94b3 ff1578127e00 call dword ptr [0x7e1278]`\n  - PE 导入解析为 `KERNEL32.dll HeapAlloc`\n- 三个 tracked globals 引用均为 0；vtable immediate 写为 0\n- H1 依据是 body 内存在已知分配器 HeapAlloc 调用；未作运行时或对象生命周期推断\n\n控制全部通过：TSV/PE 哈希、行数、目标行唯一性、调用字节、E8 目标、假地址零命中、PE/TSV 字节一致。三个文件均 LF、零 CR、零反引号。",
+      "error": null
+    },
+    {
+      "task_id": 2130,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 15,
+      "elapsed_sec": 203,
+      "elapsed_min": 3.38,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。三个产物已写入：\n\n- `_r346/cardB/evidence.py` — 一次流式 TSV + 一次 PE 解析，生成全部取证\n- `_r346/cardB/result.txt` — 671 行完整证据（指令行、IAT 映射、字段写、控制项）\n- `_r346/cardB/SUMMARY_B.md` — 判定与摘要\n\n**判定：H2（free-side body），带一处措辞保留。**\n\n核心发现：\n\n| Body | 范围 | IAT 调用 | 追踪全局写 |\n|---|---|---|---|\n| B1 | 0x7cf79c–0x7cf7bc | 0 | 1 条：`and [0xb78b90], 0` |\n| B2 | 0x7cf7e8–0x7cfb12 | 1 条：`KERNEL32.dll!HeapFree`（0x7cfaac，RVA 0x3e127c） | 2 条：`mov [0xb78b90], eax`、`mov [0xb78b88], esi` |\n| B3 | 0x7cfb13–0x7cfe1b | 0 | 1 条：`and [0xb78b90], 0` |\n\n- B1/B3 无 IAT 调用、字段写签名完全相同，因此 H1 与 H3 均不成立。\n- B2 唯一 IAT 调用解析为 `HeapFree`，写操作是释放后的 removal bookkeeping（非分配、非 guard clear），支持 H2。若将\"only removals or guard clears\"严格字面理解为只能有 guard-clear 写，则 H2 为部分支持；但没有任何其他假设有正向证据。\n- 所有控制项 PASS：哈希/行数匹配、起止行唯一、IAT 目标唯一映射、假 RVA 零命中、TSV 与 PE 字节一致。\n- 文件均为 LF、零 CR、零反引号。\n\n轮次：请求 80，实际工具轮次 13（含最终校验）。",
+      "error": null
+    }
+  ]
+}

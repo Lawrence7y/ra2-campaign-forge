@@ -1,0 +1,28 @@
+{
+ "auditor": "deepseek (R17 audit subagent, model=work/cn:deepseek-v4.1-flash)",
+ "binary_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+ "binary_size": 4825360,
+ "method": "独立实现：仅复用 pe_x 的 RAW/r2o/B/iatn 映射原语，CFG 与线性扫描全部自写；未调用 s1_FINAL.py 的任何函数。",
+ "items": [
+  {"id":"C1","true":true,"mine":"[0x3a4,0x3a8,0x3b5,0x3b6,0x551] @0x87c958+0x30*i；0x87c958+5*0x30=0x87ca48 成立","theirs":"同上"},
+  {"id":"C2","true":true,"mine":"0x87c950 四字节 = 01 02 04 08；0x87c954 dword = 0","theirs":"同上"},
+  {"id":"C3","true":true,"mine":"CFG(入口展开, ret 停, 尾 jmp 跟/不跟结果同)：143 条 / 429 字节 / ret=1 (0x7d362e)，体范围 0x7d3482..0x7d362f","theirs":"429/143/ret 1"},
+  {"id":"C4","true":true,"mine":"movsd=3 (0x7d35b6,0x7d35b7,0x7d35be)；call 0x7d3679=2 (0x7d35a6,0x7d35df)；间接 call dword[0x7e12d4]=1 (0x7d34d3, IAT=KERNEL32.dll.GetCPInfo)","theirs":"3/2/1"},
+  {"id":"C5","true":true,"mine":"0x7d3679 体 51 字节 / 19 条 / 5 个 ret。sub 链：0x3a4->0x411, 0x3a8->0x804, 0x3b5->0x412, 0x3b6(dec 后)->0x404, 其余->0","theirs":"51B/19 条，四对相同"},
+  {"id":"C6","true":true,"mine":"全 .text 线性 md_l.skipdata=True 共 1394300 条（其中 139 条为 .byte 伪条目，纯指令 1394161；call 94776）。call 站点：0x7d3482=1(0x7d3875) / 0x7d386a=3(0x7d5a71,0x7d5acd,0x7d5b8b) / 0x7d36ac=1(0x7d360e) / 0x7d36d5=1(0x7d3613) / 0x7d3679=2(0x7d35a6,0x7d35df) / 0x7d5f31=5(0x7cd929,0x7cd94e,0x7d5f14,0x7d5f2a,0x7dc6fc) / 0x7cd917=10 / 0x6be0cb=0 / 0x7d9fac=0。字节级 E8 相对目标扫描与之完全一致","theirs":"未给总数；各站点数与 F 段一致"},
+  {"id":"C7","true":true,"mine":"18 项步长 8 = [2,8,9,10,16,17,18,19,24,25,26,27,28,120,121,122,252,255]；0x87cc38-0x87cba8=0x90=144=18*8","theirs":"同上"},
+  {"id":"C8","true":true,"mine":"0x7d5f31 体 339 字节 / 100 条 / 1 ret(0x7d6083)，范围 0x7d5f31..0x7d6084。常量 0x87cba8 出现 2 处(0x7d5f3f mov imm、0x7d5f59 mem disp)，0x87cc38 出现 1 处(0x7d5f4c cmp imm)","theirs":"339/100，两常量均出现"},
+  {"id":"C9","true":true,"mine":"0x7cd917 体 37 字节 / 10 条；call 序：0x7cd920->0x7d5ef8, 0x7cd929->0x7d5f31, 0x7cd933->call dword[0x87c2a0]。[0x87c2a0]=0x7cbded","theirs":"37/10，第3 call 间接，值 0x7cbded"},
+  {"id":"C10","true":true,"mine":"10 个站点中紧前一条为 push 9 者恰 3 个：0x7d5b0e / 0x7d5b3d / 0x7dabe8（对齐链反解，起址分别为 0x7d59f2/0x7d5a1d/0x7daac8，前一条字节 6a09）。其余紧前为 push 0x18/0x1a/0x11/0x10/0x1b/0x8/0x2","theirs":"3 处，地址相同"},
+  {"id":"C11","true":true,"mine":"表一 [0x812000,0x815da4) 3945 槽，首槽 0，非零 3944，最小 0x403ce0 最大 0x7bc950，全部落在 [0x401000,0x7e038d)；表二 [0x815da8,0x815dbc) 5 槽 = [0,0x7c979c,0x7cb33d,0x7d386a,0x7d9fac]，跨度 0x14=5*4","theirs":"同上"},
+  {"id":"C12","true":true,"mine":"push 立即数出现序 = 0x815dbc(0x7cbdba), 0x815da8(0x7cbdbf), 0x815da4(0x7cbdc9), 0x812000(0x7cbdce)；两次 call 0x7cbed3 分别在 0x7cbdc4 与 0x7cbdd3","theirs":"[0x815dbc,0x815da8,0x815da4,0x812000]"},
+  {"id":"C13","true":true,"mine":"WinMain CFG 自 0x6bb9a0 展开（jcc 双路、尾 jmp 跟随、ret 停）：3773 条 / 指令字节 13069 / 跨度 0x6bb9a0..0x7b8724（1035652 字节）。覆盖 0x6be0cb、0x6be14e、0x6be15b 三点均为真（0x6be0cb 前驱链 0x6be0c6 call 0x406d40）。末端：0x6bec44 jmp 0x7b86b0 的共享尾，末条 ret 在 0x7b8723，CFG 体末端 = 0x7b8724（其后为 nop 填充）","theirs":"H1/H2 覆盖，H8 体 >=12000B（该值与跨度 1035652 一致）"},
+  {"id":"C14","true":true,"mine":"0x6be0cb：E8/E9/jcc 相对目标站点数 = 0；全文件字节模式 CB E0 6B 00 命中数 = 0（4 对齐与非对齐均查），即无 imm32 引用。0x6be14e/0x6be15b 同样 0 相对站点 0 imm；对照 0x6be1c0 有 1 处 E8(0x6bed48)","theirs":"无 E8 站点、无 imm32 引用"}
+ ],
+ "notes": "14 条全部复算为 TRUE，未发现与 s1_FINAL 陈述不一致处。两点口径说明：(1) C6 的 1394300 是 md_l.skipdata=True（与 pe_x 一致）的解码条目总数，扣掉 139 条 capstone .byte 伪条目后纯指令为 1394161；若他方统计口径不同会出现 ±139 差异。(2) C13 的 1035652 是 CFG 起止跨度，实际指令字节和仅 13069，两者均 >12000。所有结论的最小可复算命令：python3 _r212/audit_ds.py（一次输出 C1-C14 全量）；细节脚本 audit_ds2..8.py 分别复算 C5/C8/C10/C13 反解、C4 编码、C6 双口径、C13 前驱链。",
+ "reproduce": [
+  "python3 _r212/audit_ds.py   # C1,C2,C3,C4,C5,C7,C8,C9,C11,C12,C13,C14 + 全 text 线性扫描",
+  "python3 _r212/audit_ds8.py  # C10 对齐链反解",
+  "python3 _r212/audit_ds5.py  # C6 E8 字节级交叉核验"
+ ]
+}

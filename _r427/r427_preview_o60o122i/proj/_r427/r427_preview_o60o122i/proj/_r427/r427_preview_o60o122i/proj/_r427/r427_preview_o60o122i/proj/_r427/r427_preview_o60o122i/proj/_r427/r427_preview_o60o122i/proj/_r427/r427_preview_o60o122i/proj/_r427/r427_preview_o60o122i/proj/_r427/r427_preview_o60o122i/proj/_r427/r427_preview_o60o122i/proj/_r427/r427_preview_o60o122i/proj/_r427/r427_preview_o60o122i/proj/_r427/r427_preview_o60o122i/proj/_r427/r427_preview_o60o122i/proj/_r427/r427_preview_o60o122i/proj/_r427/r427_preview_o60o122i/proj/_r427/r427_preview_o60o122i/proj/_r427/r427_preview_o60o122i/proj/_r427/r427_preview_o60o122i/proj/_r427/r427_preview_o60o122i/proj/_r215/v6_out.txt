@@ -1,0 +1,45 @@
+== 各 LC_* 回调前 6 条内命中 0xb782ax 槽的指令 ==
+  LC_CTYPE     0x7d6aa2  site=0x7d6aab  insn=cmp dword ptr [0xb782a0], ebx  slot=0xb782a0  idx=2
+  LC_MONETARY  0x7d6830  site=0x7d6830  insn=cmp dword ptr [0xb782a4], 0  slot=0xb782a4  idx=3
+  LC_NUMERIC   0x7d6624  site=0x7d6627  insn=cmp dword ptr [0xb782a8], ebx  slot=0xb782a8  idx=4
+  LC_TIME      0x7d60b5  site=0x7d60b5  insn=cmp dword ptr [0xb782ac], 0  slot=0xb782ac  idx=5
+
+== 0x7cdd5a 内引用 ebx 的指令 ==
+  007cdd63 push     ebx
+  007cddaf lea      ebx, [edi*4 + 0xb78298]
+  007cddc4 mov      eax, dword ptr [ebx]
+  007cde03 mov      dword ptr [ebx], eax
+  007cde4a mov      dword ptr [ebx], eax
+  007cde72 pop      ebx
+  间接写 [ebx]: [('0x7cde03', 'mov', 'dword ptr [ebx], eax'), ('0x7cde4a', 'mov', 'dword ptr [ebx], eax')]
+
+== 结论：0xb782a0/a4/a8/ac 的真实写点 = 0x7cde03(装入) + 0x7cde4a(回滚)，经 [ebx] 间接 ==
+
+== 静态槽/模板 dword ==
+  [0x87d5e8] = 0x0000002e  None
+  [0x87d5f0] = 0x0087d5e8  '.'
+  [0x87d5f4] = 0x00b78594  None
+  [0x87d5f8] = 0x00b78594  None
+  [0x87d620] = 0x0087d5f0  'èÕ\x87'
+  [0x87c1e0] = 0x0087c1e8  '\x88\x97\x7f'
+  [0x87c1e8] = 0x007f9788  'Sun'
+  [0x87c584] = 0x000003f8  None
+  [0x87c7a0] = 0x0000002e  None
+  [0x87c7a4] = 0x00000001  None
+A1 四回调首槽正好落在 0xb78298+idx*4 且 idx==类别号 | {'LC_CTYPE': '0xb782a0', 'LC_MONETARY': '0xb782a4', 'LC_NUMERIC': '0xb782a8', 'LC_TIME': '0xb782ac'}
+A2 类别号 2/3/4/5 与槽偏移全部一致 (LC_ALL=0,LC_COLLATE=1 不在回调里) | 
+B1 0x7cdd5a 有两条 [ebx] 间接写（装入 0x7cde03 / 回滚 0x7cde4a） | ['0x7cde03', '0x7cde4a']
+B2 ebx 由 lea ebx,[edi*4+0xb78298] 赋值（esi 为 edi*12 表索引，不同寄存器） | 
+B3 0x7cde03 装入 [ebp-0x10] 低 16 位，0x7cde4a 回滚 [ebp-0x14]，槽值在两个栈临时之间保存 | 
+C1 全 .text 仅 3 处引用 0xb78298，其中唯一索引形态是 0x7cddaf | [('0x7c8d2c', 'lea', 'eax, [0xb78298]'), ('0x7cd697', 'lea', 'eax, [0xb78298]'), ('0x7cddaf', 'lea', 'ebx, [edi*4 + 0xb78298]')]
+C2 精确 token [0xb782a0] 的写点为 0（R214 QZAC5 结论在精确口径下成立） | 
+D1 0x87d620 指向 0x87d5f0（MONETARY 静态模板首地址） | 
+D2 静态模板 = {ptr to ".", 0xb78594, 0xb78594} | 
+D3 0x87c1e0 指向 0x87c1e8，表首项指向 "Sun"（LC_TIME 静态回退） | 
+D4 0xb78594 在 .data 的 BSS 区（无文件字节），是 0xb7858c 起 8 字节缓冲的上界 | 
+E LC_MONETARY 0x7d6830 = 63 条 / 203 B / ret ['0x7d684f', '0x7d68fa'] | 63/203/[8218703, 8218874]
+E LC_NUMERIC 0x7d6624 = 125 条 / 469 B / ret ['0x7d67f8'] | 125/469/[8218616]
+E LC_TIME 0x7d60b5 = 47 条 / 145 B / ret ['0x7d60d7', '0x7d6145'] | 47/145/[8216791, 8216901]
+--- FAIL ---
+(none)
+SUMMARY PASS=14 FAIL=0

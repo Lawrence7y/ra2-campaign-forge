@@ -1,0 +1,272 @@
+R282-C 跨家族只读复核报告（家族=deepseek，角色=audit）
+镜像: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+工具: python3 + capstone 5.0.7 + _r279/common.py；.text raw-backed span 0x3df38d (4060045 B)
+复算脚本: _r282/audit.py（本卡唯一写入许可的脚本文件）；原始输出: _r282/audit_raw.txt
+只读声明: 除 _r282/audit.py 与 _r282/audit.txt/_r282/audit_raw.txt 外未写任何文件；
+未修改 R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE；未派子代理；未运行 gamemd.exe。
+
+摘要（8 条）
+A1 CONFIRMED（数字全对，附 2 个无 vtable 的 COL 均为特殊类）
+A2 CONFIRMED（954/954，反控 len==ncb 为 0）
+A3 CONFIRMED（四类 3888/1456/341/46，合计 5731，第五类 0）——但附一条边界性告警，见 A3 备注
+A4 数字 CONFIRMED（8 条：6 mov + 2 lea，地址全对）；正控/负控编号需修正，见 A4
+A5 REFUTED（4 个视图的槽位归属与名称大面积不符，且 0x410170 内前 4 个 4 字节槽被后文覆盖）
+A6 数字 CONFIRMED，但"第 19 号槽"REFUTED（正确为 0x7e1f50 表的 0-based 槽 8 / 1-based 第 9 个槽）
+A7 CONFIRMED（698 / 299 / IClassFactory 78）
+A8 主体 CONFIRMED，"默认路径返回真"需修正为"两个受控分支返回真、唯一真正 default 路径返回假"
+
+=== A1 ===
+CONFIRMED
+COL 总数: 1216（全部落在 .rdata；在 .text 与 .data 中按同一定义扫到 0 个）
+可解出 vtable 的 COL: 1214；无对应 vtable 的 COL: 2（= 1216-1214，与主张一致）
+  0x80f060 .?AVbad_cast@@      mdisp=8450120  CHD=0x0
+  0x80f0a0 .?AV_com_error@@    mdisp=8450184  CHD=0x0
+  两者 CHD 指针为 0 且 mdisp 是垃圾值，属 CRT 异常类，不是游戏类；"2 个 COL 无 vtable"结论成立。
+非空 CHD 共 954 个：可解析出 BCD 数组的 CHD 指针共 955 个不同值，其中 1 个数组长度为 0（CHD 0x0 即无 CHD），
+ 长度 1 的 CHD 256 个，长度 >= 2 的 698 个（954 = 256 + 698）。与主张 954 / 698 一致。
+另核: 无 1 个 COL 对应多张 vtable 的情形（0 个）；vtable 槽 0 的 dword 去重后 891 个不同函数。
+
+=== A2 ===
+CONFIRMED
+对 954 个非空 CHD：len(BCD) == BCD[0].numContainedBases + 1 成立 954/954，违例 0。
+反控1: len(BCD) == BCD[0].numContainedBases（去掉 +1）成立 0 个。
+反控2: len(BCD) == BCD[0].ncb + 2 成立 0 个。
+三组数字共同排除"偏移 1 个偶然对齐"的可能。
+
+=== A3 ===
+CONFIRMED（四类计数、合计、互斥性全部复现）
+TOTAL mov dword ptr [reg+disp], <vtable VA>（C7 /0 且 mod!=3 且 imm 命中 1214 张 vtable 之一）= 5731
+ (i)   disp == COL.mdisp            3888
+ (ii)  disp != 0 且 mdisp == 0      1456
+ (iii) 基址为绝对 [disp32]（无对象基址） 341
+ (iv)  disp == 0 且 mdisp != 0        46
+ 四类合计 3888+1456+341+46 = 5731 == TOTAL；第五类（落不进四类）= 0，无样本。
+ 四类判定互斥且穷尽：三类都是 disp 与 mdisp 的三种比较结果，第三类是"无基址"这一独立维度，
+ 在实现里先判"无基址"再判 disp/mdisp，因此不可能重叠。
+负控: 把 vtable 集合整体 +1 后命中 0；且 {vt+1} 与原集合交集为 0（负控与真集合不相交，负控有效）。
+正控: 0x4105a9（c7 06 50 1f 7e 00）在命中集合内。
+涉及不同 vtable 1212 张（1214 张中 2 张从未被 C7 存储），不同 disp 值 196 个。
+
+A3 备注（重要，属方法学而非结论）
+本类的 5731 是"字节模式 C7 /0 命中"，不是"全部落在真实指令边界上的 C7 /0"。
+我用一次全文线性扫描建立指令边界位图（disasm_lite 分块，1392527 条指令、1392527 个边界），
+其中 5729/5731 落在真实边界上；2 条不在边界上:
+  0x535a60  c7 01 68 16 7e 00  mov dword ptr [ecx], 0x7e1668（其前有 e9 rel32 跳转，该地址确实是另一个
+            call/jmp 的目标，但 ms 编译器把 mov 与 jmp 之间的对齐洞当作可达代码起点时，这条在字节层面也可成立）
+  0x556510  c7 01 a4 d0 7e 00  mov dword ptr [ecx], 0x7ed0a4（同样位于 e9 rel32 之后的抖动区，非任何跳转目标）
+这两条的位移分别是 disp=0 且对应 mdisp=0，即计入 class (i)，对四类分布无影响（计入或剔除都不改变任何一类的语义归属）。
+结论：A3 的 4 个数字成立，但严格的"指令"计数在当前方法下应为 5729；若坚持 5731，应表述为
+"C7 /0 字节模式命中 5731 处（其中 5729 处位于已验证指令边界）"。两种说法下四类比例与结论不变。
+
+=== A4 ===
+数字 CONFIRMED；正控/负控编号需修正
+位移 0x5518 在 .text 中恰好 8 条指令（字节模式 8 处，8 处全部经边界判定通过）:
+  0x40d29b  mov dword ptr [ebx+0x5518], 0x7e195c   vt->COL 0x7fa9b8 .?AVMouseClass@@  mdisp=21784
+  0x5bda68  mov dword ptr [esi+0x5518], 0x7e195c   同上
+  0x5be0b4  mov dword ptr [ebp+0x5518], 0x7e195c   同上
+  0x5be9bd  mov dword ptr [esi+0x5518], 0x7e1fbc   vt->COL 0x7fafc0 .?AVINoticeSink@@ mdisp=0（独立视图，与 mdisp 不符，属 A3 class ii）
+  0x5be9cd  mov dword ptr [esi+0x5518], 0x7edfac   vt->COL 0x805e48 .?AVTabClass@@    mdisp=21784
+  0x6922cb  mov dword ptr [esi+0x5518], 0x7f108c   vt->COL 0x809008 .?AVScrollClass@@ mdisp=21784
+  0x6cfe30  lea edi, [esi+0x5518]
+  0x6d0239  lea eax, [esi+0x5518]
+6 mov + 2 lea = 8，地址、立即数、类名、mdisp 全部与主张一致。
+负控 0x5f5f5f: 字节模式命中 0，边界解码 0。CONFIRMED。
+正控 0x6a5: 主张"应命中 6 条"REFUTED。实测: 字节模式命中 33 处，其中只有 2 处是真实指令
+  0x41bc3a  mov al, byte ptr [esi+0x6a5]（真实指令）
+  0x746209  mov cl, byte ptr [edi+0x6a5]（真实指令）
+其余 31 处不是指令: 例如 0x604423 的字节是 0f 84 .. .. .. .. 3d a5 06 00 00，即 "cmp eax,0x6a5" 的
+  立即数尾部被误当成 [0x6a5] 绝对寻址的 disp；同形的还有 0x604fa3 / 0x6061b3 / 0x60656d 等。
+  这些位置经边界位图判定为 False。因此 0x6a5 的正确正控值是 2 条指令（33 个字节位置）。
+复核侧独立自检: 0x5510 命中 17 条、0x551c 命中 3 条（0x6cfe36 / 0x6d0997 / 0x6d0bbe），
+  与 0x5518=8 条在量级上自洽（同一对象的一组相邻字段被不同函数访问）。
+
+=== A5 ===
+REFUTED（三条子断言里，视图装载"存在"成立，但槽位、名称、COL 槽位分配表三处不符）
+1) 0x410170 确实同时装 4 个 AbstractClass 视图与 2 个 INotice 视图，但偏移不是 0/4/8/0xc:
+   0x410170  mov eax, ecx
+   0x410172  xor ecx, ecx
+   0x410174  mov dword ptr [eax+0x8], 0x7e1fbc    <- INoticeSink 装到 +8
+   0x41017b  mov dword ptr [eax+0xc], 0x7e1fb4    <- INoticeSource 装到 +0xc
+   ...(0x410182..0x410191 清 0x18/0x1c/0x20，0x10 写 0xffffffff)...
+   0x410198  mov dword ptr [eax+0x0], 0x7e1f50
+   0x41019e  mov dword ptr [eax+0x4], 0x7e1f34
+   0x4101a5  mov dword ptr [eax+0x8], 0x7e1f2c    <- 覆盖 0x410174 写的 INoticeSink
+   0x4101ac  mov dword ptr [eax+0xc], 0x7e1f24    <- 覆盖 0x41017b 写的 INoticeSource
+   0x4101b3  mov byte ptr [eax+0x14], cl
+   0x4101b6  ret
+   即 +8/+0xc 先写 INotice 视图、随后被 AbstractClass 的 mdisp=8 / mdisp=12 视图覆盖，
+   函数返回时对象内存里只剩 4 个 AbstractClass 视图（0x7e1f50 / 0x7e1f34 / 0x7e1f2c / 0x7e1f24）。
+   主张"A5 里同时装 4 个视图 0x7e1f50/0x7e1f34/0x7e1fbc/0x7e1fb4 于 [eax]/[eax+4]/[eax+8]/[eax+0xc]"
+   与实测不符: 该函数是"先装接口视图、再被主视图覆盖"，最终生效的是 0x7e1f50/0x7e1f34/0x7e1f2c/0x7e1f24。
+   补充: 0x410170 是调用/跳转目标（可达函数入口，已用全量 rel32 目标集验证）。
+   另外 0x4101c0 / 0x4101f0 是另两个独立入口，各自装同一组 4 个视图，顺序均为 0x7e1fbc/0x7e1fb4 先写再被覆盖（0x4101c0 序列）或纯 4 视图（0x4101f0 序列）。
+2) COL 名与 mdisp 复核（主张这部分基本正确，仅 mdisp 归属需要按视图核对）:
+   0x7e1f50 -> COL 0x7fb118 .?AVAbstractClass@@ mdisp=0    CHD 0x7fb108
+   0x7e1f34 -> COL 0x7fb008 .?AVAbstractClass@@ mdisp=4    CHD 0x7fb108
+   0x7e1f2c -> COL 0x7faff0 .?AVAbstractClass@@ mdisp=8    CHD 0x7fb108
+   0x7e1f24 -> COL 0x7fafd8 .?AVAbstractClass@@ mdisp=12   CHD 0x7fb108
+   0x7e1fbc -> COL 0x7fafc0 .?AVINoticeSink@@  mdisp=0    CHD 0x7fafb0
+   0x7e1fb4 -> COL 0x7fb160 .?AVINoticeSource@@ mdisp=0   CHD 0x7fb150
+   主张里"0x7e1f50 的 COL 名 AbstractClass mdisp=0"CONFIRMED；"0x7e1f34 mdisp=4"CONFIRMED；
+   "0x7e1fbc 为 INoticeSink 独立视图（COL 0x7fafc0 mdisp=0）"CONFIRMED；"0x7e1fb4 为 INoticeSource"CONFIRMED。
+3) "AbstractClass 的 CHD(0x7fb108) 里 mdisp 与接口名的对应为 0->IUnknown、4->IRTTITypeInfo、
+   8->INoticeSink、12->INoticeSource"REFUTED: 该 CHD 的 BCD 有 8 条，mdisp 只有 4 个取值:
+     mdisp=0  : .?AVAbstractClass@@ (slot0), .?AUIPersistStream@@ (slot1), .?AUIPersist@@ (slot2), .?AUIUnknown@@ (slot3)
+     mdisp=4  : .?AUIRTTITypeInfo@@ (slot4), .?AUIUnknown@@ (slot5)
+     mdisp=8  : .?AVINoticeSink@@  (slot6)
+     mdisp=12 : .?AVINoticeSource@@(slot7)
+   全 8 条的 pdisp 都是 -1（0xffffffff），不是 0/4/8/12。
+   即 "0 -> IUnknown" 不唯一（0 处有 4 个名字，其中 UIPersistStream/UIPersist 不是 IUnknown），
+   且 IRTTITypeInfo 在 mdisp=4 处确实出现，但同处还有第二个 IUnknown。正确表述:
+   "每个非零 mdisp 恰好对应一个接口视图: 4 有两个名字（UIRTTITypeInfo + UIUnknown 子对象），
+   8 对应 INoticeSink，12 对应 INoticeSource；mdisp=0 组含 4 个名字，不能与单一接口名对应"。
+4) 主张的"槽 19"在 A5 中未出现，出现在 A6，见 A6。
+
+=== A6 ===
+数字 CONFIRMED，"第 19 号槽"REFUTED
+0x410580: 全镜像 75 次，全部在 .rdata（75），.text 0、.data 0、.rsrc 0、.detour 0。CONFIRMED。
+0x410590: 全镜像 78 次，全部在 .rdata（78），.text 0。CONFIRMED。
+0x4105a0: 全镜像 1 次，位置 0x7e1f70。CONFIRMED。
+"作为 0x7e1f50 那张 vtable 的第 19 号槽"REFUTED:
+  0x7e1f50 这张表从 0x7e1f50 连续到 0x7e1faf（下一张表的 COL 指针在 0x7e1fb0，指向 0x7fb160），
+  共 (0x7e1fb0-0x7e1f50)/4 = 24 个槽。0x7e1f70 在其中是 0-based 槽 8、1-based 第 9 个槽。
+  19 这个数字对应的是 0x7e1f24 表基底: (0x7e1f70-0x7e1f24)/4 = 19，但 0x7e1f24 表只有 1 个槽
+  （0x7e1f28 就是下一个 COL 指针 0x7faff0），0x7e1f70 不在该表范围内。
+  因此"第 19 号槽"是拿错了表基底（用 0x7e1f24 当表头去数 0x7e1f50 的槽），应更正为
+  "0x7e1f50 表的 0-based 槽 8 / 1-based 第 9 槽"。
+  旁证: 0x7e1f50 表槽 0..8 = 410260 410300 410310 4c9150 410450 4c9150 4c9150 4103e0 4105a0。
+  并且 0x410580/0x410590 的 75/78 次命中全部落在 vtable 槽上（按 vtable 槽统计分别为 75 与 78），
+  与 .rdata 全字节命中数一致，即这 75/78 全是 vptr 桩槽，无其他用途；0x4105a0 在 vtable 槽中出现 0 次。
+
+=== A7 ===
+CONFIRMED
+有槽 1 的 CHD: 698 个（与 A1 的长度 >=2 计数一致）。
+槽 1 的 TypeDescriptor 不同值: 299 个。
+出现最多的单一值: 0x823ed8 .?AUIClassFactory@@ 共 78 次（第 2 名 0x81eff8 .?AVBlitter@@ 57 次）。
+0x823ed8 本身是 TypeDescriptor（dw==0x7f9594），不是 COL，符合"槽 1 是 TD 不是 COL"。
+补充（支持"槽 1 无统一语义"）: 槽 1 的 mdisp 分布 696 个为 0、2 个为 4；pdisp 全部为 -1；
+  槽 1 名字与槽 0 名字相同的 CHD 为 0/698。因此槽 1 既不是"槽 0 的基类副本"，
+  也不能用固定位移解释，主张成立。
+
+=== A8 ===
+主体 CONFIRMED，返回语义需修正
+0x6d1770（MouseClass / TabClass / ScrollClass 三张 mdisp=21784 视图表的槽 0，三表槽 0 均为 0x6d1770）:
+  0x6d1770  mov eax, dword ptr [esp+4]     参数 1
+  0x6d1774  cmp eax, 0x11c7
+  0x6d1779  jne 0x6d17b1
+  0x6d17b1  cmp eax, 0x11c8                <- 第二比较 CONFIRMED
+  0x6d17b6  jne 0x6d17ef
+  ...(两条分支各自的门槛判定与 call)...
+  0x6d17ac  mov al, 1 / 0x6d17ae ret 8     分支 A 返回真
+  0x6d17ea  mov al, 1 / 0x6d17ec ret 8     分支 B 返回真
+  0x6d17ef  xor al, al / 0x6d17f1 ret 8    两个都是"不等"时才走这里，返回假
+"参数 1 与 0x11c7 比较、不等再与 0x11c8 比较"CONFIRMED（cmp eax,0x11c7 于 0x6d1774；cmp eax,0x11c8 于 0x6d17b1）。
+"默认路径 mov al,1; ret 8（返回真）"需修正: mov al,1; ret 8 只出现在两条 cmp 命中分支的尾部，
+  真正的 fall-through 默认路径是 0x6d17ef xor al,al; ret 8，返回假。
+0x410580 桩: 0x410580 xor al,al; 0x410582 ret 8，返回假。CONFIRMED。
+  对照: 0x410590 是 ret 4（不是 ret 8，也不是"返回假"语义，是空实现）。
+
+=== 方法学说明（可复算的最小命令）===
+以下每条命令均在本机实跑通过，输出即本报告对应数字。
+C1 (A1 + A2)  COL/vtable/CHD 计数与数组长度律:
+
+  cd /home/t628/projects/ra2-campaign-forge
+  python3 -c "
+import sys;sys.path.insert(0,'_r279')
+from common import B,TIVFT,sec_of,dw,raw_span
+def t(td):
+    if td is None or dw(td)!=TIVFT: return None
+    o=sec_of(td+8)[1]
+    if o is None: return None
+    s=B[o:o+96].split(b'\0')[0]
+    try: s=s.decode('ascii')
+    except: return None
+    return s if '.?A' in s else None
+C={}
+for sec in ('.text','.rdata','.data'):
+    b,sp=raw_span(sec)
+    for va in range(b,b+sp-0x13,4):
+        if dw(va)==0:
+            n=t(dw(va+0xc))
+            if n: C[va]=(dw(va+4),n,dw(va+0x10))
+CS=set(C);V={}
+for sec in ('.rdata','.data'):
+    b,sp=raw_span(sec)
+    for va in range(b,b+sp-4,4):
+        if dw(va) in CS and dw(va+4) is not None and 0x401000<=dw(va+4)<0x401000+0x3df38d: V[va+4]=dw(va)
+VC=set(V.values())
+H=sorted({v[2] for v in C.values() if v[2]})
+def P(ch):
+    n=dw(ch+8);a=dw(ch+0xc)
+    if not n or not a or n>4096: return None
+    r=[]
+    for i in range(n):
+        p=dw(a+4*i)
+        if not p: return None
+        r.append((t(dw(p)),dw(p+4)))
+    return None if any(x[0] is None for x in r) else r
+D={c:P(c) for c in H};N=[c for c in H if D[c]]
+print('COL',len(C),'VT',len(V),'COL_no_vt',len(CS-VC),'CHD_ptr',len(H),'CHD_nonempty',len(N),
+      'len>=2',sum(1 for c in N if len(D[c])>=2),'law',sum(1 for c in N if len(D[c])==D[c][0][1]+1),
+      'ctl_ncb',sum(1 for c in N if len(D[c])==D[c][0][1]))"
+
+  期望输出: COL 1216 VT 1214 COL_no_vt 2 CHD_ptr 954 CHD_nonempty 954 len>=2 698 law 954 ctl_ncb 0
+  （注: 此处 CHD_ptr 954 是把无 CHD 的 0x0 排除后的去重计数；仓内 955 的口径是把 0x0 也当指针计一次。）
+C2 (A3) 四类分割，低内存字节模式 + 位图边界（不要用 detail=True 整段 disasm，会 OOM）:
+  见 _r282/audit.py 中 c7_sites 段；实跑输出 dict {'i':3888,'ii':1456,'iii':341,'iv':46} total 5731 other []。
+C3 (A3 边界告警 + A4 正负控) 一次线性扫描建边界位图:
+  python3 -c "import sys;sys.path.insert(0,'_r279')
+from common import B,sec_of
+from capstone import Cs,CS_ARCH_X86,CS_MODE_32
+T=B[sec_of(0x401000)[1]:][:0x3df38d];md=Cs(CS_ARCH_X86,CS_MODE_32)
+bit=bytearray(len(T));pos=0;n=0
+while pos<len(T):
+    end=min(pos+0x10000,len(T));last=pos
+    for a,sz,mn,op in md.disasm_lite(T[pos:end],0x401000+pos):
+        bit[a-0x401000]=1;n+=1;last=a+sz-0x401000
+    pos=last if last>pos else pos+1
+print(n,sum(bit),[(hex(a),bool(bit[a-0x401000])) for a in (0x535a60,0x556510,0x4105a9,0x41bc3a,0x746209,0x604423)])"
+  期望: 1392527 1392527 [('0x535a60',False),('0x556510',False),('0x4105a9',True),('0x41bc3a',True),('0x746209',True),('0x604423',False)]
+C4 (A5) 反汇编 0x410170 并 dump CHD 0x7fb108 的 pdisp/mdisp:
+  python3 -c "import sys;sys.path.insert(0,'_r279')
+from common import B,sec_of,dw,TIVFT
+from capstone import Cs,CS_ARCH_X86,CS_MODE_32
+md=Cs(CS_ARCH_X86,CS_MODE_32)
+o=sec_of(0x410170)[1]
+for i in md.disasm(B[o:o+0x50],0x410170):
+    print(hex(i.address),i.bytes.hex(' '),i.mnemonic,i.op_str)
+    if i.mnemonic.startswith('ret'): break
+def t(td):
+    if td is None or dw(td)!=TIVFT: return None
+    o=sec_of(td+8)[1];s=B[o:o+96].split(b'\0')[0]
+    try: s=s.decode('ascii')
+    except: return None
+    return s if '.?A' in s else None
+n=dw(0x7fb108+8);a=dw(0x7fb108+0xc)
+for j in range(n):
+    p=dw(a+4*j);print('slot',j,t(dw(p)),'mdisp',dw(p+8),'ncb',dw(p+4),'pdisp',dw(p+0xc))"
+C5 (A6) 三个桩的按段出现次数 + 0x7e1f70 的槽号:
+  python3 -c "import sys,struct;sys.path.insert(0,'_r279')
+from common import B,raw_span,SECS
+for v in (0x410580,0x410590,0x4105a0):
+    p=struct.pack('<I',v)
+    print(hex(v),[(n,B[r:r+raw_span(n)[1]].count(p)) for n,_,_,r,_ in SECS])
+print('slot_0based',(0x7e1f70-0x7e1f50)//4,'slot_1based',(0x7e1f70-0x7e1f50)//4+1,'vt_slots',(0x7e1fb0-0x7e1f50)//4)"
+  期望: 0x410580 .rdata 75 .text 0；0x410590 .rdata 78 .text 0；0x4105a0 .rdata 1；
+        slot_0based 8 slot_1based 9 vt_slots 24
+C6 (A7) 槽 1 TD 直方图:
+  期望输出: slot1_count 698 distinct 299 top [('.?AUIClassFactory@@',78),('.?AVBlitter@@',57)]
+C7 (A8) 函数体与桩:
+  期望输出尾部: ... mov al, 1 / ret 8 / cmp eax, 0x11c8 / jne 0x6d17ef ... mov al, 1 / ret 8 / xor al, al / ret 8
+  桩: 0x410580 为 xor al,al ; ret 8；0x410590 为 ret 4；0x4105a0 为 4 视图构造函数。
+
+=== 未观测到 / 存疑项（如实报告）===
+1. A3 的 2 条非边界命中（0x535a60 / 0x556510）不改变四类计数，但说明"5731 条指令"这一措辞
+   应按 5729 条指令 + 2 处字节模式命中表述。建议主会话在台账里改口径或加脚注。
+2. A5 的"槽 19"疑为把 A6 的 0x7e1f70 与 A5 的 0x7e1f24 表基底混算导致；两处需分别更正。
+3. 0x410170 与 0x4101c0 / 0x4101f0 三个入口的行为差异（是否分别是默认构造、拷贝构造、析构前的重装）
+   本轮未做调用点归属分析，只确认三者的写入序列。此项留给动态或调用图任务。
+4. A1 中 CHD 指针计数存在 954/955 两种口径（是否把 CHD=0x0 计入）。本报告采用"非空 CHD=954"，
+   与主会话一致；但若有人把 0x0 计入会得到 955，属口径差异，不是违例。
+5. 本轮未复核 A1..A8 之外的任何主会话主张。

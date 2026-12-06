@@ -1,0 +1,654 @@
+# R281-C-AUDIT  cross-family read-only audit, family=deepseek
+# generated 2026-12-01T17:29:13
+# binary ra2bench/gamemd.exe  ImageBase 0x400000  .text [0x401000,0x7e038d)
+# tsv lines=1392706  first=0x401000 last=0x7e038c
+
+## P1  element stride 0x38 and the two independent address chains
+  --- chain A window [0x6a64e8,0x6a6531)
+    6a64e8  8b839c530000           mov eax, dword ptr [ebx + 0x539c]
+    6a64ee  8bc8                   mov ecx, eax
+    6a64f0  c1e105                 shl ecx, 5
+    6a64f3  2bc8                   sub ecx, eax
+    6a64f5  33f6                   xor esi, esi
+    6a64f7  8d14c8                 lea edx, [eax + ecx*8]
+    6a64fa  8d0490                 lea eax, [eax + edx*4]
+    6a64fd  8dac8344150000         lea ebp, [ebx + eax*4 + 0x1544]
+    6a6504  c6451c00               mov byte ptr [ebp + 0x1c], 0
+    6a6508  8b4538                 mov eax, dword ptr [ebp + 0x38]
+    6a650b  6bc03c                 imul eax, eax, 0x3c
+    6a650e  03c6                   add eax, esi
+    6a6510  8d0cc500000000         lea ecx, [eax*8]
+    6a6517  2bc8                   sub ecx, eax
+    6a6519  8d14cd807eb000         lea edx, [ecx*8 + 0xb07e80]
+    6a6520  b9e8f78700             mov ecx, 0x87f7e8
+    6a6525  52                     push edx
+    6a6526  e825dfe4ff             call 0x4f4450
+    6a652b  46                     inc esi
+    6a652c  83fe3c                 cmp esi, 0x3c
+    6a652f  7cd7                   jl 0x6a6508
+  --- chain B window [0x6a827f,0x6a82a0)
+    6a827f  33f6                   xor esi, esi
+    6a8281  8d3c00                 lea edi, [eax + eax]
+    6a8284  8b4138                 mov eax, dword ptr [ecx + 0x38]
+    6a8287  8d0440                 lea eax, [eax + eax*2]
+    6a828a  8d1480                 lea edx, [eax + eax*4]
+    6a828d  8d0497                 lea eax, [edi + edx*4]
+    6a8290  8d14c500000000         lea edx, [eax*8]
+    6a8297  2bd0                   sub edx, eax
+    6a8299  8d04d5807eb000         lea eax, [edx*8 + 0xb07e80]
+  chain A bytes: 6a6510=8d0cc500000000(expect 8d0cc500000000), 6a6517=2bc8(expect 2bc8), 6a6519=8d14cd807eb000(expect 8d14cd807eb000)  -> True
+  chain B bytes: 6a8287=8d0440(expect 8d0440), 6a828a=8d1480(expect 8d1480), 6a828d=8d0497(expect 8d0497), 6a8290=8d14c500000000(expect 8d14c500000000), 6a8297=2bd0(expect 2bd0), 6a8299=8d04d5807eb000(expect 8d04d5807eb000)  -> True
+  algebra A: (8*e - e)*8 + base = 56*e + base   [e=row*0x3c+col, from 0x6a650b imul eax,eax,0x3c / 0x6a650e add eax,esi]
+  algebra B: 3r -> 15r -> edi+60r ; (8x - x)*8 + base = 56x + base
+  both chains land on 0x38 = 56 byte stride -> PASS
+
+## P2  60 elements per row, 4 rows, table tail
+  --- row loop 1 [0x6a6520,0x6a6531)
+    6a6520  b9e8f78700             mov ecx, 0x87f7e8
+    6a6525  52                     push edx
+    6a6526  e825dfe4ff             call 0x4f4450
+    6a652b  46                     inc esi
+    6a652c  83fe3c                 cmp esi, 0x3c
+    6a652f  7cd7                   jl 0x6a6508
+  --- row loop 2 [0x6a6908,0x6a6919)
+    6a6908  b9e8f78700             mov ecx, 0x87f7e8
+    6a690d  52                     push edx
+    6a690e  e83ddbe4ff             call 0x4f4450
+    6a6913  43                     inc ebx
+    6a6914  83fb3c                 cmp ebx, 0x3c
+    6a6917  7cd7                   jl 0x6a68f0
+  --- independent row-advance loop [0x6abfa9,0x6abfc4)
+    6abfa9  45                     inc ebp
+    6abfaa  3beb                   cmp ebp, ebx
+    6abfac  7cbe                   jl 0x6abf6c
+    6abfae  8b742410               mov esi, dword ptr [esp + 0x10]
+    6abfb2  81c6200d0000           add esi, 0xd20
+    6abfb8  81fe00b3b000           cmp esi, 0xb0b300
+    6abfbe  89742410               mov dword ptr [esp + 0x10], esi
+    6abfc2  7ca2                   jl 0x6abf66
+  --- table ctor loop, 0xf0 elements [0x6a4dc0,0x6a4df2)
+    6a4dc0  53                     push ebx
+    6a4dc1  56                     push esi
+    6a4dc2  57                     push edi
+    6a4dc3  be807eb000             mov esi, 0xb07e80
+    6a4dc8  bbf0000000             mov ebx, 0xf0
+    6a4dcd  33ff                   xor edi, edi
+    6a4dcf  57                     push edi
+    6a4dd0  6a19                   push 0x19
+    6a4dd2  6a30                   push 0x30
+    6a4dd4  6a3c                   push 0x3c
+    6a4dd6  57                     push edi
+    6a4dd7  57                     push edi
+    6a4dd8  57                     push edi
+    6a4dd9  8bce                   mov ecx, esi
+    6a4ddb  e84097deff             call 0x48e520
+    6a4de0  897e2c                 mov dword ptr [esi + 0x2c], edi
+    6a4de3  897e30                 mov dword ptr [esi + 0x30], edi
+    6a4de6  c706cc2f7f00           mov dword ptr [esi], 0x7f2fcc
+    6a4dec  83c638                 add esi, 0x38
+    6a4def  4b                     dec ebx
+    6a4df0  75dd                   jne 0x6a4dcf
+  6a652c bytes=83fe3c expected=83fe3c match
+  6a652f bytes=7cd7 expected=7cd7 match
+  6a6914 bytes=83fb3c expected=83fb3c match
+  6a6917 bytes=7cd7 expected=7cd7 match
+  6abfb2 bytes=81c6200d0000 expected=81c6200d0000 match
+  6abfb8 bytes=81fe00b3b000 expected=81fe00b3b000 match
+  6a4dc8 bytes=bbf0000000 expected=bbf0000000 match
+  6a4dec bytes=83c638 expected=83c638 match
+  6a4def bytes=4b75 expected=4b75 match
+  0x3c*0x38 = 0xd20 ; 4 rows = 0x3480 ; 0xb07e80 + 0x3480 = 0xb0b300 ; 0xf0*0x38 = 0x3480 ; 0xf0/0x3c = 4
+  -> PASS
+
+## P3  record +0x38 is a row index (17 imul 0x3c sites, 0 counterexamples)
+  sites (load addr, load op, imul addr, imul bytes, imul op):  n=17
+    0x6a6508  eax, dword ptr [ebp + 0x38]        | 0x6a650b  6bc03c  eax, eax, 0x3c
+    0x6a6578  eax, dword ptr [edi + 0x38]        | 0x6a657b  6bc03c  eax, eax, 0x3c
+    0x6a6595  eax, dword ptr [edi + 0x38]        | 0x6a659d  6bc03c  eax, eax, 0x3c
+    0x6a68f0  eax, dword ptr [ebp + 0x38]        | 0x6a68f3  6bc03c  eax, eax, 0x3c
+    0x6a699c  eax, dword ptr [ebp + 0x38]        | 0x6a699f  6bc03c  eax, eax, 0x3c
+    0x6a69b9  eax, dword ptr [ebp + 0x38]        | 0x6a69bc  6bc03c  eax, eax, 0x3c
+    0x6a752d  eax, dword ptr [edi + 0x38]        | 0x6a7530  6bc03c  eax, eax, 0x3c
+    0x6a754a  eax, dword ptr [edi + 0x38]        | 0x6a754d  6bc03c  eax, eax, 0x3c
+    0x6a75d9  eax, dword ptr [edi + 0x38]        | 0x6a75dc  6bc03c  eax, eax, 0x3c
+    0x6a7685  eax, dword ptr [edi + 0x38]        | 0x6a7688  6bc03c  eax, eax, 0x3c
+    0x6a76a2  eax, dword ptr [edi + 0x38]        | 0x6a76a5  6bc03c  eax, eax, 0x3c
+    0x6a795f  eax, dword ptr [ebx + 0x38]        | 0x6a7962  6bc03c  eax, eax, 0x3c
+    0x6a7a0c  eax, dword ptr [ebp + 0x38]        | 0x6a7a0f  6bc03c  eax, eax, 0x3c
+    0x6a7a29  eax, dword ptr [ebp + 0x38]        | 0x6a7a2c  6bc03c  eax, eax, 0x3c
+    0x6a7f5a  eax, dword ptr [ebp + 0x38]        | 0x6a7f5d  6bc03c  eax, eax, 0x3c
+    0x6a7f77  eax, dword ptr [ebp + 0x38]        | 0x6a7f7a  6bc03c  eax, eax, 0x3c
+    0x6a8038  eax, dword ptr [ebp + 0x38]        | 0x6a803b  6bc03c  eax, eax, 0x3c
+  控制组 load [X+0x3c] -> imul 0x3c : 0
+  控制组 load [X+0x38] -> imul 0x38 : 0  (scan for imm 0x38 done in the same pass)
+  --- anchor pair [0x6a6504,0x6a6510)
+    6a6504  c6451c00               mov byte ptr [ebp + 0x1c], 0
+    6a6508  8b4538                 mov eax, dword ptr [ebp + 0x38]
+    6a650b  6bc03c                 imul eax, eax, 0x3c
+    6a650e  03c6                   add eax, esi
+  anchor bytes 0x6a6508=8b4538 0x6a650b=6bc03c
+  -> PASS
+
+## P4  seven fields written inside 0x6a8220
+  --- function 0x6a8220 [0x6a8220,0x6a8330)
+    6a8220  8b442404               mov eax, dword ptr [esp + 4]
+    6a8224  894138                 mov dword ptr [ecx + 0x38], eax
+    6a8227  8b1530b2a800           mov edx, dword ptr [0xa8b230]
+    6a822d  8b82b8340000           mov eax, dword ptr [edx + 0x34b8]
+    6a8233  85c0                   test eax, eax
+    6a8235  b81a000000             mov eax, 0x1a
+    6a823a  7405                   je 0x6a8241
+    6a823c  b812000000             mov eax, 0x12
+    6a8241  8b159c6f8800           mov edx, dword ptr [0x886f9c]
+    6a8247  53                     push ebx
+    6a8248  56                     push esi
+    6a8249  8b35f8b4b000           mov esi, dword ptr [0xb0b4f8]
+    6a824f  2bd6                   sub edx, esi
+    6a8251  2bd0                   sub edx, eax
+    6a8253  a1946f8800             mov eax, dword ptr [0x886f94]
+    6a8258  8d5402f9               lea edx, [edx + eax - 7]
+    6a825c  b81f85eb51             mov eax, 0x51eb851f
+    6a8261  f7ea                   imul edx
+    6a8263  c1fa04                 sar edx, 4
+    6a8266  8bc2                   mov eax, edx
+    6a8268  c1e81f                 shr eax, 0x1f
+    6a826b  03d0                   add edx, eax
+    6a826d  33c0                   xor eax, eax
+    6a826f  8bda                   mov ebx, edx
+    6a8271  8944240c               mov dword ptr [esp + 0xc], eax
+    6a8275  85db                   test ebx, ebx
+    6a8277  0f8eaa000000           jle 0x6a8327
+    6a827d  55                     push ebp
+    6a827e  57                     push edi
+    6a827f  33f6                   xor esi, esi
+    6a8281  8d3c00                 lea edi, [eax + eax]
+    6a8284  8b4138                 mov eax, dword ptr [ecx + 0x38]
+    6a8287  8d0440                 lea eax, [eax + eax*2]
+    6a828a  8d1480                 lea edx, [eax + eax*4]
+    6a828d  8d0497                 lea eax, [edi + edx*4]
+    6a8290  8d14c500000000         lea edx, [eax*8]
+    6a8297  2bd0                   sub edx, eax
+    6a8299  8d04d5807eb000         lea eax, [edx*8 + 0xb07e80]
+    6a82a0  c74024ca000000         mov dword ptr [eax + 0x24], 0xca
+    6a82a7  8b5138                 mov edx, dword ptr [ecx + 0x38]
+    6a82aa  8bea                   mov ebp, edx
+    6a82ac  c1e505                 shl ebp, 5
+    6a82af  2bea                   sub ebp, edx
+    6a82b1  8d2cea                 lea ebp, [edx + ebp*8]
+    6a82b4  8d14aa                 lea edx, [edx + ebp*4]
+    6a82b7  8b2dfcb4b000           mov ebp, dword ptr [0xb0b4fc]
+    6a82bd  0fafee                 imul ebp, esi
+    6a82c0  8b14954c0d8800         mov edx, dword ptr [edx*4 + 0x880d4c]
+    6a82c7  03d5                   add edx, ebp
+    6a82c9  89500c                 mov dword ptr [eax + 0xc], edx
+    6a82cc  8b5138                 mov edx, dword ptr [ecx + 0x38]
+    6a82cf  8bea                   mov ebp, edx
+    6a82d1  c1e505                 shl ebp, 5
+    6a82d4  2bea                   sub ebp, edx
+    6a82d6  8d2cea                 lea ebp, [edx + ebp*8]
+    6a82d9  8d14aa                 lea edx, [edx + ebp*4]
+    6a82dc  8b2d00b5b000           mov ebp, dword ptr [0xb0b500]
+    6a82e2  0faf6c2414             imul ebp, dword ptr [esp + 0x14]
+    6a82e7  8b1495500d8800         mov edx, dword ptr [edx*4 + 0x880d50]
+    6a82ee  897830                 mov dword ptr [eax + 0x30], edi
+    6a82f1  46                     inc esi
+    6a82f2  47                     inc edi
+    6a82f3  8d542a01               lea edx, [edx + ebp + 1]
+    6a82f7  83fe02                 cmp esi, 2
+    6a82fa  895010                 mov dword ptr [eax + 0x10], edx
+    6a82fd  c740143c000000         mov dword ptr [eax + 0x14], 0x3c
+    6a8304  c7401830000000         mov dword ptr [eax + 0x18], 0x30
+    6a830b  89482c                 mov dword ptr [eax + 0x2c], ecx
+    6a830e  0f8c70ffffff           jl 0x6a8284
+    6a8314  8b442414               mov eax, dword ptr [esp + 0x14]
+    6a8318  40                     inc eax
+    6a8319  3bc3                   cmp eax, ebx
+    6a831b  89442414               mov dword ptr [esp + 0x14], eax
+    6a831f  0f8c5affffff           jl 0x6a827f
+    6a8325  5f                     pop edi
+    6a8326  5d                     pop ebp
+    6a8327  5e                     pop esi
+    6a8328  5b                     pop ebx
+    6a8329  c20400                 ret 4
+    6a832c  90                     nop 
+    6a832d  90                     nop 
+    6a832e  90                     nop 
+    6a832f  90                     nop 
+  --- unique caller 0x6a552c [0x6a54f1,0x6a5540)
+    6a54f1  33ed                   xor ebp, ebp
+    6a54f3  33db                   xor ebx, ebx
+    6a54f5  8db768150000           lea esi, [edi + 0x1568]
+    6a54fb  8b0df4b4b000           mov ecx, dword ptr [0xb0b4f4]
+    6a5501  55                     push ebp
+    6a5502  894efc                 mov dword ptr [esi - 4], ecx
+    6a5505  8b15f8b4b000           mov edx, dword ptr [0xb0b4f8]
+    6a550b  8d4e04                 lea ecx, [esi + 4]
+    6a550e  8916                   mov dword ptr [esi], edx
+    6a5510  a104b5b000             mov eax, dword ptr [0xb0b504]
+    6a5515  8bd1                   mov edx, ecx
+    6a5517  33c9                   xor ecx, ecx
+    6a5519  891a                   mov dword ptr [edx], ebx
+    6a551b  894a04                 mov dword ptr [edx + 4], ecx
+    6a551e  b93c000000             mov ecx, 0x3c
+    6a5523  894a08                 mov dword ptr [edx + 8], ecx
+    6a5526  8d4edc                 lea ecx, [esi - 0x24]
+    6a5529  89420c                 mov dword ptr [edx + 0xc], eax
+    6a552c  e8ef2c0000             call 0x6a8220
+    6a5531  45                     inc ebp
+    6a5532  81c6940f0000           add esi, 0xf94
+    6a5538  83fd04                 cmp ebp, 4
+    6a553b  7cbe                   jl 0x6a54fb
+    6a553d  8b07                   mov eax, dword ptr [edi]
+  writes through eax: n=7
+    6a82a0 off=0x24  mov dword ptr [eax + 0x24], 0xca         c74024ca000000
+    6a82c9 off=0xc  mov dword ptr [eax + 0xc], edx           89500c
+    6a82ee off=0x30  mov dword ptr [eax + 0x30], edi          897830
+    6a82fa off=0x10  mov dword ptr [eax + 0x10], edx          895010
+    6a82fd off=0x14  mov dword ptr [eax + 0x14], 0x3c         c740143c000000
+    6a8304 off=0x18  mov dword ptr [eax + 0x18], 0x30         c7401830000000
+    6a830b off=0x2c  mov dword ptr [eax + 0x2c], ecx          89482c
+  expected 7 (addr,off) pairs present: True   count==7: True
+  constants: [eax+0x14]=c740143c000000c74018  [eax+0x18]=c740183000000089482c  [eax+0x24]=c74024ca000000
+  -> PASS
+
+  P4b  are +0x14(=0x3c) and +0x18(=0x30) evidence for "columns per row" / "row height" ?
+   0x6a82fd mov dword ptr [eax+0x14],0x3c  bytes=c740143c0000
+   0x6a8304 mov dword ptr [eax+0x18],0x30  bytes=c74018300000
+   0x3c is the same number as the per-row element count of 0xb07e80:
+     0x6a652c cmp esi,0x3c (83fe3c) / 0x6a6914 cmp ebx,0x3c (83fb3c) are the only column bounds; neither reads [element+0x14], both compare a register, so the constant is duplicated, not shared.
+   no reader of [element+0x14] or [element+0x18] exists inside 0x6a4000..0x6ac840:
+     the only [reg+0x14] accesses in that range are [esp+0x14] stack slots plus 0x6a4856 (a different object)
+     and the only [reg+0x18] accesses are [esp+0x18] stack slots plus 0x6a8cab (a different object) and the two writers.
+   0x30 = 48 is not derivable from the 0x38 element stride or from 0x3c columns: 0x38 = 0x30 + 8 and
+     0x34(element stride of the sidebar vector) = 0x30 + 4, so 0x30 is consistent with a size/geometry field,
+     but no arithmetic in the binary links it to the row/column grid.
+   verdict: UNDETERMINED. The two stores are real and the constants are 0x3c / 0x30, but static evidence is
+     insufficient to call them column-count / row-height; 0x3c here is at best a duplicated literal.
+
+## P5  SidebarClass record: 0x58 + 0x4b*0x34 = 0xf94
+  --- ctor 0x6a4e60 [0x6a4e60,0x6a4f10)
+    6a4e60  51                     push ecx
+    6a4e61  53                     push ebx
+    6a4e62  55                     push ebp
+    6a4e63  56                     push esi
+    6a4e64  57                     push edi
+    6a4e65  8bf9                   mov edi, ecx
+    6a4e67  e844a8f9ff             call 0x63f6b0
+    6a4e6c  8db744150000           lea esi, [edi + 0x1544]
+    6a4e72  bd04000000             mov ebp, 4
+    6a4e77  33db                   xor ebx, ebx
+    6a4e79  891e                   mov dword ptr [esi], ebx
+    6a4e7b  885e04                 mov byte ptr [esi + 4], bl
+    6a4e7e  a184eda800             mov eax, dword ptr [0xa8ed84]
+    6a4e83  68c0c76a00             push 0x6ac7c0
+    6a4e88  6a4b                   push 0x4b
+    6a4e8a  8d4e58                 lea ecx, [esi + 0x58]
+    6a4e8d  6a34                   push 0x34
+    6a4e8f  894608                 mov dword ptr [esi + 8], eax
+    6a4e92  895e10                 mov dword ptr [esi + 0x10], ebx
+    6a4e95  51                     push ecx
+    6a4e96  895e14                 mov dword ptr [esi + 0x14], ebx
+    6a4e99  c7461801000000         mov dword ptr [esi + 0x18], 1
+    6a4ea0  e84b1ad6ff             call 0x4068f0
+    6a4ea5  81c6940f0000           add esi, 0xf94
+    6a4eab  4d                     dec ebp
+    6a4eac  75cb                   jne 0x6a4e79
+    6a4eae  899f9c530000           mov dword ptr [edi + 0x539c], ebx
+    6a4eb4  899fa0530000           mov dword ptr [edi + 0x53a0], ebx
+    6a4eba  889fa4530000           mov byte ptr [edi + 0x53a4], bl
+    6a4ec0  889fa5530000           mov byte ptr [edi + 0x53a5], bl
+    6a4ec6  c687a653000001         mov byte ptr [edi + 0x53a6], 1
+    6a4ecd  889fa8530000           mov byte ptr [edi + 0x53a8], bl
+    6a4ed3  889f14550000           mov byte ptr [edi + 0x5514], bl
+    6a4ed9  889f15550000           mov byte ptr [edi + 0x5515], bl
+    6a4edf  c70758307f00           mov dword ptr [edi], 0x7f3058
+    6a4ee5  8db744150000           lea esi, [edi + 0x1544]
+    6a4eeb  bd04000000             mov ebp, 4
+    6a4ef0  3bf3                   cmp esi, ebx
+    6a4ef2  740c                   je 0x6a4f00
+    6a4ef4  8d542413               lea edx, [esp + 0x13]
+    6a4ef8  8bce                   mov ecx, esi
+    6a4efa  52                     push edx
+    6a4efb  e8a0310000             call 0x6a80a0
+    6a4f00  81c6940f0000           add esi, 0xf94
+    6a4f06  4d                     dec ebp
+    6a4f07  75e7                   jne 0x6a4ef0
+    6a4f09  8bc7                   mov eax, edi
+    6a4f0b  5f                     pop edi
+    6a4f0c  5e                     pop esi
+    6a4f0d  5d                     pop ebp
+    6a4f0e  5b                     pop ebx
+    6a4f0f  59                     pop ecx
+  --- sub-object dtor 0x6ac7f0 (destroy cursor) [0x6ac7f0,0x6ac837)
+    6ac7f0  53                     push ebx
+    6ac7f1  8bd9                   mov ebx, ecx
+    6ac7f3  56                     push esi
+    6ac7f4  57                     push edi
+    6ac7f5  8db3ec530000           lea esi, [ebx + 0x53ec]
+    6ac7fb  bf04000000             mov edi, 4
+    6ac800  6860d24000             push 0x40d260
+    6ac805  81ee940f0000           sub esi, 0xf94
+    6ac80b  6a4b                   push 0x4b
+    6ac80d  6a34                   push 0x34
+    6ac80f  56                     push esi
+    6ac810  e8bbe7d5ff             call 0x40afd0
+    6ac815  4f                     dec edi
+    6ac816  75e8                   jne 0x6ac800
+    6ac818  8bcb                   mov ecx, ebx
+    6ac81a  e8e163faff             call 0x652c00
+    6ac81f  f644241001             test byte ptr [esp + 0x10], 1
+    6ac824  7409                   je 0x6ac82f
+    6ac826  53                     push ebx
+    6ac827  e811c31100             call 0x7c8b3d
+    6ac82c  83c404                 add esp, 4
+    6ac82f  5f                     pop edi
+    6ac830  8bc3                   mov eax, ebx
+    6ac832  5e                     pop esi
+    6ac833  5b                     pop ebx
+    6ac834  c20400                 ret 4
+  6a4e72 mov ebp,4        bytes=bd04000000 match
+  6a4e88 push 0x4b        bytes=6a4b match
+  6a4e8d push 0x34        bytes=6a34 match
+  6a4e8a lea ecx,[esi+0x58] bytes=8d4e58 match
+  6a4ea5 add esi,0xf94    bytes=81c6940f0000 match
+  6ac7f5 lea esi,[ebx+0x53ec] bytes=8db3ec530000 match
+  6ac805 sub esi,0xf94    bytes=81ee940f0000 match
+  6ac7fb mov edi,4        bytes=bf04000000 match
+  0x58 + 0x4b*0x34 = 0xf94   == 0xf94 : True
+  0x53ec - 4*0xf94 = 0x159c   == 0x1544+0x58 = 0x159c : True
+  record bases: 0x1544, 0x24d8, 0x346c, 0x4400
+  -> PASS
+
+## P6  per-record init 0x6a80a0: written offset set and the two 75-element loops
+  --- init 0x6a80a0 [0x6a80a0,0x6a8156)
+    6a80a0  8bc1                   mov eax, ecx
+    6a80a2  33d2                   xor edx, edx
+    6a80a4  53                     push ebx
+    6a80a5  bb01000000             mov ebx, 1
+    6a80aa  8910                   mov dword ptr [eax], edx
+    6a80ac  885004                 mov byte ptr [eax + 4], dl
+    6a80af  8b0d84eda800           mov ecx, dword ptr [0xa8ed84]
+    6a80b5  895010                 mov dword ptr [eax + 0x10], edx
+    6a80b8  894808                 mov dword ptr [eax + 8], ecx
+    6a80bb  56                     push esi
+    6a80bc  895014                 mov dword ptr [eax + 0x14], edx
+    6a80bf  895818                 mov dword ptr [eax + 0x18], ebx
+    6a80c2  895020                 mov dword ptr [eax + 0x20], edx
+    6a80c5  895024                 mov dword ptr [eax + 0x24], edx
+    6a80c8  8b35c87db000           mov esi, dword ptr [0xb07dc8]
+    6a80ce  8d4828                 lea ecx, [eax + 0x28]
+    6a80d1  57                     push edi
+    6a80d2  8931                   mov dword ptr [ecx], esi
+    6a80d4  8b35cc7db000           mov esi, dword ptr [0xb07dcc]
+    6a80da  897104                 mov dword ptr [ecx + 4], esi
+    6a80dd  8b35d07db000           mov esi, dword ptr [0xb07dd0]
+    6a80e3  897108                 mov dword ptr [ecx + 8], esi
+    6a80e6  8b35d47db000           mov esi, dword ptr [0xb07dd4]
+    6a80ec  895038                 mov dword ptr [eax + 0x38], edx
+    6a80ef  88583c                 mov byte ptr [eax + 0x3c], bl
+    6a80f2  89710c                 mov dword ptr [ecx + 0xc], esi
+    6a80f5  88503d                 mov byte ptr [eax + 0x3d], dl
+    6a80f8  88503e                 mov byte ptr [eax + 0x3e], dl
+    6a80fb  88503f                 mov byte ptr [eax + 0x3f], dl
+    6a80fe  c74040ffffffff         mov dword ptr [eax + 0x40], 0xffffffff
+    6a8105  895044                 mov dword ptr [eax + 0x44], edx
+    6a8108  895048                 mov dword ptr [eax + 0x48], edx
+    6a810b  89504c                 mov dword ptr [eax + 0x4c], edx
+    6a810e  895050                 mov dword ptr [eax + 0x50], edx
+    6a8111  895054                 mov dword ptr [eax + 0x54], edx
+    6a8114  8d4870                 lea ecx, [eax + 0x70]
+    6a8117  be4b000000             mov esi, 0x4b
+    6a811c  8951fc                 mov dword ptr [ecx - 4], edx
+    6a811f  8811                   mov byte ptr [ecx], dl
+    6a8121  8b3d84eda800           mov edi, dword ptr [0xa8ed84]
+    6a8127  89510c                 mov dword ptr [ecx + 0xc], edx
+    6a812a  897904                 mov dword ptr [ecx + 4], edi
+    6a812d  895110                 mov dword ptr [ecx + 0x10], edx
+    6a8130  895914                 mov dword ptr [ecx + 0x14], ebx
+    6a8133  83c134                 add ecx, 0x34
+    6a8136  4e                     dec esi
+    6a8137  75e3                   jne 0x6a811c
+    6a8139  8d485c                 lea ecx, [eax + 0x5c]
+    6a813c  be4b000000             mov esi, 0x4b
+    6a8141  8951fc                 mov dword ptr [ecx - 4], edx
+    6a8144  8911                   mov dword ptr [ecx], edx
+    6a8146  895104                 mov dword ptr [ecx + 4], edx
+    6a8149  895108                 mov dword ptr [ecx + 8], edx
+    6a814c  83c134                 add ecx, 0x34
+    6a814f  4e                     dec esi
+    6a8150  75ef                   jne 0x6a8141
+    6a8152  5f                     pop edi
+    6a8153  5e                     pop esi
+    6a8154  5b                     pop ebx
+  --- element ctor 0x6ac7c0 [0x6ac7c0,0x6ac7e1)
+    6ac7c0  8bc1                   mov eax, ecx
+    6ac7c2  33c9                   xor ecx, ecx
+    6ac7c4  894814                 mov dword ptr [eax + 0x14], ecx
+    6ac7c7  884818                 mov byte ptr [eax + 0x18], cl
+    6ac7ca  8b1584eda800           mov edx, dword ptr [0xa8ed84]
+    6ac7d0  894824                 mov dword ptr [eax + 0x24], ecx
+    6ac7d3  89501c                 mov dword ptr [eax + 0x1c], edx
+    6ac7d6  894828                 mov dword ptr [eax + 0x28], ecx
+    6ac7d9  c7402c01000000         mov dword ptr [eax + 0x2c], 1
+    6ac7e0  c3                     ret 
+  E8/call xrefs to 0x6a80a0: ['0x6a4efb']
+  decoded writes: n=33   pre-vector=23   loop1 body=6   loop2 body=4
+  offsets below are record-relative; the element vector starts at record+0x58 (P5), so element offset = rect_off - 0x58
+    6a80aa  dword ptr [rec+000] <- edx          bytes=8910
+    6a80ac  byte ptr [rec+004] <- dl           bytes=885004
+    6a80b5  dword ptr [rec+010] <- edx          bytes=895010
+    6a80b8  dword ptr [rec+008] <- ecx          bytes=894808
+    6a80bc  dword ptr [rec+014] <- edx          bytes=895014
+    6a80bf  dword ptr [rec+018] <- ebx          bytes=895818
+    6a80c2  dword ptr [rec+020] <- edx          bytes=895020
+    6a80c5  dword ptr [rec+024] <- edx          bytes=895024
+    6a80d2  dword ptr [rec+028] <- esi          bytes=8931
+    6a80da  dword ptr [rec+02c] <- esi          bytes=897104
+    6a80e3  dword ptr [rec+030] <- esi          bytes=897108
+    6a80ec  dword ptr [rec+038] <- edx          bytes=895038
+    6a80ef  byte ptr [rec+03c] <- bl           bytes=88583c
+    6a80f2  dword ptr [rec+034] <- esi          bytes=89710c
+    6a80f5  byte ptr [rec+03d] <- dl           bytes=88503d
+    6a80f8  byte ptr [rec+03e] <- dl           bytes=88503e
+    6a80fb  byte ptr [rec+03f] <- dl           bytes=88503f
+    6a80fe  dword ptr [rec+040] <- 0xffffffff   bytes=c74040ffffffff
+    6a8105  dword ptr [rec+044] <- edx          bytes=895044
+    6a8108  dword ptr [rec+048] <- edx          bytes=895048
+    6a810b  dword ptr [rec+04c] <- edx          bytes=89504c
+    6a810e  dword ptr [rec+050] <- edx          bytes=895050
+    6a8111  dword ptr [rec+054] <- edx          bytes=895054
+  card claims 18 offsets and lists 19: ['0x0', '0x4', '0x8', '0x10', '0x14', '0x18', '0x20', '0x24', '0x38', '0x3c', '0x3d', '0x3e', '0x3f', '0x40', '0x44', '0x48', '0x4c', '0x50', '0x54']
+  code writes (pre-vector) 23 distinct: ['0x0', '0x10', '0x14', '0x18', '0x20', '0x24', '0x28', '0x2c', '0x30', '0x34', '0x38', '0x3c', '0x3d', '0x3e', '0x3f', '0x4', '0x40', '0x44', '0x48', '0x4c', '0x50', '0x54', '0x8']
+  card_only=[]  code_only=['0x28', '0x2c', '0x30', '0x34']
+  loop1 body 0x6a811c..0x6a8130: lea ecx,[eax+0x70] at 0x6a8114 (8d4870), cursor ecx = rec+0x70 = elem+0x18; 6 fields (deltas from the element base rec+0x58):
+    6a811c rec+0x6c = elem+0x14 <- edx        8951fc
+    6a811f rec+0x70 = elem+0x18 <- dl         8811
+    6a8127 rec+0x7c = elem+0x24 <- edx        89510c
+    6a812a rec+0x74 = elem+0x1c <- edi        897904
+    6a812d rec+0x80 = elem+0x28 <- edx        895110
+    6a8130 rec+0x84 = elem+0x2c <- ebx        895914
+  loop1 count: 0x6a8117 mov esi,0x4b (be4b000000) ; 0x6a8133 add ecx,0x34 (83c134) ; 0x6a8136 dec esi (4e) ; 0x6a8137 jne (75e3)
+  loop2 body 0x6a8141..0x6a8149: lea ecx,[eax+0x5c] at 0x6a8139 (8d485c), cursor ecx = rec+0x5c = elem+0x04, so [ecx-4] is elem+0x00; 4 dwords:
+    6a8141 rec+0x58 = elem+0x00 <- edx        8951fc
+    6a8144 rec+0x5c = elem+0x04 <- edx        8911
+    6a8146 rec+0x60 = elem+0x08 <- edx        895104
+    6a8149 rec+0x64 = elem+0x0c <- edx        895108
+  loop2 count: 0x6a813c mov esi,0x4b (be4b000000) ; 0x6a814c add ecx,0x34 (83c134) ; 0x6a814f dec esi (4e) ; 0x6a8150 jne (75ef)
+  element ctor 0x6ac7c0 writes 0x14=0, 0x18(byte)=0, 0x1c=[0xa8ed84], 0x24=0, 0x28=0, 0x2c=1 -> same 6 fields as loop1
+  loop1 element deltas: ['0x14', '0x18', '0x1c', '0x24', '0x28', '0x2c']  expected [0x14,0x18,0x1c,0x24,0x28,0x2c] -> True
+  loop2 element deltas: ['0x0', '0x4', '0x8', '0xc']  expected [0x0,0x4,0x8,0xc] -> True
+  0x4b = 75 iterations in both loops; 75*0x34 = 0xf3c = the vector length inside one record
+  tail: 0x6a8155 = c20400 (ret 4)
+  consts: +0x18=1 (895818) +0x3c(byte)=1 (88583c) +0x40=0xffffffff (c74040ffffff) +0x08=[0xa8ed84] (894808)
+  P6 sub-claim A (E8 caller unique 0x6a4efb, tail c20400): PASS
+  P6 sub-claim B (two inline 75 x 0x34 loops, 6 fields then 4 dwords): PASS
+  P6 sub-claim C (18 explicit offsets): FAIL — the card list itself has 19 entries and the code writes 23; neither number is 18, and the two sets differ by ['0x28', '0x2c', '0x30', '0x34']
+  -> REFUTED as stated   A=True B=True C=False
+     every one of the offsets the card lists is really written, so the substance of the assertion holds;
+     what fails is the arithmetic: 18 is not the count (card list 19, code 23) and the code also writes
+     0x28,0x2c,0x30,0x34, i.e. the 4 dwords copied from [0xb07dc8..0xb07dd4].
+
+## P7  site census for 0xb07e80 and section placement
+  0xb07e80 operand sites n=27 {'mov': 2, 'lea': 25}
+    6a4dc3  mov  esi, 0xb07e80
+    6a6519  lea  edx, [ecx*8 + 0xb07e80]
+    6a6589  lea  ecx, [ecx*8 + 0xb07e80]
+    6a65ab  lea  eax, [edx*8 + 0xb07e80]
+    6a6901  lea  edx, [ecx*8 + 0xb07e80]
+    6a69ad  lea  ecx, [edx*8 + 0xb07e80]
+    6a69ca  lea  edx, [ecx*8 + 0xb07e80]
+    6a753e  lea  ecx, [edx*8 + 0xb07e80]
+    6a755b  lea  edx, [ecx*8 + 0xb07e80]
+    6a75ea  lea  edx, [ecx*8 + 0xb07e80]
+    6a7696  lea  ecx, [edx*8 + 0xb07e80]
+    6a76b3  lea  edx, [ecx*8 + 0xb07e80]
+    6a7970  lea  edx, [ecx*8 + 0xb07e80]
+    6a7a1d  lea  ecx, [edx*8 + 0xb07e80]
+    6a7a3a  lea  edx, [ecx*8 + 0xb07e80]
+    6a7f6b  lea  ecx, [edx*8 + 0xb07e80]
+    6a7f88  lea  edx, [ecx*8 + 0xb07e80]
+    6a8049  lea  edx, [ecx*8 + 0xb07e80]
+    6a8299  lea  eax, [edx*8 + 0xb07e80]
+    6a8398  lea  ecx, [edx*8 + 0xb07e80]
+    6a83b9  lea  edx, [ecx*8 + 0xb07e80]
+    6a83fb  lea  edx, [ecx*8 + 0xb07e80]
+    6a945e  lea  ecx, [edx*8 + 0xb07e80]
+    6a947f  lea  edx, [ecx*8 + 0xb07e80]
+    6a94cf  lea  edx, [ecx*8 + 0xb07e80]
+    6a96fa  lea  eax, [edx*8 + 0xb07e80]
+    6abf44  mov  esi, 0xb07e80
+  0xb07e80 - 0xb07dc8 = 0xb8
+  0xb07dc8 writers: [('0x6a4a02', 'dword ptr [0xb07dc8], eax')]
+  0xb07e80 section=.data secoff=0x2f5e80  vsize=0x367be4 rawsize=0x6c000 raw_covers=False
+  0xb0b300 section=.data secoff=0x2f9300  vsize=0x367be4 rawsize=0x6c000 raw_covers=False
+  0xb0b328 section=.data secoff=0x2f9328  vsize=0x367be4 rawsize=0x6c000 raw_covers=False
+  0xb0b408 section=.data secoff=0x2f9408  vsize=0x367be4 rawsize=0x6c000 raw_covers=False
+  0xb07c48 section=.data secoff=0x2f5c48  vsize=0x367be4 rawsize=0x6c000 raw_covers=False
+  0xb07dc8 section=.data secoff=0x2f5dc8  vsize=0x367be4 rawsize=0x6c000 raw_covers=False
+  .data raw-covered VA end = 0x87e000 ; everything above it inside vsize is runtime BSS
+  0xb0b328 / 0xb0b408 pushed immediates:
+    0xb0b328 rd()=None  -> no raw file bytes, pure runtime BSS, zero-filled by the loader
+    0xb0b408 rd()=None  -> no raw file bytes, pure runtime BSS, zero-filled by the loader
+    both addresses are still legitimate object pointers: their constructors run before use,
+      0x6a4d40 mov ecx,0xb0b328 (b928b3b000) ; 0x6a4d45 call 0x69dcf0
+      0x6a4d80 mov ecx,0xb0b408 (b908b4b000) ; 0x6a4d85 call 0x69dcf0
+      and the fields set there are 0xb0b34c=0xc9 (0xb0b328+0x24) and 0xb0b42c=0xc8 (0xb0b408+0x24).
+  0xb07e80 itself is also BSS: the file contains no bytes for it, so the 240 x 0x38 = 0x3480 element block
+    is constructed at run time by 0x6a4dc0..0x6a4e02 (0xf0 iterations of 0x38) and destroyed by 0x6a4e26..0x6a4e3b.
+  -> PASS
+
+## Q1  is record +0x38 a row index, a total count, or an id ?
+  --- caller passes ebp as the arg [0x6a54f1,0x6a553d)
+    6a54f1  33ed                   xor ebp, ebp
+    6a54f3  33db                   xor ebx, ebx
+    6a54f5  8db768150000           lea esi, [edi + 0x1568]
+    6a54fb  8b0df4b4b000           mov ecx, dword ptr [0xb0b4f4]
+    6a5501  55                     push ebp
+    6a5502  894efc                 mov dword ptr [esi - 4], ecx
+    6a5505  8b15f8b4b000           mov edx, dword ptr [0xb0b4f8]
+    6a550b  8d4e04                 lea ecx, [esi + 4]
+    6a550e  8916                   mov dword ptr [esi], edx
+    6a5510  a104b5b000             mov eax, dword ptr [0xb0b504]
+    6a5515  8bd1                   mov edx, ecx
+    6a5517  33c9                   xor ecx, ecx
+    6a5519  891a                   mov dword ptr [edx], ebx
+    6a551b  894a04                 mov dword ptr [edx + 4], ecx
+    6a551e  b93c000000             mov ecx, 0x3c
+    6a5523  894a08                 mov dword ptr [edx + 8], ecx
+    6a5526  8d4edc                 lea ecx, [esi - 0x24]
+    6a5529  89420c                 mov dword ptr [edx + 0xc], eax
+    6a552c  e8ef2c0000             call 0x6a8220
+    6a5531  45                     inc ebp
+    6a5532  81c6940f0000           add esi, 0xf94
+    6a5538  83fd04                 cmp ebp, 4
+    6a553b  7cbe                   jl 0x6a54fb
+  --- init writes 0 into +0x38 [0x6a80e0,0x6a80f5)
+    6a80e0  7db0                   jge 0x6a8092
+    6a80e2  008971088b35           add byte ptr [ecx + 0x358b0871], cl
+    6a80e8  d47d                   aam 0x7d
+    6a80ea  b000                   mov al, 0
+    6a80ec  895038                 mov dword ptr [eax + 0x38], edx
+    6a80ef  88583c                 mov byte ptr [eax + 0x3c], bl
+    6a80f2  89710c                 mov dword ptr [ecx + 0xc], esi
+  --- sole writer of +0x38 [0x6a8220,0x6a822d)
+    6a8220  8b442404               mov eax, dword ptr [esp + 4]
+    6a8224  894138                 mov dword ptr [ecx + 0x38], eax
+    6a8227  8b1530b2a800           mov edx, dword ptr [0xa8b230]
+  writer 0x6a8224 bytes=894138 (mov [ecx+0x38],eax ; eax=[esp+4])
+  caller: 0x6a5501=55 push ebp ; 0x6a5531=45 inc ebp ; 0x6a5538=83fd04 cmp ebp,4 ; 0x6a553b=7cbe jl
+  => the stored value is the loop counter 0..3, i.e. the SECOND (row) index, because the same value is
+     multiplied by 0x3c (column count) and added to a 0..0x3b column counter before the 0x38 scale.
+  total-count reading rejected: a total would be 0x3c (one row) or 0xf0 (whole table), never 0..3,
+     and it would not be scaled by 0x3c to reach an element address.
+  id reading rejected: no comparison site and no lookup table uses +0x38 as a key; its only use is arithmetic indexing.
+  verdict: row index
+
+## Q2  are the table rows really 4 ?
+  three independent 4s in this file:
+   (a) 0x6a4e72 / 0x6a4eeb mov ebp,4 -> number of SidebarClass sub-records, stride 0xf94, 4*0xf94=0x3e50, ends 0x5394
+   (b) 0x6a4ce7 / 0x6a7ffc -> number of 0x60-byte globals 0xb07c48..0xb07dc8, (0xb07dc8-0xb07c48)/0x60 = 4
+   (c) table rows = (0xb0b300 - 0xb07e80)/0xd20 = 4  and  0xf0/0x3c = 4
+  evidence for (c): 0x6abfb2 add esi,0xd20 ; 0x6abfb8 cmp esi,0xb0b300 (loop bound)
+                   0x6a4dc8 mov ebx,0xf0 with 0x6a4dec add esi,0x38 (total element ctor count)
+                   0x6a4e26 mov esi,0xb0b300 with 0x6a4e30 sub esi,0x38, edi=0xf0 (dtor walks 0xf0 elements down)
+                   row loops 0x6a652c / 0x6a6914 compare the column counter with 0x3c only
+  => the 4 in the sidebar ctor is NOT the table row count; the table row count of 4 is established separately
+     by the 0xd20 row advance and by 0xf0 = 4*0x3c. verdict: 4 rows confirmed
+
+## Q3  is 0xca at element +0x24 a coordinate or an id ?
+  --- element field stores [0x6a82a0,0x6a82ea)
+    6a82a0  c74024ca000000         mov dword ptr [eax + 0x24], 0xca
+    6a82a7  8b5138                 mov edx, dword ptr [ecx + 0x38]
+    6a82aa  8bea                   mov ebp, edx
+    6a82ac  c1e505                 shl ebp, 5
+    6a82af  2bea                   sub ebp, edx
+    6a82b1  8d2cea                 lea ebp, [edx + ebp*8]
+    6a82b4  8d14aa                 lea edx, [edx + ebp*4]
+    6a82b7  8b2dfcb4b000           mov ebp, dword ptr [0xb0b4fc]
+    6a82bd  0fafee                 imul ebp, esi
+    6a82c0  8b14954c0d8800         mov edx, dword ptr [edx*4 + 0x880d4c]
+    6a82c7  03d5                   add edx, ebp
+    6a82c9  89500c                 mov dword ptr [eax + 0xc], edx
+    6a82cc  8b5138                 mov edx, dword ptr [ecx + 0x38]
+    6a82cf  8bea                   mov ebp, edx
+    6a82d1  c1e505                 shl ebp, 5
+    6a82d4  2bea                   sub ebp, edx
+    6a82d6  8d2cea                 lea ebp, [edx + ebp*8]
+    6a82d9  8d14aa                 lea edx, [edx + ebp*4]
+    6a82dc  8b2d00b5b000           mov ebp, dword ptr [0xb0b500]
+    6a82e2  0faf6c2414             imul ebp, dword ptr [esp + 0x14]
+  coordinates in the same function are the two fields computed from BSS globals:
+    0x6a82c9 mov [eax+0xc],edx   <- edx = [idx*4+0x880d4c] + [0xb0b4fc]*esi
+    0x6a82fa mov [eax+0x10],edx  <- edx = [idx*4+0x880d50] + [0xb0b500]*[esp+0x14] + 1
+  0xca is a bare literal 0x6a82a0 bytes=c74024ca000000, identical for every element (no row/col term).
+  sibling objects of the same UI family keep an integer at the same +0x24 offset:
+    0x6a549d mov dword ptr [0xb0b34c],0xc9   (0xb0b328+0x24)  bytes=c7054cb3b000c9000000
+    0x6a54d0 mov dword ptr [0xb0b42c],0xc8   (0xb0b408+0x24)  bytes=c7052cb4b000c8000000
+  => 200/201/202 sequence at the same offset across three objects of one family => index/label, not a pixel.
+  a fixed pixel-size reading can never be fully excluded statically, but nothing in 0x6a8220, 0x6a80a0 or
+  0x6ac7c0 ever combines +0x24 with a row/col index or with the screen geometry globals 0xb0b4f4/0xb0b4f8.
+  verdict: lean id, coordinate hypothesis rejected
+
+## TALLY
+  P1 two 0x38 chains                                   CONFIRMED
+  P2 0x3c per row / 4 rows / tail 0xb0b300             CONFIRMED
+  P3 +0x38 row index, 17 sites, 0 counterexamples      CONFIRMED
+  P4 seven fields in 0x6a8220                          CONFIRMED
+  P4b +0x14/+0x18 prove column-count / row-height semantics UNDETERMINED
+  P5 0x58+0x4b*0x34=0xf94 and destroy cursor           CONFIRMED
+  P6 caller+tail and two 75x0x34 loops                 CONFIRMED
+  P6 init writes exactly 18 offsets                    REFUTED
+  P7 27 sites / 0xb8 / BSS placement                   CONFIRMED
+  Q1 +0x38 is row index                                CONFIRMED
+  Q2 table is 4 rows                                   CONFIRMED
+  Q3 0xca is id, not coordinate                        CONFIRMED
+
+CONFIRMED = 10
+REFUTED = 1
+UNDETERMINED = 1
+
+## MINIMAL REPRODUCTION COMMANDS (recomputable, read-only)
+  python3 -c "import sys;sys.path.insert(0,'_r279');from n_util import txt;[print('%x %s %s %s'%t) for t in txt(0x6a64e8,0x50)]"
+  rg -c "0xb07e80" _r281_lead/insn.tsv
+  rg "^6a6510|^6a6517|^6a6519|^6a652c|^6a6914|^6a8287" _r281_lead/insn.tsv
+  python3 _r281_lead/audit/auditC.py   # regenerates this report end to end

@@ -1,0 +1,35 @@
+insns: 155 first: 0x7da9cd last: 0x7dab4f
+blocks (jmp targets excluded): 32 ['0x7da9cd', '0x7da9dc', '0x7da9f1', '0x7da9f6', '0x7daa0b', '0x7daa17', '0x7daa1b', '0x7daa20', '0x7daa28', '0x7daa31', '0x7daa39', '0x7daa41', '0x7daa52', '0x7daa5c', '0x7daa6d', '0x7daa6f', '0x7daa8c', '0x7daa91', '0x7daa95', '0x7daaa6', '0x7daab1', '0x7daac5', '0x7daac7', '0x7daacf', '0x7daad3', '0x7daad7', '0x7daad9', '0x7daaf1', '0x7dab01', '0x7dab07', '0x7dab1f', '0x7dab4d']
+blocks (jmp targets included): 35 ['0x7da9cd', '0x7da9dc', '0x7da9f1', '0x7da9f6', '0x7daa0b', '0x7daa17', '0x7daa1b', '0x7daa20', '0x7daa28', '0x7daa31', '0x7daa34', '0x7daa39', '0x7daa41', '0x7daa52', '0x7daa5c', '0x7daa6d', '0x7daa6f', '0x7daa8c', '0x7daa91', '0x7daa95', '0x7daaa1', '0x7daaa6', '0x7daab1', '0x7daac5', '0x7daac7', '0x7daacf', '0x7daad3', '0x7daad7', '0x7daad9', '0x7daaf1', '0x7daafc', '0x7dab01', '0x7dab07', '0x7dab1f', '0x7dab4d']
+PASS A1 blocks excluding jmp targets == 32 (measured)  | 32
+PASS A2 blocks including jmp targets > excluding (caliper difference exists)  | (32, 35)
+can reach 0x7daa31 (return -1) from 84 insns
+can reach 0x7dab4d (return 0) from 147 insns
+PASS B1 both exits are reachable from entry
+direct edge into 0x7daa31 from: ['0x7da9da', '0x7da9ef', '0x7da9f4', '0x7daa2f', '0x7daa50', '0x7daa6b', '0x7daaeb']
+PASS B2 direct edges into return -1 block == 7 (3 entry guards + narrow/wide alloc fail + widen-sync fail + shrink-realloc fail)  | ['0x7da9da', '0x7da9ef', '0x7da9f4', '0x7daa2f', '0x7daa50', '0x7daa6b', '0x7daaeb']
+PASS C1 grow realloc size = esi*4 (shl eax,2) : 0x7daab3
+PASS C2 shrink realloc size = esi*4+8 : lea eax,[esi*4+8] @0x7daad9
+PASS C3 the +8 in shrink covers the (n+1)-th pointer and the new sentinel; grow path relies on the existing sentinel slot
+PASS C4 esi at grow site == index found by 0x7dab54 (sub esi,[ebp+8] at 0x7daa6f then call, mov esi,eax @0x7daa84)
+PASS C5 grow path taken only when index<0 OR *array==0 (0x7daa8a jl / 0x7daa8c cmp [edi],0 / 0x7daa8f je)
+helper 0x7cf7bd: ins=14 bytes=43 ret=1 rets=['0x7cf7e7'] first=0x7cf7bd mov eax, dword ptr [0xb78b94]
+helper 0x7cf7e8: ins=264 bytes=811 ret=1 rets=['0x7cfb12'] first=0x7cf7e8 push ebp
+helper 0x7cffc8: ins=259 bytes=758 ret=1 rets=['0x7d02bd'] first=0x7cffc8 push ebp
+helper 0x7d0a20: ins=53 bytes=491 ret=0 rets=[] first=0x7d0a20 push ebp
+helper 0x7cd917: ins=10 bytes=37 ret=1 rets=['0x7cd93b'] first=0x7cd917 cmp dword ptr [0xb78230], 1
+helper 0x7d5ef8: ins=18 bytes=57 ret=1 rets=['0x7d5f30'] first=0x7d5ef8 mov eax, dword ptr [0xb78230]
+helper 0x7d5f31: ins=100 bytes=339 ret=1 rets=['0x7d6083'] first=0x7d5f31 push ebp
+PASS D1 0x7cd917 is the _invalid_parameter/errno setter: cmp [0xb78230],1 then 0x7d5ef8 / 0x7d5f31 / IAT 0x87c2a0
+PASS D2 0x87c2a0 static dword = 0x7cbded (handler ptr, not IAT)
+PASS D3 0x7c9430 is malloc wrapper (6 insns / 18 B, push [0xb782c4])
+PASS D4 0x7c93e8 is free wrapper: first real op pushes lock 9 then 0x7cf7bd
+PASS D5 0x7d15a0 = strlen (test ecx,3 word scan) ; 0x7d4bf0 = strcpy (push edi / mov edi,[esp+8])
+PASS E1 SetEnvironmentVariableA arg order: push ebx(value/0) then push esi(name) => name=arg1, value=arg2
+PASS E2 after Win32 call the temp buffer is freed unconditionally (0x7dab46 push esi / 0x7dab47 call 0x7c93e8)
+PASS F1 control: reachability from a bogus target in a different function is empty  | 0
+PASS F2 control: leader block count is stable when recomputed (deterministic)
+PASS F3 control: 0x7daa31 is not a jcc target (only a fall-through/je target), imm_target scans cleanly
+PASS F4 control: stats(0x7dab4b) != stats(0x7da9cd) (mid-instruction start rejected)
+
+=== SUMMARY v2: PASS=20 FAIL=0 ===

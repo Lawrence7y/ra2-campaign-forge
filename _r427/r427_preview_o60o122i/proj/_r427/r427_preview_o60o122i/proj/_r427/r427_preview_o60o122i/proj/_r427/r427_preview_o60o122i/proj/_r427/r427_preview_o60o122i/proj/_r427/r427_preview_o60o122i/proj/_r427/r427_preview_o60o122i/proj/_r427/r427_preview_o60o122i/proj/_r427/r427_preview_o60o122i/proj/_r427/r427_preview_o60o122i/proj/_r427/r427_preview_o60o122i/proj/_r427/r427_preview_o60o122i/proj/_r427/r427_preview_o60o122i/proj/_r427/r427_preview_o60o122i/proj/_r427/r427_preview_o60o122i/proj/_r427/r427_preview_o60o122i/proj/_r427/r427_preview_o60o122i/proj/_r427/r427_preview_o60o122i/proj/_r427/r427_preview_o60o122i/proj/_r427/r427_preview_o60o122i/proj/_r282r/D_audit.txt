@@ -1,0 +1,367 @@
+=== 0. 输入核验 ===
+exe              = /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+exe    sha256    = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+insn2  sha256    = a1ad61377dd9715ced6b64a34d8e4025bdb6217773d61a4eaeb8bbb3e79d840b  MATCH (card a1ad6137...9d840b)
+insn2  lines     = 1394186  MATCH
+insn addrs       = 1394186, 单调递增=True, ImageBase=0x400000
+sections         = [('.text', '0x401000', 4060045), ('.rdata', '0x7e1000', 196724), ('.data', '0x812000', 3570660), ('.rsrc', '0xb7a000', 98600), ('.detour', '0xb93000', 10008)]
+call 目标=6728 站点=68253 ; ret=31084 ; jmp rel=15006
+
+=== 1. 入口判据（正控 / 反控）===
+四种判据: S=ret/jmp+填充紧邻 H=SEH三连push(串) A=>=4B填充且前为跳转尾 F=>=4B纯填充 P=栈探测
+  正控 InitGame      0x52ba60  pad=15 pad_prev=0xc3   S=True  A=True  F=True  H=False P=True   mov eax, 0x2f30 | call 0x7ca650 | push ebx
+  正控 shutdown      0x6be176  pad=0  pad_prev=None   S=False A=False F=False H=True  P=False  push 0x10 | push 0x7cf | push 0x840e0c
+        SEH args = 0x10 / 0x7cf / 0x840e0c  file='D:\\ra2mdpost\\Startup.CPP'
+  正控 调用方           0x48ccc0  pad=8  pad_prev=0x0    S=False A=True  F=True  H=False P=False  push ebp | mov ebp, esp | mov eax, 0x1c28
+  卡片所填外层地址         0x6bb99b  pad=0  pad_prev=None   S=False A=False F=False H=False P=False  nop  | nop  | nop 
+  实际外层入口           0x6bb9a0  pad=5  pad_prev=0xff   S=False A=True  F=True  H=False P=False  push ebp | mov ebp, esp | push -1
+  MIX loader       0x530460  pad=12 pad_prev=0xc3   S=True  A=True  F=True  H=False P=False  sub esp, 0x198 | push ebx | push ebp
+  反控(须判否)          0x52c580  pad=0  pad_prev=None   S=False A=False F=False H=False P=False  cmp esi, ebx | jne 0x52c40a | mov ecx, ebp
+  反控 ret 桩         0x4068e0  pad=14 pad_prev=0xc3   S=True  A=True  F=True  H=False P=False  ret  | nop  | nop 
+  ret 桩            0x4a4ac0  pad=5  pad_prev=0x0    S=False A=True  F=True  H=False P=False  ret  | nop  | nop 
+  ctor             0x69a3b0  pad=8  pad_prev=0xc3   S=True  A=True  F=True  H=False P=False  sub esp, 0x204 | push ebx | mov ebx, ecx
+  dtor             0x69a1f0  pad=5  pad_prev=0xc3   S=True  A=True  F=True  H=False P=False  push ebx | push ebp | push esi
+  MixFile ctor     0x5b3c20  pad=2  pad_prev=0xc3   S=True  A=False F=False H=False P=False  sub esp, 0x1dc | push ebx | push esi
+  atexit1          0x40d480  pad=3  pad_prev=0xc3   S=True  A=False F=False H=False P=False  mov eax, dword ptr [0x884dac] | push ebx | xor ebx, ebx
+  atexit2          0x40d500  pad=3  pad_prev=0xc3   S=True  A=False F=False H=False P=False  mov eax, dword ptr [0x884de4] | push ebx | xor ebx, ebx
+  边界集大小: S=18123 F=15008 H=56 并集U=18410 ; fstart_U(0x48cccf)=0x48ccc0 fstart_U(0x6be2a0)=0x6be1c0
+  判据缺陷: 0x6be176 前为 ret 0x10（c2 而非 c3）且零填充 -> S 失配但 H 命中；0x48ccc0 前为跳转表尾 0x7ccb00 + 8x90 -> S 失配但 F 命中。
+  结论: 单用 S 会漏判真实入口，须 S|H|F 并集（本次审计采用并集）。
+
+=== P1：0x52ba60 Init Game 体 / ret 全表 ===
+  0x52ba60  b8302f0000             mov      eax, 0x2f30
+  0x52ba65  e8e6eb2900             call     0x7ca650
+  0x52ba6a  53                     push     ebx
+  0x52ba6b  55                     push     ebp
+  0x52ba6c  56                     push     esi
+  0x52ba6d  57                     push     edi
+  0x52ba6e  6880618200             push     0x826180
+  0x52ba73  e868aeedff             call     0x4068e0
+  0x52ba78  6840370000             push     0x3740
+  0x52ba7d  e895d32900             call     0x7c8e17
+  0x826180 = b'Init Game\n'
+  fstart_S=0x52ba60  next_boundary=0x52cb50
+  所属体内 ret 共 9 个: 52bab5 / 52baf9 / 52bb94 / 52c409 / 52c5be / 52c6bb / 52c734 / 52c9c3 / 52cb4c
+  卡片所列 8 个: 52bab5 52baf9 52bb94 52c409 52c5be 52c6bb 52c734 52c9c3 ; 0x52c9c3 之后不是填充而是指令 ->
+    0x52c9c3  c3                   ret      
+    0x52c9c4  8b1548708800         mov      edx, dword ptr [0x887048]
+    0x52c9ca  8b0de0718800         mov      ecx, dword ptr [0x8871e0]
+    0x52c9d0  52                   push     edx
+    0x52c9d1  e8da5e1400           call     0x6728b0
+  函数尾部 0x52cb3a..0x52cb50:
+    0x52cb3b  e8308f0000           call     0x535a70
+    0x52cb40  33c0                 xor      eax, eax
+    0x52cb42  5f                   pop      edi
+    0x52cb43  5e                   pop      esi
+    0x52cb44  5d                   pop      ebp
+    0x52cb45  5b                   pop      ebx
+    0x52cb46  81c4302f0000         add      esp, 0x2f30
+    0x52cb4c  c3                   ret      
+    0x52cb4d  90                   nop      
+    0x52cb4e  90                   nop      
+    0x52cb4f  90                   nop      
+    0x52cb50  f60560e9a80004       test     byte ptr [0xa8e960], 4
+  各 ret 的 eax 来源:
+    0x52bab5 <- 0x52baa8 or eax, 0xffffffff
+    0x52baf9 <- 0x52baec or eax, 0xffffffff
+    0x52bb94 <- 0x52bb87 or eax, 0xffffffff
+    0x52c409 <- 0x52c3fa mov eax, 1
+    0x52c5be <- 0x52c5b2 mov eax, ebp
+    0x52c6bb <- 0x52c6af mov eax, ebp
+    0x52c734 <- 0x52c728 mov eax, ebp
+    0x52c9c3 <- 0x52c9b7 mov eax, ebp
+    0x52cb4c <- 0x52cb40 xor eax, eax
+  ebp 置 -1 站点: ['0x52c3b0', '0x52c4b6']
+  要素: 栈探测+m串=True ; "Init Game\n"=True ; 前8个ret地址匹配=True ; 返回值来源匹配=True ; 体上界 0x52c9c3(卡片)/0x52cb4c(实测) -> 上界错=True
+
+=== P2：0x52c580 / 0x530460 调用点 ===
+  0x52c577  83f801               cmp      eax, 1
+  0x52c57a  0f8460feffff         je       0x52c3e0
+  0x52c580  3bf3                 cmp      esi, ebx
+  0x52c582  0f8582feffff         jne      0x52c40a
+  0x52c588  8bcd                 mov      ecx, ebp
+  0x52c58a  e821cbf4ff           call     0x4790b0
+  0x52c58f  68805f8200           push     0x825f80
+  0x52c594  e847a3edff           call     0x4068e0
+  0x52c599  83c404               add      esp, 4
+  0x52c59c  e8bf3e0000           call     0x530460
+  0x52c5a1  84c0                 test     al, al
+  全镜像 call 0x530460 站点 = ['0x52c59c'] ; 该地址全部字面量引用 = ['0x52c59c call']
+  要素: 0x52c580=cmp esi, ebx ; 0x530460 唯一站点=True ; 在 Init Game 体内=True
+
+=== P3：0x52c59c 调用点后续分支 ===
+  0x52c59c  e8bf3e0000           call     0x530460
+  0x52c5a1  84c0                 test     al, al
+  0x52c5a3  752e                 jne      0x52c5d3
+  0x52c5a5  68705f8200           push     0x825f70
+  0x52c5aa  e81185f7ff           call     0x4a4ac0
+  0x52c5af  83c404               add      esp, 4
+  0x52c5b2  8bc5                 mov      eax, ebp
+  0x52c5b4  5f                   pop      edi
+  0x52c5b5  5e                   pop      esi
+  0x52c5b6  5d                   pop      ebp
+  0x52c5b7  5b                   pop      ebx
+  0x52c5b8  81c4302f0000         add      esp, 0x2f30
+  0x52c5be  c3                   ret      
+  0x825f70 = b' ...Failed!!!\n'
+  [0x52c3a0,0x52c5be] 内写 ebp: ['0x52c3b0 or ebp, 0xffffffff', '0x52c401 pop ebp', '0x52c41f mov ebp, 0xa8e8e8', '0x52c477 add ebp, 4', '0x52c4b6 or ebp, 0xffffffff', '0x52c5b6 pop ebp']
+  [0x52c3a0,0x52c5a0) 内 pop ebp = ['0x52c401'] ; 条件/无条件跳转 = ['0x52c3b5 0x52c5bf', '0x52c3de 0x52c40a', '0x52c419 0x52c4c0', '0x52c47e 0x52c4b6', '0x52c4b1 0x52c424', '0x52c4cf 0x52c4f5', '0x52c4d2 0x52c512', '0x52c4ea 0x52c3e0', '0x52c4f0 0x52c580', '0x52c50c 0x52c3e0', '0x52c57a 0x52c3e0', '0x52c582 0x52c40a']
+  -> 0x52c3b0(ebp=-1) 到 0x52c59c 之间仅 0x52c401 pop ebp，而它在 0x52c3e0(eax==1) 早退分支内。
+  要素判定=True
+
+=== P4：ret 打桩桩体与 call 计数 ===
+  0x4068e0 head8=c390909090909090 head16=c3909090909090909090909090909090  call站点=1672  非call引用=NONE
+  0x4a4ac0 head8=c390909090909090 head16=c3909090909090909090909090909090  call站点=33  非call引用=NONE
+  全镜像 call 站点总=68253 ; 两桩合计=1705 (2.50%)
+  要素判定=True
+
+=== P5：Init Game 唯一调用者 / 返回值判定 ===
+  call 0x52ba60 站点=['0x48cccf'] ; 非call引用=['0x48cccf call']
+  0x48ccc0  55                   push     ebp
+  0x48ccc1  8bec                 mov      ebp, esp
+  0x48ccc3  b8281c0000           mov      eax, 0x1c28
+  0x48ccc8  e883d93300           call     0x7ca650
+  0x48cccd  53                   push     ebx
+  0x48ccce  56                   push     esi
+  0x48cccf  e88ced0900           call     0x52ba60
+  0x48ccd4  33db                 xor      ebx, ebx
+  0x48ccd6  3bc3                 cmp      eax, ebx
+  0x48ccd8  0f84b3000000         je       0x48cd91
+  0x48ccde  0f8de2020000         jge      0x48cfc6
+  0x48cce4  53                   push     ebx
+  0x48ccc0 入口: S=False F=True H=False P=False ; 判定序列 cmp@48ccd6 je@48ccd8 jge@48ccde ; ebx清零@48ccd4
+  要素判定=True（cmp/je/jge 三连，ebx=0 故 cmp 即判 eax==0；负数落到 0x48cce4 的另一错误转储）
+
+=== P6：0x48ccc0 的两处调用点与外层函数边界 ===
+  call 0x48ccc0 站点=['0x6be041', '0x6be061']
+  0x6bb990 附近（0x6bb99b 真身）:
+    0x6bb98d  5b                   pop      ebx
+    0x6bb98e  c3                   ret      
+    0x6bb98f  90                   nop      
+    0x6bb990  8b01                 mov      eax, dword ptr [ecx]
+    0x6bb992  8bd1                 mov      edx, ecx
+    0x6bb994  8b08                 mov      ecx, dword ptr [eax]
+    0x6bb996  e945d6e0ff           jmp      0x4c8fe0
+    0x6bb99b  90                   nop      
+    0x6bb99c  90                   nop      
+    0x6bb99d  90                   nop      
+    0x6bb99e  90                   nop      
+    0x6bb99f  90                   nop      
+    0x6bb9a0  55                   push     ebp
+    0x6bb9a1  8bec                 mov      ebp, esp
+    0x6bb9a3  6aff                 push     -1
+    0x6bb9a5  6818377f00           push     0x7f3718
+    0x6bb9aa  68d4c17c00           push     0x7cc1d4
+    0x6bb9af  64a100000000         mov      eax, dword ptr fs:[0]
+  0x6bb99b 入口测试: S=False F=False H=False P=False  -> 位于 nop 填充中（前一条 0x6bb990 以 jmp 0x4c8fe0 结束）
+  0x6bb9a0 入口测试: S=False F=True H=False P=False ; 边界集含 0x6bb9a0=True
+  fstart_U(0x6be041)=0x6bd8dc
+  fstart_U(0x6be061)=0x6bd8dc
+  [0x6bb9a0,0x6be176) 内 ret: ['6bbe53', '6bbed3', '6bc337', '6bd881', '6bd8a1', '6be074', '6be173'] ; 最后一个=0x6be173
+  0x6be173..0x6be182:
+    0x6be170  8be5                 mov      esp, ebp
+    0x6be172  5d                   pop      ebp
+    0x6be173  c21000               ret      0x10
+    0x6be176  6a10                 push     0x10
+    0x6be178  68cf070000           push     0x7cf
+    0x6be17d  680c0e8400           push     0x840e0c
+    0x6be182  33d2                 xor      edx, edx
+    0x6be184  b97cd58100           mov      ecx, 0x81d57c
+    0x6be189  e8d26c0700           call     0x734e60
+    0x6be18e  50                   push     eax
+    0x6be18f  68cf070000           push     0x7cf
+    0x6be194  680c0e8400           push     0x840e0c
+    0x6be199  33d2                 xor      edx, edx
+    0x6be19b  b9c80b8400           mov      ecx, 0x840bc8
+    0x6be1a0  e8bb6c0700           call     0x734e60
+  0x6bec42..0x6bec50:
+    0x6bec42  5e                   pop      esi
+    0x6bec43  5b                   pop      ebx
+    0x6bec44  e9679a0f00           jmp      0x7b86b0
+    0x6bec49  90                   nop      
+    0x6bec4a  90                   nop      
+    0x6bec4b  90                   nop      
+    0x6bec4c  90                   nop      
+    0x6bec4d  90                   nop      
+    0x6bec4e  90                   nop      
+    0x6bec4f  90                   nop      
+    0x6bec50  51                   push     ecx
+  0x6be176: S=False A=False H=True ; SEH args=(16, 1999, 8654348, 'D:\\ra2mdpost\\Startup.CPP')
+  0x840e0c = b'D:\\ra2mdpost\\Startup.CPP'
+  要素: 站点==[6be041,6be061]=True ; 同一函数(入口 0x6bb9a0)=False ; 0x6be176 为独立 SEH 入口(0x10/0x7cf/0x840e0c)=True ; 卡片入口 0x6bb99b 实为填充=True
+
+=== P7：0x884dc0 向量元素类型 ===
+  vtable 0x7edf50 COL=0x805de0 RTTI='.?AVMixFileClass@@'
+  ctor 0x5b3c20 内写 0x7edf50 的站点: ['0x5b3c52 mov dword ptr [esi], 0x7edf50']
+  0x699cce..0x699cf0（分配 0x28 + 构造 + 入向量）:
+    0x699cce  6a28                 push     0x28
+    0x699cd0  e842f11200           call     0x7c8e17
+    0x699cd5  83c404               add      esp, 4
+    0x699cd8  85c0                 test     eax, eax
+    0x699cda  0f84d3020000         je       0x699fb3
+    0x699ce0  6880698800           push     0x886980
+    0x699ce5  56                   push     esi
+    0x699ce6  8bc8                 mov      ecx, eax
+    0x699ce8  e8339ff1ff           call     0x5b3c20
+    0x699ced  8bf8                 mov      edi, eax
+    0x699cef  85ff                 test     edi, edi
+  入向量写入点 0x699d20..0x699d4c:
+    0x699d20  a1c04d8800           mov      eax, dword ptr [0x884dc0]
+    0x699d25  6a00                 push     0
+    0x699d27  51                   push     ecx
+    0x699d28  b9c04d8800           mov      ecx, 0x884dc0
+    0x699d2d  ff5008               call     dword ptr [eax + 8]
+    0x699d30  84c0                 test     al, al
+    0x699d32  7418                 je       0x699d4c
+    0x699d34  8b0dd04d8800         mov      ecx, dword ptr [0x884dd0]
+    0x699d3a  8bc1                 mov      eax, ecx
+    0x699d3c  41                   inc      ecx
+    0x699d3d  890dd04d8800         mov      dword ptr [0x884dd0], ecx
+    0x699d43  8b0dc44d8800         mov      ecx, dword ptr [0x884dc4]
+    0x699d49  893c81               mov      dword ptr [ecx + eax*4], edi
+    0x699d4c  8bfe                 mov      edi, esi
+  0x884dc0 全部引用: ['0x40d3dd mov dword ptr [0x884dc0], 0x7e1a44', '0x40d408 mov dword ptr [0x884dc0], 0x7e1a64', '0x699d20 mov eax, dword ptr [0x884dc0]', '0x699d28 mov ecx, 0x884dc0']
+  0x884dc4(数组指针) 引用: ['0x40d3c7 mov dword ptr [0x884dc4], eax', '0x40d400 mov eax, dword ptr [0x884dc4]', '0x40d427 mov dword ptr [0x884dc4], ebx', '0x699d43 mov ecx, dword ptr [0x884dc4]', '0x6be8c2 mov esi, dword ptr [0x884dc4]', '0x6be8d4 mov esi, dword ptr [0x884dc4]', '0x6be8fe mov esi, dword ptr [0x884dc4]']
+  0x884dd0(计数) 引用: ['0x40d3f1 mov dword ptr [0x884dd0], eax', '0x699cfc mov ecx, dword ptr [0x884dd0]', '0x699d34 mov ecx, dword ptr [0x884dd0]', '0x699d3d mov dword ptr [0x884dd0], ecx', '0x6be8b8 mov edx, dword ptr [0x884dd0]', '0x6be8da mov edx, dword ptr [0x884dd0]', '0x6be8e9 mov dword ptr [0x884dd0], edx', '0x6be8f8 mov edx, dword ptr [0x884dd0]']
+  0x884dd4(容量) 引用: ['0x40d3e7 mov dword ptr [0x884dd4], 0xa', '0x699d14 mov ecx, dword ptr [0x884dd4]']
+  关机体内 0x884dc0 族引用（对照 P10）:
+    0x6be8a2  8b0d6c4e8800         mov      ecx, dword ptr [0x884e6c]
+    0x6be8a8  3bcb                 cmp      ecx, ebx
+    0x6be8aa  740c                 je       0x6be8b8
+    0x6be8ac  8b01                 mov      eax, dword ptr [ecx]
+    0x6be8ae  6a01                 push     1
+    0x6be8b0  ff10                 call     dword ptr [eax]
+    0x6be8b2  891d6c4e8800         mov      dword ptr [0x884e6c], ebx
+    0x6be8b8  8b15d04d8800         mov      edx, dword ptr [0x884dd0]
+    0x6be8be  3bd3                 cmp      edx, ebx
+    0x6be8c0  7e4b                 jle      0x6be90d
+    0x6be8c2  8b35c44d8800         mov      esi, dword ptr [0x884dc4]
+    0x6be8c8  8b0e                 mov      ecx, dword ptr [esi]
+    0x6be8ca  3bcb                 cmp      ecx, ebx
+    0x6be8cc  7412                 je       0x6be8e0
+    0x6be8ce  8b11                 mov      edx, dword ptr [ecx]
+    0x6be8d0  6a01                 push     1
+    0x6be8d2  ff12                 call     dword ptr [edx]
+    0x6be8d4  8b35c44d8800         mov      esi, dword ptr [0x884dc4]
+    0x6be8da  8b15d04d8800         mov      edx, dword ptr [0x884dd0]
+    0x6be8e0  3bd3                 cmp      edx, ebx
+    0x6be8e2  7e29                 jle      0x6be90d
+    0x6be8e4  4a                   dec      edx
+    0x6be8e5  33c0                 xor      eax, eax
+    0x6be8e7  3bd3                 cmp      edx, ebx
+    0x6be8e9  8915d04d8800         mov      dword ptr [0x884dd0], edx
+    0x6be8ef  7e1c                 jle      0x6be90d
+    0x6be8f1  8b4c8604             mov      ecx, dword ptr [esi + eax*4 + 4]
+    0x6be8f5  890c86               mov      dword ptr [esi + eax*4], ecx
+    0x6be8f8  8b15d04d8800         mov      edx, dword ptr [0x884dd0]
+    0x6be8fe  8b35c44d8800         mov      esi, dword ptr [0x884dc4]
+    0x6be904  40                   inc      eax
+    0x6be905  3bc2                 cmp      eax, edx
+    0x6be907  7ce8                 jl       0x6be8f1
+    0x6be909  3bd3                 cmp      edx, ebx
+    0x6be90b  7fbb                 jg       0x6be8c8
+    0x6be90d  8b0d644e8800         mov      ecx, dword ptr [0x884e64]
+    0x6be913  3bcb                 cmp      ecx, ebx
+    0x6be915  740c                 je       0x6be923
+    0x6be917  8b11                 mov      edx, dword ptr [ecx]
+    0x6be919  6a01                 push     1
+    0x6be91b  ff12                 call     dword ptr [edx]
+    0x6be91d  891d644e8800         mov      dword ptr [0x884e64], ebx
+  0x7e1a44 RTTI='.?AV?$DynamicVectorClass@PAVMixFileClass@@@@'
+  0x7e1a64 RTTI='.?AV?$VectorClass@PAVMixFileClass@@@@'
+  0x7edf50 对象大小: push 0x28 @0x699cce=True ; 元素寻址 = dword [ecx+eax*4] @0x699d49 -> 4B/元素
+  数组指针被写入的站点(应为初始化): [] ; 元素写入仅 0x699d49=True
+  要素判定=True
+
+=== P8：vtable 名与 +0x1a4 写入/复位 ===
+  0x7f1294 RTTI='.?AV?$VectorClass@VWstring@@@@'
+  0x7f12b4 RTTI='.?AV?$DynamicVectorClass@VWstring@@@@'
+  ctor 0x69a3b0 内:
+    0x69a3bc  8dab88010000           lea      ebp, [ebx + 0x188]
+    0x69a3c2  6a00                   push     0
+    0x69a3c4  6a00                   push     0
+    0x69a3c6  8bcd                   mov      ecx, ebp
+    0x69a3c8  e8a3330000             call     0x69d770
+    0x69a3cd  8db3a4010000           lea      esi, [ebx + 0x1a4]
+    0x69a3d3  bf0a000000             mov      edi, 0xa
+    0x69a3d8  6a00                   push     0
+    0x69a3da  6a00                   push     0
+    0x69a3dc  8bce                   mov      ecx, esi
+    0x69a3de  897d14                 mov      dword ptr [ebp + 0x14], edi
+    0x69a3e1  c7451000000000         mov      dword ptr [ebp + 0x10], 0
+    0x69a3e8  c74500d4127f00         mov      dword ptr [ebp], 0x7f12d4
+    0x69a3ef  e8cc330000             call     0x69d7c0
+    0x69a3f4  897e14                 mov      dword ptr [esi + 0x14], edi
+    0x69a3f7  c706b4127f00           mov      dword ptr [esi], 0x7f12b4
+    0x69a3fd  c7461000000000         mov      dword ptr [esi + 0x10], 0
+    0x69a404  bfe4f38300             mov      edi, 0x83f3e4
+    0x69a409  83c9ff                 or       ecx, 0xffffffff
+    0x69a40c  33c0                   xor      eax, eax
+    0x69a40e  66c7030000             mov      word ptr [ebx], 0
+  dtor 0x69a1f0 内:
+    0x69a1f0  53                     push     ebx
+    0x69a1f1  55                     push     ebp
+    0x69a1f2  56                     push     esi
+    0x69a1f3  57                     push     edi
+    0x69a1f4  8bf9                   mov      edi, ecx
+    0x69a1f6  33db                   xor      ebx, ebx
+    0x69a1f8  33ed                   xor      ebp, ebp
+    0x69a1fa  399fa0060000           cmp      dword ptr [edi + 0x6a0], ebx
+    0x69a200  7e69                   jle      0x69a26b
+    0x69a202  8b8794060000           mov      eax, dword ptr [edi + 0x694]
+    0x69a208  8b34a8                 mov      esi, dword ptr [eax + ebp*4]
+    0x69a20b  3bf3                   cmp      esi, ebx
+    0x69a20d  7451                   je       0x69a260
+    0x69a20f  8d8ea4010000           lea      ecx, [esi + 0x1a4]
+    0x69a215  c70194127f00           mov      dword ptr [ecx], 0x7f1294
+    0x69a21b  e8e0280000             call     0x69cb00
+    0x69a220  8b868c010000           mov      eax, dword ptr [esi + 0x18c]
+    0x69a226  c7868801000074127f00   mov      dword ptr [esi + 0x188], 0x7f1274
+    0x69a230  3bc3                   cmp      eax, ebx
+    0x69a232  7417                   je       0x69a24b
+  ctor 内 0x7f12b4 写=['0x69a3f7 mov dword ptr [esi], 0x7f12b4'] ; dtor 内 0x7f1294 写=['0x69a215 mov dword ptr [ecx], 0x7f1294']
+  ctor 内 +0x188 写 & RTTI: 0x7f12d4 -> '.?AV?$TypeList@W4DiskID@@@@'
+  要素: 两名匹配=True ; ctor 经 lea esi,[ebx+0x1a4] 后 [esi]=0x7f12b4(站点 ['69a3f7']) ; dtor 经 lea ecx,[esi+0x1a4] 后 [ecx]=0x7f1294(站点 ['69a215']) -> 初值非 0x7f1294
+
+=== P9：0x699980 的 0x1bc 对象偏移 0 ===
+  push 0x1bc 全镜像站点: ['0x699a57(fstart=0x699980)', '0x699ba8(fstart=0x699980)', '0x699e38(fstart=0x699980)']
+  0x699980 体内 push 0x1bc 站点: ['0x699a57', '0x699ba8', '0x699e38']
+  call 0x69a3b0 站点: ['0x699a77', '0x699bc8', '0x699e5c']
+  ctor 体内对 [ebx] 的写:
+    0x69a40e  66c7030000             mov      word ptr [ebx], 0
+  ctor 体内全部 0x7e/0x7f 常量写（子对象 vptr）:
+    0x69a3e8  c74500d4127f00                 dword ptr [ebp], 0x7f12d4
+    0x69a3f7  c706b4127f00                   dword ptr [esi], 0x7f12b4
+    0x69a834  c78424c8000000fc1a7e00         dword ptr [esp + 0xc8], 0x7e1afc
+    0x69a861  c78424c4000000f41a7e00         dword ptr [esp + 0xc4], 0x7e1af4
+    0x69a874  c744242cf0617e00               dword ptr [esp + 0x2c], 0x7e61f0
+    0x69a893  c7442430e0617e00               dword ptr [esp + 0x30], 0x7e61e0
+    0x69a93e  c7442450b0167e00               dword ptr [esp + 0x50], 0x7e16b0
+    0x69a956  c744245068167e00               dword ptr [esp + 0x50], 0x7e1668
+  ctor 体指令数=425, 上界=0x69a980
+  要素: 0x1bc 分配在本体内=True ; ctor 首 dword[ebx] vptr 写=0 ; word[ebx] 清零@0x69a40e=True
+
+=== P10：关机函数内零引用 + atexit 体 ===
+  关机体 0x6be176..0x6bec44 指令数=826 ; fstart_U(0x6be2a0)=0x6be1c0（S 判据会误并到 0x6bb9a0，故此处按 HRESULT 收尾 jmp 0x7b86b0 定界）
+    0x884da8 全镜像引用=6 关机体引用=0 ; 站点=['0x40d45d mov', '0x40d488 mov', '0x5308a3 mov', '0x5308ad mov', '0x5309e2 mov', '0x5309ec mov']
+    0x884de0 全镜像引用=6 关机体引用=0 ; 站点=['0x40d4dd mov', '0x40d508 mov', '0x530ffd mov', '0x531007 mov', '0x531128 mov', '0x531132 mov']
+    0x884db8 全镜像引用=7 关机体引用=0 ; 站点=['0x40d471 mov', '0x530881 mov', '0x5308b9 mov', '0x5308c2 mov', '0x5309c0 mov', '0x5309f8 mov', '0x530a01 mov']
+    0x884df0 全镜像引用=7 关机体引用=0 ; 站点=['0x40d4f1 mov', '0x530fdb mov', '0x531013 mov', '0x53101c mov', '0x531106 mov', '0x53113e mov', '0x531147 mov']
+  atexit1(0x40d480): 21 条, call=['0x40d49f->0x7c8b3d'], 间接call=NONE, 回跳=NONE
+  atexit2(0x40d500): 21 条, call=['0x40d51f->0x7c8b3d'], 间接call=NONE, 回跳=NONE
+  要素判定=True（注意：0x884dc0 族在关机体 0x6be8a0.. 有引用，与本条无关）
+
+=== 判定表 ===
+| 编号 | 判定 | 关键数字 |
+|---|---|---|
+| P1 | REFUTED | 栈探测+"Init Game\n"+8 ret 地址+返回值来源全对；体上界应为 0x52cb4c，ret 共 9 个（漏 0x52cb4c，xor eax,eax 返回 0） |
+| P2 | CONFIRMED | 0x52c580=cmp esi,ebx；call 0x530460 唯一站点 0x52c59c |
+| P3 | CONFIRMED | test al,al@52c5a1 / jne 0x52c5d3 / push 0x825f70" ...Failed!!!\n" / mov eax,ebp@52c5b2 / ret@52c5be；ebp=-1 于 0x52c3b0(或 0x52c4b6)，0x52c59c 处 ebp 未回弹 -> 返回 0xffffffff（非 0 亦非 1） |
+| P4 | CONFIRMED | 两桩 head8=c390909090909090；call 0x4068e0=1672、call 0x4a4ac0=33（全镜像 call 68253） |
+| P5 | CONFIRMED | call 0x52ba60 唯一 0x48cccf；ebx=0；cmp eax,ebx@48ccd6→je 48cd91@48ccd8、jge 48cfc6@48ccde |
+| P6 | REFUTED① | call 0x48ccc0 仅 0x6be041/0x6be061，同属 0x6bb9a0 体（末尾 ret 0x10@0x6be173→jmp 0x7b86b0@0x6bec44）；0x6be176 独立 SEH 入口 push 0x10/0x7cf/0x840e0c 成立 |
+| P7 | CONFIRMED | 0x7edf50=AVMixFileClass@@；0x7e1a44=DynamicVectorClass<MixFileClass*>；0x7e1a64=VectorClass<MixFileClass*>；push 0x28@699cce；ctor@699ce8；写元素@699d49（4B/元素） |
+| P8 | CONFIRMED | 0x7f1294=VectorClass<WString>、0x7f12b4=DynamicVectorClass<WString>；ctor [ebx+0x1a4]=0x7f12b4@69a3f7；dtor [esi+0x1a4]=0x7f1294@69a215 |
+| P9 | CONFIRMED | 0x1bc 对象共 3 次 new（push 0x1bc@699a57/699ba8/699e38，ctor 调用@699a77/699bc8/699e5c）；ctor 体内唯一 [ebx] 写=mov word ptr [ebx],0@69a40e；vptr 仅写 +0x188(0x7f12d4)/+0x1a4(0x7f12b4)，偏移 0 无 vptr |
+| P10 | CONFIRMED | 关机体 826 条内 4 地址引用=0；atexit 各 1 次 call 0x7c8b3d（40d49f/40d51f），无回跳、无间接 call |
+① 0x6bb99b 落在 nop 填充内，真实入口 0x6bb9a0（差 5 字节）；结构与"0x6be176 非续接"结论成立。

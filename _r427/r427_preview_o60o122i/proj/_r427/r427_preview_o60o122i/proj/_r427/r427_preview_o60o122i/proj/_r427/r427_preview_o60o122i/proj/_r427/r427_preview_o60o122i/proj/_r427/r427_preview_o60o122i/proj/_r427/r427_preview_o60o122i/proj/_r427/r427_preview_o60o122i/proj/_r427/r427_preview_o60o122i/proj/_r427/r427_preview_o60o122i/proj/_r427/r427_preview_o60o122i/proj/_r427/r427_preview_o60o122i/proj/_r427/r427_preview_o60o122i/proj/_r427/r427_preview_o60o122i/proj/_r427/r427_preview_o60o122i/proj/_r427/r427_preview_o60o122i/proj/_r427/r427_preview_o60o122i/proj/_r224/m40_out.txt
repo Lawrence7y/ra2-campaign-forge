@@ -1,0 +1,30 @@
+PASS S0 sha256 
+=== 每个目标的前驱字节：若为 ret(0xC3)/int3(0xCC)/nop(0x90) 则 M2 的 ret-fallthrough 就是伪影 ===
+   0x007bf220 前驱=0x90 (nop)  密封=True
+   0x007c39c0 前驱=0x90 (nop)  密封=True
+   0x007c3d60 前驱=0x90 (nop)  密封=True
+   0x007c3eb0 前驱=0x90 (nop)  密封=True
+   0x007c4260 前驱=0x90 (nop)  密封=True
+   0x007c43a0 前驱=0x90 (nop)  密封=True
+   0x007c4730 前驱=0x90 (nop)  密封=True
+   0x007c4b80 前驱=0x90 (nop)  密封=True
+   0x007c4f90 前驱=0x90 (nop)  密封=True
+   0x007c53a0 前驱=0x90 (nop)  密封=True
+   0x007c57d0 前驱=0x90 (nop)  密封=True
+   0x007c6d40 前驱=0xcc (int3)  密封=True
+   0x007c6dd6 前驱=0xc3 (ret)  密封=True
+   0x007c6e94 前驱=0xc3 (ret)  密封=True
+   0x007c6fc8 前驱=0xc3 (ret)  密封=True
+PASS A1 15/15 目标前驱都是 ret/int3/nop 填充（M2 可达必为伪影） 15/15
+
+=== 直接证明：0x7c6fc8 的唯一前驱是 0x7c6fc7 = c3 ret ===
+PASS A2 0x7c6fc7 = ret（故 0x7c6fc8 只能被跳转/调用进入，不能落穿进入） ret
+
+=== 结论 ===
+   审计员 #591 最终独立复现 M0 结论：15/15 命中 0（其 y_audit_p8.txt）
+   其早前 'M2 ret_fallthrough' 报出的 14~15 个'可达'是**模型伪影**：
+   这些目标的前驱是 ret/nop 填充，ret 之后不存在合法控制流；把 ret 当落穿即等于
+   把函数末尾的填充区当成可执行代码，不是真实路径。
+   故主会话 M0（call 跟入 + 表展开 + ret 终止）结论成立，审计员已自撤回早前反例。
+
+FAIL count: 0 []

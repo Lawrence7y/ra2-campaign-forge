@@ -1,0 +1,70 @@
+A stats 0x7da9cd: 155 391 1 ['0x7daa38']
+PASS A1 0x7da9cd = 155 insns / 391 bytes / 1 ret @ 0x7daa38
+PASS A2 entry guard arg1==0 -> je 0x7daa31 (0x7da9d7 cmp [ebp+8],edi ; edi zeroed 0x7da9d5)
+PASS A3 '=' separator: 0x7da9dc push 0x3d then call 0x7dc378 (strchr)
+PASS A4 strchr==NULL -> 0x7daa31 ; strchr==arg1 -> 0x7daa31 (empty name)
+PASS A5 exit -1 block: 0x7daa31 or eax,-1 (83c8ff, 3 B) ; exit 0 block: 0x7dab4d xor eax,eax (33c0, 2 B)
+PASS A6 empty-value flag: 0x7da9fd cmp byte [esi+1],bl / 0x7daa00 sete bl (empty iff name='=' <END>)
+PASS B1 COW: 0x7daa03 cmp eax,[0xb781e8] / jne 0x7daa17 ; 0x7daa0c call 0x7dabac ; 0x7daa12 store [0xb781e4]
+B refs 0xb781e8: ['0x7daa05'] | 0xb781e4: 11 | 0xb781ec: 5
+PASS B2 refs: 0xb781e8 ==1 (@0x7daa05 disp), 0xb781e4 ==11, 0xb781ec ==5
+PASS B3 lazy init narrow: 0x7daa41 push 4 / call 0x7c9430 / 0x7daa52 mov [eax],edi / 0x7daa4b store 0xb781e4 (disp @0x7daa4c)
+PASS B4 lazy init wide: 0x7daa5c push 4 (6a04) / call 0x7c9430 / 0x7daa6d mov [eax],edi / 0x7daa66 store 0xb781ec
+PASS B5 0x7d461e is reached only when arg2(=delete flag)!=0 or wide array already live
+PASS C1 0x7dab54 = 35 insns / 88 bytes / 1 ret @ 0x7dab9e
+PASS C2 0x7dab54 reads 0xb781e4 twice (0x7dab55 load, 0x7dab91 / 0x7daba1 sub)
+PASS C3 match uses 0x7d45df 7-arg comparator at 0x7dab6c, then [entry+namelen]=='=' or NUL (0x3d / test al,al)
+PASS C4 miss returns negative: 0x7dab8f sub eax,[0xb781e4] / sar eax,2 / 0x7dab9a neg eax
+PASS D1 delete: free hit entry (0x7daa9b call 0x7c93e8) then shift left (0x7daaa6 mov eax,[edi+4] / 0x7daaaa mov [edi],eax)
+PASS D2 overwrite: 0x7daac7 mov eax,[ebp+8] / 0x7daaca mov [edi+esi*4],eax (no strdup)
+PASS D3 shrink/append: 0x7daad5 jge / 0x7daad7 neg esi ; size = esi*4+8 (8d04b508000000)
+PASS D4 shrink success writes [eax+esi*4]=arg1, [eax+esi*4+4]=0, stores 0xb781e4
+PASS D5 grow size is esi*4 (not +8): 0x7daab3 shl eax,2 after 0x7daab1 mov eax,esi ; realloc args (old=[ebp-4], esi*4)
+PASS D6 grow path falls through to Win32 sync even on realloc failure (0x7daac3 je 0x7dab01) and on success jmp 0x7dab01
+PASS E1 sync gated by [ebp+0xc]!=0: 0x7dab01 cmp / 0x7dab05 je 0x7dab4d
+PASS E2 alloc strlen+2: 0x7dab0a call 0x7d15a0 then inc eax twice then call 0x7c9430
+PASS E3 0x7dab23 call 0x7d4bf0 = strcpy(dest,src) with push order src=arg1 then dest
+PASS E4 '=' -> NUL: 0x7dab2b sub eax,[ebp+8] / 0x7dab2f add eax,[ebp-8] / 0x7dab32 and byte [eax],0 / 0x7dab35 inc eax
+PASS E5 empty->NULL: 0x7dab36 neg ebx / 0x7dab38 sbb ebx,ebx / 0x7dab3a not ebx / 0x7dab3c and ebx,eax
+PASS E6 SetEnvironmentVariableA via IAT 0x7e132c with (name,value) push order; then free buffer 0x7c93e8
+PASS E7 tail: 0x7dab4d xor eax,eax / 0x7dab4f jmp 0x7daa34 (e9 e0 fe ff ff) => putenv returns 0 on success
+F calls: [('0x7da9e1', '0x7dc378'), ('0x7daa0c', '0x7dabac'), ('0x7daa28', '0x7d461e'), ('0x7daa43', '0x7c9430'), ('0x7daa5e', '0x7c9430'), ('0x7daa7f', '0x7dab54'), ('0x7daa9b', '0x7c93e8'), ('0x7daaba', '0x7d0f45'), ('0x7daae2', '0x7d0f45'), ('0x7dab0a', '0x7d15a0'), ('0x7dab12', '0x7c9430'), ('0x7dab23', '0x7d4bf0'), ('0x7dab40', 'dword ptr [0x7e132c]'), ('0x7dab47', '0x7c93e8')]
+PASS F1 14 calls total
+PASS F2 distinct direct targets 9: strchr/strcmp-w/malloc(3)/indexfind/free(2)/realloc(2)/strlen/strcpy
+PASS F3 the 14th call is IAT indirect SetEnvironmentVariableA (0x7e132c)
+PASS G1 0x7dabac = 49 insns / 103 bytes / 2 ret (0x7dabba, 0x7dac12)
+PASS G2 NULL fast-exit returns 0: 0x7dabb5 jne / 0x7dabb7 xor eax,eax / 0x7dabb9 pop edi / 0x7dabba ret
+PASS G3 count loop includes sentinel read: 0x7dabc3 mov edx,[eax] / 0x7dabc5 inc ecx / 0x7dabc9 test edx,edx / 0x7dabcb jne
+PASS G4 alloc size ecx*4+4 (8d048d04000000) at 0x7dabcf
+PASS G5 alloc failure sets errno 9 then continues with ebp=0 -> write to NULL-or-0: call 0x7cd917 with push 9
+PASS G6 per-entry strdup 0x7d5408 and sentinel store 0x7dac09 and dword 0; return ebp
+PASS G7 0x7d5408 strdup = 23 insns / 43 bytes / 2 ret ; uses 0x7d15a0 + 0x7c9430 + 0x7d4bf0
+PASS G8 0x7d5408 E8 callers == 35  | 35
+PASS H1 0x7dc378 = 62 insns / 151 bytes / 1 ret @ 0x7dc40e
+PASS H2 fast path when [0xb7885c]==0 -> 0x7caf30 ; slow path lock id 0x19
+PASS H3 lead-byte test: 0x7dc3ac test byte [eax+0xb78961],4 (f6806189b70004)
+PASS H4 match returns esi-1 (0x7dc3ee lea eax,[esi-1]) ; miss returns 0 (0x7dc3e2 xor eax,eax)
+PASS H5 every exit path unlocks with push 0x19 + call 0x7cda56 (3 sites)
+PASS I1 0x7d0f45 = 125 insns / 312 bytes / 1 ret @ 0x7d107c
+PASS I2 arg1==0 -> malloc(0x7c9430)(arg2) ; arg2==0 -> free(0x7c93e8)(arg1) and return 0
+PASS I3 upper bound reject: 0x7d0f77 cmp esi,-0x20 (83fee0) / 0x7d0f7a ja 0x7d1059
+PASS I4 16-byte align: 0x7d0feb add esi,0xf (83c60f) / 0x7d0fee and esi,0xfffffff0 (83e6f0)
+PASS I5 grow path: HeapAlloc([0xb78b9c],0,esi) then copy + free; IAT 0x7e1278 == HeapAlloc
+PASS I6 small-realloc fast path compares esi against [0x87c584] (=0x3f8 = 1016) at 0x7d0f9a and calls 0x7cffc8
+J 0xb781e4 in-body writes: ['0x7daa12', '0x7daa4b', '0x7daafc'] reads: ['0x7da9f6', '0x7daa72']
+PASS J1 0xb781e4 in-body writes exactly 3 (0x7daa12 COW flush / 0x7daa4b lazy init / 0x7daafc realloc flush)
+PASS J2 0xb781e4 in-body reads exactly 2 (0x7da9f6 COW cmp load / 0x7daa72 reload into edi); 0x7dab55 is in 0x7dab54 body
+PASS J3 0xb781ec is read-only inside 0x7d461e (no store in widen sync)
+PASS K1 0x7d461e = 58 insns / 110 bytes / 1 ret @ 0x7d4686
+PASS K2 two WideCharToMultiByte calls at 0x7d4641 and 0x7d4663 (indirect via ebx = [0x7e124c])
+PASS K3 per-entry putenv core call at 0x7d466e ; return -1 at 0x7d4687 ; return 0 at 0x7d467f
+PASS L1 regression: 0x7d1311 = 46 insns / 117 bytes / 2 ret (0x7d137c, 0x7d1385)
+PASS L2 fast path bound: lea ecx,[eax+1] / cmp ecx,0x100 / ja 0x7d132f ; table [0x87c590]
+PASS L3 slow path call 0x7d9729 with 7 pushed dwords (push 1,&buf,1|2,&out[ebp+0xa],0,0,1) then add esp,0x1c
+PASS L4 0x7d9729 = 117 insns / 329 bytes / 1 ret @ 0x7d9871 and has SEH frame
+PASS M1 control: refs_dword(0xb70000) == []
+PASS M2 control: stats(0x7da9ce) differs from stats(0x7da9cd) in insns  | (154, 155)
+PASS M3 control: find_e8_calls_all_text(0x7d7d0e) == 0 callers (uncalled stub)
+PASS M4 control: 0x7dab4f is jmp (not push/mov) and its 5 bytes are e9 e0 fe ff ff
+
+=== SUMMARY: PASS=64 FAIL=0 ===

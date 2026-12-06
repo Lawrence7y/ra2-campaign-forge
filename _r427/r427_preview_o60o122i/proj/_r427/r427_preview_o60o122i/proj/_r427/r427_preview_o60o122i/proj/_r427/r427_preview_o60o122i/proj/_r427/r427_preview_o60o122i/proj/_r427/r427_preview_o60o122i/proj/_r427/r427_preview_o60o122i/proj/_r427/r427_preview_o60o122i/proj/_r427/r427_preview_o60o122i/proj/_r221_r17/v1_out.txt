@@ -1,0 +1,49 @@
+leap   table 0x87d57c: [0, -1, 30, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+nonleap table 0x87d5b0: [365, -1, 30, 58, 89, 119, 150, 180, 211, 242, 272, 303, 333]
+PASS A1 both tables idx1 == -1 (month 1-based, idx0 unused)
+PASS A2 leap tab[m]+1 == 0-based yday of (m,1) for m=1..12 (1992,1996)
+PASS A3 nonleap tab[m]+1 == 0-based yday of (m,1) for m=1..12 (1990,1991)
+PASS A4 0x87d580+4m == tab[m+1] == 0-based yday of month-end (m=1..11 in leap table)
+PASS A5 0x7d5190 and [ebp+0x10],3 / 0x7d5196 jne => (year&3)==0 picks 0x87d57c
+PASS A6 0x7d51b1 imul edx,edx,0x16d (365) / 0x7d51c4 lea eax,[edx+edi-0x63db] (7B, imm32=0xffff9c25)
+PASS A7 0x7d51c0 push 7 / 0x7d51cd idiv edi (divisor 7)
+PASS A8 polarity: 0x7d51d6 jg 0x7d51e6 (no -7 branch taken) ; 0x7d51e0 lea ecx,[ecx+eax-7] | ecx, [ecx + eax - 7]
+PASS A9 nth=[ebp+0x18] wday=[ebp+0x1c] day=[ebp+0x20]
+PASS A10 nth==5 clamp reads 0x87d580 (next month end)
+PASS A11 rulemode: 0x7d517b cmp [ebp+0xc],1 / 0x7d5184 jne 0x7d5213
+PASS A12 cache slot selector: 0x7d522e cmp [ebp+8],1 / jne 0x7d525f
+PASS A13 arg1==1 writes 0x87cafc/0x87caf8/0x87cb00
+PASS A14 else writes 0x87cb0c/0x87cb10/0x87cb08
+PASS A15 ms formula ((h*60+mi)*60+s)*1000+ms in arg1==1 path
+PASS A16 else path adds [0x87ca68] before seconds (DST ms = std ms + bias)
+PASS A17 0x5265c00 = 86400000 normalization after jns
+PASS A18 0x7d5178 stats 101/320/1 ret@0x7d52b7 (CFG, entry)==(linear)==(stats)
+PASS B1 r == weekday(0=Sun) of month-1st: 1970..2099 全 1560 点 0 失配（1970 前 v<0 走 idiv 截断余为负，另一支路）
+PASS B1b 1970 前（v<0）r 取负余数，需 %7 归一；该域等价成立（asm 未做归一，属 tm_year<70 运行域外） | negmismatch=710 normfix=True
+PASS B2 HARD 1990..2006 34 点（4月第1周日/10月末周日）全中 | 34 PASS / 0 FAIL []
+PASS B3 规则表是编译期写死的旧美国规则（4月第1周日 / 10月末周日）：2007..2030 共 24 年，起止两阈值相对现行美国规则全部错位（起 +21/+28 天，止 -7 天恒定） | [(2007, 21, -7), (2008, 28, -7), (2009, 28, -7)]
+PASS C1 反控 极性互换：1990..2006 start 失配 17/17
+PASS C2 反控 去掉 nth==5 钳位后失配年份非空 | [1990, 1991, 1992, 1996, 1997, 1998, 2001, 2002]
+PASS C3 反控 表选择互换 ⇒ 平闰判定错 | 17
+call1 pushes: [(8212694, 'edi'), (8212695, 'edi'), (8212696, 'edi'), (8212697, '2'), (8212699, 'edi'), (8212700, 'edi'), (8212701, 'ebx'), (8212702, '4'), (8212704, 'eax'), (8212705, 'ebx'), (8212706, 'ebx')]
+call1 args(a1..): ['ebx', 'ebx', 'eax', '4', 'ebx', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+call2 pushes: [(8212712, 'edi'), (8212713, 'edi'), (8212714, 'edi'), (8212715, '2'), (8212717, 'edi'), (8212718, 'edi'), (8212719, '5'), (8212721, '0xa'), (8212723, 'dword ptr [esi + 0x14]'), (8212726, 'ebx'), (8212727, 'edi')]
+call2 args(a1..): ['edi', 'ebx', 'dword ptr [esi + 0x14]', '0xa', '5', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS D0 兜底两次各 11 push / add esp,0x58
+PASS D1 call1 => a1=1(dst slot) a2=1(rulemode) a4=4(apl) a5=1 a6=0 a8=2 | ['ebx', 'ebx', 'eax', '4', 'ebx', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS D2 call2 => a1=0(std slot) a2=1 a4=0xa a5=5 a6=0 a8=2 | ['edi', 'ebx', 'dword ptr [esi + 0x14]', '0xa', '5', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS D3 ebx=1 at 0x7d4fe4 push 1/pop ebx
+PASS E1 0x7da725 stats 221/637/1ret@0x7da9a1
+PASS E2 0x7da725 线性含两条早退 ret 0x7da8df/0x7da94e (SEH 展平后 CFG 只见 1)
+PASS E3 0x7da725 用 7 形参 ([ebp+8..0x20])，最高 [ebp+0x20] locale
+PASS E4 0x7e1324=CompareStringA / 0x7e1328=CompareStringW / 0x7e11c4=MultiByteToWideChar / 0x7e12d4=GetCPInfo
+PASS E5 返回 2 == CSTR_EQUAL 走 0x7da810 push 2/pop eax; 返回 0 失败 0x7da98e
+PASS E6 0x7d45df 7 push + add esp,0x1c + 0x7fffffff/-2 mapping
+PASS E7 0x7d45df 调用者 2: 0x7cbc90(getenv) + 0x7dab6c(env idx)
+PASS E8 0x7d4fcc 调用者 1: 0x7d4fb7 ; 0x7d5178 调用者 4 全在 0x7d4fcc
+PASS F1 0xb781e4/0xb781ec 静态 0（.data 运行期装填）
+PASS F2 0x7d461e 读 0xb781ec(宽块) 不读 0xb781e4(窄块)
+PASS F3 0x7d461e 走 WideCharToMultiByte 把宽块转窄块后逐条 0x7da9cd 挂入
+PASS F4 0x7dab6c 非入口：0x7dab54 才是（0x7dab54 push esi / 0x7dab5b push edi）
+
+TOTAL PASS=41 FAIL=0

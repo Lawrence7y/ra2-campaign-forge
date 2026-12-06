@@ -1,0 +1,281 @@
+=== SELF TESTS ===
+T1 total lines == 1392706 : PASS (actual 1392706)
+T2 tsv sha256 (line-normalized) = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+T3 POSCTRL 0x884e3c in loader window >= 2 : PASS (actual 3)
+     530650  530650	a33c4e8800	mov	dword ptr [0x884e3c], eax
+     530657  530657	892d3c4e8800	mov	dword ptr [0x884e3c], ebp
+     530667  530667	a13c4e8800	mov	eax, dword ptr [0x884e3c]
+T4 NEGCTRL 0x884e68 hits == 0 : FAIL (actual 5)  [CARD CONTROL EMPIRICALLY WRONG: 0x884e68 is live, init at 0x535010]
+     NEG-HIT 535010 535010	a1684e8800	mov	eax, dword ptr [0x884e68]
+     NEG-HIT 53502a 53502a	8b0d684e8800	mov	ecx, dword ptr [0x884e68]
+     NEG-HIT 53503d 53503d	893d684e8800	mov	dword ptr [0x884e68], edi
+     NEG-HIT 6be88c 6be88c	8b0d684e8800	mov	ecx, dword ptr [0x884e68]
+     NEG-HIT 6be89c 6be89c	891d684e8800	mov	dword ptr [0x884e68], ebx
+T5 ALT-NEGCTRL (unused 0x884e70) hits == 0 : PASS (actual 0)
+
+=== STEP 1+2: PER-GLOBAL CENSUS ===
+loader window=[0x530460,0x5312a0); scanner=[0x530000,0x530180)
+function-entry criterion: nearest preceding >=2x 0xCC or >=4x 0x90 fill run, else 未定界
+
+--- GENERMD @ 0x884e18 ---
+TOTAL=4 LOADER=2 SCAN=0 OUTSIDE=2
+  [LOADER] 5304ff 5304ff	8b0d184e8800	mov	ecx, dword ptr [0x884e18]
+  [LOADER] 530535 530535	a3184e8800	mov	dword ptr [0x884e18], eax
+  [OUTSIDE] 6be61d 6be61d	8b0d184e8800	mov	ecx, dword ptr [0x884e18] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be611 mov edx, dword ptr [ecx] | 6be613 push 1 | 6be615 call dword ptr [edx] | 6be617 mov dword ptr [0x884e14], ebx
+     AFTER:  6be623 cmp ecx, ebx | 6be625 je 0x6be633 | 6be627 mov eax, dword ptr [ecx] | 6be629 push 1 | 6be62b call dword ptr [eax]
+     ZERO_BRANCH: 6be625 je 0x6be633 -> 0x6be633
+  [OUTSIDE] 6be62d 6be62d	891d184e8800	mov	dword ptr [0x884e18], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be625 je 0x6be633 | 6be627 mov eax, dword ptr [ecx] | 6be629 push 1 | 6be62b call dword ptr [eax]
+     AFTER:  6be633 mov ecx, dword ptr [0x884e1c] | 6be639 cmp ecx, ebx | 6be63b je 0x6be649 | 6be63d mov edx, dword ptr [ecx] | 6be63f push 1
+
+--- GENERIC @ 0x884e14 ---
+TOTAL=4 LOADER=2 SCAN=0 OUTSIDE=2
+  [LOADER] 53053f 53053f	8b0d144e8800	mov	ecx, dword ptr [0x884e14]
+  [LOADER] 530575 530575	a3144e8800	mov	dword ptr [0x884e14], eax
+  [OUTSIDE] 6be607 6be607	8b0d144e8800	mov	ecx, dword ptr [0x884e14] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be5fb mov eax, dword ptr [ecx] | 6be5fd push 1 | 6be5ff call dword ptr [eax] | 6be601 mov dword ptr [0x884e10], ebx
+     AFTER:  6be60d cmp ecx, ebx | 6be60f je 0x6be61d | 6be611 mov edx, dword ptr [ecx] | 6be613 push 1 | 6be615 call dword ptr [edx]
+     ZERO_BRANCH: 6be60f je 0x6be61d -> 0x6be61d
+  [OUTSIDE] 6be617 6be617	891d144e8800	mov	dword ptr [0x884e14], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be60f je 0x6be61d | 6be611 mov edx, dword ptr [ecx] | 6be613 push 1 | 6be615 call dword ptr [edx]
+     AFTER:  6be61d mov ecx, dword ptr [0x884e18] | 6be623 cmp ecx, ebx | 6be625 je 0x6be633 | 6be627 mov eax, dword ptr [ecx] | 6be629 push 1
+
+--- ISOGENMD @ 0x884e28 ---
+TOTAL=5 LOADER=3 SCAN=0 OUTSIDE=2
+  [LOADER] 53057f 53057f	8b0d284e8800	mov	ecx, dword ptr [0x884e28]
+  [LOADER] 5305ae 5305ae	a3284e8800	mov	dword ptr [0x884e28], eax
+  [LOADER] 5305b5 5305b5	892d284e8800	mov	dword ptr [0x884e28], ebp
+  [OUTSIDE] 6be675 6be675	8b0d284e8800	mov	ecx, dword ptr [0x884e28] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be669 mov edx, dword ptr [ecx] | 6be66b push 1 | 6be66d call dword ptr [edx] | 6be66f mov dword ptr [0x884e24], ebx
+     AFTER:  6be67b cmp ecx, ebx | 6be67d je 0x6be68b | 6be67f mov eax, dword ptr [ecx] | 6be681 push 1 | 6be683 call dword ptr [eax]
+     ZERO_BRANCH: 6be67d je 0x6be68b -> 0x6be68b
+  [OUTSIDE] 6be685 6be685	891d284e8800	mov	dword ptr [0x884e28], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be67d je 0x6be68b | 6be67f mov eax, dword ptr [ecx] | 6be681 push 1 | 6be683 call dword ptr [eax]
+     AFTER:  6be68b mov eax, dword ptr [0xabc554] | 6be690 cmp eax, ebx | 6be692 je 0x6be6a3 | 6be694 push eax | 6be695 call 0x7c8b3d
+
+--- ISOGEN @ 0x884e24 ---
+TOTAL=5 LOADER=3 SCAN=0 OUTSIDE=2
+  [LOADER] 5305bb 5305bb	8b0d244e8800	mov	ecx, dword ptr [0x884e24]
+  [LOADER] 5305ea 5305ea	a3244e8800	mov	dword ptr [0x884e24], eax
+  [LOADER] 5305f1 5305f1	892d244e8800	mov	dword ptr [0x884e24], ebp
+  [OUTSIDE] 6be65f 6be65f	8b0d244e8800	mov	ecx, dword ptr [0x884e24] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be653 mov eax, dword ptr [ecx] | 6be655 push 1 | 6be657 call dword ptr [eax] | 6be659 mov dword ptr [0x884e20], ebx
+     AFTER:  6be665 cmp ecx, ebx | 6be667 je 0x6be675 | 6be669 mov edx, dword ptr [ecx] | 6be66b push 1 | 6be66d call dword ptr [edx]
+     ZERO_BRANCH: 6be667 je 0x6be675 -> 0x6be675
+  [OUTSIDE] 6be66f 6be66f	891d244e8800	mov	dword ptr [0x884e24], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be667 je 0x6be675 | 6be669 mov edx, dword ptr [ecx] | 6be66b push 1 | 6be66d call dword ptr [edx]
+     AFTER:  6be675 mov ecx, dword ptr [0x884e28] | 6be67b cmp ecx, ebx | 6be67d je 0x6be68b | 6be67f mov eax, dword ptr [ecx] | 6be681 push 1
+
+--- MAPSMD @ 0x884e60 ---
+TOTAL=12 LOADER=5 SCAN=0 OUTSIDE=7
+  [LOADER] 530821 530821	a3604e8800	mov	dword ptr [0x884e60], eax
+  [LOADER] 530828 530828	892d604e8800	mov	dword ptr [0x884e60], ebp
+  [LOADER] 530aa7 530aa7	a3604e8800	mov	dword ptr [0x884e60], eax
+  [LOADER] 530aae 530aae	892d604e8800	mov	dword ptr [0x884e60], ebp
+  [LOADER] 530b61 530b61	392d604e8800	cmp	dword ptr [0x884e60], ebp
+  [OUTSIDE] 479327 479327	a1604e8800	mov	eax, dword ptr [0x884e60] func=0x479110 class=mov reg,[va]
+     BEFORE: 47931b mov edx, dword ptr [ecx] | 47931d push 1 | 47931f call dword ptr [edx] | 479321 mov dword ptr [0x884e64], ebp
+     AFTER:  47932c cmp eax, ebp | 47932e je 0x479357 | 479330 mov eax, dword ptr [eax + 0xc] | 479333 push eax | 479334 push 0x81c320
+     ZERO_BRANCH: 47932e je 0x479357 -> 0x479357
+  [OUTSIDE] 47933e 47933e	8b0d604e8800	mov	ecx, dword ptr [0x884e60] func=0x479110 class=mov reg,[va]
+     BEFORE: 479330 mov eax, dword ptr [eax + 0xc] | 479333 push eax | 479334 push 0x81c320 | 479339 call 0x4068e0
+     AFTER:  479344 add esp, 8 | 479347 cmp ecx, ebp | 479349 je 0x479351 | 47934b mov edx, dword ptr [ecx] | 47934d push 1
+     ZERO_BRANCH: 479349 je 0x479351 -> 0x479351
+  [OUTSIDE] 479351 479351	892d604e8800	mov	dword ptr [0x884e60], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 479349 je 0x479351 | 47934b mov edx, dword ptr [ecx] | 47934d push 1 | 47934f call dword ptr [edx]
+     AFTER:  479357 mov eax, dword ptr [0x884e34] | 47935c cmp eax, ebp | 47935e je 0x479387 | 479360 mov eax, dword ptr [eax + 0xc] | 479363 push eax
+  [OUTSIDE] 47941a 47941a	a3604e8800	mov	dword ptr [0x884e60], eax func=0x479110 class=mov [va],reg
+     BEFORE: 47940d push 0x886980 | 479412 push ecx | 479413 mov ecx, eax | 479415 call 0x5b3c20
+     AFTER:  47941f jmp 0x479427 | 479421 mov dword ptr [0x884e60], ebp | 479427 push edi | 479428 lea edx, [esp + 0x10] | 47942c push 0x81c2c4
+  [OUTSIDE] 479421 479421	892d604e8800	mov	dword ptr [0x884e60], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 479413 mov ecx, eax | 479415 call 0x5b3c20 | 47941a mov dword ptr [0x884e60], eax | 47941f jmp 0x479427
+     AFTER:  479427 push edi | 479428 lea edx, [esp + 0x10] | 47942c push 0x81c2c4 | 479431 push edx | 479432 call 0x7c8ef4
+  [OUTSIDE] 6be923 6be923	8b0d604e8800	mov	ecx, dword ptr [0x884e60] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be917 mov edx, dword ptr [ecx] | 6be919 push 1 | 6be91b call dword ptr [edx] | 6be91d mov dword ptr [0x884e64], ebx
+     AFTER:  6be929 cmp ecx, ebx | 6be92b je 0x6be939 | 6be92d mov eax, dword ptr [ecx] | 6be92f push 1 | 6be931 call dword ptr [eax]
+     ZERO_BRANCH: 6be92b je 0x6be939 -> 0x6be939
+  [OUTSIDE] 6be933 6be933	891d604e8800	mov	dword ptr [0x884e60], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be92b je 0x6be939 | 6be92d mov eax, dword ptr [ecx] | 6be92f push 1 | 6be931 call dword ptr [eax]
+     AFTER:  6be939 mov ecx, dword ptr [0x884ddc] | 6be93f cmp ecx, ebx | 6be941 je 0x6be94f | 6be943 mov edx, dword ptr [ecx] | 6be945 push 1
+
+--- MAPS @ 0x884e64 ---
+TOTAL=11 LOADER=4 SCAN=0 OUTSIDE=7
+  [LOADER] 530960 530960	a3644e8800	mov	dword ptr [0x884e64], eax
+  [LOADER] 530967 530967	892d644e8800	mov	dword ptr [0x884e64], ebp
+  [LOADER] 530b3f 530b3f	a3644e8800	mov	dword ptr [0x884e64], eax
+  [LOADER] 530b46 530b46	892d644e8800	mov	dword ptr [0x884e64], ebp
+  [OUTSIDE] 4792f7 4792f7	a1644e8800	mov	eax, dword ptr [0x884e64] func=0x479110 class=mov reg,[va]
+     BEFORE: 4792eb mov edx, dword ptr [ecx] | 4792ed push 1 | 4792ef call dword ptr [edx] | 4792f1 mov dword ptr [0x884dd8], ebp
+     AFTER:  4792fc cmp eax, ebp | 4792fe je 0x479327 | 479300 mov eax, dword ptr [eax + 0xc] | 479303 push eax | 479304 push 0x81c320
+     ZERO_BRANCH: 4792fe je 0x479327 -> 0x479327
+  [OUTSIDE] 47930e 47930e	8b0d644e8800	mov	ecx, dword ptr [0x884e64] func=0x479110 class=mov reg,[va]
+     BEFORE: 479300 mov eax, dword ptr [eax + 0xc] | 479303 push eax | 479304 push 0x81c320 | 479309 call 0x4068e0
+     AFTER:  479314 add esp, 8 | 479317 cmp ecx, ebp | 479319 je 0x479321 | 47931b mov edx, dword ptr [ecx] | 47931d push 1
+     ZERO_BRANCH: 479319 je 0x479321 -> 0x479321
+  [OUTSIDE] 479321 479321	892d644e8800	mov	dword ptr [0x884e64], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 479319 je 0x479321 | 47931b mov edx, dword ptr [ecx] | 47931d push 1 | 47931f call dword ptr [edx]
+     AFTER:  479327 mov eax, dword ptr [0x884e60] | 47932c cmp eax, ebp | 47932e je 0x479357 | 479330 mov eax, dword ptr [eax + 0xc] | 479333 push eax
+  [OUTSIDE] 479467 479467	a3644e8800	mov	dword ptr [0x884e64], eax func=0x479110 class=mov [va],reg
+     BEFORE: 47945d push ecx | 47945e mov ecx, eax | 479460 call 0x5b3c20 | 479465 cmp eax, ebp
+     AFTER:  47946c jne 0x479491 | 47946e push 0x81c2b4 | 479473 call 0x4068e0 | 479478 add esp, 4 | 47947b xor al, al
+  [OUTSIDE] 479489 479489	892d644e8800	mov	dword ptr [0x884e64], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 47947e pop esi | 47947f pop ebp | 479480 add esp, 0xac | 479486 ret 4
+     AFTER:  47948f jmp 0x47946e | 479491 push 0x81c290 | 479496 call 0x4068e0 | 47949b push 0x28 | 47949d call 0x7c8e17
+  [OUTSIDE] 6be90d 6be90d	8b0d644e8800	mov	ecx, dword ptr [0x884e64] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be905 cmp eax, edx | 6be907 jl 0x6be8f1 | 6be909 cmp edx, ebx | 6be90b jg 0x6be8c8
+     AFTER:  6be913 cmp ecx, ebx | 6be915 je 0x6be923 | 6be917 mov edx, dword ptr [ecx] | 6be919 push 1 | 6be91b call dword ptr [edx]
+     ZERO_BRANCH: 6be915 je 0x6be923 -> 0x6be923
+  [OUTSIDE] 6be91d 6be91d	891d644e8800	mov	dword ptr [0x884e64], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be915 je 0x6be923 | 6be917 mov edx, dword ptr [ecx] | 6be919 push 1 | 6be91b call dword ptr [edx]
+     AFTER:  6be923 mov ecx, dword ptr [0x884e60] | 6be929 cmp ecx, ebx | 6be92b je 0x6be939 | 6be92d mov eax, dword ptr [ecx] | 6be92f push 1
+
+--- MULTIMD @ 0x884dd8 ---
+TOTAL=10 LOADER=3 SCAN=0 OUTSIDE=7
+  [LOADER] 530bd9 530bd9	a3d84d8800	mov	dword ptr [0x884dd8], eax
+  [LOADER] 530be0 530be0	892dd84d8800	mov	dword ptr [0x884dd8], ebp
+  [LOADER] 530bf0 530bf0	a1d84d8800	mov	eax, dword ptr [0x884dd8]
+  [OUTSIDE] 4792c7 4792c7	a1d84d8800	mov	eax, dword ptr [0x884dd8] func=0x479110 class=mov reg,[va]
+     BEFORE: 4792bb mov edx, dword ptr [ecx] | 4792bd push 1 | 4792bf call dword ptr [edx] | 4792c1 mov dword ptr [0x884ddc], ebp
+     AFTER:  4792cc cmp eax, ebp | 4792ce je 0x4792f7 | 4792d0 mov eax, dword ptr [eax + 0xc] | 4792d3 push eax | 4792d4 push 0x81c320
+     ZERO_BRANCH: 4792ce je 0x4792f7 -> 0x4792f7
+  [OUTSIDE] 4792de 4792de	8b0dd84d8800	mov	ecx, dword ptr [0x884dd8] func=0x479110 class=mov reg,[va]
+     BEFORE: 4792d0 mov eax, dword ptr [eax + 0xc] | 4792d3 push eax | 4792d4 push 0x81c320 | 4792d9 call 0x4068e0
+     AFTER:  4792e4 add esp, 8 | 4792e7 cmp ecx, ebp | 4792e9 je 0x4792f1 | 4792eb mov edx, dword ptr [ecx] | 4792ed push 1
+     ZERO_BRANCH: 4792e9 je 0x4792f1 -> 0x4792f1
+  [OUTSIDE] 4792f1 4792f1	892dd84d8800	mov	dword ptr [0x884dd8], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 4792e9 je 0x4792f1 | 4792eb mov edx, dword ptr [ecx] | 4792ed push 1 | 4792ef call dword ptr [edx]
+     AFTER:  4792f7 mov eax, dword ptr [0x884e64] | 4792fc cmp eax, ebp | 4792fe je 0x479327 | 479300 mov eax, dword ptr [eax + 0xc] | 479303 push eax
+  [OUTSIDE] 4794ba 4794ba	a3d84d8800	mov	dword ptr [0x884dd8], eax func=0x479110 class=mov [va],reg
+     BEFORE: 4794a9 push 0x886980 | 4794ae push 0x81c284 | 4794b3 mov ecx, eax | 4794b5 call 0x5b3c20
+     AFTER:  4794bf jmp 0x4794c7 | 4794c1 mov dword ptr [0x884dd8], ebp | 4794c7 push 0x81c264 | 4794cc call 0x4068e0 | 4794d1 push 0x28
+  [OUTSIDE] 4794c1 4794c1	892dd84d8800	mov	dword ptr [0x884dd8], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 4794b3 mov ecx, eax | 4794b5 call 0x5b3c20 | 4794ba mov dword ptr [0x884dd8], eax | 4794bf jmp 0x4794c7
+     AFTER:  4794c7 push 0x81c264 | 4794cc call 0x4068e0 | 4794d1 push 0x28 | 4794d3 call 0x7c8e17 | 4794d8 add esp, 8
+  [OUTSIDE] 6be94f 6be94f	8b0dd84d8800	mov	ecx, dword ptr [0x884dd8] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be943 mov edx, dword ptr [ecx] | 6be945 push 1 | 6be947 call dword ptr [edx] | 6be949 mov dword ptr [0x884ddc], ebx
+     AFTER:  6be955 cmp ecx, ebx | 6be957 je 0x6be965 | 6be959 mov eax, dword ptr [ecx] | 6be95b push 1 | 6be95d call dword ptr [eax]
+     ZERO_BRANCH: 6be957 je 0x6be965 -> 0x6be965
+  [OUTSIDE] 6be95f 6be95f	891dd84d8800	mov	dword ptr [0x884dd8], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be957 je 0x6be965 | 6be959 mov eax, dword ptr [ecx] | 6be95b push 1 | 6be95d call dword ptr [eax]
+     AFTER:  6be965 mov ecx, dword ptr [0x884e74] | 6be96b cmp ecx, ebx | 6be96d je 0x6be97b | 6be96f mov edx, dword ptr [ecx] | 6be971 push 1
+
+--- MOVMD/MOVIES @ 0x884e2c ---
+TOTAL=14 LOADER=7 SCAN=0 OUTSIDE=7
+  [LOADER] 530f7b 530f7b	a32c4e8800	mov	dword ptr [0x884e2c], eax
+  [LOADER] 530f82 530f82	892d2c4e8800	mov	dword ptr [0x884e2c], ebp
+  [LOADER] 5310a6 5310a6	a32c4e8800	mov	dword ptr [0x884e2c], eax
+  [LOADER] 5310ad 5310ad	892d2c4e8800	mov	dword ptr [0x884e2c], ebp
+  [LOADER] 53125c 53125c	a32c4e8800	mov	dword ptr [0x884e2c], eax
+  [LOADER] 531263 531263	892d2c4e8800	mov	dword ptr [0x884e2c], ebp
+  [LOADER] 53127e 53127e	a12c4e8800	mov	eax, dword ptr [0x884e2c]
+  [OUTSIDE] 479237 479237	a12c4e8800	mov	eax, dword ptr [0x884e2c] func=0x479110 class=mov reg,[va]
+     BEFORE: 47922a xor ebp, ebp | 47922c mov ecx, 0xa83d10 | 479231 push ebp | 479232 call 0x720ea0
+     AFTER:  47923c cmp eax, ebp | 47923e je 0x479267 | 479240 mov eax, dword ptr [eax + 0xc] | 479243 push eax | 479244 push 0x81c320
+     ZERO_BRANCH: 47923e je 0x479267 -> 0x479267
+  [OUTSIDE] 47924e 47924e	8b0d2c4e8800	mov	ecx, dword ptr [0x884e2c] func=0x479110 class=mov reg,[va]
+     BEFORE: 479240 mov eax, dword ptr [eax + 0xc] | 479243 push eax | 479244 push 0x81c320 | 479249 call 0x4068e0
+     AFTER:  479254 add esp, 8 | 479257 cmp ecx, ebp | 479259 je 0x479261 | 47925b mov edx, dword ptr [ecx] | 47925d push 1
+     ZERO_BRANCH: 479259 je 0x479261 -> 0x479261
+  [OUTSIDE] 479261 479261	892d2c4e8800	mov	dword ptr [0x884e2c], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 479259 je 0x479261 | 47925b mov edx, dword ptr [ecx] | 47925d push 1 | 47925f call dword ptr [edx]
+     AFTER:  479267 mov eax, dword ptr [0x87e738] | 47926c cmp eax, ebp | 47926e je 0x479297 | 479270 mov eax, dword ptr [eax + 0xc] | 479273 push eax
+  [OUTSIDE] 47965d 47965d	a32c4e8800	mov	dword ptr [0x884e2c], eax func=0x479110 class=mov [va],reg
+     BEFORE: 479653 push ecx | 479654 mov ecx, eax | 479656 call 0x5b3c20 | 47965b cmp eax, ebp
+     AFTER:  479662 jne 0x4796c7 | 479664 push 0x81c2b4 | 479669 call 0x4068e0 | 47966e add esp, 4 | 479671 xor al, al
+  [OUTSIDE] 4796bf 4796bf	892d2c4e8800	mov	dword ptr [0x884e2c], ebp func=0x479110 class=mov [va],reg
+     BEFORE: 4796b3 lea edx, [esp + 0xc] | 4796b7 push 0x886980 | 4796bc push edx | 4796bd jmp 0x479654
+     AFTER:  4796c5 jmp 0x479664 | 4796c7 call 0x751c30 | 4796cc pop edi | 4796cd pop esi | 4796ce pop ebp
+  [OUTSIDE] 6be719 6be719	8b0d2c4e8800	mov	ecx, dword ptr [0x884e2c] func=0x6be1c0 class=mov reg,[va]
+     BEFORE: 6be70d mov edx, dword ptr [ecx] | 6be70f push 1 | 6be711 call dword ptr [edx] | 6be713 mov dword ptr [0x887320], ebx
+     AFTER:  6be71f cmp ecx, ebx | 6be721 je 0x6be72f | 6be723 mov eax, dword ptr [ecx] | 6be725 push 1 | 6be727 call dword ptr [eax]
+     ZERO_BRANCH: 6be721 je 0x6be72f -> 0x6be72f
+  [OUTSIDE] 6be729 6be729	891d2c4e8800	mov	dword ptr [0x884e2c], ebx func=0x6be1c0 class=mov [va],reg
+     BEFORE: 6be721 je 0x6be72f | 6be723 mov eax, dword ptr [ecx] | 6be725 push 1 | 6be727 call dword ptr [eax]
+     AFTER:  6be72f mov ecx, dword ptr [0x884e30] | 6be735 cmp ecx, ebx | 6be737 je 0x6be745 | 6be739 mov edx, dword ptr [ecx] | 6be73b push 1
+
+=== STEP 4: PAIR CHECK ===
+GROUP 0x884dd8
+  0x884dd8 4792c7 bytes=a1d84d8800 verify=a1d84d8800 func=0x479110
+     4792c7	a1d84d8800	mov	eax, dword ptr [0x884dd8]
+  0x884dd8 4792de bytes=8b0dd84d8800 verify=8b0dd84d8800 func=0x479110
+     4792de	8b0dd84d8800	mov	ecx, dword ptr [0x884dd8]
+  0x884dd8 4792f1 bytes=892dd84d8800 verify=892dd84d8800 func=0x479110
+     4792f1	892dd84d8800	mov	dword ptr [0x884dd8], ebp
+  0x884dd8 4794ba bytes=a3d84d8800 verify=a3d84d8800 func=0x479110
+     4794ba	a3d84d8800	mov	dword ptr [0x884dd8], eax
+  0x884dd8 4794c1 bytes=892dd84d8800 verify=892dd84d8800 func=0x479110
+     4794c1	892dd84d8800	mov	dword ptr [0x884dd8], ebp
+  0x884dd8 6be94f bytes=8b0dd84d8800 verify=8b0dd84d8800 func=0x6be1c0
+     6be94f	8b0dd84d8800	mov	ecx, dword ptr [0x884dd8]
+  0x884dd8 6be95f bytes=891dd84d8800 verify=891dd84d8800 func=0x6be1c0
+     6be95f	891dd84d8800	mov	dword ptr [0x884dd8], ebx
+
+GROUP 0x884e60,0x884e64
+  0x884e60 479327 bytes=a1604e8800 verify=a1604e8800 func=0x479110
+     479327	a1604e8800	mov	eax, dword ptr [0x884e60]
+  0x884e60 47933e bytes=8b0d604e8800 verify=8b0d604e8800 func=0x479110
+     47933e	8b0d604e8800	mov	ecx, dword ptr [0x884e60]
+  0x884e60 479351 bytes=892d604e8800 verify=892d604e8800 func=0x479110
+     479351	892d604e8800	mov	dword ptr [0x884e60], ebp
+  0x884e60 47941a bytes=a3604e8800 verify=a3604e8800 func=0x479110
+     47941a	a3604e8800	mov	dword ptr [0x884e60], eax
+  0x884e60 479421 bytes=892d604e8800 verify=892d604e8800 func=0x479110
+     479421	892d604e8800	mov	dword ptr [0x884e60], ebp
+  0x884e60 6be923 bytes=8b0d604e8800 verify=8b0d604e8800 func=0x6be1c0
+     6be923	8b0d604e8800	mov	ecx, dword ptr [0x884e60]
+  0x884e60 6be933 bytes=891d604e8800 verify=891d604e8800 func=0x6be1c0
+     6be933	891d604e8800	mov	dword ptr [0x884e60], ebx
+  0x884e64 4792f7 bytes=a1644e8800 verify=a1644e8800 func=0x479110
+     4792f7	a1644e8800	mov	eax, dword ptr [0x884e64]
+  0x884e64 47930e bytes=8b0d644e8800 verify=8b0d644e8800 func=0x479110
+     47930e	8b0d644e8800	mov	ecx, dword ptr [0x884e64]
+  0x884e64 479321 bytes=892d644e8800 verify=892d644e8800 func=0x479110
+     479321	892d644e8800	mov	dword ptr [0x884e64], ebp
+  0x884e64 479467 bytes=a3644e8800 verify=a3644e8800 func=0x479110
+     479467	a3644e8800	mov	dword ptr [0x884e64], eax
+  0x884e64 479489 bytes=892d644e8800 verify=892d644e8800 func=0x479110
+     479489	892d644e8800	mov	dword ptr [0x884e64], ebp
+  0x884e64 6be90d bytes=8b0d644e8800 verify=8b0d644e8800 func=0x6be1c0
+     6be90d	8b0d644e8800	mov	ecx, dword ptr [0x884e64]
+  0x884e64 6be91d bytes=891d644e8800 verify=891d644e8800 func=0x6be1c0
+     6be91d	891d644e8800	mov	dword ptr [0x884e64], ebx
+  SAME_FUNC 0x479110: 479327 then 4792f7
+  SAME_FUNC 0x479110: 479327 then 47930e
+  SAME_FUNC 0x479110: 479327 then 479321
+  SAME_FUNC 0x479110: 479327 then 479467
+  SAME_FUNC 0x479110: 479327 then 479489
+  SAME_FUNC 0x479110: 47933e then 4792f7
+  SAME_FUNC 0x479110: 47933e then 47930e
+  SAME_FUNC 0x479110: 47933e then 479321
+  SAME_FUNC 0x479110: 47933e then 479467
+  SAME_FUNC 0x479110: 47933e then 479489
+  SAME_FUNC 0x479110: 479351 then 4792f7
+  SAME_FUNC 0x479110: 479351 then 47930e
+  SAME_FUNC 0x479110: 479351 then 479321
+  SAME_FUNC 0x479110: 479351 then 479467
+  SAME_FUNC 0x479110: 479351 then 479489
+  SAME_FUNC 0x479110: 47941a then 4792f7
+  SAME_FUNC 0x479110: 47941a then 47930e
+  SAME_FUNC 0x479110: 47941a then 479321
+  SAME_FUNC 0x479110: 47941a then 479467
+  SAME_FUNC 0x479110: 47941a then 479489
+  SAME_FUNC 0x479110: 479421 then 4792f7
+  SAME_FUNC 0x479110: 479421 then 47930e
+  SAME_FUNC 0x479110: 479421 then 479321
+  SAME_FUNC 0x479110: 479421 then 479467
+  SAME_FUNC 0x479110: 479421 then 479489
+  SAME_FUNC 0x6be1c0: 6be923 then 6be90d
+  SAME_FUNC 0x6be1c0: 6be923 then 6be91d
+  SAME_FUNC 0x6be1c0: 6be933 then 6be90d
+  SAME_FUNC 0x6be1c0: 6be933 then 6be91d
+
+=== TIMING ===
+0x884e18: pre-loader=0 post-loader=2
+0x884e14: pre-loader=0 post-loader=2
+0x884e28: pre-loader=0 post-loader=2
+0x884e24: pre-loader=0 post-loader=2
+0x884e60: pre-loader=5 post-loader=2
+0x884e64: pre-loader=5 post-loader=2
+0x884dd8: pre-loader=5 post-loader=2
+0x884e2c: pre-loader=5 post-loader=2

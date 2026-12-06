@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1674,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 15,
+      "elapsed_sec": 231,
+      "elapsed_min": 3.85,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R304 Card A 完成。交付文件：`_r304/cardA/evidence.py`、`_r304/cardA/result.txt`、`_r304/cardA/SUMMARY_A.md`。\n\n结论 **H2**：三个比较器调用点不共享单一守卫来源，但 descriptor builder 重入是唯一的。\n\n- 到 0x7d0f45 的 E8 调用共 3 次：0x7c9745 / 0x7daaba / 0x7daae2\n- 到 0x7cfe1c 的 E8 调用共 1 次：0x7cfbdf\n- 三个调用点前最后的分别分支不同：`jae 0x7c9772`（cmp eax, esi）、`je 0x7daab1`（cmp dword ptr [edi], 0）、`jge 0x7daad9`（test esi, esi）\n- 0x7cfbdf 前唯一条件分支为 `jne 0x7cfbed`（0x7cfbdd）\n- 四个 PE 字节锚点首字节均为 e8，rel32 计算目标与 TSV 解码一致\n- 假目标 0x7d0f46 / 0x7cfe1d 命中数均为 0；result.txt 为 581 行，CR=0、反引号=0",
+      "error": null
+    },
+    {
+      "task_id": 1675,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 31,
+      "elapsed_sec": 281,
+      "elapsed_min": 4.68,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R304 Card B 任务完成。\n\n**判决：H2** — 六个 store body 全部没有已解码的直接 E8/E9 入边；表面可达性只是 fallthrough。\n\n关键计数：\n\n- 全语料 1392706 行单遍流式扫描，71545 条 E8/E9 行，rel32 目标按小端有符号位移计算，与解码操作数交叉核验 71538 项、0 处不符。\n- 13 个受检目标（6 个 store、3 个 fake、4 个函数起点）的 rel32 入边计数全部为 0。\n- 六个 body 的 `direct_edges_into_body` 均为 0；临近 call（0x5be9b8、0x6cfe2b、0x6cfe42、0x6d0241）目标全部落在 body 之外。\n- 正向对照：6/6 行存在、6/6 字节匹配、6/6 PE 前缀匹配；负向对照：3/3 fake 零入边。\n- 结果文本 655 行、0 CR、0 反引号；三个产物均为 0 CR、0 反引号。\n\n产物：\n\n- `_r304/cardB/evidence.py`\n- `_r304/cardB/result.txt`\n- `_r304/cardB/SUMMARY_B.md`\n\n未启动 gamemd.exe，未使用全量 detail 反汇编，未修改 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE。",
+      "error": null
+    },
+    {
+      "task_id": 1676,
+      "status": "succeeded",
+      "source": "subagent:auditor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 38,
+      "elapsed_sec": 437,
+      "elapsed_min": 7.28,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "审计完成。产物已写入 `_r304/audit/audit_r304.py` 和 `_r304/audit/audit_out.txt`（均为 LF、零 CR、零反引号）。\n\n## 结论：OVERALL FAIL（仅 B2 一项失败）\n\n| 检查 | 结果 | 要点 |\n|---|---|---|\n| A1 | PASS | 三处比较器调用 `0x7c9745 / 0x7daaba / 0x7daae2` 的 TSV 与 PE rel32 均为 `0x7d0f45`，计数 3 与 cardA 一致 |\n| A2 | PASS | `0x7cfbdf` rel32 为 `0x7cfe1c`；全 TSV 指向 `0x7cfe1c` 的 E8 恰好 1 条（one），与 cardB 一致 |\n| A3 | PASS | cardA 三个调用者 body（`BODY_C1` 46 行、`BODY_C2C3` 141 行×2）全部行存在于 TSV，末行均为 `ret` |\n| A4 | PASS | `0x7d0f46`、`0x7cfe1d` 的 E8 命中均为 0 |\n| B1 | PASS | 六个 store 地址的 E8/E9 in-edge 全部为 0，与 cardB 一致 |\n| **B2** | **FAIL** | 见下 |\n| B3 | PASS | 六处 PE 字节与 cardB 的 TSV 字节完全吻合 |\n| B4 | PASS | `0x410175 / 0x5be9be / 0x6cfe3d` 直接边均为 0 |\n\n## 唯一的数值差异（真实缺陷，非审计脚本问题）\n\n```\nB2 0x5be9bd first_row=0x5be9a7 claimed_start=0x5be9a5\n```\n\ncardB/result.txt 对 store `0x5be9bd` 声称 `function_start=0x5be9a5`，但它自己打印的第一条 ROW 是 `0x5be9a7`。TSV 中 `0x5be9a4` 才是前一条 `ret`，`0x5be9a5`/`0x5be9a6` 没有解码行；真正的 ret-bounded body 起点应为 `0x5be9a7`。其余五行 body（含最长的 `0x6cfe3c`，395 行）全部通过：所有 ROW 都存在于 TSV、字节/助记符零不符、末行为 `ret`。\n\n## 其他观察\n\n- 审计期间 cardA/cardB 被其 owner 反复重写：cardB 从 reentry-gate 证据改为 INotice store 证据，最终钉住的哈希为 cardA `ebb37dec...`、cardB `64f2623b...`（见 audit_out.txt 的 `CARD_HASHES` 行）。审计脚本对当前格式自适应，最终 run 前后哈希一致。\n- cardB/SUMMARY_B.md 未随 result.txt 同步更新（仍描述旧的 reentry gate），但调度卡要求核对的是 `result.txt` 中的数值，故未将其计为 B 类失败。\n- 语料哈希、行数和 PE 哈希均与调度卡给定值匹配；`0x7d0f46` 与 `0x7cfe1d` 负控为零。",
+      "error": null
+    }
+  ]
+}

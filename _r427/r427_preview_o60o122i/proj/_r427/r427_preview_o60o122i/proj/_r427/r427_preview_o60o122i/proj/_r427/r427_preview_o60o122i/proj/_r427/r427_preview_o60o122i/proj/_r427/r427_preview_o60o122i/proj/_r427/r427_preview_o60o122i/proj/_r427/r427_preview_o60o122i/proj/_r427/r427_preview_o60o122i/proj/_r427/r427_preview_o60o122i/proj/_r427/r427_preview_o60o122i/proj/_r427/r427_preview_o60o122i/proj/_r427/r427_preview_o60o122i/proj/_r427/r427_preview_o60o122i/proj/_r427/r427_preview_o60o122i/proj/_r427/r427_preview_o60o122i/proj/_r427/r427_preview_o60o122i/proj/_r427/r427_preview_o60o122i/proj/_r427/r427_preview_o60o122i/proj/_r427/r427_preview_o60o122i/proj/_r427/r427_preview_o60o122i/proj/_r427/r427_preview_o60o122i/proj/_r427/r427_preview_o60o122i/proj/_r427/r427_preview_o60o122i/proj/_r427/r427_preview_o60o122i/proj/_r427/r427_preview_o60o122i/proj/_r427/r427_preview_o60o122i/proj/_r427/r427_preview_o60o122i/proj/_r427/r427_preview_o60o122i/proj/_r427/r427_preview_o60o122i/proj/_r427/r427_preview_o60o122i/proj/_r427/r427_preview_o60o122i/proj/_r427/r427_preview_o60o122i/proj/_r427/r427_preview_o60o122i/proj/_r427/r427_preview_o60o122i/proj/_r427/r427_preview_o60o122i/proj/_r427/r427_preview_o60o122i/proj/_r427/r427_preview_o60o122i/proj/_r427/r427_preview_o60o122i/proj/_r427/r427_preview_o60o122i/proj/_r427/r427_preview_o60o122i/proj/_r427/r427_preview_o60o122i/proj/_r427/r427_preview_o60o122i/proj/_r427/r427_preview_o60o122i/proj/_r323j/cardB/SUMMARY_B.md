@@ -1,0 +1,11 @@
+R323J CARD B SUMMARY
+task_id r323j_b
+verdict H2
+vptr_hits=0 field_indirect_counts=MapSeedClass vfunc2=0,MapSeedClass vfunc1=0,MapSeedClass vfunc4=0,MultiplayerBattleTeam vfunc0=0 no stable field-level signature established from static bytes
+controls_pass 4 of 4
+script_sha256 d36d4fdb542ae41aba85e0f3cdecac347bf1790f2066f2934e5a9e2fc4b5729e
+tsv_sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+pe_sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols_sha256 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+exact_starts 00597760 00597a30 00597d60 005c10d0
+vptr_hits 0

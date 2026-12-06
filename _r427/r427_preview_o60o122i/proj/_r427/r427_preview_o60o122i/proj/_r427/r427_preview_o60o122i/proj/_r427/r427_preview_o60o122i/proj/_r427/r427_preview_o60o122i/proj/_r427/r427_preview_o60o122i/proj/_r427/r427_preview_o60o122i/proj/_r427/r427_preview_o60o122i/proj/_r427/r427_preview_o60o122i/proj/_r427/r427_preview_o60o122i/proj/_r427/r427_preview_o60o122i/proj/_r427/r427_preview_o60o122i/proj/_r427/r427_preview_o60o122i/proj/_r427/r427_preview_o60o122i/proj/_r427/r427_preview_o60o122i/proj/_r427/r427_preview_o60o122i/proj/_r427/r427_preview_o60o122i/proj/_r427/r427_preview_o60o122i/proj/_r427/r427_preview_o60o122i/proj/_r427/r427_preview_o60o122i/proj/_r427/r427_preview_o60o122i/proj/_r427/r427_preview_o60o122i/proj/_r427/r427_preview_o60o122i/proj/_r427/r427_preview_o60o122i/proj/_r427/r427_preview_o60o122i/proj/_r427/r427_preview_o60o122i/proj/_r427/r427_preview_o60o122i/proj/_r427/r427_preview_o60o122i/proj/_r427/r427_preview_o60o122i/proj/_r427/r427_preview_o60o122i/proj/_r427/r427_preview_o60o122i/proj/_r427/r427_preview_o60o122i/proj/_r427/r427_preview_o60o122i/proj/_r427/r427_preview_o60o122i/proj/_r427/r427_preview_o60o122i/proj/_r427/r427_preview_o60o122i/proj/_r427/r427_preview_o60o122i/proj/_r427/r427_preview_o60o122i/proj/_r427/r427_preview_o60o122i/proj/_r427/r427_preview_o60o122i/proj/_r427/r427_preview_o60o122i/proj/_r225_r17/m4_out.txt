@@ -1,0 +1,125 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 True
+
+=== A) host 0x7d68fb site 0x7d6a0f dest resolution ===
+  007d69ff e824450000         call 0x7daf28
+  007d6a04 83c62f             add esi, 0x2f
+  007d6a07 0bd8               or ebx, eax
+  007d6a09 56                 push esi
+  007d6a0a 6a53               push 0x53
+  007d6a0c 57                 push edi
+  007d6a0d 6a00               push 0
+  007d6a0f e814450000         call 0x7daf28
+  007d6a14 83c430             add esp, 0x30
+  007d6a17 0bc3               or eax, ebx
+  stack at site: ['dword ptr [esp + 8]', '0x53', 'word ptr [0xb78534]', '0']
+FAIL C11 15th site arg4 resolves to esi (after add esi,0x2f) | dword ptr [esp + 8]
+PASS C12 15th site lctype 0x53 and flag 0 | ('0', '0x53')
+
+=== B) 0x7d68fb offset table (15 rows) ===
+  007d691e lctype=0x15   flag=1    arg4=[esi + 0xc]          off=0xc
+  007d692e lctype=0x14   flag=1    arg4=[esi + 0x10]         off=0x10
+  007d693e lctype=0x16   flag=1    arg4=[esi + 0x14]         off=0x14
+  007d694e lctype=0x17   flag=1    arg4=[esi + 0x18]         off=0x18
+  007d6961 lctype=0x18   flag=1    arg4=[esi + 0x1c]         off=0x1c
+  007d6979 lctype=0x50   flag=1    arg4=[esi + 0x20]         off=0x20
+  007d6989 lctype=0x51   flag=1    arg4=[esi + 0x24]         off=0x24
+  007d6999 lctype=0x1a   flag=0    arg4=[esi + 0x28]         off=0x28
+  007d69ac lctype=0x19   flag=0    arg4=[esi + 0x29]         off=0x29
+  007d69bc lctype=0x54   flag=0    arg4=[esi + 0x2a]         off=0x2a
+  007d69cc lctype=0x55   flag=0    arg4=[esi + 0x2b]         off=0x2b
+  007d69dc lctype=0x56   flag=0    arg4=[esi + 0x2c]         off=0x2c
+  007d69ef lctype=0x57   flag=0    arg4=[esi + 0x2d]         off=0x2d
+  007d69ff lctype=0x52   flag=0    arg4=[esi + 0x2e]         off=0x2e
+  007d6a0f lctype=0x53   flag=0    arg4=[esp + 8]            off=0x-2f
+  offsets: 0x-2f 0xc 0x10 0x14 0x18 0x1c 0x20 0x24 0x28 0x29 0x2a 0x2b 0x2c 0x2d 0x2e
+FAIL C13 offsets == 0xc,0x10..0x28 then bytes 0x29..0x2f | 0x-2f 0xc 0x10 0x14 0x18 0x1c 0x20 0x24 0x28 0x29 0x2a 0x2b 0x2c 0x2d 0x2e
+FAIL C14 8 consecutive byte slots 0x28..0x2f | ['0x28', '0x29', '0x2a', '0x2b', '0x2c', '0x2d', '0x2e']
+PASS C15 flags: 7 sites flag=1 (dword slots), 8 sites flag=0 (byte slots) | (7, 8)
+FAIL C15b flag=1 <-> offsets 0xc..0x24 ; flag=0 <-> 0x28..0x2f | (['0xc', '0x10', '0x14', '0x18', '0x1c', '0x20', '0x24'], ['0x28', '0x29', '0x2a', '0x2b', '0x2c', '0x2d', '0x2e', '-0x2f'])
+
+=== C) heap-trio call windows ===
+  --- 0x7cfbdf -> 0x7cfe1c
+        007cfbd6 83c314             add ebx, 0x14
+        007cfbd9 ebee               jmp 0x7cfbc9
+        007cfbdb 3bd8               cmp ebx, eax
+        007cfbdd 750e               jne 0x7cfbed
+     >> 007cfbdf e838020000         call 0x7cfe1c
+        007cfbe4 8bd8               mov ebx, eax
+        007cfbe6 85db               test ebx, ebx
+        007cfbe8 895d08             mov dword ptr [ebp + 8], ebx
+        007cfbeb 7414               je 0x7cfc01
+        007cfbed 53                 push ebx
+        007cfbee e8da020000         call 0x7cfecd
+  --- 0x7cfbee -> 0x7cfecd
+        007cfbe6 85db               test ebx, ebx
+        007cfbe8 895d08             mov dword ptr [ebp + 8], ebx
+        007cfbeb 7414               je 0x7cfc01
+        007cfbed 53                 push ebx
+     >> 007cfbee e8da020000         call 0x7cfecd
+        007cfbf3 59                 pop ecx
+        007cfbf4 8b4b10             mov ecx, dword ptr [ebx + 0x10]
+        007cfbf7 8901               mov dword ptr [ecx], eax
+        007cfbf9 8b4310             mov eax, dword ptr [ebx + 0x10]
+        007cfbfc 8338ff             cmp dword ptr [eax], -1
+        007cfbff 7507               jne 0x7cfc08
+  --- 0x7cfad6 -> 0x7ca090
+        007cfad0 51                 push ecx
+        007cfad1 8d4814             lea ecx, [eax + 0x14]
+        007cfad4 51                 push ecx
+        007cfad5 50                 push eax
+     >> 007cfad6 e8b5a5ffff         call 0x7ca090
+        007cfadb 8b4508             mov eax, dword ptr [ebp + 8]
+        007cfade 83c40c             add esp, 0xc
+        007cfae1 ff0d948bb700       dec dword ptr [0xb78b94]
+        007cfae7 3b05908bb700       cmp eax, dword ptr [0xb78b90]
+        007cfaed 7603               jbe 0x7cfaf2
+        007cfaef 83e814             sub eax, 0x14
+  site 007cfbdf depth=4 stack=['ebp', 'ebx', 'esi', 'edi']
+  site 007cfbee depth=5 stack=['ebp', 'ebx', 'esi', 'edi', 'dword ptr [0xb78b8c]']
+  site 007cfad6 depth=16 stack=['dword ptr [eax + 0x10]', '0', 'dword ptr [0xb78b9c]', '[ecx + edx - 0x14]', '[eax + 0x14]', 'dword ptr [0xb78b90]']
+
+=== D) 0x7d6a1d body (full) ===
+  007d6a1d 8b4c2404           mov ecx, dword ptr [esp + 4]
+  007d6a21 8a01               mov al, byte ptr [ecx]
+  007d6a23 84c0               test al, al
+  007d6a25 7415               je 0x7d6a3c
+  007d6a27 56                 push esi
+  007d6a28 3c30               cmp al, 0x30
+  007d6a2a 7c11               jl 0x7d6a3d
+  007d6a2c 3c39               cmp al, 0x39
+  007d6a2e 7f0d               jg 0x7d6a3d
+  007d6a30 2c30               sub al, 0x30
+  007d6a32 8801               mov byte ptr [ecx], al
+  007d6a34 41                 inc ecx
+  007d6a35 8a01               mov al, byte ptr [ecx]
+  007d6a37 84c0               test al, al
+  007d6a39 75ed               jne 0x7d6a28
+  007d6a3b 5e                 pop esi
+  007d6a3c c3                 ret 
+  007d6a3d 3c3b               cmp al, 0x3b
+  007d6a3f 75f3               jne 0x7d6a34
+  007d6a41 8bc1               mov eax, ecx
+  007d6a43 8a5001             mov dl, byte ptr [eax + 1]
+  007d6a46 8d7001             lea esi, [eax + 1]
+  007d6a49 8810               mov byte ptr [eax], dl
+  007d6a4b 8bc6               mov eax, esi
+  007d6a4d 803800             cmp byte ptr [eax], 0
+  007d6a50 75f1               jne 0x7d6a43
+  007d6a52 ebe1               jmp 0x7d6a35
+  cmp immediates: ['0x30', '0x39', '0x3b']
+PASS C16 0x7d6a1d compares against 0x30 and 0x39 (digits) | ['0x30', '0x39', '0x3b']
+PASS C17 0x7d6a1d has no call
+
+=== E) callee out-edges ===
+  0x7cfe1c : insns=53 calls=[('0x7cfe44', 'dword ptr [0x7e12a4]'), ('0x7cfe78', 'dword ptr [0x7e1278]'), ('0x7cfe92', 'dword ptr [0x7e1294]'), ('0x7cfea9', 'dword ptr [0x7e127c]')]
+FAIL C18 0x7cfe1c has no calls | [('0x7cfe44', 'dword ptr [0x7e12a4]'), ('0x7cfe78', 'dword ptr [0x7e1278]'), ('0x7cfe92', 'dword ptr [0x7e1294]'), ('0x7cfea9', 'dword ptr [0x7e127c]')]
+  0x7cfecd : insns=85 calls=[('0x7cff1e', 'dword ptr [0x7e1294]')]
+FAIL C18 0x7cfecd has no calls | [('0x7cff1e', 'dword ptr [0x7e1294]')]
+
+=== F) indirect call census, heap trio ===
+  0x7cf7e8 indirect=[('0x7cfaac', 'dword ptr [0x7e127c]')] direct=[('0x7cfa3f', 'edi'), ('0x7cfa9a', 'edi'), ('0x7cfad6', '0x7ca090')]
+  0x7cfb13 indirect=[] direct=[('0x7cfbdf', '0x7cfe1c'), ('0x7cfbee', '0x7cfecd')]
+  0x7cffc8 indirect=[] direct=[]
+PASS C19 heap trio indirect call count == 1 | [('0x7cfaac', 'dword ptr [0x7e127c]')]
+
+FAILS: ['C11 15th site arg4 resolves to esi (after add esi,0x2f)', 'C13 offsets == 0xc,0x10..0x28 then bytes 0x29..0x2f', 'C14 8 consecutive byte slots 0x28..0x2f', 'C15b flag=1 <-> offsets 0xc..0x24 ; flag=0 <-> 0x28..0x2f', 'C18 0x7cfe1c has no calls', 'C18 0x7cfecd has no calls']

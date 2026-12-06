@@ -1,0 +1,66 @@
+# .detour header dwords 0..23 (VA base 0x00b93000)
+  [+00] 00000040 
+  [+04] 00727444  -> VA in .text
+  [+08] 000025c0  [as file off -> VA 0x4025c0]
+  [+0c] 000025c0  [as file off -> VA 0x4025c0]
+  [+10] 0040f0e0  -> VA in .text [as file off -> VA 0x80f0e0]
+  [+14] 00000140 
+  [+18] 00000000 
+  [+1c] 00000000 
+  [+20] 003e1000  [as file off -> VA 0x7e1000]
+  [+24] 00000608 
+  [+28] 00793000  -> VA in .text
+  [+2c] 00000108 
+  [+30] 00000000 
+  [+34] 00000000 
+  [+38] 00000000 
+  [+3c] 00000000 
+  [+40] 00905a4d 
+  [+44] 00000003 
+  [+48] 00000004 
+  [+4c] 0000ffff  [as file off -> VA 0x40ffff]
+  [+50] 000000b8 
+  [+54] 00000000 
+  [+58] 00000040 
+  [+5c] 00000000 
+
+# field hypotheses (all verified against measured VAs):
+  hdr[4]=0x40f0e0 -> as file offset VA 0x80f0e0 (second descriptor table found at 0x80f0e0)
+  hdr[5]=0x140 = 320 bytes = 16 descriptors of 20 bytes
+  hdr[8]=0x3e1000 -> VA 0x7e1000 (IAT area actually starts at 0x7e1000)
+  hdr[9]=0x608 = 1544 = dwords compared in m6 delta test (0x7e1000..0x7e1608 = 386 dwords)
+  hdr[10]=0x793000 -> VA 0xb93000 (self = .detour start)
+  hdr[11]=0x108 = 264 bytes
+
+# second descriptor table head bytes at 0x80f0e0:
+  rec0 ['0x40f2f0', '0x0', '0x0', '0x40ff8e', '0x3e10d0']
+  rec1 ['0x40f5b4', '0x0', '0x0', '0x4105f6', '0x3e1394']
+  rec2 ['0x40f278', '0x0', '0x0', '0x410764', '0x3e1058']
+  rec3 ['0x40f220', '0x0', '0x0', '0x41080a', '0x3e1000']
+  rec4 ['0x40f5ac', '0x0', '0x0', '0x41082a', '0x3e138c']
+  rec5 ['0x40f7e8', '0x0', '0x0', '0x41094c', '0x3e15c8']
+
+# m2 IMM hit at instruction 0x7e1274: that address is NOT in .text -> desync artifact?
+  bytes at 0x7e1274: 7c0c4100700c4100640c4100b20c4100  section: .rdata
+  hits: 1
+   007e1274 jl     0x7e1282         7c0c
+  context around 7e1274:
+     007e1268 cmpsb  byte ptr [esi], byte ptr es:[edi]
+     007e1269 or     al, 0x41
+     007e126b add    byte ptr [eax + edx], cl
+     007e126e inc    ecx
+     007e126f add    byte ptr [esi], bl
+     007e1271 adc    byte ptr [ecx], al
+     007e1274 jl     0x7e1282
+     007e1276 inc    ecx
+     007e1277 add    byte ptr [eax + 0xc], dh
+     007e127a inc    ecx
+     007e127b add    byte ptr [esp + ecx + 0x41], ah
+     007e127f add    byte ptr [edx - 0x69ffbef4], dh
+     007e1285 or     al, 0x41
+
+# call/jmp/mov through IAT cells, per DLL (cells 0x7e1000..0x7e15c8)
+  per-DLL refs: {'KERNEL32': 1329, 'WINMM': 120, 'ole32': 117, 'OLEAUT32': 31, 'binkw32': 40, 'USER32': 2953, 'ADVAPI32': 91, 'GDI32': 66, 'SHELL32': 3, 'COMCTL32': 18, 'WSOCK32': 19, 'DDRAW': 1, 'DSOUND': 1, 'VERSION': 3, 'IMM32': 6}  total 4798
+  per-form: {'call': 3458, 'mov': 960, 'jmp': 380}
+  distinct cells referenced: 371 of 371
+  never-referenced cells: 0

@@ -1,0 +1,171 @@
+R295E AUDIT: independent read-only audit of two R295E execution cards
+role=audit family=deepseek provider=magpie-anthropic model=work/cn:deepseek-v4.1-flash
+scope: read-only. No card script was executed by the auditor; no file outside _r295e/audit was written;
+       gamemd.exe was not started; no dynamic sampling performed.
+method: direct shell commands only (awk/sed/grep/python3 one-liners, i686-w64-mingw32-objdump -h).
+        Every statement below carries a recomputable minimal command.
+
+=== SHA256 OF AUDITED FILES ===
+_r295e/a/cardA.txt            aa1adc7f2850e75ab683230b2e444678f653a823655c572ea1159f5e140de42a  lines=218 bytes=11784
+_r295e/b/cardB.txt            3208383865583dbab9216139e2405cd204dbcb4383774084906dd08936425546  lines=582 bytes=31877
+_r295d/EVIDENCE_R295D.md      05e6f428fab98ce33e6d3851780a35388ed1b81f4619adde76dbd4b409c43a7c  lines=46  bytes=6448
+_r281_lead/insn.tsv           3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e  rows=1392706 bytes=41996367
+ANCILLARY (read for P10 scope only)
+_r295e/a/cardA.py             d0b38ca63068bd3a74c62602bde44e96c06ef49df49a8a9d89bd45e1422a9e0d  lines=485
+_r295e/b/cardB.py             c21d0f88342975ca2305c45ae39d91c7a6fd3ff4b49882f159ceef4a26c4bfe0  lines=404
+MINIMAL CMD: sha256sum _r295e/a/cardA.txt _r295e/b/cardB.txt _r295d/EVIDENCE_R295D.md _r281_lead/insn.tsv
+
+INTERNAL SHA CROSS-CHECK
+- cardA.txt:213 declares SCRIPT_SHA256 d0b38ca6... == actual cardA.py sha256  d0b38ca63068bd3a74c62602bde44e96c06ef49df49a8a9d89bd45e1422a9e0d  MATCH
+- cardA.txt:214 declares INPUT_TSV_SHA256 3677ef4c... == actual insn.tsv sha256                            MATCH
+- cardB.txt:579 declares script c21d0f88... == actual cardB.py sha256 c21d0f88...                            MATCH
+- cardB.txt:580 declares tsv 3677ef4c...   == actual insn.tsv sha256                                         MATCH
+- cardB.txt:582 declares report ab02528780027950f3ac7d5721c376321725c3353e92d841dfaaeeb421cb4a8f but actual
+  cardB.txt sha256 is 3208383865583dbab9216139e2405cd204dbcb4383774084906dd08936425546. NOTE (not a statement
+  under audit): this is the same self-reference defect class as cardA.txt:218
+  (REPORT_FILE_SHA256 printed_to_stdout_after_final_write) -- the sha is captured before the final write, so the
+  delivered bytes cannot equal the declared value. Other content values are not affected.
+
+=== STATEMENT VERDICTS ===
+
+P1 PASS
+  Card A reports DIRECT_CALL_COUNT 3 (cardA.txt:18). Independent full-TSV scan for call whose operand is exactly
+  0x5c5a30 or 0x5c5a80 yields exactly 3 rows: 630437 (5c14a0 e88b450000 -> 0x5c5a30), 630476 (5c152b e850450000
+  -> 0x5c5a80), 931775 (69bd77 e8b49cf2ff -> 0x5c5a30). Matches cardA.txt:39, :89 and cardA.txt:139.
+  CMD: awk -F'\t' 'tolower($4)=="0x5c5a30"||tolower($4)=="0x5c5a80"{n++;print NR,$1,$2,$3,$4} END{print "N="n}' _r281_lead/insn.tsv
+
+P2 PASS
+  Card A claims site 0x5c14a0 passes (0,0) via xor ebx,ebx and two push ebx (cardA.txt:83-87).
+  TSV verified: 630421 5c147e 33db xor ebx, ebx ; 630434 5c149c 53 push ebx ; 630435 5c149d 53 push ebx ;
+  630436 5c149e 8bce mov ecx, esi ; 630437 5c14a0 e88b450000 call 0x5c5a30.
+  The xor is the last instruction that can alter ebx before 0x5c149c: no jump target anywhere in the TSV lands in
+  [0x5c147f,0x5c14a5] (jump-ins in that range = 0), and no other ebx write exists in that range. Proven ZERO.
+  CMD: awk -F'\t' '{a=strtonum("0x"$1); if(a>=0x5c147e&&a<=0x5c14a0) print NR,$1,$2,$3,$4}' _r281_lead/insn.tsv
+  (plus: awk over all j* rows with target in [0x5c147f,0x5c14a5] -> 0 hits)
+
+P3 PASS
+  Card A claims site 0x69bd77 passes (0,0) via xor esi,esi and two push esi (cardA.txt:183-187).
+  TSV verified: 931769 69bd65 33f6 xor esi, esi ; 931771 69bd69 56 push esi ; 931772 69bd6a 56 push esi ;
+  931773 69bd6b 8d4c2454 lea ecx, [esp + 0x54] ; 931775 69bd77 e8b49cf2ff call 0x5c5a30.
+  [esp+0x54] is a local-object this pointer, not an argument, so the tuple argument claim is unaffected.
+  No jump target in the TSV lands in [0x69bd66,0x69bd7c] (0 hits) and no esi write exists in [0x69bd66,0x69bd6b].
+  Proven ZERO.
+  CMD: awk -F'\t' '{a=strtonum("0x"$1); if(a>=0x69bd64&&a<=0x69bd7c) print NR,$1,$2,$3,$4}' _r281_lead/insn.tsv
+
+P4 REFUTED
+  Claim: card A proves 0x5c152b passes (0,0) because ebx is known zero from the enclosing function.
+  Card A does not prove this and does not claim it -- cardA.txt:137 reads
+  "VERDICT arg1=UNKNOWN arg2=UNKNOWN tuple=(?,?) allocation_branch=NOT_TAKEN", echoed at cardA.txt:209 and
+  cardA.txt:192. Independently, ebx is NOT known zero at 0x5c152b: the only ebx write in the window is
+  630421 5c147e xor ebx,ebx, and the window contains the loop-back 630471 5c151f 75e1 jne 0x5c1502, so the path
+  to 630473/630474 (5c1527/5c1528 push ebx) is not constrained to the xor definition. Refuting pointer:
+  _r295e/a/cardA.txt:137 and _r295e/a/cardA.txt:209.
+  CMD: sed -n '134,137p;209p' _r295e/a/cardA.txt
+  NOTE: this statement, not card A, is the false one; card A's UNKNOWN classification is the correct reading.
+
+P5 PASS
+  Card A classifies 0x5c152b as UNKNOWN inside the 30-instruction static window, not as proven zero
+  (cardA.txt:133-137: nearest_def NONE class=UNKNOWN reason=OUTSIDE_WINDOW; cardA.txt:189-193 DISTINCTION section;
+  cardA.txt:209 VERDICTS). The two push ebx rows (630473 5c1527, 630474 5c1528) have their nearest explicit ebx
+  definition at 630421 5c147e, i.e. 52 rows earlier, outside the 30-row window. The self-limitation is stated
+  explicitly at cardA.txt:190-192.
+  CMD: sed -n '89,137p;189,193p' _r295e/a/cardA.txt
+
+P6 PASS
+  Card B reports total_classified_references=98 and per-address totals A0 29, A4 22, B0 29, B4 18
+  (cardB.txt:11-15, cardB.txt:570). Independent exact-token count over all 1392706 rows:
+  0xabfda0=29, 0xabfda4=22, 0xabfdb0=29, 0xabfdb4=18, SUM=98. Counts match exactly.
+  CMD: awk -F'\t' 'BEGIN{split("abfda0 abfda4 abfdb0 abfdb4",G," ")} {o=tolower($4);
+       for(k=1;k<=4;k++) if(o ~ ("(^|[^0-9a-f])"G[k]"([^0-9a-f]|$)")) c[G[k]]++}
+       END{for(k=1;k<=4;k++) printf "%s=%d ",G[k],c[G[k]]; print "SUM="c["abfda0"]+c["abfda4"]+c["abfdb0"]+c["abfdb4"]}' _r281_lead/insn.tsv
+  Scope note for the record: the two lea-class rows counted for A0 (a0fdab00 as a bare immediate, e.g.
+  663038 5d5b12 b8a0fdab00) are also matched by the same exact-token rule, so the 29/22/29/18 split is
+  rule-consistent with card B's stated classification.
+
+P7 PASS
+  Card B claims >=1 vt-immediate write to 0xabfda0 and >=1 0xa write to 0xabfdb4, each with raw bytes
+  (cardB.txt:481-500, cardB.txt:531-564). Verified against the TSV byte column:
+  663033 5d5af1 c705a0fdab0020ed7e00 mov dword ptr [0xabfda0], 0x7eed20
+  663051 5d5b28 c705a0fdab0040ed7e00 mov dword ptr [0xabfda0], 0x7eed40   (second, distinct vt word)
+  663034 5d5afb c705b4fdab000a000000 mov dword ptr [0xabfdb4], 0xa
+  The vt-immediate family c705 a0fdab 00 occurs 8 times (cardB.txt reports vt_writes=9, the 9th being
+  663401/663420-style register forms 893da0fdab00 which are register writes, not immediates -- consistent).
+  CMD: grep -n -m2 c705a0fdab0020ed7e00 _r281_lead/insn.tsv ; grep -n -m2 c705b4fdab000a000000 _r281_lead/insn.tsv
+
+P8 REFUTED
+  Statement as written has two clauses; the "readable file bytes in .data" clause is false.
+  (a) The four addresses do fall inside the .data virtual span: VMA 0x812000, VSize 0x367be4 (end 0xb79be4),
+      RVAs 0x6bfda0/0x6bfda4/0x6bfdb0/0x6bfdb4. Card B itself row-level confirms mapped=False, bss_tail=True
+      at cardB.txt:512-515.
+  (b) They are NOT file-backed: .data VMA 0x812000 + RawSize 0x6c000 = 0x87e000, while all four addresses are
+      >= 0xabfda0. delta_in_section = 0x2adda0..0x2addb4, far beyond RawSize 0x6c000, so no file bytes exist.
+      There is no readable file content to report; the auditor cannot produce file bytes for these four any
+      more than card B could.
+  (c) Card B reports NO runtime container values. The audit target claims they exist ("reports concrete runtime
+      container values"), but card B disclaims them at cardB.txt:576: "static evidence only, no runtime values
+      inferred", and grep for the token runtime in cardB.txt returns only that disclaimer line.
+  Refuting pointers: _r295e/b/cardB.txt:512-515 (mapped=False), _r295e/b/cardB.txt:576 (no runtime values),
+  and _r295d/EVIDENCE_R295D.md:33 which records the same virtual-only finding as a main-session correction
+  to card B's earlier UNMAPPABLE wording.
+  CMD: python3 -c "print(hex(0x812000+0x6c000)); [print(hex(a), a<0x812000+0x6c000) for a in (0xabfda0,0xabfda4,0xabfdb0,0xabfdb4)]"
+       i686-w64-mingw32-objdump -h ra2bench/gamemd.exe | sed -n '5,30p'      # .data Size 0x6c000 VMA 0x812000
+       grep -n "runtime" _r295e/b/cardB.txt                                   # only the disclaimer at :576
+  SEVERITY: card B is the correct party here; the error is in the statement being audited, which mis-describes
+  both the mapping class and the presence of runtime values.
+
+P9 PASS
+  (a) direct_call_count to 0x5d7ce0 = 1: the single TSV row is 430053 52caf6 e8e5b10a00 call 0x5d7ce0, matching
+      cardB.txt:518-519. direct_call_count to 0x5d82b0 = 0: not a single call row anywhere in 1392706 rows
+      targets 0x5d82b0, matching cardB.txt:525. Note this is E8/E9 direct-call only, as card B scopes it
+      (EVIDENCE_R295D.md:31) -- it does not assert the sites are unreferenced.
+  (b) neither window statically writes the four globals. Window 0x5d7ce0..0x5d7e49 = 89 rows, of which only 2
+      reference a target global, both non-writes: 666010 5d7d03 b9a0fdab00 mov ecx, 0xabfda0 (lea-class) and
+      666015 5d7d1a 3b35b0fdab00 cmp esi, dword ptr [0xabfdb0] (compare). Window 0x5d82b0..0x5d82e6 = 20 rows,
+      0 references of any class. Matches cardB.txt:520-528.
+  CMD: awk -F'\t' '{a=strtonum("0x"$1); if(a>=0x5d7ce0&&a<=0x5d7e49){n++;if($4~/abfd/)print "A",NR,$1,$3,$4}
+       if(a>=0x5d82b0&&a<=0x5d82e6){m++;if($4~/abfd/)print "B",NR,$1,$3,$4}} END{print "rows",n,m}' _r281_lead/insn.tsv
+
+P10 REFUTED
+  LF-only clause holds; zero-backtick clause holds only for the three deliverables plus cardA.py, and fails for
+  cardB.py.
+  (a) CR bytes = 0 in all five files read: cardA.txt 0, cardB.txt 0, EVIDENCE_R295D.md 0, cardA.py 0, cardB.py 0.
+      LF-only PASS.
+  (b) backtick bytes: cardA.txt=0, cardA.py=0, cardB.txt=0, EVIDENCE_R295D.md=0, but cardB.py=2.
+      Exact pointer: _r295e/b/cardB.py:396 and :397. Both lines are the script's own scrubber acting on its
+      emitted report text (a membership test for the backtick character, then a replace of it by an apostrophe);
+      they carry literal 0x60 bytes inside the delivered source file. Reproduce with:
+      od -c _r295e/b/cardB.py | grep -n 0?60    (or: tr -cd '\140' < _r295e/b/cardB.py | wc -c  -> 2)
+  (c) Scope caveat: _r295e contains exactly four report/script files (cardA.py, cardA.txt, cardB.py, cardB.txt --
+      find _r295e -maxdepth 2 -type f), so IF "four report/script files" means those four, the statement is
+      REFUTED on cardB.py:396-397. If it means only the .txt reports, the statement is PASS. The audit cannot
+      pick the intended reading, so the stricter reading is reported and both are recorded.
+  CMD: for f in _r295e/a/cardA.txt _r295e/a/cardA.py _r295e/b/cardB.txt _r295e/b/cardB.py;
+         do printf "%s bt=" $f; tr -cd '\140' < $f | wc -c; printf " cr="; tr -cd '\r' < $f | wc -c; done
+       grep -n '\140' _r295e/b/cardB.py
+
+=== SUMMARY ===
+PASS        7   : P1 P2 P3 P5 P6 P7 P9
+REFUTED     3   : P4 P8 P10
+UNSUPPORTED 0
+total statements 10
+
+Direction of the three refutations (important for triage):
+- P4: the audited card is CORRECT (UNKNOWN); the statement mis-attributes a "proves zero" claim to card A that
+      card A explicitly does not make.
+- P8: the audited card is CORRECT on mapping class (virtual-only, mapped=False); the statement wrongly asserts
+      readable file bytes and non-existent runtime container values. Card B is more conservative than the
+      statement, not less.
+- P10: the one genuine hygiene defect in the delivery set: cardB.py:396-397 carries 2 literal backtick bytes.
+      This is a real (minor) violation of the no-backtick discipline in the card-writing rule, and it is in the
+      script, not in any report.
+
+=== AUDITOR'S OWN LIMITS ===
+- The two audited cards were NOT re-executed by this auditor (role=audit). Findings rest on primary evidence:
+  the TSV itself, the PE section table via objdump, and the delivered text.
+- The P6 count is a rule-consistent count, not an execution of card B's classifier; a different classification
+  rule could shift lea/compare splits, but the 98 total and the four per-address totals reproduce exactly
+  under the exact-token rule stated above.
+- No dynamic claims were checked or made; nothing here asserts runtime container contents, which remain a
+  win-main dynamic task per EVIDENCE_R295D.md:45.
+- Nothing outside _r295e/audit was written. R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE
+  were not touched.

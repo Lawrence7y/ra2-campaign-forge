@@ -1,0 +1,47 @@
+=== V1 0x52f60b 是 nop 填充，不是函数入口 ===
+  [PASS] V1a 0x52f60b..0x52f60f 连续 5 条 nop ['0x52f60b', '0x52f60c', '0x52f60d', '0x52f60e', '0x52f60f']
+  [PASS] V1b 前一指令 0x52f60a 是 ret [('c3', 'ret', '')]
+  [PASS] V1c 0x52f60b 不是 call 目标 
+  [PASS] V1d 0x52f60b 不是 jmp 目标 
+  [PASS] V1e 0x52f60b 不作为任何操作数字面量出现 
+  [PASS] V1f 文件原始字节无 dword==0x52f60b 
+
+=== V2 bit2 唯一置位点（or/and 为写者前一条指令）===
+  [PASS] V2a 0xa8d5f8 直接写者恰 6 个 ['0x48cf9a', '0x52dc3b', '0x52dd10', '0x52dd2a', '0x52e96a', '0x52f9f2']
+  [PASS] V2b 唯一置 bit2 的掩码是 0x52f9f0 or al,4 [('0x52dd10', 'or', 'edi, 2'), ('0x52f9f2', 'or', 'al, 4')]
+  [PASS] V2c and 形态写者恰 4 个（0x48cf9a/0x52dc3b/0x52dd2a/0x52e96a） ['0x48cf9a', '0x52dc3b', '0x52dd2a', '0x52e96a']
+  [PASS] V2c2 0x48cf9a/0x52dc3b/0x52dd2a 最近掩码均为 al,0xfd(清 bit1) [('0x48cf9a', (4771730, 'and', 'al, 0xfd')), ('0x52dc3b', (5430329, 'and', 'al, 0xfd')), ('0x52dd2a', (5430568, 'and', 'al, 0xfd'))]
+  [PASS] V2c4 bit2 全镜像无任何清位指令（and 掩码中无 0xfb） 0xa8d5f8 的 and 掩码集合=['al, 0xfd', 'al, 0xfe']
+  [PASS] V2c3 0x52e96a 的清位掩码为 0xfe(清 bit0) al, 0xfe
+  [PASS] V2d 0x52dd10 前最近掩码是 or edi,2（置 bit1） (5430536, 'or', 'edi, 2')
+  [PASS] V2e 无 or/and byte ptr [0xa8d5f8] 形态的写 
+
+=== V3 0x52f620 是命令行解析器，有 1 个直接调用者 ===
+  [PASS] V3a 0x52f620 直接调用点恰 1 个 = 0x6bc08c ['0x6bc08c']
+  [PASS] V3b 0x52f620 首指令为 sub esp,0x28 
+  [PASS] V3c 选项字符串数 >= 20 n=25
+  [PASS] V3d 含 -record 与 -play 
+  [PASS] V3e -ATTRACT 对应 VA 0x826520 '-ATTRACT'
+
+=== V4 -ATTRACT 分支置 bit2 的完整判定链 ===
+  [PASS] V4a 链首 0x52f9d9 push 0x826520 
+  [PASS] V4b 链含 test eax,eax + je 0x52f9fc 
+  [PASS] V4c 链含 or al,4 于 0x52f9f0 
+  [PASS] V4d 链尾 jmp 0x52fb17 跳出解析循环 
+
+=== V5 门控 B 测 bit1 而非 bit2（订正 R279 表述）===
+  [PASS] V5a 0x52db33 test byte [0xa8d5f8],2 = bit1 ('test', 'byte ptr [0xa8d5f8], 2')
+  [PASS] V5b 0x52dce8 test byte [0xa8d5f8],4 = bit2 ('test', 'byte ptr [0xa8d5f8], 4')
+
+=== V6 调用者链闭合到 PE 入口 ===
+  [PASS] V6a 0x6bb9a0 是唯一 call 目标且被 0x7cd8ea 调用 ['0x7cd8ea']
+  [PASS] V6b 0x7cd8ea 位于 PE 入口函数内（入口<=0x7cd8ea） entry=0x7cd80f
+  [PASS] V6c 0x6bb9a0 后每个 ret 的后继都是分支目标（无不可达 fall-through 断点） [('0x6bbe53', '0x6bbe56', True), ('0x6bbed3', '0x6bbed6', True)]
+  [PASS] V6d 0x6bbf93/0x6bbfa0 是 jmp 目标而非 call 目标（R279 误判来源） 
+
+=== V7 录像装载侧 ===
+  [PASS] V7a 0x52d9a0 直接调用点 = {0x48cdd3,0x48cfaa} ['0x48cdd3', '0x48cfaa']
+  [PASS] V7b 0x52d9a0 体内无 bit2 置位 
+  [PASS] V7c 0xa8d5a4 反控 0 引用 
+
+PASS=32 FAIL=0

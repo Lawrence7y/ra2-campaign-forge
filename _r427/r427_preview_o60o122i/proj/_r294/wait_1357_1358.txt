@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1357,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 21,
+      "elapsed_sec": 333,
+      "elapsed_min": 5.55,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "交付完成。\n\n## 产物\n- `/home/t628/projects/ra2-campaign-forge/_r294/r294a/cardA.py`（364 行，一次性流式取证脚本）\n- `/home/t628/projects/ra2-campaign-forge/_r294/r294a/cardA.txt`（279 行，含 T1-T5 全部证据与自检）\n\n## 结论：H1（静态可知）\n\n**六个静态调用点全部传入两个具体常量 0**：`5d5f62`、`5d6048`、`5d609b`、`5d617c`、`5d61cf`、`5d79f0`。两个参数均为 `xor reg, reg` 定义的零寄存器（`edi`/`ebx`），定义点到 push 之间无干扰写入，因此归为 `CONSTANT_REGISTER value=0`。\n\n- **第二参数（初始 count）**：没有调用者传非零值，`T5_NONZERO_SECOND_ARG_CALLERS NONE`。\n- **容量参数**：六个调用点全部具体可知为 0，`T5_UNKNOWN_CAPACITY NONE`。\n- **分配分支**：`5d8a21 shl eax,2 → 5d8a24 push eax → 5d8a25 call 0x7c8e17` 在代码中静态存在，仅在 `capacity != 0 且 count == 0` 时进入；由于所有静态调用者容量为 0，`5d8a0e` 的 `je` 跳转到 `5d8a34`，静态可达性上该分配调用未被执行。未断言任何运行时触发。\n\n## 控制与自检全部 PASS\n- T1：`5d89f0` 调用 6 次；阳性 `5d609b`/`5d61cf` 出现；`5d8a25` 直接 E8 调用 0；`5d86d0` 仅 1 次于 `5d7d08`。\n- T4：四个 64 字节窗口的 insn.tsv 逐指令字节与 PE 全部 MATCH。\n- 自检：反引号 0、CR 0、`insn.tsv` sha256 前缀 `3677ef4c1fca8792`、`gamemd.exe` 前缀 `73201cc021497c95`、行数 1392706。\n\n未修改 `R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE` 或任何其他文件。",
+      "error": null
+    },
+    {
+      "task_id": 1358,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 29,
+      "elapsed_sec": 410,
+      "elapsed_min": 6.83,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R294 Card B 完成。产物：\n\n- `/home/t628/projects/ra2-campaign-forge/_r294/r294b/cardB.py`\n- `/home/t628/projects/ra2-campaign-forge/_r294/r294b/cardB.txt`\n\n## 结论：H2（rebinding-only，非构造函数式重置）\n\n**T1/T2 派生站点**（`0x5d7ce0`–`0x5d7e49`，89 条指令，单 ret `0x5d7e49`）：\n- `0x5d7d03` `b9a0fdab00` 仅把容器地址装入 `ECX`\n- `0x5d7d08` `e8c3090000` 调用 `0x5d86d0`\n- 函数内**没有**对 `0xabfda0/0xabfda4/0xabfdb0/0xabfdb4` 的写入；`0x5d7d1a` 只是 `cmp esi, [0xabfdb0]` 读取\n\n**T3 初始化器 `0x5d86d0`**（自身完成 vptr 安装）：\n- `0x5d86d9` `[esi+4]=0`、`0x5d86e0` `[esi+8]=eax`、`0x5d86e3`/`0x5d86e7` 写 `[esi+0xc]/[esi+0xd]`\n- `0x5d86eb` 先写 base vtable `0x7eed40`\n- `0x5d8700` `shl eax,2` → `0x5d8703` `push eax` → `0x5d8704` `call 0x7c8e17` → `0x5d870c` 结果写回 `[esi+4]`、`0x5d870f` 置 `IsAllocated`\n- `0x5d8713` `c70620ed7e00` 写派生 vtable `0x7eed20`——**在 call 之后**\n- 直接 E8 调用者仅 `0x5d7d08`（正控 PASS）；`0x5d8a25` 调用者为零（负控 PASS）\n\n**T4 base 站点**（`0x5d5b20`–`0x5d5b5a`）：\n- `0x5d5b28` 直接写 `0x7eed40` 到 `0xabfda0`，在 `0x5d5b3f` 调用 `0x7c8b3d` **之前**；`0x5d5b47` 写 `Count=0`，无 `0xabfdb0/0xabfdb4` 初始化\n\n**T5** 四个地址 PE 字节与 TSV 全部匹配。\n\n**缺少的证据**（H2 判定依据）：派生函数内 vptr store 缺失，四个字段写入均缺失；派生 vptr 实际由初始化器 `0x5d8713` 在分配调用之后安装。本结论仅涉及静态字段写入顺序，不主张运行时触发或容器当前内容。\n\n自检：TSV sha256 前缀 `3677ef4c1fca8792`，二进制 `73201cc021497c95`，行数 1392706，输出 206 行，反引号 0，CR 0，所有控制 PASS。",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+R296A STATIC FORENSIC REPORT — 0x5c5990 destructor field consumption
+Mode: static disassembly / cross-reference only. No gamemd.exe launch, no injection.
+No background processes were spawned; there are no orphan child processes.
+
+SHA256:
+  card  (S1050.md)      : ff2c189f6cfd9713c117f4d5860ffd9b99b49736770f0bb6873c9b9d653e502c
+  corpus(_r281_lead/insn.tsv): 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  PE    (ra2bench/gamemd.exe): 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+
+IMAGE_BASE = 0x00400000 (expected 0x00400000)
+PE sections (name, RVA, VirtualSize, PointerToRawData, SizeOfRawData):
+  .text, 0x1000, 0x3df38d, 0x1000, 0x3e0000
+  .rdata, 0x3e1000, 0x30074, 0x3e1000, 0x31000
+  .data, 0x412000, 0x367be4, 0x412000, 0x6c000
+  .rsrc, 0x77a000, 0x18128, 0x47e000, 0x19000
+  .detour, 0x793000, 0x2718, 0x497000, 0x3000
+TSV lines = 1392706; unique VAs = 1392706
+
+=== TASK 1: 0x5c5990 FUNCTION WINDOW ===
+Target VA=0x5C5990; static entry=0x5c5990; first ret=0x5c59d6; instruction count=24
+Evidence: preceding terminator 0x5c5986 ret 4, then NOP padding 0x5c5989..0x5c598f, then entry 0x5c5990.
+Format: VA <TAB> bytes <TAB> mnemonic <TAB> operands <TAB> PE_BYTES <TAB> MATCH
+005c5990	56	push	esi	56	YES
+005c5991	8bf1	mov	esi, ecx	8bf1	YES
+005c5993	8b4604	mov	eax, dword ptr [esi + 4]	8b4604	YES
+005c5996	c706b0e37e00	mov	dword ptr [esi], 0x7ee3b0	c706b0e37e00	YES
+005c599c	85c0	test	eax, eax	85c0	YES
+005c599e	7417	je	0x5c59b7	7417	YES
+005c59a0	8a4e0d	mov	cl, byte ptr [esi + 0xd]	8a4e0d	YES
+005c59a3	84c9	test	cl, cl	84c9	YES
+005c59a5	7410	je	0x5c59b7	7410	YES
+005c59a7	50	push	eax	50	YES
+005c59a8	e890312000	call	0x7c8b3d	e890312000	YES
+005c59ad	83c404	add	esp, 4	83c404	YES
+005c59b0	c7460400000000	mov	dword ptr [esi + 4], 0	c7460400000000	YES
+005c59b7	8a442408	mov	al, byte ptr [esp + 8]	8a442408	YES
+005c59bb	c6460d00	mov	byte ptr [esi + 0xd], 0	c6460d00	YES
+005c59bf	a801	test	al, 1	a801	YES
+005c59c1	c7460800000000	mov	dword ptr [esi + 8], 0	c7460800000000	YES
+005c59c8	7409	je	0x5c59d3	7409	YES
+005c59ca	56	push	esi	56	YES
+005c59cb	e86d312000	call	0x7c8b3d	e86d312000	YES
+005c59d0	83c404	add	esp, 4	83c404	YES
+005c59d3	8bc6	mov	eax, esi	8bc6	YES
+005c59d5	5e	pop	esi	5e	YES
+005c59d6	c20400	ret	4	c20400	YES
+
+[esi+4] READ count = 1
+  0x5c5993	8b4604	mov	eax, dword ptr [esi + 4]
+[esi+4] WRITE count = 1
+  0x5c59b0	c7460400000000	mov	dword ptr [esi + 4], 0
+CALL 0x7c8b3d count = 2
+  0x5c59a8	e890312000	call	0x7c8b3d
+  0x5c59cb	e86d312000	call	0x7c8b3d
+
+Argument tracking (read_va -> call_va, push eax present, eax-modifiers between):
+  0x5c5993 -> 0x5c59a8	push_eax=True	eax_modifiers=[]
+  0x5c5993 -> 0x5c59cb	push_eax=True	eax_modifiers=[]
+Analysis of second call: 0x5c59ca push esi -> 0x5c59cb call 0x7c8b3d, gated by al&1; argument is `this`, not [esi+4].
+0x5c5996 writes vtable 0x7ee3b0 into [esi]; 0x5c59b0 zeroes [esi+4] after the first call.
+Paired structure: load [esi+4] -> test eax,eax -> test [esi+0xd] -> push eax -> call 0x7c8b3d -> mov [esi+4],0.
+
+PE byte verification of all 24 window instructions: ALL MATCH
+  fails = []
+
+=== TASK 2: DIRECT CALL/JMP ENTRIES TO 0x5c5990 ===
+Direct callers/branchers found = 0
+Method A: decode e8/e9 relative displacement from every call/jmp instruction in the corpus.
+Method B: textual operand search for '5c5990' over all 1,392,706 corpus lines.
+Method B operand/byte-string hits = 0
+Because caller count is 0, no caller prefix can carry any embedded-member displacement;
+the H1 incoming-call discriminator is untestable from direct static edges in this corpus.
+
+=== TASK 3: WRITER / CONSUMER COMPARISON ===
+All three writer sites use field +4 and identical bytes 894604 (mov dword ptr [esi+4],eax).
+  0x5c5a6d: 005c5a6d	894604	mov	dword ptr [esi + 4], eax  enclosing_entry=0x5c5a5e  field=+4  value_source=eax (allocator 0x7c8e17 in R295G)
+  0x477c1d: 00477c1d	894604	mov	dword ptr [esi + 4], eax  enclosing_entry=0x477c0e  field=+4  value_source=eax (allocator 0x7c8e17 in R295G)
+  0x5c5abd: 005c5abd	894604	mov	dword ptr [esi + 4], eax  enclosing_entry=0x5c5aae  field=+4  value_source=eax (allocator 0x7c8e17 in R295G)
+  consumer 0x5c5993: 005c5993	8b4604	mov	eax, dword ptr [esi + 4]  field=+4  value_dest=eax -> push eax -> 0x7c8b3d
+0x5c1470 corpus references:
+  005d82e1	e88a91feff	call	0x5c1470
+Count = 1
+No static edge links the 0x5c5990 consumer to any 0x5c1470-family embedded-member displacement: direct-caller set is empty.
+Object identity is NOT inferred; this report only records byte-level field-offset agreement (+4).
+
+=== TASK 4: POSITIVE / NEGATIVE CONTROLS ===
+POS writer 0x5c5a6d expect 894604 -> PE 894604  match=True
+POS reader 0x5c5993 expect 8b4604 -> PE 8b4604  match=True
+NEG [esi+0x77] reads in 0x5c5990 window = 0 []
+NEG 0x83efd0 in direct caller set = False
+
+=== SELF-TESTS ===
+  PASS  T1 reader bytes 8b4604 at 0x5c5993 match PE
+  PASS  T2 writer bytes 894604 at 0x5c5a6d match PE
+  PASS  T3 zero [esi+0x77] reads in 0x5c5990 window
+  PASS  T4 0x83efd0 not a direct caller of 0x5c5990
+  PASS  T5 all 24 window instruction bytes match PE
+  PASS  T6 static entry inferred as 0x5c5990
+  PASS  T7 first ret inferred as 0x5c59d6
+  PASS  T8 exactly one [esi+4] read in window
+  PASS  T9 exactly two calls to 0x7c8b3d in window
+  PASS  T10 first call receives pushed [esi+4] value
+  PASS  T11 zero direct callers to 0x5c5990 in corpus
+  PASS  T12 all three writer sites carry 894604
+Self-test summary: 12/12 PASS
+
+=== CONCLUSION ===
+H1 (paired member destructor) is SUPPORTED on the consumption side only:
+  - the [esi+4] pointer read at 0x5c5993 is tested, then passed as the sole
+    argument to 0x7c8b3d after push eax at 0x5c59a7, with no intervening eax
+    modification, then [esi+4] is zeroed at 0x5c59b0; this is structurally a
+    paired deallocation of the same +4 field the initializer family writes.
+  - all three initializer writers (0x5c5a6d / 0x477c1d / 0x5c5abd) use the
+    identical field offset +4 and byte pattern 894604.
+H1 is WEAKENED / UNPROVEN on the call-graph side:
+  - 0 direct call/jmp edges to 0x5c5990 exist in the corpus, and there are 0
+    operand references to 0x5c5990; therefore no incoming call can be shown
+    to originate from a 0x5c1470-family embedded-member displacement.
+  - only one 0x5c1470 reference exists corpus-wide (call at 0x5d82e1).
+Static-only verdict: field-level pairing is proven; same-object identity and
+embedded-member-origin of the consumer are NOT proven. No runtime identity claim.
+
+DONE

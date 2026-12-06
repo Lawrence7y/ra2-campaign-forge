@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1613,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 36,
+      "elapsed_sec": 544,
+      "elapsed_min": 9.07,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 9.07' vs 预算 8.0']",
+      "result": "R296Z Card A 执行完成。\n\n**产物**\n- `_r296z/cardA/evidence.py`（单次流式执行，约 18 s）\n- `_r296z/cardA/result.txt`（274 行，CR=0，backtick=0）\n- `_r296z/cardA/SUMMARY_A.md`（12 行，CR=0，backtick=0）\n\n**结论：H3**\n- `0x7e5b88`：58 个独立 ret-bounded body\n- `0x7e5ba0`：52 个独立 ret-bounded body\n- 交集：0\n- 共同后续签名 `je|0x?;push|esi;call|0x?;add|esp,4;mov|eax,esi` 覆盖 58/58 与 52/52（100%），但在其他 vtable 家族的 1732 次写入中也出现 82 次（4.7%），因此不是目标族独有，落入 H3。\n- 精确 token 统计：两个 vtable 常量只出现在 `c706 mov dword ptr [esi], imm` 写入行，未发现 cmp/readback。\n- 伪地址控制 `0x7e5b89`、`0x7e5ba1` 命中均为 0。\n- TSV / PE 哈希、行数、ImageBase、c706 字节-立即数映射、PE plus-one 控制均断言通过。\n- 实际 harness turn 数环境未暴露，已在产物中如实注明（请求预算 80）。",
+      "error": null
+    },
+    {
+      "task_id": 1614,
+      "status": "succeeded",
+      "source": "subagent:exec:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 39,
+      "elapsed_sec": 940,
+      "elapsed_min": 15.67,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 15.67' vs 预算 8.0']",
+      "result": "## R296Z Card B 完成\n\n仅写入 `_r296z/cardB/`，未修改 gate 文件、FACT_INDEX 或其他共享文件。\n\n### 结论\n\n- **Verdict: H2**\n- `0xb782c4`：\n  - 位于 **`.data`，writable=True**\n  - 无 raw backing，PE 中是 **zero-fill**\n  - initial dword = `0x00000000`\n  - TSV 中 **0 个 destination write**\n  - 仅有 **3 个 source read**：\n    - `0x7c9430`: `push dword ptr [0xb782c4]`\n    - `0x7d1059`: `cmp dword ptr [0xb782c4], 0`\n    - `0x7d33d5`: `cmp dword ptr [0xb782c4], 0`\n  - 静态角色：零初始化的 writable `.data` dword，作为只读 flag/counter-like 值被读取；本语料中未发现写入，不能推断运行时值或对象身份。\n\n- `0xb782d8`：\n  - 同样位于 writable `.data`、zero-fill、initial dword `0x00000000`\n  - TSV 中共 5 次引用：**4 次写入 + 1 次读取**\n  - 写入点：\n    - `0x7d3633`: `and dword ptr [0xb782d8], 0`\n    - `0x7d363f`: `mov dword ptr [0xb782d8], 1`\n    - `0x7d3654`: `mov dword ptr [0xb782d8], 1`\n    - `0x7d366e`: `mov dword ptr [0xb782d8], 1`\n  - 读取点：`0x7d3605 cmp dword ptr [0xb782d8], 0`\n\n### 核验数据\n\n- `ROWS_STREAMED=1392706`\n- `REAL_HITS=8`\n- `FAKE_HITS=0`\n- exact fake controls `0xb782c5` / `0xb782d9` 命中均为 0\n- plus-one dword `DIFFERS=False`：两者均落在 zero-fill `.data`，记录了实测结果，未伪造差异\n- call 数：\n  - `0x7c9430 = 54`\n  - `0x7c8b3d = 4498`\n- helper body：\n  - `0x7c9430`: 6 rows，完整 6 指令 thunk\n  - `0x7c8b3d`: 4 rows，完整 4 指令 thunk\n- capstone/TSV 前几指令比较：\n  - `0x7c9430`: 4/4\n  - `0x7c9442`: 4/4\n  - `0x7c8b3d`: 4/4\n  - `0x7c93e8`: 6/6\n\n### 产物\n\n- `_r296z/cardB/evidence.py`  \n  sha256 `8b393cc6ba5b1db8cce86de4229113fe8f1a21b6bb7618305910c19fad07cb44`\n- `_r296z/cardB/result.txt`  \n  sha256 `80e89aae48d0747f2af17b1b6edf5f6c81b6ad57c94ca4826be22219d9f16807`  \n  189 行，LF-only，CR=0，backticks=0\n- `_r296z/cardB/SUMMARY_B.md`  \n  sha256 `baaa90d8d22b576f7edcfc8091c1c12a937c7c067f2767686d18e029237e5a83`  \n  10 行，LF-only，CR=0，backticks=0",
+      "error": null
+    }
+  ]
+}

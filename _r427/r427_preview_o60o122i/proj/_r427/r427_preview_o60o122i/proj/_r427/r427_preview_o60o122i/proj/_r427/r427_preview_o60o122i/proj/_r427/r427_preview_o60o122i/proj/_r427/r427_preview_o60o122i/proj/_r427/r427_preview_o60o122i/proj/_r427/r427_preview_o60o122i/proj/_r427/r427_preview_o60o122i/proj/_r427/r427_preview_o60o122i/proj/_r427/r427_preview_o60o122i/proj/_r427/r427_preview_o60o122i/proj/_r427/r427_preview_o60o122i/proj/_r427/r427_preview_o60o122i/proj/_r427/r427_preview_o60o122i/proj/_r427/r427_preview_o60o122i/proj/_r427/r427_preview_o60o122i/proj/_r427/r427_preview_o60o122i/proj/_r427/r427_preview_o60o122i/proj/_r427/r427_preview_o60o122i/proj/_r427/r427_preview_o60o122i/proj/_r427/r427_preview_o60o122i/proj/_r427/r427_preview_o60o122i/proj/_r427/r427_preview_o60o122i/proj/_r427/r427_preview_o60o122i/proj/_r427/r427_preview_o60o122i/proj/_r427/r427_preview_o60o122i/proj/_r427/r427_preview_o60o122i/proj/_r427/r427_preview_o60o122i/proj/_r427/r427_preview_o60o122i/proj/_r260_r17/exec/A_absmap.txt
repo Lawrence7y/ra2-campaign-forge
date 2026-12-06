@@ -1,0 +1,44 @@
+R260-A 独立复算摘要（objdump 文本流，单次遍历）
+源文件: ra2bench/gamemd.exe  ImageBase=0x400000  .data=[0x812000,0xb79be4)
+m7 虚表数=1214  重复 V=0  objdump 文本行=1401556
+
+=== 四数对齐 ===
+c705_abs_imm32_stores          measured=1934   expected=1934   match=True
+imm_in_vtable_set              measured=341    expected=341    match=True
+distinct_data_slots            measured=177    expected=177    match=True
+contiguous_4byte_clusters      measured=171    expected=171    match=True
+c7 05 字节型行数=1934（解析成功=1934，失败样本=0）
+虚表写入目标全部地址数=177，落在 .data 的槽数=177，不在 .data 的写入=0
+
+=== 函数数直方图（每槽写点落在几个不同函数）===
+1: 28   2: 148   3: 0   >=4: 1   [total=177]
+精确分布: {'1': 28, '2': 148, '7': 1}
+=== 同一函数内最大写入数直方图 ===
+1: 168   2: 9   3: 0   >=4: 0
+精确分布: {'1': 168, '2': 9}
+同函数相邻写对=10，其中同 BCD 继承链=10，比例=1.0000
+跨函数槽数=149，同函数多次写槽数=9
+
+=== 首次写入函数分组 Top10 ===
+func_start=0x40dfaa func_end=0x40e044 slots=3
+func_start=0x40e045 func_end=0x40e0f4 slots=3
+func_start=0x40e0f5 func_end=0x40e1a4 slots=3
+func_start=0x40e1a5 func_end=0x40e254 slots=3
+func_start=0x40e255 func_end=0x40e304 slots=3
+func_start=0x6cf066 func_end=0x6cf0e2 slots=3
+func_start=0x40b53a func_end=0x40b5b4 slots=2
+func_start=0x40d1a6 func_end=0x40d1fe slots=2
+func_start=0x49b387 func_end=0x49b41e slots=2
+func_start=0x40bdca func_end=0x40be0c slots=1
+
+=== 自测 ===
+pos=5 neg=9 全部通过（含 ds:abs / [abs] / 大写 hex 正例；[esi+0x10] / 寄存器 imm / BYTE PTR / 89 05 / 非虚表值 / 非对齐 / 非 .data 反例）
+
+=== 派生统计（跨函数同链核验）===
+每槽写入次数分布: {1: 22, 2: 152, 3: 2, 9: 1}
+全部相邻写对=164，同表或同 BCD 链=164（1.0000）
+跨函数对=154，同表或同链=154（1.0000），无关=0
+成对统计: {"('cross_func', 'same_chain')": 144, "('cross_func', 'same_table')": 10, "('same_func', 'same_chain')": 8, "('same_func', 'same_table')": 2}
+
+=== 判定 ===
+【判定：更接近“同一批静态全局对象的 vptr 被各自类层次重装”，但重装跨函数而非单函数内逐层。】支撑数字：每槽写 2 次的槽 152/177，恰好落在 2 个不同函数的槽 148/177（单函数 28/177，多函数 1/177）；全部 164 对相邻写中 164 对（100.0%）写同一表或同 BCD 继承链，跨函数 154/154 对（100.0%）全部同链，无关对 0。同函数内多次写的槽仅 9 个、共 10 对，全部同链。由此排除“177 个互不相关的一次性写入”：写点成对/成组、表全部同继承链，符合构造函数与析构函数（或派生/基类函数）对同一对象 vptr 的成对重装；同时不支持“一个函数里自下而上逐层覆写”的窄版本，因为 94.9% 的槽在每个函数内只写一次。

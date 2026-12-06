@@ -1,0 +1,72 @@
+R222-AUD1 汇总报告（deepseek / audit / 只读复核）
+卡: lead/next_re_20261117_r14/_cards/R222-AUD1-deepseek.md
+二进制 SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+产物: a1.txt(逐条判定+取证)  a1_raw.txt(全量反汇编原文)  a1.py(复算脚本)
+
+----------------------------- 计数 -----------------------------
+TRUE  20   (C1..C20 全部为 TRUE)
+FALSE  0
+DIFF   0
+SKIP   0
+----
+合计  20
+
+----------------------------- 判定概览 -----------------------------
+C1  TRUE   0x7da9cd = 155 条 / 391 字节 / 1 ret @0x7daa38           (sum(insn.size)=391=span, gap=0)
+C2  TRUE   14 条 call = 13 条 E8(去重 9 目标) + 1 条 FF15 [0x7e132c]=SetEnvironmentVariableA
+C3  TRUE   三道守卫 0x7da9d7 / 0x7da9ef / 0x7da9f4 全部 → 0x7daa31 的 or eax,-1 → ret
+C4  TRUE   0x7da9fd cmp [esi+1],bl / 0x7daa00 sete bl，esi = strchr 返回的 '='
+C5  TRUE   cmp/克隆/写回四项机制全对；附 INCR-1（该判据运行期恒假）
+C6  TRUE   0x7daa41 push4+malloc(0x7c9430)+[eax]=0→[0xb781e4] / 0x7daa5c 同型→[0xb781ec]
+C7  TRUE   0x7dab54 = 35 条/88 字节/1 ret；未命中 neg 成负数；名字比较 + [entry+namelen]∈{'=',0}
+C8  TRUE   0x7daa95 free → 0x7daaa6 mov eax,[edi+4] / 0x7daaaa mov [edi],eax 前移；附 NOTE-3
+C9  TRUE   0x7daac7/0x7daaca 直接换指针，无 strlen/strcpy/malloc
+C10 TRUE   test/jge/neg 取绝对值；lea eax,[esi*4+8]；写 [eax+esi*4] 与 [eax+esi*4+4]=0；0x7daafc 写回
+C11 TRUE   尺寸 esi*4（含 0x7daab3 shl eax,2）；失败 0x7daac3 je 0x7dab01 静默继续；附 NOTE-4
+C12 TRUE   全段逐指令核对通过（len+2 / strcpy dest,src / '=' 截 NUL / neg-sbb-not-and / NULL=删除）
+C13 TRUE   0x7dabac = 49 条/103 字节/2 ret；inc ecx 在 test edx 前；lea eax,[ecx*4+4]
+C14 TRUE   0x7d5408 = 23 条/43 字节/2 ret；strlen+1→malloc→strcpy；E8 调用者 35 个（双方法一致）
+C15 TRUE   0x7d0f45 = 125 条/312 字节/1 ret；两条 16 字节对齐路径；HeapAlloc [0x7e1278] + [0xb78b9c]
+C16 TRUE   0x7dc378 = 62 条/151 字节/1 ret；[0xb7885c]==0→0x7caf30；锁 0x19；test [eax+0xb78961],4；lea [esi-1]
+C17 TRUE   0x7d461e = 58 条/110 字节/1 ret；两站点 0x7d4641/0x7d4663 call ebx([0x7e124c])
+C18 TRUE   0x7d1311 两 ret 0x7d137c(0)/0x7d1385；0x7d136f call 0x7d9729；0x7d1374 add esp,0x1c=7 dword
+C19 TRUE   0x7c9430 = 6 条/18 字节/1 ret；首条 push [0xb782c4]
+C20 TRUE   .text dword 引用: 0xb781e4=11 / 0xb781ec=5 / 0xb781e8=1
+
+----------------------------- 需要主会话注意的 4 条 -----------------------------
+NOTE-1 (C5) 0xb781e8 是死标志 → 0x7dabac "克隆"分支静态不可达
+  证据: dword(0xb781e8)=0；全 5 段逐字节 find 该地址仅 1 处(0x7daa05, 读)；
+        写形态 89 05/89 0d/a3/c7 05/ff 05 对 0xb781e8 全部 -1；.detour 段 0 引用；镜像无 .reloc。
+  影响: 任何"写时复制会被触发 / 0x7dabac 有运行热度"的推断应推翻。0x7dabac 是只被 1 个不可达站点调用的死代码。
+
+NOTE-2 (C7) "匹配判据是 index 比较" 表述不准确 → 实为大小写不敏感的名字比较
+  证据: 0x7dab6c call 0x7d45df，后者再调 0x7da725（7 实参含 locale 0xb78a64 / 0xb78840），返回 0 = 相等
+        （0x7d4619 add eax,-2 归一化）。下标只在 0x7dab9f/0x7dab8f 由指针差 sar eax,2 算出。
+  影响: 若后续卡面写"env 名字大小写敏感"必须推翻。
+
+NOTE-3 (C8) "把尾哨兵清零" 无独立清零指令
+  证据: 0x7daaa1..0x7daaaf 循环把 [edi+4]→[edi] 依次前移，退出条件是 [edi]==0，尾声无 mov [edi],0。
+  影响: 结论（数组收缩且尾哨兵为 0）成立，但实现描述应是"哨兵被搬移带下来"。
+
+NOTE-4 (C11) "增长路径" 标签错误 → 0x7daab1 是删除后的 shrink-to-fit 路径
+  证据: 0x7daab1 的唯一前驱是 0x7daaa4（删除搬移循环的退出跳转），全 CFG 内无第二入口。
+        搬移后 esi=n（含被搬下的哨兵槽），n*4 = (n-1 条目 + 1 哨兵) dword，正好，无 off-by-one。
+  影响: 不要把它当增长路径读；增长动作在 C10 的 0x7daad9（esi*4+8）。
+
+----------------------------- INCR 增量事实 -----------------------------
+INCR-1  0xb781e8 死标志 / 0x7dabac 静态不可达（详见 NOTE-1，已含完整取证）
+INCR-2  0x7d461e 的 E8 调用者全集 = {0x7cbc50, 0x7daa28}；putenv 首调被
+        "窄指针==NULL 且 arg2!=0 且 宽指针!=NULL" 三重门控(0x7daa17..0x7daa26)后由宽 env 反向派生窄 env，
+        解释了 0x7daa28(派生) 与 0x7daa39(新建 4 字节空哨兵) 两条互斥路径。
+INCR-3  0x7d45df 是大小写不敏感比较器，双调用者 {0x7cbc90(getenv 侧), 0x7dab6c(putenv 索引侧)}。
+
+----------------------------- 方法学附记 -----------------------------
+* 纯 E8 字节扫描在 0x7da9cd 的 391 字节窗口内会误得 16 个 0xE8（0x7daa05 / 0x7daa44 / 0x7dab49 是
+  3b05.. 与 8d.. 的立即数/ModRM 冒充），逐条解码后仅 13 条真 call。C2 的 14 必须以"指令解码"为准。
+* C14/C15/C16/C17 等的调用者计数用"E8 字节扫描"与"capstone 全 .text 线性扫描(带 skipdata)"双路比对，
+  13 个目标函数全部 diff=∅，计数可信。
+* 全部取证用 _insn 逐条解码 + 有界 CFG + 1MB 分块流式线性扫描，未对整段 .text 开 detail=True。
+
+----------------------------- 声明 -----------------------------
+本轮只读：未运行 gamemd.exe；未修改 R14_COMMON / LEAD_LOCK / LEDGER / STATUS_BOARD / BOARD_ARCHIVE；
+未派发子代理；未跨目录批量扫描；仅在本目录 audit_a/ 写入 a1.py / a1_raw.txt / a1.txt / report.txt。

@@ -1,0 +1,88 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 True
+host stats: {'insns': 125, 'bytes': 469, 'ret': 1, 'rets': ['0x7d67f8'], 'first': '0x7d6624 push ebx', 'last': '0x7d67f8 ret '}
+
+=== J1: global struct pointer 0x87d620 ===
+  [0x87d620] static = 0x87d5f0  dword refs in .text: 21
+  .data region bytes at 0x87d5f0..0x87d650:
+     0087d5f0 e8d587009485b7009485b7009485b700
+     0087d600 9485b7009485b7009485b7009485b700
+     0087d610 9485b7009485b7007f7f7f7f7f7f7f7f
+     0087d620 f0d58700000000001400000044a47f00
+     0087d630 1d00000040a47f001a0000003ca47f00
+     0087d640 1b00000034a47f001f0000002ca47f00
+
+=== J2: all stores through [0x87d620] with field offsets ===
+  007d66c6  +0x0   LOAD  eax
+  007d66fd  +0x0   STORE eax
+  007d670a  +0x4   STORE ecx
+  007d6718  +0x8   STORE ecx
+  007d6720  +0x0   LOAD  eax
+  007d6722  +0x0   LOAD  al
+  007d6777  +0x0   STORE eax
+  007d677e  +0x0   LOAD  eax
+  007d67a3  +0x4   STORE eax
+  007d67ab  +0x4   LOAD  eax
+  007d67b8  +0x0   STORE bl
+  007d67c6  +0x8   STORE eax
+  007d67ce  +0x8   LOAD  eax
+  007d67d9  +0x0   STORE bl
+  007d67e0  +0x0   LOAD  eax
+  007d67e2  +0x0   LOAD  al
+
+=== J3: field offset set ===
+  offsets: 0x0 0x4 0x8  (3)
+  written: 0x0 0x4 0x8
+FAIL J3a struct has >= 5 distinct fields | 3
+
+=== J4: allocation/free pairing ===
+  call count 17
+  free(0x7c93e8) x9 at ['0x7d6689', '0x7d6694', '0x7d669f', '0x7d66d0', '0x7d66dd', '0x7d66ea', '0x7d673a', '0x7d6745', '0x7d6750']
+  alloc(0x7c9430) x3 at ['0x7d6769', '0x7d6795', '0x7d67ba']
+     alloc 007d6769 preceded by: 007d6755 push 2
+     alloc 007d6795 preceded by: 007d6793 push 2
+     alloc 007d67ba preceded by: 007d67b6 push 2
+PASS J4a 3 frees in the reset arm and 3 frees in the reuse arm | 9
+PASS J4b 3 allocations | 3
+
+=== J5: 0x7d67f9 callee ===
+  stats: {'insns': 27, 'bytes': 55, 'ret': 1, 'rets': ['0x7d6818'], 'first': '0x7d67f9 mov ecx, dword ptr [esp + 4]', 'last': '0x7d682e jmp 0x7d6811'}
+  0x7d67f9 vs 0x7d67f8 (host ret) overlap: 0x7d67f8 ret
+
+=== J6: init guard 0xb782a8 ===
+  static: 0x0  dword refs: 1  sites: ['0x7d6628']
+  inside host: [('0x7d6627', 'cmp dword ptr [0xb782a8], ebx')]
+
+=== J7: which globals the 3 sites write ===
+  00b78508 (6 refs in host):
+     0x7d663d push 0xb78508
+     0x7d6683 push dword ptr [0xb78508]
+     0x7d66a7 mov dword ptr [0xb78508], ebx
+     0x7d66f8 mov eax, dword ptr [0xb78508]
+     0x7d6734 push dword ptr [0xb78508]
+     0x7d6757 mov dword ptr [0xb78508], ebx
+     static dword=0x0 ; .text dword refs=6
+  00b7850c (6 refs in host):
+     0x7d664e push 0xb7850c
+     0x7d668e push dword ptr [0xb7850c]
+     0x7d66ad mov dword ptr [0xb7850c], ebx
+     0x7d6704 mov ecx, dword ptr [0xb7850c]
+     0x7d673f push dword ptr [0xb7850c]
+     0x7d675d mov dword ptr [0xb7850c], ebx
+     static dword=0x0 ; .text dword refs=6
+  00b78510 (7 refs in host):
+     0x7d665e push 0xb78510
+     0x7d666e push dword ptr [0xb78510]
+     0x7d6699 push dword ptr [0xb78510]
+     0x7d66b3 mov dword ptr [0xb78510], ebx
+     0x7d6712 mov ecx, dword ptr [0xb78510]
+     0x7d674a push dword ptr [0xb78510]
+     0x7d6763 mov dword ptr [0xb78510], ebx
+     static dword=0x0 ; .text dword refs=7
+
+=== CONTROLS ===
+PASS P1 sha256
+PASS P2 0x7d6624 125/469/ret 0x7d67f8 | (125, 469, ['0x7d67f8'])
+PASS N1 [0x87d620] != 0 and inside .data | ('0x87d5f0', '.data')
+PASS N2 dword refs to 0x87d620 (off-by-one 0x87d621) == 0
+
+FAILS: ['J3a struct has >= 5 distinct fields']

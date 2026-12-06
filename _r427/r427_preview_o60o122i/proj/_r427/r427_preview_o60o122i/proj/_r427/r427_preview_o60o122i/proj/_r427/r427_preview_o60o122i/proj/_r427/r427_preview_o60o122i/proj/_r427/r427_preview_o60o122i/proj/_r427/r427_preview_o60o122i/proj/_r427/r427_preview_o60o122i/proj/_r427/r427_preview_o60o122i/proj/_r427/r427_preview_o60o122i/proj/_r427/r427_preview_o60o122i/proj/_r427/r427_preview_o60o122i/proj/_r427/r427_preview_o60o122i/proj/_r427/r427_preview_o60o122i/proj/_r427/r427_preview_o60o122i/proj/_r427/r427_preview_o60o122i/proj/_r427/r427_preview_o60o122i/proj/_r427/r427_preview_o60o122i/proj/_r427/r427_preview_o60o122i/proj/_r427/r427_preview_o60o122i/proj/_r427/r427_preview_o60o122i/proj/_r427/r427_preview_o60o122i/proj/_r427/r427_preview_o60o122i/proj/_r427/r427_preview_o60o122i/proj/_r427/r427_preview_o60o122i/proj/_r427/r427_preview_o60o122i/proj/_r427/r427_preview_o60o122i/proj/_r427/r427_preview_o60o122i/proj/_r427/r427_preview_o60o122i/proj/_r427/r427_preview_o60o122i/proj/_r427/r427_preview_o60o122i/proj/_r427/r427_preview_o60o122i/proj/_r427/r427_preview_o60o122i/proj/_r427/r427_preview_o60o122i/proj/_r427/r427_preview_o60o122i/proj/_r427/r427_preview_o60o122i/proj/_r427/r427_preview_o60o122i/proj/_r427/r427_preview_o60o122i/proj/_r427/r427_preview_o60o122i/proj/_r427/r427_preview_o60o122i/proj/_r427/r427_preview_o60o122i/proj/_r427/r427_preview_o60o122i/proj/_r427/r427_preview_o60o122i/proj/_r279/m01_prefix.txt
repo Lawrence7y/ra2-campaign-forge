@@ -1,0 +1,86 @@
+=== S1 循环回边实测：0x52d999 函数内 jmp/jcc 目标 < 0x52db33 者 ===
+   0052da3a je     -> 0052da56
+   0052da49 jge    -> 0052da4f
+   0052da4d jmp    -> 0052da51
+   0052daeb jl     -> 0052dad5
+   0052db01 je     -> 0052db09
+   0052db10 jne    -> 0052db19
+   0052db17 jmp    -> 0052db26
+   0052e732 jmp    -> 0052d9c9
+   0052e75f jmp    -> 0052d9c9
+  [PASS] 存在回到 0x52d9c9 的回边                                    n=9
+
+=== S2 bit1 唯一置位点与其所在分支 ===
+   全部写者 n=6
+   0048cf9a mov      dword ptr [0xa8d5f8], eax
+   0052dc3b mov      dword ptr [0xa8d5f8], eax
+   0052dd10 mov      dword ptr [0xa8d5f8], edi
+   0052dd2a mov      dword ptr [0xa8d5f8], eax
+   0052e96a mov      dword ptr [0xa8d5f8], eax
+   0052f9f2 mov      dword ptr [0xa8d5f8], eax
+  [PASS] 0x52dd08 是 or edi,2                                  [(5430536, '83cf02', 'or', 'edi, 2')]
+  [PASS] 0x52dd08 > 0x52db33 且同函数                             
+  [PASS] 0x52dd08 在 case-1 区间 [0x52dce8,0x52dd34)             
+
+=== S3 跳转表 0x52eb58 idx0(esi=-1) 指向 ===
+   idx0(esi=0x-1)=0052dce8  idx18(esi=0x11)=0052e119
+  [PASS] 表 idx0 == 0x52dce8                                   0052dce8
+
+=== S4 case-1 入口门控 bit2 ===
+   0x52dce8: test byte ptr [0xa8d5f8], 4 ; je 0x52dd2f
+  [PASS] case-1 首指令是 test [a8d5f8],4                          
+
+=== S5 bit2 唯一置位点与调用者 ===
+   setter 0052dd08 or       edi, 2
+   setter 0052f9f0 or       al, 4
+  [PASS] bit2 置位点唯一 0x52f9f0                                  ['0052f9f0']
+  [PASS] bit1 置位点唯一 0x52dd08                                  ['0052dd08']
+  [PASS] bit0 无任何置位点（恒0）                                      []
+
+=== S6 关键结论：单次调用内是否可在 0x52db33 观测到 bit1=1 ===
+   0x52e732 = (5433138, 'e992f2ffff', 'jmp', '0x52d9c9')
+  [PASS] 0x52e732 是 jmp 0x52d9c9（循环回边）                        
+  [PASS] 0x52dd34 jmp 0x52e446（case-1 归并）                     
+  [PASS] 0x52e44c je 0x52e5e3                                 
+   0x52e6f1 = (5433073, 'f605f8d5a80002', 'test', 'byte ptr [0xa8d5f8], 2')
+  [PASS] 0x52e6f1 test bit1 且 jne 0x52e737                    
+  [PASS] 0x52e6f8 jne 0x52e737                                
+
+=== S7 反控：0x48cf9a 在第二次调用前清 bit1 ===
+  [PASS] 0x48cf92 and al,0xfd                                 
+  [PASS] 0x48cf9a 写回                                          
+  [PASS] 0x48cfaa call 0x52d9a0（清位后）                          
+  [PASS] 0x48cf9a < 0x48cfaa（清位先于第二次调用）                       
+  [PASS] 0x48cdd3 < 0x48cf9a（第一次调用前无本函数内清位）                   
+
+=== S8 构造器与 15 写者的覆盖次序（A 卡实测复核）===
+   构造器首dword写: [(6267738, 'c70003000000', 'mov', 'dword ptr [eax], 3')]
+  [PASS] 0x5fa35a c70003000000 => [eax]=3                     
+  [PASS] 15 个写者全在缓存中且写 0xa8eb60                               n=15
+  [PASS] 无写者落在装载器函数内                                          []
+  [PASS] 调用者 0x48cd91 内无直接写者                                  []
+
+=== S9 槽5/槽7 是否解引用 vptr（决定恒0必崩）===
+   0x473c65 = [(4668517, '8b06', 'mov', 'eax, dword ptr [esi]')]
+   0x473d18 = [(4668696, '8b06', 'mov', 'eax, dword ptr [esi]')]
+  [PASS] 槽5 在 0x473c65 取 [esi]                                
+  [PASS] 槽5 在 0x473c69 call [eax+0x18]                        
+  [PASS] 槽7 在 0x473d18 取 [esi]                                
+  [PASS] 槽7 在 0x473d1a call [eax+0x34]                        
+
+=== S10 崩溃点判定：槽13 0x473ce0 是否解引用 vptr；槽5 先读 [esi+0x68] ===
+   0x473ce0 = [(4668640, '56', 'push', 'esi')]
+     00473ce0 push     esi
+     00473ce1 mov      esi, ecx
+     00473ce3 lea      ecx, [esi + 0x58]
+     00473ce6 test     ecx, ecx
+     00473ce8 je       0x473cf3
+     00473cea push     0
+  [PASS] 槽5 先比较 [esi+0x68] (零对象不过)                            
+  [PASS] 槽5 比较失败后直接取 [esi] 调用                                 
+
+   推论（静态）：若 0xa8d58c 全零，则 [esi+0x68]=0 != 1，落到 0x473c65 取 vptr=0,
+   再 call [eax+0x18] => 目标 0x18 => 必崩。故 case-1 置 bit1 的路径本身不可达而不崩。
+
+=== 汇总 ===
+  29/29 PASS

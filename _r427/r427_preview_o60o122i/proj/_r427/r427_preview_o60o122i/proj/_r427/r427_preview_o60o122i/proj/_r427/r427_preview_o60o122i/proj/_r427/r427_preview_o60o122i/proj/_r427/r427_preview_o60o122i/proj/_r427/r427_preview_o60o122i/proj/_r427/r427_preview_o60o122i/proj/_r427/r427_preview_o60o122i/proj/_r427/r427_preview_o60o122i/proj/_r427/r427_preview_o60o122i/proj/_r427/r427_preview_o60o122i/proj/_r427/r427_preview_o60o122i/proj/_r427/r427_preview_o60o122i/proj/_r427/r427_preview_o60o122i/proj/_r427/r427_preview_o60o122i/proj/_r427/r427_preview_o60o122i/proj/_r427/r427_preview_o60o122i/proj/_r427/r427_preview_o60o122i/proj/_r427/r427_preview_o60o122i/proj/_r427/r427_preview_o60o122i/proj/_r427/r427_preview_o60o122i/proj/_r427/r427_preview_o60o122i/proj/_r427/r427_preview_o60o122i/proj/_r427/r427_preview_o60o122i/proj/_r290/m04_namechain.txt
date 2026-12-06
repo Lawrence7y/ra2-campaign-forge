@@ -1,0 +1,34 @@
+=== H1 the round question: is the player house chosen by NAME or fixed index 0 ===
+PASS H1.1 gate: only when [0xa8b238]==0 (0x68acaa a1 38 b2 a8 00 / 0x68acaf test eax,eax / 0x68acb1 jne 0x68acff)
+PASS H1.2 ini read: section "Basic", key "Player", dest = stack buffer, len 0x14, this = edi
+PASS H1.2b arg mapping inside 0x528a10: arg4 = dest (null-checked), arg5 = len (>=2 gate), arg1/arg2 = section/key
+PASS H1.3 the lookup is a real search loop, not a constant 0 (two returns, stride 4, name compare on byte)
+PASS H1.4 index 0 is only the NOT-FOUND fallback (cmp -1 then xor eax,eax)
+PASS H1.5 on a missing key 0x528a10 writes a single NUL into the dest buffer (0x528bbb mov byte [edi],0), so the buffer is the empty string
+PASS H1.6 an empty string cannot match any non-empty house name, so the lookup returns -1 and the -1 branch forces index 0
+
+=== H2 HouseClass inline name buffer is 21 bytes at +0x15ff4 ===
+PASS H2.1 ctor clears byte +0x15ff4 @0x4f5d41
+PASS H2.2 the next distinct byte field written after the name is +0x16009 @0x4f5d4d => name spans 0x15ff4..0x16008 (0x15 = 21 bytes)
+PASS H2.3 copies are exactly 5 dwords (0x14) plus 1 byte NUL = 21 bytes at both sites
+PASS H2.4 the ini length 0x14 = 20 matches the 21-byte buffer (20 chars + NUL)
+PASS H2.5 field reads in 0x50c170 use exactly +0x15ff4 (name), not +0x16009
+
+=== H3 mode-4 branch: default name literal, not the ini read ===
+PASS H3.1 [0xa8b238]==4 branch pushes literal 0x83dc8c = <human player> @0x68804a..0x68805f
+PASS H3.2 both branches converge on the same copy target [ebp+0x15ff4] (0x68801f / 0x688072)
+PASS H3.3 camo control: the two copy sites differ (rep movsd then movsb at both) but target identical
+
+=== H4 who calls the two house-builders ===
+   callers 0x687f10 = ['0x68745e', '0x68acff']
+   callers 0x689e90 = ['0x687853']
+PASS H4.1 0x687f10 has 2 call sites; 0x689e90 has 1 (reached from 0x687853 inside another builder)  | 2 / 1
+PASS H4.2 0x687f10 allocates exactly one object of size 0x160b8 per loop iteration (size == HouseClass size)
+
+=== H5 negative / cross controls ===
+PASS N1 0x50c170 does not read +0x1ec/+0x1ed (name-only lookup, flag fields untouched)
+PASS N2 no site indexes [0xa8022c] with -1 before 0x50c170-callers guard (0x4752ad uses shl, not indexing)
+PASS N3 the ini helper 0x528a10 is not a name-equal helper: it is called 650 times with 5 args (generic ini read)
+PASS N4 house vector is not the only HouseClass container: 0xa80228 is a global instance (BSS), not a member
+
+TOTAL 21 PASS / 0 FAIL

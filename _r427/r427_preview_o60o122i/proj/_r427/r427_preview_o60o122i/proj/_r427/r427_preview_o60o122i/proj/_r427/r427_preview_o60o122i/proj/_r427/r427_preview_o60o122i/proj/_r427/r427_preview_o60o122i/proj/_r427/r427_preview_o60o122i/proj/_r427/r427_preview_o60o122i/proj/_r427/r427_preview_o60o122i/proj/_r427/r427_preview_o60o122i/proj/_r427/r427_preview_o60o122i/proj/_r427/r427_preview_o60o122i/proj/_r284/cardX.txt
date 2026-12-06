@@ -1,0 +1,70 @@
+R284-X cardX.txt | hy4flash-free/exec | image sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+T1 调用者函数定界
+  站点 0x41b1d9 / 目标 0x413d20 (==0x413d20: True) / 调用者入口 0x41b110 [HIGH] / 入口前8字节 02 00 00 8b 0d 1c b2 a8 00
+  站点 0x41cb3c / 目标 0x413d20 (==0x413d20: True) / 调用者入口 0x41cb20 [HIGH] / 入口前8字节 00 83 c4 04 85 c0 74 11 6a
+  站点 0x446f4c / 目标 0x413d20 (==0x413d20: True) / 调用者入口 0x445e50 [LOW(*)] / 入口前8字节 00 50 8d 4c 24 44 6a 02 8d
+  站点 0x6c3753 / 目标 0x413d20 (==0x413d20: True) / 调用者入口 0x6c3710 [HIGH] / 入口前8字节 00 6a 00 6a 00 8b c8 e8 c8
+  站点 0x41c213 / 目标 0x414080 (==0x414080: True) / 调用者入口 0x41c210 [HIGH] / 入口前8字节 06 00 00 c3 90 90 90 90 90
+  T1 计数: 站点=5 解码目标命中(0x413d20或0x414080)=5 入口定位=5 (其中低置信1)
+  判据: 从站点向低地址找最近 c3/c2 后接 90 填充与标准 prologue (55 8b ec / 81 ec / 83 ec / 56 8b f1 / 56 57); 0x446f4c 所在大函数无 ret 边界, 用最近 prologue 0x445e50 并标 LOW
+T2 调用点前的对象状态
+  站点 0x41b1d9 / 传参方式 自定义fastcall: this=ecx + 2栈参(push esi,push edx) / this寄存器 ecx / 最近定义指令 0x41b1d6 8b c8 mov ecx,eax / 来源 eax = 0x41b1bc call 0x7c8e17 (push 0x6d8 工厂) 返回的新对象; 栈参 esi=[0xa8022c 表项], edx=[0xa8b21c 表+edi*4]
+  站点 0x41cb3c / 传参方式 thiscall: this=ecx + 2栈参(push ecx,push esi) / this寄存器 ecx / 最近定义指令 0x41cb3a 8b c8 mov ecx,eax / 来源 eax = 0x41cb28 call 0x7c8e17 (push 0x6d8 工厂) 返回的新对象; esi=0x41cb21 mov esi,ecx 即入口 this(调用者参数)
+  站点 0x446f4c / 传参方式 thiscall: this=ecx + 2栈参(push ecx,push edx) / this寄存器 ecx / 最近定义指令 0x446f49 8b c8 mov ecx,eax / 来源 eax = 0x446f28 call 0x7c8e17 (push 0x6d8 工厂) 返回的新对象; 栈参 ecx=[ebp+0x21c] 局部, edx=[[0x8871e0]+0xb5c] 全局间接
+  站点 0x6c3753 / 传参方式 thiscall: this=ecx + 2栈参(push 0,push 0) / this寄存器 ecx / 最近定义指令 0x6c3751 8b c8 mov ecx,eax / 来源 eax = 0x6c3741 call 0x7c8e17 (push 0x6d8 工厂) 返回的新对象; 两栈参均为 NULL
+  站点 0x41c213 / 传参方式 thiscall: this=ecx + 0栈参 / this寄存器 ecx / 最近定义指令 0x41c210 56 push esi / 0x41c211 8b f1 mov esi,ecx (ecx 入口即 this, 未改写) / 来源 ecx 为调用者传入 this; 0x414080 内按 ecx+0x6c4 取子对象 (同 0x7e2250 视图连装族)
+  T2 计数: 5/5 站点 this 均经 ecx 传递 (thiscall/自定义fastcall); 4/5 的 ecx 来自 call 0x7c8e17 (push 0x6d8) 分配的新对象, 1/5 (0x41c213) 直接是入口 this
+T3 0x41b430 内 esi 的 def-use
+  完整入口 prologue 字节 (0x41b430,32B): 53 56 8b 74 24 0c 57 8b 46 04 8d 5e 04 53 ff 50 10 8d 4c 24 10 51 b9 40 e8 b0 00 89 44 24 14 e8
+  首个 ret 结束地址 0x41b830 (最多300条指令窗口)
+  写esi 0x41b432 / 8b 74 24 0c / mov esi, dword ptr [esp + 0xc] <== 0x41b4d1 前最后定义
+  写esi 0x41b5a2 / 81 c6 cc 06 00 00 / add esi, 0x6cc
+  写esi 0x41b5b6 / 5e / pop esi
+  写esi 0x41b616 / 8b f1 / mov esi, ecx
+  写esi 0x41b658 / 5e / pop esi
+  写esi 0x41b66b / 8b f1 / mov esi, ecx
+  写esi 0x41b694 / 5e / pop esi
+  写esi 0x41b6be / 8d b3 40 f9 ff ff / lea esi, [ebx - 0x6c0]
+  写esi 0x41b747 / 5e / pop esi
+  写esi 0x41b752 / 5e / pop esi
+  写esi 0x41b766 / 8d b7 40 f9 ff ff / lea esi, [edi - 0x6c0]
+  写esi 0x41b7ae / 5e / pop esi
+  写esi 0x41b7bd / 5e / pop esi
+  写esi指令总数=13; 0x41b4d1 前最后一次写esi = 0x41b432 8b 74 24 0c
+  结论: esi = [esp+0xc] = stdcall 第2参数(对象指针), 不是 this(ecx 未用于装载 esi); test esi,esi 是针对空对象指针的保护
+  反控 edi: 写edi 指令数=15 地址=['0x41b490', '0x41b4cb', '0x41b53d', '0x41b5b5', '0x41b612', '0x41b657', '0x41b666', '0x41b693', '0x41b6dc', '0x41b6f9', '0x41b746', '0x41b751', '0x41b762', '0x41b7a9', '0x41b7bc'] (命中集与 esi 不同)
+T4 0x41b430 的外部调用者
+  直接 call 站点数=0 地址=[]
+  容差±1 call 站点数=0 地址=[]
+  dword 槽命中数=10 明细=[('0x7e225c', '0x41b6a0', '.rdata'), ('0x7e2260', '0x41b760', '.rdata'), ('0x7e2264', '0x41b7d0', '.rdata'), ('0x7e2268', '0x41b7f0', '.rdata'), ('0x7e22b8', '0x41b430', '.rdata'), ('0x7e22bc', '0x41b5c0', '.rdata'), ('0x7e22cc', '0x41b660', '.rdata'), ('0x7e22d8', '0x41b610', '.rdata'), ('0x7e24a4', '0x41b5e0', '.rdata'), ('0x86e350', '0x41b60c', '.data')]
+  属于视图虚表槽的命中数=0 明细=[]
+  判定: 0x41b430 在 .rdata 0x7e22b8 处作为 dword 槽值出现 (函数指针表项); 但全 .text 无 e8 rel32 直接调用; 该槽值 0x41b430 本身不是合法 COL VA (dw(0x41b430)=0x7406... != 0), 故不构成视图虚表槽 → 无静态直接调用者, 但可经函数指针表间接调用
+T5 0x41b4d1..0x41b505 全部指令与被跳过的视图装载
+  0x41b4d1 / 85 f6 / test esi, esi
+  0x41b4d3 / 74 30 / je 0x41b505
+  0x41b4d5 / 8d 44 24 10 / lea eax, [esp + 0x10]
+  0x41b4d9 / 8b ce / mov ecx, esi
+  0x41b4db / 50 / push eax
+  0x41b4dc / e8 5f 80 0b 00 / call 0x4d3540
+  0x41b4e1 / c7 06 a4 22 7e 00 / mov dword ptr [esi], 0x7e22a4
+  0x41b4e7 / c7 03 88 22 7e 00 / mov dword ptr [ebx], 0x7e2288
+  0x41b4ed / c7 46 08 80 22 7e 00 / mov dword ptr [esi + 8], 0x7e2280
+  0x41b4f4 / c7 46 0c 78 22 7e 00 / mov dword ptr [esi + 0xc], 0x7e2278
+  0x41b4fb / c7 86 c0 06 00 00 50 22 7e 00 / mov dword ptr [esi + 0x6c0], 0x7e2250
+  被跳过的 5 条视图装载 (实测地址/hex/imm32):
+    0x41b4e1 c7 06 a4 22 7e 00 imm32=0x7e22a4
+    0x41b4e7 c7 03 88 22 7e 00 imm32=0x7e2288
+    0x41b4ed c7 46 08 80 22 7e 00 imm32=0x7e2280
+    0x41b4f4 c7 46 0c 78 22 7e 00 imm32=0x7e2278
+    0x41b4fb c7 86 c0 06 00 00 50 22 7e 00 imm32=0x7e2250
+  回答: esi==0 时 je 0x41b505 整块跳过, 包含 mdisp=0 主视图虚表 0x7e2250 的装载 (0x41b4fb c7 86 c0 06 00 00 50 22 7e 00) 以及对 [esi]/[ebx] 的字段写入; 等价于跳过该对象的主视图装载, 保护针对空对象指针
+T6 正反控
+  正控 rel32 0x41c213: 解码=0x414080 期望=0x414080 -> PASS
+  正控 rel32 0x41b1d9: 解码=0x413d20 期望=0x413d20 -> PASS
+  正控 vtable判据: 槽0x7e224c dword=0x7fb310 COL=True; 下一dword 0x7e2250=0x41c670 段=.text; vtable VA=0x7e2250 -> PASS
+  0x7e2250 前8个dword: 0x41c670 0x41c680 0x41c690 0x41b6a0 0x41b760 0x41b7d0 0x41b7f0 0x41b840
+  反控 target 0x413d21 (错一位): T1/T4 命中=0 -> PASS(降为0)
+  反控 target 0x41b431 (错一位): T1/T4 命中=0 -> PASS(降为0)
+  反控 esi→edi def-use: esi写=13 edi写=15 -> PASS(不同)
+
+DELIVERED -- 本会话实际用了 11 轮 Bash (探查2 + 集中取证1 + 首跑1 + 精确反汇编1 + 入口回溯3 + 边界确认1 + 生成验证1 + 槽复核1)

@@ -1,0 +1,366 @@
+R296b cross-family read-only audit transcript
+auditor role=auditor family=deepseek (independent recompute, no executor code executed)
+inputs: _r281_lead/insn.tsv, ra2bench/gamemd.exe, cardA/*, cardB/*, lead/*
+
+SECTION 0 provenance
+TSV sha256        3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e (expected match=True)
+TSV rows          1392706 (expected match=True)
+PE sha256         73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 (expected match=True)
+ImageBase         0x400000
+PE sections       .text va=0x1000 vsz=0x3df38d ro=0x1000, .rdata va=0x3e1000 vsz=0x30074 ro=0x3e1000, .data va=0x412000 vsz=0x367be4 ro=0x412000, .rsrc va=0x77a000 vsz=0x18128 ro=0x47e000, .detour va=0x793000 vsz=0x2718 ro=0x497000
+
+SECTION 1 claim 1 - card A compare sites and first conditional jumps
+0x7c9473  mnem=cmp ops=esi, dword ptr [0x87c584] raw=3b3584c58700 pe16=3b3584c587005777216a09e872450000
+        first jcc 0x7c947a ja raw=7721 target_field=0x7c949d pe_decode=0x7c949d
+        rows between compare and first jcc: [(8164473, 'push', 'edi')]
+0x7d0f9a  mnem=cmp ops=esi, dword ptr [0x87c584] raw=3b3584c58700 pe16=3b3584c587007742565350e81ef0ffff
+        first jcc 0x7d0fa0 ja raw=7742 target_field=0x7d0fe4 pe_decode=0x7d0fe4
+        rows between compare and first jcc: []
+0x7d339b  mnem=cmp ops=ebx, dword ptr [0x87c584] raw=3b1d84c58700 pe16=3b1d84c58700771d6a09e84ba6ffff53
+        first jcc 0x7d33a1 ja raw=771d target_field=0x7d33c0 pe_decode=0x7d33c0
+        rows between compare and first jcc: []
+test 0x7cfb03 store encoding        a3908bb7008935888bb7005f5e5bc9c3
+
+SECTION 2 claim 2 - card A nearest definers inside the 64-row window
+site 0x7c9473 reg=esi window=64 writes_to_reg=6
+        write 0x7c93de dec esi (row distance 59)
+        write 0x7c93e3 pop esi (row distance 56)
+        write 0x7c93e9 mov esi, dword ptr [esp + 8] (row distance 52)
+        write 0x7c9415 pop esi (row distance 35)
+        write 0x7c942e pop esi (row distance 26)
+        write 0x7c946f mov esi, dword ptr [esp + 8] (row distance 1)
+        nearest definer 0x7c946f mov esi, dword ptr [esp + 8] distance=1 pe16=8b7424083b3584c587005777216a09e8
+        writes to reg between definer and compare: 0
+        conditional jumps between definer and compare: 0
+site 0x7d0f9a reg=esi window=64 writes_to_reg=2
+        write 0x7d0f41 pop esi (row distance 36)
+        write 0x7d0f60 mov esi, dword ptr [ebp + 0xc] (row distance 20)
+        nearest definer 0x7d0f60 mov esi, dword ptr [ebp + 0xc] distance=20 pe16=8b750c85f6750e53e87b84ffff5933c0
+        writes to reg between definer and compare: 0
+        conditional jumps between definer and compare: 3
+site 0x7d339b reg=ebx window=64 writes_to_reg=6
+        write 0x7d3309 inc ebx (row distance 60)
+        write 0x7d331d pop ebx (row distance 53)
+        write 0x7d3339 lea ebx, [edi + 0xc] (row distance 39)
+        write 0x7d3353 add ebx, 0x24 (row distance 31)
+        write 0x7d3372 pop ebx (row distance 19)
+        write 0x7d3383 mov ebx, esi (row distance 11)
+        nearest definer 0x7d3383 mov ebx, esi distance=11 pe16=8bde770d85f675036a015e83c60f83e6
+        writes to reg between definer and compare: 0
+        conditional jumps between definer and compare: 3
+
+SECTION 3 claim 3 - card B store row and 24-row window
+store 0x7cfb03 raw=a3908bb700 mnem=mov ops=dword ptr [0xb78b90], eax pe16=a3908bb7008935888bb7005f5e5bc9c3
+window rows=24 first=0x7cfaac last=0x7cfb00
+eax writes in window: 7
+        0x7cfab2 mov eax, dword ptr [0xb78b94] byte_dist=81
+        0x7cfabd lea eax, [eax + eax*4] byte_dist=70
+        0x7cfac0 shl eax, 2 byte_dist=67
+        0x7cfac5 mov eax, dword ptr [0xb78b90] byte_dist=62
+        0x7cfadb mov eax, dword ptr [ebp + 8] byte_dist=40
+        0x7cfaef sub eax, 0x14 byte_dist=20
+        0x7cfb00 mov eax, dword ptr [ebp + 8] byte_dist=3
+calls in window: [(8190636, 'dword ptr [0x7e127c]'), (8190678, '0x7ca090')]
+nearest call 0x7cfad6 -> 0x7ca090 bytes=e8b5a5ffff pe_decode=0x7ca090
+negative control: 0x7cfb04 row hits=0, pe16=908bb7008935888bb7005f5e5bc9c355
+
+SECTION 3b semantic reading of the store site
+0x7cfac5 loads eax from [0xb78b90], 0x7cfae7 compares eax ([ebp+8]) against the same
+global, 0x7cfaed jbe skips the sub, 0x7cfaf8 writes [0xb78b8c], and 0x7cfb03 stores
+back to [0xb78b90]: a clamp/min update of the global from the parameter [ebp + 8],
+with the call return at 0x7cfad6 discarded by the 0x7cfadb reload.
+
+SECTION 4 claim 4 - strict direct-source reading of the store
+0x7cfadb raw=8b4508 ops=eax, dword ptr [ebp + 8]
+0x7cfb00 raw=8b4508 ops=eax, dword ptr [ebp + 8]
+0x7cfaed jbe 0x7cfaf2 (guarded write skipped on taken path)
+0x7cfaef sub eax, 0x14
+0x7cfafe jmp 0x7cfb03 (unconditional, bypasses 0x7cfb00)
+branches with target in [0x7cfaa0,0x7cfb10]: [(8190478, 'jne', 8190734), (8190491, 'je', 8190720), (8190610, 'jne', 8190720), (8190718, 'jmp', 8190723)]
+branches targeting the store 0x7cfb03: [(8190718, 'jmp')]
+branches targeting the reload 0x7cfb00: ['0x7cfa1b', '0x7cfa92']
+strict evidence: sole predecessor=True, both loads identical=True, sub guarded by jbe=True
+conclusion: both observable predecessors of 0x7cfb03 recompute eax from the same stack
+slot [ebp + 8] (0x7cfadb on the direct path, 0x7cfb00 on the branch path); the only
+divergence is the conditional sub eax,0x14 at 0x7cfaef. The 7 window writes are not 7
+live reaching definitions: 0x7cfab2/0x7cfabd/0x7cfac0 are consumed through ecx and
+overwritten by 0x7cfac5, and 0x7cfac5 itself is overwritten by 0x7cfadb.
+
+SECTION 5 claim 5 - lead recompute transcript
+lead lines=60 total_line=TOTAL 60 PASS 60 FAIL 0
+lead PASS lines=60 FAIL lines=0
+lead tautological (self-comparison) checks: ['A PE definer 7c9473', 'A PE definer 7d0f9a', 'A PE definer 7d339b']
+lead weak negative controls (inequality only, does not validate cardA hex): ['A negative PE misaligned 7c9474', 'A negative PE misaligned 7d0f9b']
+note: lead_recompute.py not re-executed (it would overwrite lead/lead_recompute.txt and
+break the read-only contract); every substantive value it printed is independently
+re-derived above and compared line by line in SECTION 6.
+
+SECTION 6 per-check results
+PASS PE sha256 got='73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476' exp='73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476'
+PASS ImageBase got='0x400000' exp='0x400000'
+PASS B store row captured got=True exp=True
+PASS TSV sha256 got='3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e' exp='3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e'
+PASS TSV row count got=1392706 exp=1392706
+PASS A row exists 0x7c9473 got=True exp=True
+PASS A compare mnem 0x7c9473 got='cmp' exp='cmp'
+PASS A compare raw 0x7c9473 got='3b3584c58700' exp='3b3584c58700'
+PASS A compare ops 0x7c9473 got='esi, dword ptr [0x87c584]' exp='esi, dword ptr [0x87c584]'
+PASS A compare first operand 0x7c9473 got='esi' exp='esi'
+PASS A PE compare prefix 0x7c9473 got='3b3584c58700' exp='3b3584c58700'
+PASS A first jcc exists 0x7c9473 got=True exp=True
+PASS A first jcc addr 0x7c9473 got=8164474 exp=8164474
+PASS A first jcc raw 0x7c9473 got='7721' exp='7721'
+PASS A first jcc mnem 0x7c9473 got='ja' exp='ja'
+PASS A first jcc target field 0x7c9473 got='0x7c949d' exp='0x7c949d'
+PASS A PE jcc decode target 0x7c9473 got=8164509 exp=8164509
+PASS A rows between compare and first jcc 0x7c9473 got=1 exp=1
+PASS A gap rows write compared reg 0x7c9473 got=0 exp=0
+PASS A gap row mnemonics 0x7c9473 got=['push'] exp=['push']
+PASS A gap row addrs 0x7c9473 got=[8164473] exp=[8164473]
+PASS A gap row full ops 0x7c9473 got=[('push', 'edi')] exp=[('push', 'edi')]
+PASS A window size 0x7c9473 got=64 exp=64
+PASS A window writes count 0x7c9473 got=6 exp=6
+PASS A nearest definer 0x7c9473 got=(8164463, 'mov', 'esi, dword ptr [esp + 8]') exp=(8164463, 'mov', 'esi, dword ptr [esp + 8]')
+PASS A nearest definer row distance 0x7c9473 got=1 exp=1
+PASS A nearest definer PE bytes match TSV 0x7c9473 got='8b742408' exp='8b742408'
+PASS A intervening writes to compared reg 0x7c9473 got=0 exp=0
+PASS A intervening jcc recorded 0x7c9473 got=True exp=True
+PASS A row exists 0x7d0f9a got=True exp=True
+PASS A compare mnem 0x7d0f9a got='cmp' exp='cmp'
+PASS A compare raw 0x7d0f9a got='3b3584c58700' exp='3b3584c58700'
+PASS A compare ops 0x7d0f9a got='esi, dword ptr [0x87c584]' exp='esi, dword ptr [0x87c584]'
+PASS A compare first operand 0x7d0f9a got='esi' exp='esi'
+PASS A PE compare prefix 0x7d0f9a got='3b3584c58700' exp='3b3584c58700'
+PASS A first jcc exists 0x7d0f9a got=True exp=True
+PASS A first jcc addr 0x7d0f9a got=8196000 exp=8196000
+PASS A first jcc raw 0x7d0f9a got='7742' exp='7742'
+PASS A first jcc mnem 0x7d0f9a got='ja' exp='ja'
+PASS A first jcc target field 0x7d0f9a got='0x7d0fe4' exp='0x7d0fe4'
+PASS A PE jcc decode target 0x7d0f9a got=8196068 exp=8196068
+PASS A rows between compare and first jcc 0x7d0f9a got=0 exp=0
+PASS A gap rows write compared reg 0x7d0f9a got=0 exp=0
+PASS A gap row mnemonics 0x7d0f9a got=[] exp=[]
+PASS A gap row addrs 0x7d0f9a got=[] exp=[]
+PASS A gap row full ops 0x7d0f9a got=[] exp=[]
+PASS A window size 0x7d0f9a got=64 exp=64
+PASS A window writes count 0x7d0f9a got=2 exp=2
+PASS A nearest definer 0x7d0f9a got=(8195936, 'mov', 'esi, dword ptr [ebp + 0xc]') exp=(8195936, 'mov', 'esi, dword ptr [ebp + 0xc]')
+PASS A nearest definer row distance 0x7d0f9a got=20 exp=20
+PASS A nearest definer PE bytes match TSV 0x7d0f9a got='8b750c' exp='8b750c'
+PASS A intervening writes to compared reg 0x7d0f9a got=0 exp=0
+PASS A intervening jcc recorded 0x7d0f9a got=True exp=True
+PASS A row exists 0x7d339b got=True exp=True
+PASS A compare mnem 0x7d339b got='cmp' exp='cmp'
+PASS A compare raw 0x7d339b got='3b1d84c58700' exp='3b1d84c58700'
+PASS A compare ops 0x7d339b got='ebx, dword ptr [0x87c584]' exp='ebx, dword ptr [0x87c584]'
+PASS A compare first operand 0x7d339b got='ebx' exp='ebx'
+PASS A PE compare prefix 0x7d339b got='3b1d84c58700' exp='3b1d84c58700'
+PASS A first jcc exists 0x7d339b got=True exp=True
+PASS A first jcc addr 0x7d339b got=8205217 exp=8205217
+PASS A first jcc raw 0x7d339b got='771d' exp='771d'
+PASS A first jcc mnem 0x7d339b got='ja' exp='ja'
+PASS A first jcc target field 0x7d339b got='0x7d33c0' exp='0x7d33c0'
+PASS A PE jcc decode target 0x7d339b got=8205248 exp=8205248
+PASS A rows between compare and first jcc 0x7d339b got=0 exp=0
+PASS A gap rows write compared reg 0x7d339b got=0 exp=0
+PASS A gap row mnemonics 0x7d339b got=[] exp=[]
+PASS A gap row addrs 0x7d339b got=[] exp=[]
+PASS A gap row full ops 0x7d339b got=[] exp=[]
+PASS A window size 0x7d339b got=64 exp=64
+PASS A window writes count 0x7d339b got=6 exp=6
+PASS A nearest definer 0x7d339b got=(8205187, 'mov', 'ebx, esi') exp=(8205187, 'mov', 'ebx, esi')
+PASS A nearest definer row distance 0x7d339b got=11 exp=11
+PASS A nearest definer PE bytes match TSV 0x7d339b got='8bde' exp='8bde'
+PASS A intervening writes to compared reg 0x7d339b got=0 exp=0
+PASS A intervening jcc recorded 0x7d339b got=True exp=True
+PASS A 0x7d0f8e rewrites the stack slot after the esi load got=('mov', 'dword ptr [ebp + 0xc], eax') exp=('mov', 'dword ptr [ebp + 0xc], eax')
+PASS A 0x7d0f94 je precedes the 0x7d0f9a compare got=('je', '0x7d102e') exp=('je', '0x7d102e')
+PASS A 0x7c9479 push edi sits between compare and jcc got=('push', 'edi') exp=('push', 'edi')
+PASS A negative fabricated 0x7c9474 hits got=0 exp=0
+PASS A negative fabricated 0x7cfb04 hits got=0 exp=0
+PASS A PE misaligned 0x7c9474 differs got=True exp=True
+PASS A PE misaligned 0x7d0f9b differs got=True exp=True
+PASS B target row exists got=True exp=True
+PASS B target mnem got='mov' exp='mov'
+PASS B target bytes got='a3908bb700' exp='a3908bb700'
+PASS B target operands got='dword ptr [0xb78b90], eax' exp='dword ptr [0xb78b90], eax'
+PASS B target source register got='eax' exp='eax'
+PASS B PE target prefix got='a3908bb700' exp='a3908bb700'
+PASS B window size got=24 exp=24
+PASS B window last addr got=8190720 exp=8190720
+PASS B window first addr got=8190636 exp=8190636
+PASS B eax write count got=7 exp=7
+PASS B eax write addrs got=[8190642, 8190653, 8190656, 8190661, 8190683, 8190703, 8190720] exp=[8190642, 8190653, 8190656, 8190661, 8190683, 8190703, 8190720]
+PASS B eax write mnem/ops got=[('mov', 'eax, dword ptr [0xb78b94]'), ('lea', 'eax, [eax + eax*4]'), ('shl', 'eax, 2'), ('mov', 'eax, dword ptr [0xb78b90]'), ('mov', 'eax, dword ptr [ebp + 8]'), ('sub', 'eax, 0x14'), ('mov', 'eax, dword ptr [ebp + 8]')] exp=[('mov', 'eax, dword ptr [0xb78b94]'), ('lea', 'eax, [eax + eax*4]'), ('shl', 'eax, 2'), ('mov', 'eax, dword ptr [0xb78b90]'), ('mov', 'eax, dword ptr [ebp + 8]'), ('sub', 'eax, 0x14'), ('mov', 'eax, dword ptr [ebp + 8]')]
+PASS B call count in window got=2 exp=2
+PASS B nearest call got=(8190678, '0x7ca090') exp=(8190678, '0x7ca090')
+PASS B nearest call bytes got='e8b5a5ffff' exp='e8b5a5ffff'
+PASS B nearest call PE decode target got='0x7ca090' exp='0x7ca090'
+PASS B call return overwritten before store got=True exp=True
+PASS B 0x7cfadb bytes got='8b4508' exp='8b4508'
+PASS B 0x7cfb00 bytes got='8b4508' exp='8b4508'
+PASS B 0x7cfadb ops got='eax, dword ptr [ebp + 8]' exp='eax, dword ptr [ebp + 8]'
+PASS B 0x7cfb00 ops got='eax, dword ptr [ebp + 8]' exp='eax, dword ptr [ebp + 8]'
+PASS B PE 0x7cfadb window got='8b450883c40c' exp='8b450883c40c'
+PASS B 0x7cfafe jmp bytes got='eb03' exp='eb03'
+PASS B 0x7cfafe jmp target got='0x7cfb03' exp='0x7cfb03'
+PASS B 0x7cfaed guard got=('jbe', '0x7cfaf2') exp=('jbe', '0x7cfaf2')
+PASS B 0x7cfaef guarded write got=('sub', 'eax, 0x14') exp=('sub', 'eax, 0x14')
+PASS B all branches into [0x7cfaa0,0x7cfb10] got=[(8190478, 'jne', '0x7cfb0e'), (8190491, 'je', '0x7cfb00'), (8190610, 'jne', '0x7cfb00'), (8190718, 'jmp', '0x7cfb03')] exp=[(8190478, 'jne', '0x7cfb0e'), (8190491, 'je', '0x7cfb00'), (8190610, 'jne', '0x7cfb00'), (8190718, 'jmp', '0x7cfb03')]
+PASS B branch to 0x7cfb0e lands past the store got=True exp=True
+PASS B only 0x7cfafe jumps to store got=[(8190718, 'jmp')] exp=[(8190718, 'jmp')]
+PASS B branches to 0x7cfb00 got=[8190491, 8190610] exp=[8190491, 8190610]
+PASS B single stack-slot source on all observed predecessors got=True exp=True
+PASS B only register arithmetic on top of it got=('sub', 'eax, 0x14') exp=('sub', 'eax, 0x14')
+PASS B 0x7cfadb reload inside window got=True exp=True
+PASS B 0x7cfac5 clobbered before store got=True exp=True
+PASS B 0x7cfad6 call returns to 0x7cfadb got=(8190683, 'e8b5a5ffff') exp=(8190683, 'e8b5a5ffff')
+PASS B no eax write between 0x7cfadb and 0x7cfaed got=[] exp=[]
+PASS B store reached only from 0x7cfafe jmp got=[8190718] exp=[8190718]
+PASS B reload 0x7cfb00 reached only from je/jne got=[(8190491, 'je'), (8190610, 'jne')] exp=[(8190491, 'je'), (8190610, 'jne')]
+PASS B 0x7cfae7 clamps against the store destination got=('3b05908bb700', 'eax, dword ptr [0xb78b90]') exp=('3b05908bb700', 'eax, dword ptr [0xb78b90]')
+PASS B 0x7cfaf8 writes the other global got='dword ptr [0xb78b8c], ecx' exp='dword ptr [0xb78b8c], ecx'
+PASS B row before 0x7cfb00 is an unconditional jmp (no fallthrough into reload) got='jmp' exp='jmp'
+PASS B no indirect branch in the 24-row window got=[] exp=[]
+PASS B both predecessor loads are the same stack operand got=('8b4508', 'eax, dword ptr [ebp + 8]', '8b4508', 'eax, dword ptr [ebp + 8]') exp=('8b4508', 'eax, dword ptr [ebp + 8]', '8b4508', 'eax, dword ptr [ebp + 8]')
+PASS A result sha256 got='4228bd62d96fc00f091746f5e872fcc15d3c1d257c0da6a9eda57713568e59b8' exp='4228bd62d96fc00f091746f5e872fcc15d3c1d257c0da6a9eda57713568e59b8'
+PASS B result sha256 got='aab4fa427fc563d3fd9953dec454439eae50eb2896f1bb7143cd523e4acc5ae2' exp='aab4fa427fc563d3fd9953dec454439eae50eb2896f1bb7143cd523e4acc5ae2'
+PASS hygiene CR cardA/evidence.py got=0 exp=0
+PASS hygiene backtick cardA/evidence.py got=0 exp=0
+PASS hygiene CR cardA/result.txt got=0 exp=0
+PASS hygiene backtick cardA/result.txt got=0 exp=0
+PASS hygiene CR cardA/SUMMARY_A.md got=0 exp=0
+PASS hygiene backtick cardA/SUMMARY_A.md got=0 exp=0
+PASS hygiene CR cardB/evidence.py got=0 exp=0
+PASS hygiene backtick cardB/evidence.py got=0 exp=0
+PASS hygiene CR cardB/result.txt got=0 exp=0
+PASS hygiene backtick cardB/result.txt got=0 exp=0
+PASS hygiene CR cardB/SUMMARY_B.md got=0 exp=0
+PASS hygiene backtick cardB/SUMMARY_B.md got=0 exp=0
+PASS hygiene CR lead/lead_recompute.py got=0 exp=0
+PASS hygiene CR lead/lead_recompute.txt got=0 exp=0
+PASS hygiene backtick lead/lead_recompute.txt got=0 exp=0
+PASS hygiene CR _cards/cardA.md got=0 exp=0
+PASS hygiene backtick _cards/cardA.md got=0 exp=0
+PASS hygiene CR _cards/cardB.md got=0 exp=0
+PASS hygiene backtick _cards/cardB.md got=0 exp=0
+PASS SUMMARY_A verdict H1 got=True exp=True
+PASS SUMMARY_A definer dists got=True exp=True
+PASS SUMMARY_A jcc targets got=True exp=True
+PASS SUMMARY_A site blocks got=3 exp=3
+PASS SUMMARY_A site addr order got=['0x7c9473', '0x7d0f9a', '0x7d339b'] exp=['0x7c9473', '0x7d0f9a', '0x7d339b']
+PASS SUMMARY_A controls got=3 exp=3
+PASS SUMMARY_B verdict H2 got=True exp=True
+PASS SUMMARY_B lists 7 writes plus the call got=8 exp=8
+PASS SUMMARY_B direct-jump nuance got=True exp=True
+PASS B result end marker got=True exp=True
+PASS B result SRCWRITE count got=7 exp=7
+PASS A result chain digest line got=True exp=True
+PASS lead total line got=['TOTAL 60 PASS 60 FAIL 0'] exp=['TOTAL 60 PASS 60 FAIL 0']
+PASS lead check count got=60 exp=60
+PASS lead all PASS got=['PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS'] exp=['PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS', 'PASS']
+PASS lead value matches audit PE sha256 got="'73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476'" exp="'73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476'"
+PASS lead value matches audit ImageBase got="'0x400000'" exp="'0x400000'"
+PASS lead value matches audit TSV sha256 got="'3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e'" exp="'3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e'"
+PASS lead value matches audit TSV row count got='1392706' exp='1392706'
+PASS lead value matches audit negative 0x7c9474 zero hits got='0' exp='0'
+PASS lead value matches audit negative 0x7cfb04 zero hits got='0' exp='0'
+PASS lead value matches audit cardB result sha256 got="'aab4fa427fc563d3fd9953dec454439eae50eb2896f1bb7143cd523e4acc5ae2'" exp="'aab4fa427fc563d3fd9953dec454439eae50eb2896f1bb7143cd523e4acc5ae2'"
+PASS lead value matches audit cardA result sha256 got="'4228bd62d96fc00f091746f5e872fcc15d3c1d257c0da6a9eda57713568e59b8'" exp="'4228bd62d96fc00f091746f5e872fcc15d3c1d257c0da6a9eda57713568e59b8'"
+PASS lead value matches audit A compare present 7c9473 got='True' exp='True'
+PASS lead value matches audit A compare raw 7c9473 got="'3b3584c58700'" exp="'3b3584c58700'"
+PASS lead value matches audit A compare reg 7c9473 got="'esi'" exp="'esi'"
+PASS lead value matches audit A jcc present 7c9473 got='True' exp='True'
+PASS lead value matches audit A nearest definer 7c9473 got="(8164463, 'mov', 'esi, dword ptr [esp + 8]')" exp="(8164463, 'mov', 'esi, dword ptr [esp + 8]')"
+PASS lead value matches audit A PE compare 7c9473 got="'3b3584c587005777216a09e872450000'" exp="'3b3584c587005777216a09e872450000'"
+PASS lead value matches audit A PE definer 7c9473 got="'8b7424083b3584c587005777216a09e8'" exp="'8b7424083b3584c587005777216a09e8'"
+PASS lead value matches audit A compare present 7d0f9a got='True' exp='True'
+PASS lead value matches audit A compare raw 7d0f9a got="'3b3584c58700'" exp="'3b3584c58700'"
+PASS lead value matches audit A compare reg 7d0f9a got="'esi'" exp="'esi'"
+PASS lead value matches audit A jcc present 7d0f9a got='True' exp='True'
+PASS lead value matches audit A nearest definer 7d0f9a got="(8195936, 'mov', 'esi, dword ptr [ebp + 0xc]')" exp="(8195936, 'mov', 'esi, dword ptr [ebp + 0xc]')"
+PASS lead value matches audit A PE compare 7d0f9a got="'3b3584c587007742565350e81ef0ffff'" exp="'3b3584c587007742565350e81ef0ffff'"
+PASS lead value matches audit A PE definer 7d0f9a got="'8b750c85f6750e53e87b84ffff5933c0'" exp="'8b750c85f6750e53e87b84ffff5933c0'"
+PASS lead value matches audit A compare present 7d339b got='True' exp='True'
+PASS lead value matches audit A compare raw 7d339b got="'3b1d84c58700'" exp="'3b1d84c58700'"
+PASS lead value matches audit A compare reg 7d339b got="'ebx'" exp="'ebx'"
+PASS lead value matches audit A jcc present 7d339b got='True' exp='True'
+PASS lead value matches audit A nearest definer 7d339b got="(8205187, 'mov', 'ebx, esi')" exp="(8205187, 'mov', 'ebx, esi')"
+PASS lead value matches audit A PE compare 7d339b got="'3b1d84c58700771d6a09e84ba6ffff53'" exp="'3b1d84c58700771d6a09e84ba6ffff53'"
+PASS lead value matches audit A PE definer 7d339b got="'8bde770d85f675036a015e83c60f83e6'" exp="'8bde770d85f675036a015e83c60f83e6'"
+PASS lead value matches audit B write mnem got="'mov'" exp="'mov'"
+PASS lead value matches audit B write operands got="'dword ptr [0xb78b90], eax'" exp="'dword ptr [0xb78b90], eax'"
+PASS lead value matches audit B PE target got="'a3908bb7008935888bb7005f5e5bc9c3'" exp="'a3908bb7008935888bb7005f5e5bc9c3'"
+PASS lead value matches audit B eax write count got='7' exp='7'
+PASS lead value matches audit B eax write addrs got='[8190642, 8190653, 8190656, 8190661, 8190683, 8190703, 8190720]' exp='[8190642, 8190653, 8190656, 8190661, 8190683, 8190703, 8190720]'
+PASS lead value matches audit B nearest call got="(8190678, '0x7ca090')" exp="(8190678, '0x7ca090')"
+PASS lead value matches audit B negative PE got="'908bb7008935888bb7005f5e5bc9c355'" exp="'908bb7008935888bb7005f5e5bc9c355'"
+PASS lead transcript clean got=True exp=True
+PASS lead script backtick bytes (self-referential hygiene literal only) got=1 exp=1
+PASS lead script backtick is the b-tick literal got=1 exp=1
+PASS lead hygiene scope excludes lead_recompute.py got=1 exp=1
+PASS lead tautological check names got=['A PE definer 7c9473', 'A PE definer 7d0f9a', 'A PE definer 7d339b'] exp=['A PE definer 7c9473', 'A PE definer 7d0f9a', 'A PE definer 7d339b']
+PASS lead weak negative names got=['A negative PE misaligned 7c9474', 'A negative PE misaligned 7d0f9b'] exp=['A negative PE misaligned 7c9474', 'A negative PE misaligned 7d0f9b']
+TOTAL 205 PASS 205 FAIL 0
+
+SECTION 7 claim verdicts
+claim 1 (A compare sites + first ja targets) -> PASS
+claim 2 (A nearest definers, 64-row window) -> PASS
+claim 3 (B store row, 7 eax writes, nearest call 0x7ca090) -> PASS
+claim 4 (B strict direct-source reading of the store) -> H2 REFUTED
+claim 5 (lead 60/60 PASS, shas, rows, hygiene) -> PASS
+
+SECTION 8 card verdicts
+CARD A: AGREE
+  reason: all three compare encodings, operand registers, first conditional jumps and
+  their ja targets reproduce byte for byte from the TSV and from bounded PE reads at
+  0x7c9473/0x7d0f9a/0x7d339b and 0x7c947a/0x7d0fa0/0x7d33a1. The nearest definers within
+  the 64-row window are exactly 0x7c946f mov esi,[esp+8] (distance 1), 0x7d0f60
+  mov esi,[ebp+0xc] (distance 20) and 0x7d3383 mov ebx,esi (distance 11), with zero
+  further writes to the compared register before the compare, so H1 as a syntactic
+  statement holds. Residual caveat (does not change the verdict): the window is address
+  ordered, not CFG ordered, and 0x7d339b's definer is a register move from esi, so
+  proving three distinct *variables* would require one more window upstream; the card
+  claims distinct defining expressions, which is what is on disk.
+CARD B: DISAGREE on the H2 verdict; AGREE on all row-level facts
+  reason: the store row, the 7 window writes to eax and the nearest call 0x7cfad6 ->
+  0x7ca090 all reproduce exactly, but the card's own control-flow nuance refutes its
+  verdict instead of qualifying it. 0x7cfafe jmp 0x7cfb03 is the only branch into the
+  store, and 0x7cfb00 is reached only from 0x7cfa1b and 0x7cfa92. On the direct path
+  eax is 0x7cfadb mov eax,[ebp+8]; on the branch path it is 0x7cfb00 mov eax,[ebp+8],
+  byte identical (8b4508). Both paths can subtract 0x14 at 0x7cfaef. So the stored
+  value is attributable to one source expression, the stack parameter [ebp + 8], with
+  one conditional adjustment; window multiplicity is an address-order artifact (0x7cfab2,
+  0x7cfabd, 0x7cfac0 feed ecx and are clobbered by 0x7cfac5, which 0x7cfadb clobbers).
+  The card also mis-describes the direct path: it says the value is the eax computed at
+  0x7cfab2 through 0x7cfac5, overlooking the 0x7cfadb reload between 0x7cfac5 and
+  0x7cfaed. H2 is valid only as a window-scoped statement (many writes exist in the
+  preceding 24 rows), not as a data-flow statement, and the card states it as the latter.
+  Fair statement of what survives: the stored value has two byte-level variants,
+  [ebp + 8] and [ebp + 8] - 0x14, selected by the jbe at 0x7cfaed. That is a single
+  location with a conditional adjustment, not the seven-way ambiguity the card asserts,
+  and the card sentence about the direct path (eax from 0x7cfab2..0x7cfac5) is
+  factually wrong because 0x7cfadb reloads eax before 0x7cfaed.
+
+SECTION 8b auditor limitations
+- Branch targets were collected by scanning direct jcc/jmp operands that decode as
+  0x in [0x7cfaa0, 0x7cfb10]; indirect branches (jmp reg/mem) are not resolvable
+  statically here, but the window contains none, and 0x7cfb03 is mid-block, not a
+  function entry, so a jump-table landing on it is implausible.
+- Per site, candidate definers are register writes inside the 64 preceding rows; no
+  whole-function def-use analysis was performed. The cards claim exactly this scope,
+  and both cards' scope is what was checked.
+- Caller/callee effects of call 0x7ca090 and of the calls in the 0x7d0f60..0x7d0f9a
+  span were not analysed (no dynamic execution, per the card's instructions).
+
+SECTION 9 minimal recompute commands (all facts above)
+  python3 _r296b/audit/audit_r296b.py
+  sha256sum _r281_lead/insn.tsv ra2bench/gamemd.exe
+  wc -l _r281_lead/insn.tsv
+  grep -E '^(7c9473|7d0f9a|7d339b|7c946f|7d0f60|7d3383|7cfb03|7cfadb|7cfb00|7cfafe|7cfafc|7cfaef)\t' _r281_lead/insn.tsv
+  od -An -tx1 -j 0x3c9473 -N 16 ra2bench/gamemd.exe   # 0x7c9473
+  od -An -tx1 -j 0x3d0f9a -N 16 ra2bench/gamemd.exe   # 0x7d0f9a
+  od -An -tx1 -j 0x3d339b -N 16 ra2bench/gamemd.exe   # 0x7d339b
+  od -An -tx1 -j 0x3cfb03 -N 16 ra2bench/gamemd.exe   # 0x7cfb03
+  od -An -tx1 -j 0x3cfb04 -N 16 ra2bench/gamemd.exe   # 0x7cfb04
+  od -An -tx1 -j 0x3cfadb -N 8 ra2bench/gamemd.exe    # 0x7cfadb reload

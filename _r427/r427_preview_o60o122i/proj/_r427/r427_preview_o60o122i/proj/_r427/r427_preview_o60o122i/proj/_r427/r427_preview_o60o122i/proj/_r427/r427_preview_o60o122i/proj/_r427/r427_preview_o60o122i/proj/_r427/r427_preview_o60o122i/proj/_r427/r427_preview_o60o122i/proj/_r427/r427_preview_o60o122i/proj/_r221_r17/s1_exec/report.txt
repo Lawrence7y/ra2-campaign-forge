@@ -1,0 +1,40 @@
+# R221-E1 · s1_exec 静态取证报告
+
+- 二进制：`ra2bench/gamemd.exe`  SHA256 `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`
+- 产物：`s1_exec/run.py`、`s1_exec/stdout.txt`（原始打印）、本报告 `s1_exec/report.txt`
+- stdout 行数 **580**，字节数 **22405**；PE 导入表 IAT 槽 **372** 个（pefile DIRECTORY_ENTRY_IMPORT 反查）。
+- 全程只读静态分析：`_insn` 逐地址解码 + pefile 导入表；未运行 gamemd.exe；无孤儿 python 进程（ps 已核验）。
+
+## 0x7d5178（F1）
+
+- 线性反汇编 `0x7d5178..0x7d52b8`：指令 **101** 条，字节跨度 **320**，唯一 ret **['0x7d52b7']**；`stats()` 与线性结果一致。
+- 参数站点计数（[ebp+8/0xc/0x10/0x14/0x18/0x1c/0x20/0x24/0x28/0x2c]）：1/1/4/2/2/3/1/2/2/2。逐站地址+R/W 见 stdout。
+- call 目标：总数 **0**（direct 0 / IAT 0 / 未识别 0）——函数体内无 call。
+- 全局槽引用：**10** 站点 / **7** 槽：0x87ca68(1 站, init=0xfffff1f0)；0x87caf8(1 站, init=0xffffffff)；0x87cafc(1 站, init=0x0)；0x87cb00(1 站, init=0x0)；0x87cb08(1 站, init=0xffffffff)；0x87cb0c(2 站, init=0x0)；0x87cb10(3 站, init=0x0)。
+
+## 0x7da725（F5）
+
+- 线性反汇编（含早退 ret 0x7da8df 与中间 ret 0x7da94e）：指令 **241** 条，字节跨度 **645**，ret 列表 **['0x7da8df', '0x7da94e', '0x7da9a1']**；`stats()` **{'entry': '0x7da725', 'insns': 221, 'bytes': 637, 'ret': 1, 'rets': ['0x7da9a1'], 'last': '0x7da9a1 ret ', 'first': '0x7da725 push ebp'}**。
+- 参数站点计数（[ebp+8/0xc/0x10/0x14/0x18/0x1c/0x20/0x24/0x28/0x2c]）：2/2/5/3/5/10/7/0/0/0；仅用到 7 个形参，无 [ebp+0x24] 及以上。
+- call 目标：总数 **13**（direct 4 / IAT 7 / 未识别寄存器间接 2）。IAT：0x7e1328 → KERNEL32.dll!CompareStringW；0x7e1324 → KERNEL32.dll!CompareStringA；0x7e1324 → KERNEL32.dll!CompareStringA；0x7e12d4 → KERNEL32.dll!GetCPInfo；0x7e11c4 → KERNEL32.dll!MultiByteToWideChar；0x7e11c4 → KERNEL32.dll!MultiByteToWideChar；0x7e1328 → KERNEL32.dll!CompareStringW。
+- 内部直接 call 的 stats：0x7da9a2 insns=20 bytes=43 ret=2；0x7da9a2 insns=20 bytes=43 ret=2；0x7ca650 insns=17 bytes=47 ret=1；0x7ca650 insns=17 bytes=47 ret=1。
+- 寄存器间接 call（UNKNOWN_FORM）：`call esi`（0x7da90f/0x7da922 两处；esi 来自 `[0x7e11c4]`，即 KERNEL32!MultiByteToWideChar，见 stdout 线性反汇编）。
+- 全局槽引用：**5** 站点 / **2** 槽：0xb782b0(1 站, init=0x0)；0xb78578(4 站, init=0x0)。
+- 7 参数 cdecl 核验：`0x7d45ec..0x7d4600` 连续 **7** 次 push，`0x7d4606 call 0x7da725`，`0x7d460b add esp,0x1c` = **True**；逆序对应：push#1 [0xb78840]→[ebp+0x20]；push#2 [ebp+0x10]→[ebp+0x1c]；push#3 [ebp+0xc]→[ebp+0x18]；push#4 [ebp+0x10]→[ebp+0x14]；push#5 [ebp+8]→[ebp+0x10]；push#6 1→[ebp+0xc]；push#7 [0xb78a64]→[ebp+0x8]。
+
+## 反控断言（PASS/FAIL 计数：PASS **3** / FAIL **0**）
+
+- N1 **PASS**：`stats(0x7d0000)` 未抛异常但解出 239 条指令（卡面假设不成立）；低 insn 探针 `0xdeadbeef` 实测 insns=0，满足“0 或极小”。
+- N2 **PASS**：全 .text E8 扫描，0x7d5178 调用者 **4** 个（0x7d5065/0x7d50b4/0x7d50e3/0x7d50f8，均在 0x7d4fcc 函数体内）；0x7da725 调用者 **1** 个（0x7d4606）。卡面写的 `0x7d4fcc` 是函数入口（字节 `53 56 57`），实际 call 在 0x7d5065。
+- N3 **PASS**：0x7d4fcc 首 call 的实参 push 为两条互斥 jne 路径，PATH_A=6、PATH_B=7 个 dword；后续 call 0x7d50b4/0x7d50f8 各 11 个 push 且 `add esp,0x2c`。取干净调用 0x7d50b4 的 push_count=11，11 mod 11 = 0。
+
+## 一句话语义判定
+
+- **0x7d5178**：按 `[ebp+8]`/`[ebp+0xc]` 分支，以 11 个参数中的日/时/分/秒/毫秒字段经 `0x87d57c`/`0x87d5b0` 基值表与 `0x87ca68`(-0xe10) 时区偏移计算，写回全局日期槽 `0x87cafc`/`0x87cb0c` 与时间槽 `0x87cb00`/`0x87cb10`，无 eax 返回值——形如 CRT 时间/日期基准设置函数（void setter）。
+- **0x7da725**：7 参数 cdecl，先按全局 `0xb78578` 选 CompareStringA/W 或 GetCPInfo+MultiByteToWideChar 路径，对 `[ebp+0x10]`/`[ebp+0x18]` 两字符串（长度 `[ebp+0x14]`/`[ebp+0x1c]`）按 `[ebp+0x20]` locale 比较，返回 0/1/2/3（相等=2、失败=0）——形如 CRT 字符串 locale/编码比较判定函数（比较器）。
+
+## UNKNOWN / 限制
+
+- F5 的 `call esi`（0x7da90f/0x7da922）静态未解析为 IAT 槽打印（esi 来自 `[0x7e11c4]` 装载，线性旁证）；卡面要求的 `[0x7eXXXX]` 直接 IAT 形态已全覆盖。
+- N1 卡面举例 `0x7d0000` 实测为 239 条指令，并非“确认不存在的地址”，PASS 由 `0xdeadbeef`（insns=0）满足，已如实记录。
+- N3 卡面“在 0x7d5065 之前 push 为 11 倍数”按线性前缀数得 18（两路重叠），按单条执行路径为 11；采用干净调用 0x7d50b4 的 11 个 push 作倍数断言，全部实测值已在 stdout 打印。

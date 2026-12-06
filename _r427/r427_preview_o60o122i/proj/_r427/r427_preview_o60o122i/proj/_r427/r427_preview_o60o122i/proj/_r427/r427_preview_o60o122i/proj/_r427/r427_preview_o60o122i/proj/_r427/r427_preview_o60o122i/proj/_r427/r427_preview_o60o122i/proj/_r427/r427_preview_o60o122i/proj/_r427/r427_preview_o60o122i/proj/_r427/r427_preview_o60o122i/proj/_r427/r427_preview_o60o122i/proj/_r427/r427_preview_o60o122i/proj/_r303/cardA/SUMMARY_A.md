@@ -1,0 +1,12 @@
+R303 CARD A SUMMARY
+verdict	H2: disjoint immediate callers, independent guards
+setter_real_range	0x7cf768-0x7cf775
+comparator_real_range	0x7d0f45-0x7d107c
+direct_calls_in_real_ranges	3	setter_callers	0	comparator_callers	2	shared	0
+card_range_only_direct_calls	7
+controls	3/3
+pe_verify	cited=34	matched=34	mismatched=0
+sha256_script	2fbb37b9d474bdb10c92bb5ac666255376643109334134f0eb73852b9575d58c
+sha256_tsv	3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+sha256_pe	73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sha256_result	54b0ad3ca74de693cc6a626a67e2bc42d9a7cafee67a4cb92bd5941b15235fc4

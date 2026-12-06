@@ -1,0 +1,79 @@
+== T1 body boundary ==
+entry bytes: a12cde870083ec105533ed3bc50f8443010000a1985e81005356578b4818418948188b15985e81008d4a0ce8004a0000
+first ret: None next-nonfill: None
+insn count to first ret: NA
+all rets in window: []
+jmp-out: []
+
+== T2 calls in body == 8
+  004029bb imm 0x4073c0
+  004029d2 imm 0x4073e0
+  004029eb imm 0x407450
+  00402a10 imm 0x4073c0
+  00402a23 imm 0x4035d0
+  00402a2c imm 0x402550
+  00402a43 mem:dword ptr [edx + 0x20] (24, 0, 32)
+  00402a65 imm 0x7c8b3d
+
+== T3 absolute mem operands (mov/movzx/lea/push) ==
+abs count: 8
+  00402990 mov      eax, dword ptr [0x87de2c]        0087de2c w=4
+  004029a3 mov      eax, dword ptr [0x815e98]        00815e98 w=4
+  004029b2 mov      edx, dword ptr [0x815e98]        00815e98 w=4
+  004029dd mov      eax, dword ptr [0x815e98]        00815e98 w=4
+  004029f0 mov      ecx, dword ptr [0x815e98]        00815e98 w=4
+  00402a01 mov      edx, dword ptr [0x815e98]        00815e98 w=4
+  00402a77 mov      ecx, dword ptr [0x815e98]        00815e98 w=4
+  00402a88 mov      eax, dword ptr [0x815e98]        00815e98 w=4
+
+== T4 [reg+disp] fields (non-esp/ebp), disp histogram ==
+  disp 0xc : 2
+  disp 0x10 : 3
+  disp 0x18 : 14
+  disp 0x1c : 2
+  disp 0x20 : 1
+  disp 0xf8 : 1
+total fields: 23
+  004029ab mov    ecx, dword ptr [eax + 0x18]  disp=0x18 w=4
+  004029af mov    dword ptr [eax + 0x18], ecx  disp=0x18 w=4
+  004029b8 lea    ecx, [edx + 0xc]             disp=0xc w=4
+  004029e2 mov    ecx, dword ptr [eax + 0x18]  disp=0x18 w=4
+  004029e6 mov    dword ptr [eax + 0x18], ecx  disp=0x18 w=4
+  004029f6 mov    eax, dword ptr [ecx + 0x18]  disp=0x18 w=4
+  004029fc mov    dword ptr [ecx + 0x18], eax  disp=0x18 w=4
+  00402a07 mov    dword ptr [edx + 0x18], ebp  disp=0x18 w=4
+  00402a0a lea    ecx, [esi + 0xf8]            disp=0xf8 w=4
+  00402a3b mov    eax, dword ptr [esi + 0x18]  disp=0x18 w=4
+  00402a40 mov    edx, dword ptr [eax + 0xc]   disp=0xc w=4
+  00402a43 call   dword ptr [edx + 0x20]       disp=0x20 w=4
+  00402a46 mov    eax, dword ptr [esi + 0x1c]  disp=0x1c w=4
+  00402a49 mov    ecx, dword ptr [esi + 0x18]  disp=0x18 w=4
+  00402a4c mov    dword ptr [ecx + eax*4 + 0x1c], ebp disp=0x1c w=4
+  00402a50 mov    eax, dword ptr [esi + 0x18]  disp=0x18 w=4
+  00402a53 mov    ecx, dword ptr [eax + 0x10]  disp=0x10 w=4
+  00402a59 mov    dword ptr [eax + 0x10], ecx  disp=0x10 w=4
+  00402a5e mov    edx, dword ptr [esi + 0x18]  disp=0x18 w=4
+  00402a61 mov    dword ptr [edx + 0x10], ebp  disp=0x10 w=4
+  00402a7d mov    eax, dword ptr [ecx + 0x18]  disp=0x18 w=4
+  00402a83 mov    dword ptr [ecx + 0x18], eax  disp=0x18 w=4
+  00402a8d mov    dword ptr [eax + 0x18], ebp  disp=0x18 w=4
+
+== T5 image-wide callers of 0x402990 (lite scan) ==
+call sites: 0 []
+
+== T6 writers/readers of globals seen in body ==
+globals in body: ['0x815e98', '0x87de2c']
+  GLOBAL 00815e98 : (targeted scan below)
+  GLOBAL 0087de2c : (targeted scan below)
+
+== CTRL ==
+PASS P1 entry first byte a1 (mov eax,moffs32)  0xa1
+FAIL P2 first insn mnemonic mov imm-target 0x87de2c  eax, dword ptr [0x87de2c]
+FAIL P3 body has >=1 ret  0
+FAIL P4 body insn count 40..120  0
+FAIL P5 caller count >=1  0
+PASS N1 wrong-entry 0x402991 must NOT decode a1  0x2c
+PASS N2 wrong-entry 0x40298f must not match P2  0x90
+PASS N3 field histogram must be non-empty  23
+
+TOTAL 8 PASS 4 FAIL 4

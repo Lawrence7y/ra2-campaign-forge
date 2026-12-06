@@ -1,0 +1,20 @@
+
+## §1407 · R286 槽 8（Execute）调用站点定案：0x55dee0 主路径（槽 6 门禁 → 槽 8）与 0x533f50 按名次路径；命令对象注册表 42 块 38 vtable 全表；0x4741f0 返回值 2 无消费者
+
+**A · 开局问题.** R285 结转「槽 8（Execute）的调用站点，需追 0x731060 / 0x7311c0 一族」。
+
+**B · 结论一：0x731060 一族是选错对象（撤回）.** 0x731060 / 0x7310d0 / 0x731130 / 0x7311c0 遍历全局对象列表 0xa8ec7c（count 0xa8ec88），字段 +0x81 byte / +0x83 byte / +0x214 dword / +0x21c dword，体内无 [reg+0x20] 间接调用，也不引用 0x87f65c / 0x87f680 族。
+
+**C · 结论二：槽 8 在全镜像只有 2 个真实站点.** 全 .text 分块 disasm_lite 扫描得 call/jmp dword ptr [reg+0x20] 232 处（edx 134 / eax 74 / ecx 17 / ebp 4 / edi 2 / esi 1，detail 复验 232/232）；用「前置窗口含 0x87f65c / 0x87f680 / 0x7eb84c / 0x7eb874」过滤后仅剩 0x533fbc 与 0x55e015。
+
+**D · 结论三：主路径 = 0x55dee0（键盘消息执行体）.** 4 个直调者 0x55d8b4 / 0x55e25c / 0x6485c0 / 0x649833（字节级 E8 扫描与反汇编扫描 4/4 一致）。流程：0x55e420 刷键盘队列 → and ah,0xf7 取扫描码 → 读 count 0x87f684 → 校验缓存 0x87f690（0x55f6c0）→ 二分查找 0x55f6e0（记录 8 字节，按 +0 比键）→ 回写缓存 → lea eax,[记录+4] 取命令对象 → 无命中回退静态记录 0xb7883c → mov esi,[eax] → 0x55e006 call [edx+0x18]（槽 6 可用性）→ 0x55e00b je 0x55e018（al==0 跳过错槽 8）→ 0x55e015 call [edx+0x20]（槽 8，实参 push [ebp]）→ 0x55e020 call [edx+0x1c]（槽 7）。
+
+**E · 结论四：次路径 = 0x533f50（按名执行），唯一调用者 0x7779aa.** 0x7779aa 在 ret 0x10 的窗口消息处理函数内，msg==0x20a（WWM_MOUSEWHEEL）时按 wParam 高字符号位选 SidebarDown（0x82767c）或 SidebarUp（0x82764c），重入标志 0xb73561。0x533f50 按槽 1 键串线性查 0x87f65c 数组，命中后 push 0 再 call [edx+0x20]。
+
+**F · 结论五：命令对象注册表结构订正.** 0x87f658 是容器 this（ctor 0x40bdd0 写 vtable 0x7e182c、默认步长 0xa 到 0x87f66c、atexit 0x40be10；dtor 改 vtable 0x7e184c），0x87f65c 是其元素指针数组，0x87f668 是 count。0x532150..0x533380 共 42 个填充块（间距 108/109/116/117 混合），写出 38 个不同 vtable（0x7eb84c..0x7ebe14，差 0x28），槽位 0..41 对应 MultiplayerDebug / MultiplayerSync(ExtraSyncChecking) / Follow / View1..4 / SetView1..4 / Options / SidebarUp / SidebarDown / CenterOnRadarEvent / PlaceBeacon / ToggleSell / ToggleRepair / ToggleAlliance / CenterBase / CenterView / ScatterObject / GuardObject / StopObject / AllToCheer / DeployObject / PreviousObject / NextObject / PlanningMode / CombatantSelect / TypeSelect / HealthNav / VeterancyNav / StructureTab / DefenseTab / UnitTab / InfantryTab / CreateTeam×5。
+
+**G · 结论六：0x4741f0 返回值 2 是无消费者死分支.** 36 个直接调用点（E8 字节级与反汇编一致），逐点查紧随 4 条指令，无一处 cmp/sub/test 与立即数 2（主会话独立复算，判定数 0）。热键表装载点 0x533d5c 只 test eax,eax / je 失败 ⇒ 1 与 2 被同等当作「非零即用」。
+
+**H · 复算与交付.** _r286/m0..m33 共 16 个脚本，终态 m23 18/0、m31 16/0、m33 16/0、m27 独立 36 调用点 0 区分点。子代理 #1051（R286-A 超时截断，仅完成段 0）、#1052（R286-B，22 项 22 PASS）、#1053（R286-C，13 项 13 PASS）、#1054（R286-D，42 块表 + 纠正我卡面 4 个错位地址，13 项 13 PASS）。
+
+**I · 未取得.** ① 46 类 Execute 体语义；② Digest 写入侧；③ 0x5fb6dd 上下文；④ 槽 2 两无显示名类原因；⑤ 0xb7883c 静态记录内容；⑥ 0x69a120 第 4 条路径；⑦ FACT_INDEX 引脚。

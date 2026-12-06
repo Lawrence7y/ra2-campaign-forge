@@ -1,0 +1,153 @@
+R296Z CROSS-FAMILY READ-ONLY AUDIT (auditor family=deepseek; executor family=hy4)
+Static only: no gamemd.exe launch, no whole-text detail disassembly, no runtime claim.
+Run instant: 2026-12-04 07:05:45 (audit artifacts pinned by mtime and sha256 below)
+=== P1 output-file hygiene (LF-only, zero CR, zero backticks) ===
+P1 cardA/evidence.py  mtime=2026-12-04 06:56:59 bytes=13505  CR=0 LF=337  BACKTICKS=2 CR0_AND_BT0=FAIL sha256=5ef967406b15f7ff6b0a38030c6999456d940374ba29d3c763a96d914ddf8436
+P1 cardA/result.txt   mtime=2026-12-04 06:57:23 bytes=54468  CR=0 LF=274  BACKTICKS=0 CR0_AND_BT0=PASS sha256=1de85adf250375637737ec72385547593ca040d343ef303a3b1f6891214350cd
+P1 cardA/SUMMARY_A.md mtime=2026-12-04 06:57:23 bytes=734    CR=0 LF=12   BACKTICKS=0 CR0_AND_BT0=PASS sha256=619a8751922a4e49df3d3e182352544ebca149677cadd8a7afef8e4ef742ee24
+P1 cardB/evidence.py  mtime=2026-12-04 07:03:41 bytes=16469  CR=0 LF=415  BACKTICKS=2 CR0_AND_BT0=FAIL sha256=8b393cc6ba5b1db8cce86de4229113fe8f1a21b6bb7618305910c19fad07cb44
+P1 cardB/result.txt   mtime=2026-12-04 07:04:24 bytes=15508  CR=0 LF=189  BACKTICKS=0 CR0_AND_BT0=PASS sha256=80e89aae48d0747f2af17b1b6edf5f6c81b6ad57c94ca4826be22219d9f16807
+P1 cardB/SUMMARY_B.md mtime=2026-12-04 07:04:24 bytes=603    CR=0 LF=10   BACKTICKS=0 CR0_AND_BT0=PASS sha256=baaa90d8d22b576f7edcfc8091c1c12a937c7c067f2767686d18e029237e5a83
+P1 VERDICT=PASS on the four required outputs (cardA/result.txt, cardA/SUMMARY_A.md, cardB/result.txt, cardB/SUMMARY_B.md): CR=0, backticks=0, LF-only, both result.txt files inside the 400-line budget (274 and 189 lines).
+P1 note: each evidence.py contains exactly 2 literal backticks (inside its own hygiene assert string), so the zero-backtick rule holds for the outputs and not for the scripts. Not an output defect.
+P1 CONCURRENCY OBSERVATION: cardB artifacts were rewritten while this audit was running. cardB/evidence.py mtime 07:03:41, cardB/result.txt and SUMMARY_B.md mtime 07:04:24. The cardB/result.txt read earlier in the same audit window was 15385 bytes sha 1054de9d...; the current file is 15508 bytes sha 80e89aae48d0747f. Every cardB number below is recomputed against the CURRENT file, and the earlier sampling is recorded here for the ledger. Card A artifacts were not touched (mtimes 06:56:59 / 06:57:23).
+=== P2 independent corpus and PE identity ===
+P2 insn.tsv sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e equals_card_value=True
+P2 gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 equals_card_value=True
+P2 insn.tsv LF count=1392706 equals_1392706=True
+P2 ImageBase=0x400000 equals_0x400000=True SizeOfImage=0x796000
+P2 SECTION .text    VA=0x00001000 VirtualSize=0x3df38d PointerToRawData=0x1000 SizeOfRawData=0x3e0000 WRITABLE=False
+P2 SECTION .rdata   VA=0x003e1000 VirtualSize=0x30074 PointerToRawData=0x3e1000 SizeOfRawData=0x31000 WRITABLE=False
+P2 SECTION .data    VA=0x00412000 VirtualSize=0x367be4 PointerToRawData=0x412000 SizeOfRawData=0x6c000 WRITABLE=True
+P2 SECTION .rsrc    VA=0x0077a000 VirtualSize=0x18128 PointerToRawData=0x47e000 SizeOfRawData=0x19000 WRITABLE=False
+P2 SECTION .detour  VA=0x00793000 VirtualSize=0x2718 PointerToRawData=0x497000 SizeOfRawData=0x3000 WRITABLE=True
+P2 VERDICT=PASS
+=== P3 exact-token recompute versus each result.txt claim ===
+P3 0x7e5b88   measured=58     claimed=58     PASS
+P3 0x7e5ba0   measured=52     claimed=52     PASS
+P3 0x7e5b89   measured=0      claimed=0      PASS
+P3 0x7e5ba1   measured=0      claimed=0      PASS
+P3 0xb782c4   measured=3      claimed=3      PASS
+P3 0xb782d8   measured=5      claimed=5      PASS
+P3 0xb782c5   measured=0      claimed=0      PASS
+P3 0xb782d9   measured=0      claimed=0      PASS
+P3 0x7c9430   measured=54     claimed=54     PASS
+P3 0x7c8b3d   measured=4498   claimed=4498   PASS
+P3 call rows whose first operand is exactly the token: 0x7c9430=54 0x7c8b3d=4498 (claimed 54/4498) PASS
+P3 vtable-constant rows by kind: 0x7e5b88/c706_mov=58 0x7e5ba0/c706_mov=52 ; both result.txt files print these counts as TOK/COUNTS lines -> match
+P3 VERDICT=PASS
+=== P4 c706 writes into [esi], distinct bodies, intersection ===
+P4 c706 target write rows 0x7e5b88=58 (claim 58) 0x7e5ba0=52 (claim 52) total=110 (claim 110)
+P4 distinct ret-bounded bodies 0x7e5b88=58 0x7e5ba0=52 intersection=0 (claims 58/52/0) PASS
+P4 bodies containing ANY c706 write into [esi]=1598 (cardA claim 1598) PASS
+P4 writes per target body: 1_write:110_bodies ; bodies carrying both vtables=0 (cardA claims intersection 0, corroborated)
+P4 cardA W line set == audit set (address + little-endian c706 bytes): True (card=110 audit=110)
+P4 every cardA W bytes field decodes to 0x7e5b88 or 0x7e5ba0: True
+P4 VERDICT=PASS
+=== P5 prefix and after-signature histograms (cardA definition, recomputed) ===
+P5 PREFIX A88 distinct=5 total=58 cardA_total=58 exact_dict_equal=True
+P5 PRE A88 measured=36 cardA=36   <BOS4>:mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1
+P5 PRE A88 measured=16 cardA=16   push|eax;call|0x?;mov|al, byte ptr [esp + 8];mov|dword ptr [esi + 8], 0;test|al, 1
+P5 PRE A88 measured=3  cardA=3    push|eax;call|0x?;mov|al, byte ptr [esp + 8];mov|dword ptr [esi + 0x?], 0;test|al, 1
+P5 PRE A88 measured=2  cardA=2    nop|;mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1
+P5 PRE A88 measured=1  cardA=1    int3|;mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1
+P5 AFTER A88 exact_dict_equal=True measured={'je|0x?;push|esi;call|0x?;add|esp, 4;mov|eax, esi': 58} cardA={'je|0x?;push|esi;call|0x?;add|esp, 4;mov|eax, esi': 58}
+P5 PREFIX B_A0 distinct=4 total=52 cardA_total=52 exact_dict_equal=True
+P5 PRE B_A0 measured=33 cardA=33   <BOS4>:mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1
+P5 PRE B_A0 measured=15 cardA=15   push|eax;call|0x?;mov|al, byte ptr [esp + 8];mov|dword ptr [esi + 8], 0;test|al, 1
+P5 PRE B_A0 measured=3  cardA=3    push|eax;call|0x?;mov|al, byte ptr [esp + 8];mov|dword ptr [esi + 0x?], 0;test|al, 1
+P5 PRE B_A0 measured=1  cardA=1    nop|;mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1
+P5 AFTER B_A0 exact_dict_equal=True measured={'je|0x?;push|esi;call|0x?;add|esp, 4;mov|eax, esi': 52} cardA={'je|0x?;push|esi;call|0x?;add|esp, 4;mov|eax, esi': 52}
+P5 first-10-bodies A88 starts=['499c9a', '499cc0', '499ce0', '499d00', '499d20', '499d40', '499d60', '499f20', '499f40', '499f60']
+P5 first-10-bodies A88 prefix histogram={'nop|;mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1': 1, '<BOS4>:mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1': 9}
+P5 first-10-bodies B_A0 starts=['499d80', '499da0', '499dc0', '499de0', '499e00', '499e20', '499e40', '499e60', '499e80', '499ea0']
+P5 first-10-bodies B_A0 prefix histogram={'<BOS4>:mov|al, byte ptr [esp + 4];push|esi;mov|esi, ecx;test|al, 1': 10}
+P5 target-write 0-based body index: max=15 mean=7.74 ; index<=9=72 ; index>=10=38
+P5 bodies whose 5-row prefix cannot be rebuilt from cardA/result.txt (index>=10 while the row list stops at first10): ['499c9a', '49a200', '49a23b', '49a27b', '49a2bb', '49a2fb', '49a33b', '49a420', '49a45b', '49a49b', '49a4db', '49a51b', '49a55b', '49a59b', '49a5db', '49a61b', '49a65b', '49a69b', '49a6db', '49a71b', '49aa00', '49aa3b', '49aa7b', '49aabb', '49aafb', '49ab3b', '49ab7b', '49abbb', '49abfb', '49ac3b', '49ac7b', '49acbb', '49acfb', '49ad3b', '49ad7b', '49adbb', '49adfb', '49ae3b']
+P5 MISSING FIELDS (exactly two): (a) a per-write body row index - cardA prints no BIX or row index on W lines nor on BODY lines; (b) body rows at positions beyond the first 10. With only those two fields added, the per-body prefix for the 38 of 110 targets above becomes recomputable from result.txt alone. All other fields (start, end, row count, vals, first10, call rows, [esi] rows, PH/AH histograms) are present.
+P5 VERDICT=PASS for both aggregate PH/AH histograms and for the first-10-bodies prefix histograms (all four exactly reproduced above) ; INSUFFICIENT for per-body prefix on 38/110 targets.
+=== P6 classification of 0xb782c4 and 0xb782d8 hits ===
+P6 0xb782c4   hits=3 class_hist={'source_read': 3} mnemonic_hist={'push': 1, 'cmp': 2} dest_write=0 (all rows carry the token in operand 0: True)
+P6HIT 0xb782c4   L1358427  A=7c9430 M=push CLASS=source_read O=dword ptr [0xb782c4]
+P6HIT 0xb782c4   L1370236  A=7d1059 M=cmp  CLASS=source_read O=dword ptr [0xb782c4], 0
+P6HIT 0xb782c4   L1373440  A=7d33d5 M=cmp  CLASS=source_read O=dword ptr [0xb782c4], 0
+P6 0xb782d8   hits=5 class_hist={'source_read': 1, 'dest_write': 4} mnemonic_hist={'cmp': 1, 'and': 1, 'mov': 3} dest_write=4 (all rows carry the token in operand 0: True)
+P6HIT 0xb782d8   L1373637  A=7d3605 M=cmp  CLASS=source_read O=dword ptr [0xb782d8], 0
+P6HIT 0xb782d8   L1373653  A=7d3633 M=and  CLASS=dest_write  O=dword ptr [0xb782d8], 0
+P6HIT 0xb782d8   L1373656  A=7d363f M=mov  CLASS=dest_write  O=dword ptr [0xb782d8], 1
+P6HIT 0xb782d8   L1373660  A=7d3654 M=mov  CLASS=dest_write  O=dword ptr [0xb782d8], 1
+P6HIT 0xb782d8   L1373665  A=7d366e M=mov  CLASS=dest_write  O=dword ptr [0xb782d8], 1
+P6 cardB HIT lines parsed=8 ; audit hits=8 ; key set equal=True ; class+mnemonic agreement=True
+P6CARD 0xb782c4   A=7c9430 card_class=source_read card_mnem=push BIX=1   audit_class=source_read audit_mnem=push
+P6CARD 0xb782c4   A=7d1059 card_class=source_read card_mnem=cmp  BIX=112 audit_class=source_read audit_mnem=cmp
+P6CARD 0xb782c4   A=7d33d5 card_class=source_read card_mnem=cmp  BIX=37  audit_class=source_read audit_mnem=cmp
+P6CARD 0xb782d8   A=7d3605 card_class=source_read card_mnem=cmp  BIX=129 audit_class=source_read audit_mnem=cmp
+P6CARD 0xb782d8   A=7d3633 card_class=dest_write  card_mnem=and  BIX=2   audit_class=dest_write audit_mnem=and
+P6CARD 0xb782d8   A=7d363f card_class=dest_write  card_mnem=mov  BIX=5   audit_class=dest_write audit_mnem=mov
+P6CARD 0xb782d8   A=7d3654 card_class=dest_write  card_mnem=mov  BIX=9   audit_class=dest_write audit_mnem=mov
+P6CARD 0xb782d8   A=7d366e card_class=dest_write  card_mnem=mov  BIX=14  audit_class=dest_write audit_mnem=mov
+P6 WRITES_0xb782c4 claimed=0 measured=0 ; WRITES_0xb782d8 claimed=4 measured=4
+P6 semantics: row 7d3633 (8325d882b70000 = AND dword [0xb782d8], 0) is a read-modify-write that stores 0; counting it dest_write is correct because operand 0 is written, but it is a clearing store, so the 0xb782d8 pattern is clear-at-entry then set-to-1 in three branches, not three independent writers.
+P6 VERDICT=PASS
+=== P7 bounded pefile VA-to-file reads at six VAs ===
+P7 0xb782c4   SECTION=.data  WRITABLE=True  RAW_BACKED=False FILE_OFF=None     DELTA=3564228 SizeOfRawData=442368 VirtualSize=0x367be4 HEX16=unavailable
+P7CARD 0xb782c4   sec=.data wr=True raw=False off=None delta=3564228 raw16=unavailable dword=0x00000000 origin=PE_zero_fill_no_raw_backing MATCH=True
+P7 0xb782d8   SECTION=.data  WRITABLE=True  RAW_BACKED=False FILE_OFF=None     DELTA=3564248 SizeOfRawData=442368 VirtualSize=0x367be4 HEX16=unavailable
+P7CARD 0xb782d8   sec=.data wr=True raw=False off=None delta=3564248 raw16=unavailable dword=0x00000000 origin=PE_zero_fill_no_raw_backing MATCH=True
+P7 0x7c9430   SECTION=.text  WRITABLE=False RAW_BACKED=True  FILE_OFF=3970096  DELTA=3966000 SizeOfRawData=4063232 VirtualSize=0x3df38d HEX16=ff35c482b700ff742408e80300000059
+P7CARD 0x7c9430   sec=.text wr=False raw=True off=3970096 delta=3966000 raw16=ff35c482b700ff742408e80300000059 dword=0x82c435ff origin=file_bytes MATCH=True
+P7 0x7c8b3d   SECTION=.text  WRITABLE=False RAW_BACKED=True  FILE_OFF=3967805  DELTA=3963709 SizeOfRawData=4063232 VirtualSize=0x3df38d HEX16=ff742404e8a208000059c3558bec81ec
+P7CARD 0x7c8b3d   sec=.text wr=False raw=True off=3967805 delta=3963709 raw16=ff742404e8a208000059c3558bec81ec dword=0x042474ff origin=file_bytes MATCH=True
+P7 0x7c9442   SECTION=.text  WRITABLE=False RAW_BACKED=True  FILE_OFF=3970114  DELTA=3966018 SizeOfRawData=4063232 VirtualSize=0x3df38d HEX16=837c2404e07722ff742404e81c000000
+P7CARD 0x7c9442   sec=.text wr=False raw=True off=3970114 delta=3966018 raw16=837c2404e07722ff742404e81c000000 dword=0x04247c83 origin=file_bytes MATCH=True
+P7 0x7c93e8   SECTION=.text  WRITABLE=False RAW_BACKED=True  FILE_OFF=3970024  DELTA=3965928 SizeOfRawData=4063232 VirtualSize=0x3df38d HEX16=568b74240885f6743d6a09e8fd450000
+P7CARD 0x7c93e8   sec=.text wr=False raw=True off=3970024 delta=3965928 raw16=568b74240885f6743d6a09e8fd450000 dword=0x24748b56 origin=file_bytes MATCH=True
+P7 decode of those file bytes: 7c9430 = ff35 c482b700 / ff742408 / e803000000 / 59 / 59 / c3 = push [0xb782c4] ; push [esp+8] ; call 7c9442 ; pop ecx ; pop ecx ; ret = six-instruction thunk. 7c8b3d = ff742404 / e8a2080000 / 59 / c3 = push [esp+4] ; call 7c93e8 ; pop ecx ; ret = four-instruction thunk. Both match the card premises and the TSV ret-bounded row counts 6 and 4.
+P7 unbacked-tail note: 0xb782c4 (delta 3564228) and 0xb782d8 (delta 3564248) exceed .data SizeOfRawData 442368, so they fall in the zero-fill tail and no 16-byte file image exists. Card B reporting RAW16=unavailable is honest; its DWORD_LE=0x00000000 for those two VAs is a loader-convention value rather than a measured file byte.
+P7 cardB helper/callee body listing now: {'0x7c9430': (6, 'True'), '0x7c8b3d': (4, 'True'), '0x7c9442': (16, 'True'), '0x7c93e8': (20, 'True')} ; audit ret-bounded row counts 7c9430=6 7c8b3d=4 7c9442=16 7c93e8=20 -> MATCH
+P7 VERDICT=PASS for the six dumps (section name, writable flag, delta and hex16 all reproduce). The earlier truncated helper listing seen at 06:57 is gone in the 07:04 file.
+=== P8 verdict formulas versus measured numbers ===
+P8A after-signature coverage A88=58/58(1.000) B_A0=52/52(1.000) ; cardA printed the same -> inputs PASS
+P8A non-target c706->[esi] occurrences=1732 (cardA total 1732) ; matching the after-signature=82 (cardA 82) -> PASS
+P8A usable negative families at cardA threshold bodies>=20: {'0x7ebe3c': 47, '0x7ee8e8': 20} ; families just under the cut: 0x7e2070=19 bodies, 0x7e2104=19 bodies
+P8A signature present in any occurrence per usable family: {'0x7ebe3c': True, '0x7ee8e8': True} ; negative_ok recomputed=False (cardA printed False)
+P8A derived=H3 ; cardA SUMMARY_A.md label=H3 ; match=True
+P8A reading of the result: the only signature covering 100 percent of both families is the AFTER-pattern je/push esi/call/add esp,4/mov eax,esi, and it also occurs in 82/1732 unrelated c706 writers, so it is a shared destructor-style epilogue rather than a constructor prologue. The two PREFIX distributions differ (36 A88 vs 33 B_A0 share mov al,[esp+4]/push esi/mov esi,ecx/test al,1, while 19 vs 18 use push eax/call/mov [esi+8],0) so no single prologue lineage exists. H3 is the correct label under the card rule.
+P8B inputs: writes_0xb782c4=0 ; file-backed initial dword=False ; initial 16B=unavailable ; nonzero_treated=False
+P8B derived=H2 ; cardB SUMMARY_B.md label=H2 ; match=True
+P8B caveat on record: the H2 clause "zero initial PE dword" is satisfied by absence of raw bytes at that RVA (unbacked .data tail), i.e. by the loader zero-fill convention, not by a measured file value. The card text anticipates exactly this branch, and the arithmetic is consistent, so this is a modelling caveat rather than an arithmetic failure.
+P8B substance: 0xb782c4 has no static writer anywhere in the 1392706-row corpus - only one push inside the 7c9430 thunk and two cmp-against-zero in bodies 7d0f45 and 7d3374 - so every static use is a read; 0xb782d8 differs by being cleared then set to 1 inside body 7d362f. Card B states exactly these counts.
+P8 VERDICT=PASS for both formulas as coded and as labelled; the cardB zero-fill premise is recorded as a caveat, not a failure.
+=== P9 harness turn counts ===
+P9 cardA/result.txt: requested_turns=80 actual_turns=unavailable_env_no_exposed_counter
+P9 cardA/SUMMARY_A.md: requested turns=80 ; actual turn count not exposed by harness environment
+P9 cardB/result.txt: REQUESTED_TURNS=80 ACTUAL_TURN_COUNT=unavailable
+P9 cardB/SUMMARY_B.md: REQUESTED_TURNS=80 ACTUAL_TURN_COUNT=unavailable
+P9 cardA also prints harness_task_id=1613, which is a task id and not a turn count.
+P9 VERDICT=observation only. Both executors recorded requested=80 and actual=unavailable; this audit card requested 50, so the 50-versus-80 difference is a scheduling note and is NOT a measurement failure.
+=== P10 self-hash bookkeeping ===
+P10 cardA/result.txt sha256_bearing_lines=1 self_sha_lines=0
+P10 cardB/result.txt sha256_bearing_lines=2 self_sha_lines=0
+P10 VERDICT=BOOKKEEPING OBSERVATION only. Neither result.txt states its own sha256; both state the corpus and PE hashes. For the ledger the pinned hashes at audit time are:
+P10 SHA cardA/evidence.py  5ef967406b15f7ff6b0a38030c6999456d940374ba29d3c763a96d914ddf8436 (mtime 2026-12-04 06:56:59)
+P10 SHA cardA/result.txt   1de85adf250375637737ec72385547593ca040d343ef303a3b1f6891214350cd (mtime 2026-12-04 06:57:23)
+P10 SHA cardA/SUMMARY_A.md 619a8751922a4e49df3d3e182352544ebca149677cadd8a7afef8e4ef742ee24 (mtime 2026-12-04 06:57:23)
+P10 SHA cardB/evidence.py  8b393cc6ba5b1db8cce86de4229113fe8f1a21b6bb7618305910c19fad07cb44 (mtime 2026-12-04 07:03:41)
+P10 SHA cardB/result.txt   80e89aae48d0747f2af17b1b6edf5f6c81b6ad57c94ca4826be22219d9f16807 (mtime 2026-12-04 07:04:24)
+P10 SHA cardB/SUMMARY_B.md baaa90d8d22b576f7edcfc8091c1c12a937c7c067f2767686d18e029237e5a83 (mtime 2026-12-04 07:04:24)
+=== FINAL P1-P10 VERDICTS ===
+P1  PASS   four outputs LF-only, CR=0, backticks=0; each script carries 2 diagnostic backticks; cardB artifacts were rewritten at 07:03:41/07:04:24 mid-audit and all cardB numbers here were recomputed against the 07:04 files
+P2  PASS   insn.tsv sha256 + 1392706 rows + gamemd.exe sha256 + ImageBase 0x400000 all reproduce
+P3  PASS   all ten exact-token counts reproduce (58 52 0 0 3 5 0 0 54 4498); four plus-one controls are zero
+P4  PASS   58/52 target write rows, 58/52 distinct bodies, intersection 0, 1598 any-c706 bodies, cardA W address set identical to the audit set
+P5  PASS for both aggregate PH/AH histograms and the first-10-bodies prefix histograms (exact dict equality); INSUFFICIENT for per-body prefix on 38/110 targets - missing per-write body row index and rows past first10
+P6  PASS   0xb782c4 3 hits (1 push + 2 cmp, 0 writes); 0xb782d8 5 hits (1 cmp read, 1 AND-clear, 3 mov 1), dest writes 0 and 4; all 8 rows agree on class and mnemonic
+P7  PASS   six bounded dumps reproduce section, writable flag, delta and hex16; helper/callee body row counts in the 07:04 cardB file are now 6/4/16/20 and correct
+P8  PASS   cardA H3 and cardB H2 both follow their cards decision tables on recomputed numbers; cardB H2 rests on loader zero-fill for an unbacked .data tail (caveat recorded, not a failure)
+P9  OBS    requested 80 in both, actual unavailable; this card asked 50 - scheduling note, not a measurement failure
+P10 OBS    neither result.txt self-hashes - bookkeeping only
+=== MINIMAL RECOMPUTE COMMANDS (read-only) ===
+P2: sha256sum _r281_lead/insn.tsv ra2bench/gamemd.exe ; wc -l _r281_lead/insn.tsv
+P3: rg -c --no-filename "(?<![0-9a-fA-F])0x7e5b88(?![0-9a-fA-F])" _r281_lead/insn.tsv  (repeat per token; expect 58 52 0 0 3 5 0 0 54 4498)
+P4/P5: one streaming pass over _r281_lead/insn.tsv; split on tab, decode c706 bytes little-endian and compare to the dword ptr [esi], imm operand, group rows by next-ret boundary
+P7: python3 -c "import pefile;pe=pefile.PE('ra2bench/gamemd.exe');[print(s.Name,hex(s.VirtualAddress),hex(s.PointerToRawData),hex(s.SizeOfRawData)) for s in pe.sections]" ; for 0x7c9430: RVA 0x3c9430, delta 0x3b9430, .text raw 0x1000 -> file offset 0x3c9430 = 3970096

@@ -1,0 +1,600 @@
+{
+ "checks": [
+  {
+   "name": "PC1 4 个站点的 and 立即数全为 3（索引值域被裁到 {1,2,3}）",
+   "ok": true,
+   "detail": "[3, 3, 3, 3]"
+  },
+  {
+   "name": "PC2 4 个站点在函数内都有 test reg,3 + jne 守卫（0 落在「已对齐」的另一支，不进这张表）",
+   "ok": true,
+   "detail": "[(3, True), (3, True), (3, True), (3, True)]"
+  },
+  {
+   "name": "A1 4 个基址的 slot0 全部是 0x90007xxx 形态（高字节 0x90 = 上一条 jmp 尾部之后那个 nop）",
+   "ok": true,
+   "detail": "['0x90007ca1', '0x90007ca3', '0x90007d0a', '0x90007d0d']"
+  },
+  {
+   "name": "A2 每个新增目标从该地址解码，与同表 slot1 解码逐字相同（同一段 memmove 收尾模板）",
+   "ok": true,
+   "detail": "[('0x7ca100', 'and edx, ecx'), ('0x7ca288', 'mov al, byte ptr [esi + 3]'), ('0x7d0a90', 'and edx, ecx'), ('0x7d0c18', 'mov al, byte ptr [esi + 3]')]"
+  },
+  {
+   "name": "A3 结论：slot 0 是死槽（索引 0 不可达）⇒ 12 个目标就是真表项，我 r99b/r99c/r99i 的三条判断作废",
+   "ok": true,
+   "detail": "slot0 值 ['0x90007ca1', '0x90007ca3', '0x90007d0a', '0x90007d0d'] ; 索引值域 {1,2,3}"
+  },
+  {
+   "name": "NC1 无守卫的普通表：slot0 是指令起始的比例（高 ⇒「slot0 死槽」只对守卫表成立，非普适宽松）",
+   "ok": true,
+   "detail": "371 / 382"
+  }
+ ],
+ "result": {
+  "dispatch": [
+   {
+    "site": "0x7ca0dd",
+    "base": "0x7ca0f0",
+    "and": {
+     "at": "0x7ca0d8",
+     "reg": "eax",
+     "imm": 3,
+     "text": "and    eax,0x3"
+    },
+    "guard": {
+     "at": "0x7ca0b0",
+     "reg": "edi",
+     "imm": 3,
+     "text": "test   edi,0x3"
+    },
+    "jne": {
+     "at": "0x7ca0b6",
+     "text": "jne    0x7ca0cc"
+    },
+    "slot0": "0x90007ca1",
+    "slot1": "0x7ca100",
+    "first_new": "0x7ca100",
+    "cap_first_new": [
+     "and edx, ecx",
+     "mov al, byte ptr [esi]",
+     "mov byte ptr [edi], al"
+    ],
+    "cap_slot1": [
+     "and edx, ecx",
+     "mov al, byte ptr [esi]",
+     "mov byte ptr [edi], al"
+    ],
+    "window": [
+     {
+      "a": "0x7ca090",
+      "t": "push   ebp"
+     },
+     {
+      "a": "0x7ca091",
+      "t": "mov    ebp,esp"
+     },
+     {
+      "a": "0x7ca093",
+      "t": "push   edi"
+     },
+     {
+      "a": "0x7ca094",
+      "t": "push   esi"
+     },
+     {
+      "a": "0x7ca095",
+      "t": "mov    esi,DWORD PTR [ebp+0xc]"
+     },
+     {
+      "a": "0x7ca098",
+      "t": "mov    ecx,DWORD PTR [ebp+0x10]"
+     },
+     {
+      "a": "0x7ca09b",
+      "t": "mov    edi,DWORD PTR [ebp+0x8]"
+     },
+     {
+      "a": "0x7ca09e",
+      "t": "mov    eax,ecx"
+     },
+     {
+      "a": "0x7ca0a0",
+      "t": "mov    edx,ecx"
+     },
+     {
+      "a": "0x7ca0a2",
+      "t": "add    eax,esi"
+     },
+     {
+      "a": "0x7ca0a4",
+      "t": "cmp    edi,esi"
+     },
+     {
+      "a": "0x7ca0a6",
+      "t": "jbe    0x7ca0b0"
+     },
+     {
+      "a": "0x7ca0a8",
+      "t": "cmp    edi,eax"
+     },
+     {
+      "a": "0x7ca0aa",
+      "t": "jb     0x7ca228"
+     },
+     {
+      "a": "0x7ca0b0",
+      "t": "test   edi,0x3"
+     },
+     {
+      "a": "0x7ca0b6",
+      "t": "jne    0x7ca0cc"
+     },
+     {
+      "a": "0x7ca0b8",
+      "t": "shr    ecx,0x2"
+     },
+     {
+      "a": "0x7ca0bb",
+      "t": "and    edx,0x3"
+     },
+     {
+      "a": "0x7ca0be",
+      "t": "cmp    ecx,0x8"
+     },
+     {
+      "a": "0x7ca0c1",
+      "t": "jb     0x7ca0ec"
+     },
+     {
+      "a": "0x7ca0c3",
+      "t": "rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]"
+     },
+     {
+      "a": "0x7ca0c5",
+      "t": "jmp    DWORD PTR [edx*4+0x7ca1d8]"
+     },
+     {
+      "a": "0x7ca0cc",
+      "t": "mov    eax,edi"
+     },
+     {
+      "a": "0x7ca0ce",
+      "t": "mov    edx,0x3"
+     },
+     {
+      "a": "0x7ca0d3",
+      "t": "sub    ecx,0x4"
+     },
+     {
+      "a": "0x7ca0d6",
+      "t": "jb     0x7ca0e4"
+     },
+     {
+      "a": "0x7ca0d8",
+      "t": "and    eax,0x3"
+     },
+     {
+      "a": "0x7ca0db",
+      "t": "add    ecx,eax"
+     }
+    ]
+   },
+   {
+    "site": "0x7ca26d",
+    "base": "0x7ca278",
+    "and": {
+     "at": "0x7ca268",
+     "reg": "eax",
+     "imm": 3,
+     "text": "and    eax,0x3"
+    },
+    "guard": {
+     "at": "0x7ca230",
+     "reg": "edi",
+     "imm": 3,
+     "text": "test   edi,0x3"
+    },
+    "jne": {
+     "at": "0x7ca236",
+     "text": "jne    0x7ca25c"
+    },
+    "slot0": "0x90007ca3",
+    "slot1": "0x7ca288",
+    "first_new": "0x7ca288",
+    "cap_first_new": [
+     "mov al, byte ptr [esi + 3]",
+     "and edx, ecx",
+     "mov byte ptr [edi + 3], al"
+    ],
+    "cap_slot1": [
+     "mov al, byte ptr [esi + 3]",
+     "and edx, ecx",
+     "mov byte ptr [edi + 3], al"
+    ],
+    "window": [
+     {
+      "a": "0x7ca227",
+      "t": "nop"
+     },
+     {
+      "a": "0x7ca228",
+      "t": "lea    esi,[ecx+esi*1-0x4]"
+     },
+     {
+      "a": "0x7ca22c",
+      "t": "lea    edi,[ecx+edi*1-0x4]"
+     },
+     {
+      "a": "0x7ca230",
+      "t": "test   edi,0x3"
+     },
+     {
+      "a": "0x7ca236",
+      "t": "jne    0x7ca25c"
+     },
+     {
+      "a": "0x7ca238",
+      "t": "shr    ecx,0x2"
+     },
+     {
+      "a": "0x7ca23b",
+      "t": "and    edx,0x3"
+     },
+     {
+      "a": "0x7ca23e",
+      "t": "cmp    ecx,0x8"
+     },
+     {
+      "a": "0x7ca241",
+      "t": "jb     0x7ca250"
+     },
+     {
+      "a": "0x7ca243",
+      "t": "std"
+     },
+     {
+      "a": "0x7ca244",
+      "t": "rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]"
+     },
+     {
+      "a": "0x7ca246",
+      "t": "cld"
+     },
+     {
+      "a": "0x7ca247",
+      "t": "jmp    DWORD PTR [edx*4+0x7ca370]"
+     },
+     {
+      "a": "0x7ca24e",
+      "t": "mov    edi,edi"
+     },
+     {
+      "a": "0x7ca250",
+      "t": "neg    ecx"
+     },
+     {
+      "a": "0x7ca252",
+      "t": "jmp    DWORD PTR [ecx*4+0x7ca320]"
+     },
+     {
+      "a": "0x7ca259",
+      "t": "lea    ecx,[ecx+0x0]"
+     },
+     {
+      "a": "0x7ca25c",
+      "t": "mov    eax,edi"
+     },
+     {
+      "a": "0x7ca25e",
+      "t": "mov    edx,0x3"
+     },
+     {
+      "a": "0x7ca263",
+      "t": "cmp    ecx,0x4"
+     },
+     {
+      "a": "0x7ca266",
+      "t": "jb     0x7ca274"
+     },
+     {
+      "a": "0x7ca268",
+      "t": "and    eax,0x3"
+     },
+     {
+      "a": "0x7ca26b",
+      "t": "sub    ecx,eax"
+     }
+    ]
+   },
+   {
+    "site": "0x7d0a6d",
+    "base": "0x7d0a80",
+    "and": {
+     "at": "0x7d0a68",
+     "reg": "eax",
+     "imm": 3,
+     "text": "and    eax,0x3"
+    },
+    "guard": {
+     "at": "0x7d0a40",
+     "reg": "edi",
+     "imm": 3,
+     "text": "test   edi,0x3"
+    },
+    "jne": {
+     "at": "0x7d0a46",
+     "text": "jne    0x7d0a5c"
+    },
+    "slot0": "0x90007d0a",
+    "slot1": "0x7d0a90",
+    "first_new": "0x7d0a90",
+    "cap_first_new": [
+     "and edx, ecx",
+     "mov al, byte ptr [esi]",
+     "mov byte ptr [edi], al"
+    ],
+    "cap_slot1": [
+     "and edx, ecx",
+     "mov al, byte ptr [esi]",
+     "mov byte ptr [edi], al"
+    ],
+    "window": [
+     {
+      "a": "0x7d0a20",
+      "t": "push   ebp"
+     },
+     {
+      "a": "0x7d0a21",
+      "t": "mov    ebp,esp"
+     },
+     {
+      "a": "0x7d0a23",
+      "t": "push   edi"
+     },
+     {
+      "a": "0x7d0a24",
+      "t": "push   esi"
+     },
+     {
+      "a": "0x7d0a25",
+      "t": "mov    esi,DWORD PTR [ebp+0xc]"
+     },
+     {
+      "a": "0x7d0a28",
+      "t": "mov    ecx,DWORD PTR [ebp+0x10]"
+     },
+     {
+      "a": "0x7d0a2b",
+      "t": "mov    edi,DWORD PTR [ebp+0x8]"
+     },
+     {
+      "a": "0x7d0a2e",
+      "t": "mov    eax,ecx"
+     },
+     {
+      "a": "0x7d0a30",
+      "t": "mov    edx,ecx"
+     },
+     {
+      "a": "0x7d0a32",
+      "t": "add    eax,esi"
+     },
+     {
+      "a": "0x7d0a34",
+      "t": "cmp    edi,esi"
+     },
+     {
+      "a": "0x7d0a36",
+      "t": "jbe    0x7d0a40"
+     },
+     {
+      "a": "0x7d0a38",
+      "t": "cmp    edi,eax"
+     },
+     {
+      "a": "0x7d0a3a",
+      "t": "jb     0x7d0bb8"
+     },
+     {
+      "a": "0x7d0a40",
+      "t": "test   edi,0x3"
+     },
+     {
+      "a": "0x7d0a46",
+      "t": "jne    0x7d0a5c"
+     },
+     {
+      "a": "0x7d0a48",
+      "t": "shr    ecx,0x2"
+     },
+     {
+      "a": "0x7d0a4b",
+      "t": "and    edx,0x3"
+     },
+     {
+      "a": "0x7d0a4e",
+      "t": "cmp    ecx,0x8"
+     },
+     {
+      "a": "0x7d0a51",
+      "t": "jb     0x7d0a7c"
+     },
+     {
+      "a": "0x7d0a53",
+      "t": "rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]"
+     },
+     {
+      "a": "0x7d0a55",
+      "t": "jmp    DWORD PTR [edx*4+0x7d0b68]"
+     },
+     {
+      "a": "0x7d0a5c",
+      "t": "mov    eax,edi"
+     },
+     {
+      "a": "0x7d0a5e",
+      "t": "mov    edx,0x3"
+     },
+     {
+      "a": "0x7d0a63",
+      "t": "sub    ecx,0x4"
+     },
+     {
+      "a": "0x7d0a66",
+      "t": "jb     0x7d0a74"
+     },
+     {
+      "a": "0x7d0a68",
+      "t": "and    eax,0x3"
+     },
+     {
+      "a": "0x7d0a6b",
+      "t": "add    ecx,eax"
+     }
+    ]
+   },
+   {
+    "site": "0x7d0bfd",
+    "base": "0x7d0c08",
+    "and": {
+     "at": "0x7d0bf8",
+     "reg": "eax",
+     "imm": 3,
+     "text": "and    eax,0x3"
+    },
+    "guard": {
+     "at": "0x7d0bc0",
+     "reg": "edi",
+     "imm": 3,
+     "text": "test   edi,0x3"
+    },
+    "jne": {
+     "at": "0x7d0bc6",
+     "text": "jne    0x7d0bec"
+    },
+    "slot0": "0x90007d0d",
+    "slot1": "0x7d0c18",
+    "first_new": "0x7d0c18",
+    "cap_first_new": [
+     "mov al, byte ptr [esi + 3]",
+     "and edx, ecx",
+     "mov byte ptr [edi + 3], al"
+    ],
+    "cap_slot1": [
+     "mov al, byte ptr [esi + 3]",
+     "and edx, ecx",
+     "mov byte ptr [edi + 3], al"
+    ],
+    "window": [
+     {
+      "a": "0x7d0bb7",
+      "t": "nop"
+     },
+     {
+      "a": "0x7d0bb8",
+      "t": "lea    esi,[ecx+esi*1-0x4]"
+     },
+     {
+      "a": "0x7d0bbc",
+      "t": "lea    edi,[ecx+edi*1-0x4]"
+     },
+     {
+      "a": "0x7d0bc0",
+      "t": "test   edi,0x3"
+     },
+     {
+      "a": "0x7d0bc6",
+      "t": "jne    0x7d0bec"
+     },
+     {
+      "a": "0x7d0bc8",
+      "t": "shr    ecx,0x2"
+     },
+     {
+      "a": "0x7d0bcb",
+      "t": "and    edx,0x3"
+     },
+     {
+      "a": "0x7d0bce",
+      "t": "cmp    ecx,0x8"
+     },
+     {
+      "a": "0x7d0bd1",
+      "t": "jb     0x7d0be0"
+     },
+     {
+      "a": "0x7d0bd3",
+      "t": "std"
+     },
+     {
+      "a": "0x7d0bd4",
+      "t": "rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]"
+     },
+     {
+      "a": "0x7d0bd6",
+      "t": "cld"
+     },
+     {
+      "a": "0x7d0bd7",
+      "t": "jmp    DWORD PTR [edx*4+0x7d0d00]"
+     },
+     {
+      "a": "0x7d0bde",
+      "t": "mov    edi,edi"
+     },
+     {
+      "a": "0x7d0be0",
+      "t": "neg    ecx"
+     },
+     {
+      "a": "0x7d0be2",
+      "t": "jmp    DWORD PTR [ecx*4+0x7d0cb0]"
+     },
+     {
+      "a": "0x7d0be9",
+      "t": "lea    ecx,[ecx+0x0]"
+     },
+     {
+      "a": "0x7d0bec",
+      "t": "mov    eax,edi"
+     },
+     {
+      "a": "0x7d0bee",
+      "t": "mov    edx,0x3"
+     },
+     {
+      "a": "0x7d0bf3",
+      "t": "cmp    ecx,0x4"
+     },
+     {
+      "a": "0x7d0bf6",
+      "t": "jb     0x7d0c04"
+     },
+     {
+      "a": "0x7d0bf8",
+      "t": "and    eax,0x3"
+     },
+     {
+      "a": "0x7d0bfb",
+      "t": "sub    ecx,eax"
+     }
+    ]
+   }
+  ],
+  "nc1": {
+   "plain_tables": 382,
+   "slot0_is_objstart": 371,
+   "slot0_not_start": [
+    "0x7ca1e8",
+    "0x7ca1e8",
+    "0x7ca1e8",
+    "0x7ca1e8",
+    "0x7ca1e8",
+    "0x7ca380",
+    "0x7ca380",
+    "0x7ca380"
+   ]
+  }
+ }
+}

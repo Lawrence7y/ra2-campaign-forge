@@ -1,0 +1,1426 @@
+=== R286-A cardA 取证报告 ===
+二进制: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+文件大小: 0x49a110  SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+IMAGE_BASE: 0x400000
+段表 (name, VA起始, VA末尾含, raw起始, raw末尾含, 是否有文件后备):
+  .text    0x00401000..0x007e0fff raw 0x001000..0x3e0fff backed=YES
+  .rdata   0x007e1000..0x00811fff raw 0x3e1000..0x411fff backed=YES
+  .data    0x00812000..0x00b79be3 raw 0x412000..0x47dfff backed=YES
+  .rsrc    0x00b7a000..0x00b92fff raw 0x47e000..0x496fff backed=YES
+  .detour  0x00b93000..0x00b95fff raw 0x497000..0x499fff backed=YES
+
+=== T1: 含 0x6d0720 的函数边界与 cmp eax,[全局] 分支 ===
+反汇编窗口 0x6d0680..0x6d09b7, 指令数 230
+ret 站点: 7145907 ret 8
+判定函数入口: 0x6d0680 (前一条 ret 0x6d0679 ret 4 之后的对齐入口)
+判定函数出口: 0x6d09b3 (ret 8)
+函数总指令数(0x6d0680..0x6d09b3 含出口): 228
+cmp eax,[全局] 站点 (8 个):
+  0x6d073a: cmp eax,[0xb0cb3c]
+  0x6d074c: cmp eax,[0xb0c1b8]
+  0x6d075e: cmp eax,[0xb0cb20]
+  0x6d0770: cmp eax,[0xb0cb68]
+  0x6d07c8: cmp eax,[0xb0cb6c]
+  0x6d07e4: cmp eax,[0xb0cd28]
+  0x6d0827: cmp eax,[0xb0cb38]
+  0x6d0983: cmp eax,[0xb0cd28]
+
+分支 -> 条件跳转 -> 命中块(顺序后继) call:
+  cmp@0x6d073a g=0xb0cb3c | jmp=jne 0x6d0740 -> 0x6d074c | 命中块@0x6d0742 calls=7145282:0x731a30
+  cmp@0x6d074c g=0xb0c1b8 | jmp=jne 0x6d0752 -> 0x6d075e | 命中块@0x6d0754 calls=7145300:0x730f30
+  cmp@0x6d075e g=0xb0cb20 | jmp=jne 0x6d0764 -> 0x6d0770 | 命中块@0x6d0766 calls=7145318:0x730af0
+  cmp@0x6d0770 g=0xb0cb68 | jmp=jne 0x6d0776 -> 0x6d0782 | 命中块@0x6d0778 calls=7145336:0x730d60
+  cmp@0x6d07c8 g=0xb0cb6c | jmp=jne 0x6d07ce -> 0x6d07da | 命中块@0x6d07d0 calls=7145424:0x730ea0
+  cmp@0x6d07e4 g=0xb0cd28 | jmp=NOT_DETERMINED | 命中块@N/A calls=无直接call
+  cmp@0x6d0827 g=0xb0cb38 | jmp=jne 0x6d082d -> 0x6d0995 | 命中块@0x6d0833 calls=7145523:0x732950
+  cmp@0x6d0983 g=0xb0cd28 | jmp=NOT_DETERMINED | 命中块@N/A calls=无直接call
+
+区间分派补充实测 (cmp eax,[0xb0cd28] 两处配合 jl/jg + sub/inc eax 索引子表):
+  路径A 0x6d07da: mov ecx,[0xb0cc20]; 0x6d07e0 cmp eax,ecx; 0x6d07e2 jl 0x6d0827;
+          0x6d07e4 cmp eax,[0xb0cd28]; 0x6d07ea jg 0x6d0827; 0x6d07ec sub eax,ecx;
+          0x6d07ee inc eax; 后续索引子表 -> call 0x7313a0 / 0x7311c0 (见窗口call清单)。
+  路径B 0x6d097f: cmp eax,edx; 0x6d0981 jl 0x6d0995;
+          0x6d0983 cmp eax,[0xb0cd28]; 0x6d0989 jg 0x6d0995; 0x6d098b mov ecx,eax;
+          0x6d098d sub ecx,edx; 0x6d098f inc ecx; 0x6d0990 call 0x7310d0。
+  0xb0cc20 / 0xb0cd28 均为区间上下界全局；对应 id 区间 -> 处理函数映射 NOT_DETERMINED (BSS静态无字节)。
+
+窗口内全部 call 站点:
+  0x6d06ba call dword ptr [eax + 0x38]
+  0x6d06fd call 0x5bdc80
+  0x6d0730 call 0x731af0
+  0x6d0742 call 0x731a30
+  0x6d0754 call 0x730f30
+  0x6d0766 call 0x730af0
+  0x6d0778 call 0x730d60
+  0x6d07b4 call 0x731a50
+  0x6d07be call 0x731a70
+  0x6d07d0 call 0x730ea0
+  0x6d07f3 call 0x730a10
+  0x6d07fe call 0x731060
+  0x6d0808 call 0x730990
+  0x6d0813 call 0x7313a0
+  0x6d081d call 0x7311c0
+  0x6d0833 call 0x732950
+  0x6d0860 call 0x750920
+  0x6d0875 call 0x6d04d0
+  0x6d0883 call dword ptr [edx + 0x34]
+  0x6d088a call 0x6cfd40
+  0x6d089d call 0x724730
+  0x6d08b3 call 0x724730
+  0x6d08c8 call dword ptr [edx + 0x30]
+  0x6d08d5 call 0x6d09c0
+  0x6d08e6 call dword ptr [eax + 0x38]
+  0x6d091a call 0x750920
+  0x6d0932 call dword ptr [edx + 0x34]
+  0x6d0940 call 0x724730
+  0x6d094d call 0x6d1200
+  0x6d095e call dword ptr [eax + 0x38]
+  0x6d0990 call 0x7310d0
+  0x6d099d call 0x4a2600
+  0x6d09aa call 0x6a7780
+
+=== T2: 分发器内 call 目标函数体与 ret 形态 ===
+
+call@0x6d06fd -> 0x5bdc80 sec=.text backed=True
+  前0x40字节: 8b44240483ec1053558be9568d0cc5000000002bc88d348d28d082008b0c8d34d0820083f9ff750832db885c2424eb048a5c24248a0dddf2ab0084c974258b0d
+  反汇编:
+    0x5bdc80  mov      eax, dword ptr [esp + 4]
+    0x5bdc84  sub      esp, 0x10
+    0x5bdc87  push     ebx
+    0x5bdc88  push     ebp
+    0x5bdc89  mov      ebp, ecx
+    0x5bdc8b  push     esi
+    0x5bdc8c  lea      ecx, [eax*8]
+    0x5bdc93  sub      ecx, eax
+    0x5bdc95  lea      esi, [ecx*4 + 0x82d028]
+    0x5bdc9c  mov      ecx, dword ptr [ecx*4 + 0x82d034]
+    0x5bdca3  cmp      ecx, -1
+    0x5bdca6  jne      0x5bdcb0
+    0x5bdca8  xor      bl, bl
+    0x5bdcaa  mov      byte ptr [esp + 0x24], bl
+    0x5bdcae  jmp      0x5bdcb4
+    0x5bdcb0  mov      bl, byte ptr [esp + 0x24]
+    0x5bdcb4  mov      cl, byte ptr [0xabf2dd]
+    0x5bdcba  test     cl, cl
+    0x5bdcbc  je       0x5bdce3
+  首个 ret: 0x5bdce0 ret 8 (距入口 +0x60)
+
+call@0x6d0730 -> 0x731af0 sec=.text backed=True
+  前0x40字节: 51a1c8eca8005685c05775526858030000689855840033d2b984558400e84e3300008b154c3da800b90300000085d274068b8a546001006a0168f00000006846
+  反汇编:
+    0x731af0  push     ecx
+    0x731af1  mov      eax, dword ptr [0xa8ecc8]
+    0x731af6  push     esi
+    0x731af7  test     eax, eax
+    0x731af9  push     edi
+    0x731afa  jne      0x731b4e
+    0x731afc  push     0x358
+    0x731b01  push     0x845598
+    0x731b06  xor      edx, edx
+    0x731b08  mov      ecx, 0x845584
+    0x731b0d  call     0x734e60
+    0x731b12  mov      edx, dword ptr [0xa83d4c]
+    0x731b18  mov      ecx, 3
+    0x731b1d  test     edx, edx
+    0x731b1f  je       0x731b27
+    0x731b21  mov      ecx, dword ptr [edx + 0x16054]
+    0x731b27  push     1
+    0x731b29  push     0xf0
+  首个 ret: 0x731b4d ret  (距入口 +0x5d)
+
+call@0x6d0742 -> 0x731a30 sec=.text backed=True
+  前0x40字节: a138b5a80085c0750c6affb9e8f78700e81bafd7ffc390909090909090909090a138b5a8005385c08ad9750ee85f5ff0ffb2018acbe8b686f0ff5bc390909090
+  反汇编:
+    0x731a30  mov      eax, dword ptr [0xa8b538]
+    0x731a35  test     eax, eax
+    0x731a37  jne      0x731a45
+    0x731a39  push     -1
+    0x731a3b  mov      ecx, 0x87f7e8
+    0x731a40  call     0x4ac960
+    0x731a45  ret      
+    0x731a46  nop      
+    0x731a47  nop      
+    0x731a48  nop      
+    0x731a49  nop      
+    0x731a4a  nop      
+    0x731a4b  nop      
+    0x731a4c  nop      
+    0x731a4d  nop      
+    0x731a4e  nop      
+    0x731a4f  nop      
+    0x731a50  mov      eax, dword ptr [0xa8b538]
+    0x731a55  push     ebx
+    0x731a56  test     eax, eax
+  首个 ret: 0x731a45 ret  (距入口 +0x15)
+
+call@0x6d0754 -> 0x730f30 sec=.text backed=True
+  前0x40字节: a138b5a80083ec7085c00f8598000000a1e07188008b155c5584008b8880050000a184eda80003ca3bc87d7c8b154c3da8006a2d8d4c24048b423050e84f57d9
+  反汇编:
+    0x730f30  mov      eax, dword ptr [0xa8b538]
+    0x730f35  sub      esp, 0x70
+    0x730f38  test     eax, eax
+    0x730f3a  jne      0x730fd8
+    0x730f40  mov      eax, dword ptr [0x8871e0]
+    0x730f45  mov      edx, dword ptr [0x84555c]
+    0x730f4b  mov      ecx, dword ptr [eax + 0x580]
+    0x730f51  mov      eax, dword ptr [0xa8ed84]
+    0x730f56  add      ecx, edx
+    0x730f58  cmp      ecx, eax
+    0x730f5a  jge      0x730fd8
+    0x730f5c  mov      edx, dword ptr [0xa83d4c]
+    0x730f62  push     0x2d
+    0x730f64  lea      ecx, [esp + 4]
+    0x730f68  mov      eax, dword ptr [edx + 0x30]
+    0x730f6b  push     eax
+  首个 ret: 0x730fdb ret  (距入口 +0xab)
+
+call@0x6d0766 -> 0x730af0 sec=.text backed=True
+  前0x40字节: 83ec08a1c8eca80053555685c057c6442413000f8e4c020000a1bceca8008b0885c9745d8bf185f674578b06ff502c83f806754d8b168bceff920804000085c0
+  反汇编:
+    0x730af0  sub      esp, 8
+    0x730af3  mov      eax, dword ptr [0xa8ecc8]
+    0x730af8  push     ebx
+    0x730af9  push     ebp
+    0x730afa  push     esi
+    0x730afb  test     eax, eax
+    0x730afd  push     edi
+    0x730afe  mov      byte ptr [esp + 0x13], 0
+    0x730b03  jle      0x730d55
+    0x730b09  mov      eax, dword ptr [0xa8ecbc]
+    0x730b0e  mov      ecx, dword ptr [eax]
+    0x730b10  test     ecx, ecx
+    0x730b12  je       0x730b71
+    0x730b14  mov      esi, ecx
+    0x730b16  test     esi, esi
+    0x730b18  je       0x730b71
+    0x730b1a  mov      eax, dword ptr [esi]
+    0x730b1c  call     dword ptr [eax + 0x2c]
+    0x730b1f  cmp      eax, 6
+    0x730b22  jne      0x730b71
+  首个 ret: 0x730d5c ret  (距入口 +0x26c)
+
+call@0x6d0778 -> 0x730d60 sec=.text backed=True
+  前0x40字节: 5153555657e8366df0ff84c0740be85d93f0ff5f5e5d5b59c3a1c8eca80085c00f8e0901000033edb30185c0894424100f8edd000000a1bceca8008b34a885f6
+  反汇编:
+    0x730d60  push     ecx
+    0x730d61  push     ebx
+    0x730d62  push     ebp
+    0x730d63  push     esi
+    0x730d64  push     edi
+    0x730d65  call     0x637aa0
+    0x730d6a  test     al, al
+    0x730d6c  je       0x730d79
+    0x730d6e  call     0x63a0d0
+    0x730d73  pop      edi
+    0x730d74  pop      esi
+    0x730d75  pop      ebp
+    0x730d76  pop      ebx
+    0x730d77  pop      ecx
+    0x730d78  ret      
+    0x730d79  mov      eax, dword ptr [0xa8ecc8]
+    0x730d7e  test     eax, eax
+    0x730d80  jle      0x730e8f
+    0x730d86  xor      ebp, ebp
+    0x730d88  mov      bl, 1
+  首个 ret: 0x730d78 ret  (距入口 +0x18)
+
+call@0x6d07b4 -> 0x731a50 sec=.text backed=True
+  前0x40字节: a138b5a8005385c08ad9750ee85f5ff0ffb2018acbe8b686f0ff5bc390909090538ad9e8985ff0ffa138b5a80085c0750932d28acbe89686f0ff5bc390909090
+  反汇编:
+    0x731a50  mov      eax, dword ptr [0xa8b538]
+    0x731a55  push     ebx
+    0x731a56  test     eax, eax
+    0x731a58  mov      bl, cl
+    0x731a5a  jne      0x731a6a
+    0x731a5c  call     0x6379c0
+    0x731a61  mov      dl, 1
+    0x731a63  mov      cl, bl
+    0x731a65  call     0x63a120
+    0x731a6a  pop      ebx
+    0x731a6b  ret      
+    0x731a6c  nop      
+    0x731a6d  nop      
+    0x731a6e  nop      
+    0x731a6f  nop      
+    0x731a70  push     ebx
+    0x731a71  mov      bl, cl
+    0x731a73  call     0x637a10
+    0x731a78  mov      eax, dword ptr [0xa8b538]
+    0x731a7d  test     eax, eax
+  首个 ret: 0x731a6b ret  (距入口 +0x1b)
+
+call@0x6d07be -> 0x731a70 sec=.text backed=True
+  前0x40字节: 538ad9e8985ff0ffa138b5a80085c0750932d28acbe89686f0ff5bc390909090e90b60f0ff90909090909090909090905156578b3dc8eca80033f685ff7e29a1
+  反汇编:
+    0x731a70  push     ebx
+    0x731a71  mov      bl, cl
+    0x731a73  call     0x637a10
+    0x731a78  mov      eax, dword ptr [0xa8b538]
+    0x731a7d  test     eax, eax
+    0x731a7f  jne      0x731a8a
+    0x731a81  xor      dl, dl
+    0x731a83  mov      cl, bl
+    0x731a85  call     0x63a120
+    0x731a8a  pop      ebx
+    0x731a8b  ret      
+    0x731a8c  nop      
+    0x731a8d  nop      
+    0x731a8e  nop      
+    0x731a8f  nop      
+    0x731a90  jmp      0x637aa0
+    0x731a95  nop      
+    0x731a96  nop      
+    0x731a97  nop      
+    0x731a98  nop      
+  首个 ret: 0x731a8b ret  (距入口 +0x1b)
+
+call@0x6d07d0 -> 0x730ea0 sec=.text backed=True
+  前0x40字节: a1c8eca80053555685c0577e6f8be833ff85edb3017e49a1bceca8008b34b885f67434f6461401742e8b168bceff92a000000084c0750e8b068bceff909c0000
+  反汇编:
+    0x730ea0  mov      eax, dword ptr [0xa8ecc8]
+    0x730ea5  push     ebx
+    0x730ea6  push     ebp
+    0x730ea7  push     esi
+    0x730ea8  test     eax, eax
+    0x730eaa  push     edi
+    0x730eab  jle      0x730f1c
+    0x730ead  mov      ebp, eax
+    0x730eaf  xor      edi, edi
+    0x730eb1  test     ebp, ebp
+    0x730eb3  mov      bl, 1
+    0x730eb5  jle      0x730f00
+    0x730eb7  mov      eax, dword ptr [0xa8ecbc]
+    0x730ebc  mov      esi, dword ptr [eax + edi*4]
+    0x730ebf  test     esi, esi
+    0x730ec1  je       0x730ef7
+    0x730ec3  test     byte ptr [esi + 0x14], 1
+    0x730ec7  je       0x730ef7
+    0x730ec9  mov      edx, dword ptr [esi]
+    0x730ecb  mov      ecx, esi
+  首个 ret: 0x730f20 ret  (距入口 +0x80)
+
+call@0x6d07f3 -> 0x730a10 sec=.text backed=True
+  前0x40字节: 51538b1d88eca800555733ed33ff85db894c240c7e5456a17ceca8008b34b885f6743a8a868100000084c07530a138b2a8008b8e1c02000085c075088a81ed01
+  反汇编:
+    0x730a10  push     ecx
+    0x730a11  push     ebx
+    0x730a12  mov      ebx, dword ptr [0xa8ec88]
+    0x730a18  push     ebp
+    0x730a19  push     edi
+    0x730a1a  xor      ebp, ebp
+    0x730a1c  xor      edi, edi
+    0x730a1e  test     ebx, ebx
+    0x730a20  mov      dword ptr [esp + 0xc], ecx
+    0x730a24  jle      0x730a7a
+    0x730a26  push     esi
+    0x730a27  mov      eax, dword ptr [0xa8ec7c]
+    0x730a2c  mov      esi, dword ptr [eax + edi*4]
+    0x730a2f  test     esi, esi
+    0x730a31  je       0x730a6d
+    0x730a33  mov      al, byte ptr [esi + 0x81]
+    0x730a39  test     al, al
+    0x730a3b  jne      0x730a6d
+    0x730a3d  mov      eax, dword ptr [0xa8b238]
+    0x730a42  mov      ecx, dword ptr [esi + 0x21c]
+  首个 ret: 0x730a79 ret  (距入口 +0x69)
+
+call@0x6d07fe -> 0x731060 sec=.text backed=True
+  前0x40字节: 538b1d88eca800555733ff8be985db7e5a56a17ceca8008b34b885f67447a138b2a8008b8e1c02000085c075088a81ed010000eb05e856a6ddff84c074278b8e
+  反汇编:
+    0x731060  push     ebx
+    0x731061  mov      ebx, dword ptr [0xa8ec88]
+    0x731067  push     ebp
+    0x731068  push     edi
+    0x731069  xor      edi, edi
+    0x73106b  mov      ebp, ecx
+    0x73106d  test     ebx, ebx
+    0x73106f  jle      0x7310cb
+    0x731071  push     esi
+    0x731072  mov      eax, dword ptr [0xa8ec7c]
+    0x731077  mov      esi, dword ptr [eax + edi*4]
+    0x73107a  test     esi, esi
+    0x73107c  je       0x7310c5
+    0x73107e  mov      eax, dword ptr [0xa8b238]
+    0x731083  mov      ecx, dword ptr [esi + 0x21c]
+    0x731089  test     eax, eax
+    0x73108b  jne      0x731095
+    0x73108d  mov      al, byte ptr [ecx + 0x1ed]
+    0x731093  jmp      0x73109a
+    0x731095  call     0x50b6f0
+  首个 ret: 0x7310ce ret  (距入口 +0x6e)
+
+call@0x6d0808 -> 0x730990 sec=.text backed=True
+  前0x40字节: 538b1d88eca80055565733ff85db8be97e52a17ceca8008b34b885f674418a868100000084c07537a138b2a8008b8e1c02000085c075088a81ed010000eb05e8
+  反汇编:
+    0x730990  push     ebx
+    0x730991  mov      ebx, dword ptr [0xa8ec88]
+    0x730997  push     ebp
+    0x730998  push     esi
+    0x730999  push     edi
+    0x73099a  xor      edi, edi
+    0x73099c  test     ebx, ebx
+    0x73099e  mov      ebp, ecx
+    0x7309a0  jle      0x7309f4
+    0x7309a2  mov      eax, dword ptr [0xa8ec7c]
+    0x7309a7  mov      esi, dword ptr [eax + edi*4]
+    0x7309aa  test     esi, esi
+    0x7309ac  je       0x7309ef
+    0x7309ae  mov      al, byte ptr [esi + 0x81]
+    0x7309b4  test     al, al
+    0x7309b6  jne      0x7309ef
+    0x7309b8  mov      eax, dword ptr [0xa8b238]
+    0x7309bd  mov      ecx, dword ptr [esi + 0x21c]
+    0x7309c3  test     eax, eax
+    0x7309c5  jne      0x7309cf
+  首个 ret: 0x7309fa ret  (距入口 +0x6a)
+
+call@0x6d0813 -> 0x7313a0 sec=.text backed=True
+  前0x40字节: 51558be9576a00b9e8f78700e86fb4d7ffb9e8f787006a006a00e841b3d7ffb9e8f787006a00e8f5b4d7ffb9e8f787006a00e889b2d7ffb9e8f787006a00e87d
+  反汇编:
+    0x7313a0  push     ecx
+    0x7313a1  push     ebp
+    0x7313a2  mov      ebp, ecx
+    0x7313a4  push     edi
+    0x7313a5  push     0
+    0x7313a7  mov      ecx, 0x87f7e8
+    0x7313ac  call     0x4ac820
+    0x7313b1  mov      ecx, 0x87f7e8
+    0x7313b6  push     0
+    0x7313b8  push     0
+    0x7313ba  call     0x4ac700
+    0x7313bf  mov      ecx, 0x87f7e8
+    0x7313c4  push     0
+    0x7313c6  call     0x4ac8c0
+    0x7313cb  mov      ecx, 0x87f7e8
+    0x7313d0  push     0
+    0x7313d2  call     0x4ac660
+    0x7313d7  mov      ecx, 0x87f7e8
+    0x7313dc  push     0
+  首个 ret: 0x7314b9 ret  (距入口 +0x119)
+
+call@0x6d081d -> 0x7311c0 sec=.text backed=True
+  前0x40字节: 83ec1055568bf1576a00b9e8f7870089742410e848b6d7ffb9e8f787006a006a00e81ab5d7ffb9e8f787006a00e8ceb6d7ffb9e8f787006a00e862b4d7ffb9e8
+  反汇编:
+    0x7311c0  sub      esp, 0x10
+    0x7311c3  push     ebp
+    0x7311c4  push     esi
+    0x7311c5  mov      esi, ecx
+    0x7311c7  push     edi
+    0x7311c8  push     0
+    0x7311ca  mov      ecx, 0x87f7e8
+    0x7311cf  mov      dword ptr [esp + 0x10], esi
+    0x7311d3  call     0x4ac820
+    0x7311d8  mov      ecx, 0x87f7e8
+    0x7311dd  push     0
+    0x7311df  push     0
+    0x7311e1  call     0x4ac700
+    0x7311e6  mov      ecx, 0x87f7e8
+    0x7311eb  push     0
+    0x7311ed  call     0x4ac8c0
+    0x7311f2  mov      ecx, 0x87f7e8
+    0x7311f7  push     0
+    0x7311f9  call     0x4ac660
+  首个 ret: 0x7312b3 ret  (距入口 +0xf3)
+
+call@0x6d0833 -> 0x732950 sec=.text backed=True
+  前0x40字节: a138b5a80081ec08020000535733ff3bc70f85b90200008b0d24738800e8fe7dfaff833d54feb000027407c60564feb000005556e88703000089442414a064fe
+  反汇编:
+    0x732950  mov      eax, dword ptr [0xa8b538]
+    0x732955  sub      esp, 0x208
+    0x73295b  push     ebx
+    0x73295c  push     edi
+    0x73295d  xor      edi, edi
+    0x73295f  cmp      eax, edi
+    0x732961  jne      0x732c20
+    0x732967  mov      ecx, dword ptr [0x887324]
+    0x73296d  call     0x6da770
+    0x732972  cmp      dword ptr [0xb0fe54], 2
+    0x732979  je       0x732982
+    0x73297b  mov      byte ptr [0xb0fe64], 0
+    0x732982  push     ebp
+    0x732983  push     esi
+    0x732984  call     0x732d10
+    0x732989  mov      dword ptr [esp + 0x14], eax
+  首个 ret: 0x732c28 ret  (距入口 +0x2d8)
+
+call@0x6d0860 -> 0x750920 sec=.text backed=True
+  前0x40字节: 51a0ac6484008954240084c0750633c059c208005333db555685c97c123b0d88d3b1007d0aa17cd3b1008b0c888b198b6c241833f685ed74218bcde8d057cbff
+  反汇编:
+    0x750920  push     ecx
+    0x750921  mov      al, byte ptr [0x8464ac]
+    0x750926  mov      dword ptr [esp], edx
+    0x75092a  test     al, al
+    0x75092c  jne      0x750934
+    0x75092e  xor      eax, eax
+    0x750930  pop      ecx
+    0x750931  ret      8
+    0x750934  push     ebx
+    0x750935  xor      ebx, ebx
+    0x750937  push     ebp
+    0x750938  push     esi
+    0x750939  test     ecx, ecx
+    0x75093b  jl       0x75094f
+    0x75093d  cmp      ecx, dword ptr [0xb1d388]
+    0x750943  jge      0x75094f
+    0x750945  mov      eax, dword ptr [0xb1d37c]
+    0x75094a  mov      ecx, dword ptr [eax + ecx*4]
+    0x75094d  mov      ebx, dword ptr [ecx]
+    0x75094f  mov      ebp, dword ptr [esp + 0x18]
+  首个 ret: 0x750931 ret 8 (距入口 +0x11)
+
+call@0x6d0875 -> 0x6d04d0 sec=.text backed=True
+  前0x40字节: 56578bf9bec0c1b0008b07568bcfff503483c66081fe20cbb0007ced5f5ec3908b44240483ec1c53568bf150e86f78fdff8ad884db0f84670100008a86a55300
+  反汇编:
+    0x6d04d0  push     esi
+    0x6d04d1  push     edi
+    0x6d04d2  mov      edi, ecx
+    0x6d04d4  mov      esi, 0xb0c1c0
+    0x6d04d9  mov      eax, dword ptr [edi]
+    0x6d04db  push     esi
+    0x6d04dc  mov      ecx, edi
+    0x6d04de  call     dword ptr [eax + 0x34]
+    0x6d04e1  add      esi, 0x60
+    0x6d04e4  cmp      esi, 0xb0cb20
+    0x6d04ea  jl       0x6d04d9
+    0x6d04ec  pop      edi
+    0x6d04ed  pop      esi
+    0x6d04ee  ret      
+    0x6d04ef  nop      
+    0x6d04f0  mov      eax, dword ptr [esp + 4]
+    0x6d04f4  sub      esp, 0x1c
+    0x6d04f7  push     ebx
+    0x6d04f8  push     esi
+    0x6d04f9  mov      esi, ecx
+  首个 ret: 0x6d04ee ret  (距入口 +0x1e)
+
+call@0x6d088a -> 0x6cfd40 sec=.text backed=True
+  前0x40字节: 8b048d78cbb00085c07c1183f8197d0c8d0440c1e00505c0c1b000c333c0c39083ec108b149578cbb000530faf1538ccb00056578b3d68fcb0008bc18bd88b0f
+  反汇编:
+    0x6cfd40  mov      eax, dword ptr [ecx*4 + 0xb0cb78]
+    0x6cfd47  test     eax, eax
+    0x6cfd49  jl       0x6cfd5c
+    0x6cfd4b  cmp      eax, 0x19
+    0x6cfd4e  jge      0x6cfd5c
+    0x6cfd50  lea      eax, [eax + eax*2]
+    0x6cfd53  shl      eax, 5
+    0x6cfd56  add      eax, 0xb0c1c0
+    0x6cfd5b  ret      
+    0x6cfd5c  xor      eax, eax
+    0x6cfd5e  ret      
+    0x6cfd5f  nop      
+    0x6cfd60  sub      esp, 0x10
+    0x6cfd63  mov      edx, dword ptr [edx*4 + 0xb0cb78]
+    0x6cfd6a  push     ebx
+    0x6cfd6b  imul     edx, dword ptr [0xb0cc38]
+    0x6cfd72  push     esi
+    0x6cfd73  push     edi
+    0x6cfd74  mov      edi, dword ptr [0xb0fc68]
+    0x6cfd7a  mov      eax, ecx
+  首个 ret: 0x6cfd5b ret  (距入口 +0x1b)
+
+call@0x6d089d -> 0x724730 sec=.text backed=True
+  前0x40字节: 83ec0c558be9568b85500200008db54c02000085c00f845e0100008b461085c0740a8b008b4c24183bc174178d4c2418518bcee85808000085c00f8439010000
+  反汇编:
+    0x724730  sub      esp, 0xc
+    0x724733  push     ebp
+    0x724734  mov      ebp, ecx
+    0x724736  push     esi
+    0x724737  mov      eax, dword ptr [ebp + 0x250]
+    0x72473d  lea      esi, [ebp + 0x24c]
+    0x724743  test     eax, eax
+    0x724745  je       0x7248a9
+    0x72474b  mov      eax, dword ptr [esi + 0x10]
+    0x72474e  test     eax, eax
+    0x724750  je       0x72475c
+    0x724752  mov      eax, dword ptr [eax]
+    0x724754  mov      ecx, dword ptr [esp + 0x18]
+    0x724758  cmp      eax, ecx
+    0x72475a  je       0x724773
+    0x72475c  lea      ecx, [esp + 0x18]
+    0x724760  push     ecx
+    0x724761  mov      ecx, esi
+    0x724763  call     0x724fc0
+    0x724768  test     eax, eax
+  首个 ret: 0x7248ae ret 4 (距入口 +0x17e)
+
+call@0x6d08d5 -> 0x6d09c0 sec=.text backed=True
+  前0x40字节: 83ec1c85c974488b4124895424148b510c50895424088b51108954240c8b51148b4918c644241c00894c24148b0d687388008944240489542410e8313d05008b
+  反汇编:
+    0x6d09c0  sub      esp, 0x1c
+    0x6d09c3  test     ecx, ecx
+    0x6d09c5  je       0x6d0a0f
+    0x6d09c7  mov      eax, dword ptr [ecx + 0x24]
+    0x6d09ca  mov      dword ptr [esp + 0x14], edx
+    0x6d09ce  mov      edx, dword ptr [ecx + 0xc]
+    0x6d09d1  push     eax
+    0x6d09d2  mov      dword ptr [esp + 8], edx
+    0x6d09d6  mov      edx, dword ptr [ecx + 0x10]
+    0x6d09d9  mov      dword ptr [esp + 0xc], edx
+    0x6d09dd  mov      edx, dword ptr [ecx + 0x14]
+    0x6d09e0  mov      ecx, dword ptr [ecx + 0x18]
+    0x6d09e3  mov      byte ptr [esp + 0x1c], 0
+    0x6d09e8  mov      dword ptr [esp + 0x14], ecx
+    0x6d09ec  mov      ecx, dword ptr [0x887368]
+    0x6d09f2  mov      dword ptr [esp + 4], eax
+    0x6d09f6  mov      dword ptr [esp + 0x10], edx
+    0x6d09fa  call     0x724730
+  首个 ret: 0x6d0a12 ret  (距入口 +0x52)
+
+call@0x6d094d -> 0x6d1200 sec=.text backed=True
+  前0x40字节: 83ec1c56578bf9bec0c1b0008b068bceff50208b17568bcfff523083c66081fe20cbb0007ce68b0768b0ccb0008bcfff50308b0d24cdb0008b048d78cbb00085
+  反汇编:
+    0x6d1200  sub      esp, 0x1c
+    0x6d1203  push     esi
+    0x6d1204  push     edi
+    0x6d1205  mov      edi, ecx
+    0x6d1207  mov      esi, 0xb0c1c0
+    0x6d120c  mov      eax, dword ptr [esi]
+    0x6d120e  mov      ecx, esi
+    0x6d1210  call     dword ptr [eax + 0x20]
+    0x6d1213  mov      edx, dword ptr [edi]
+    0x6d1215  push     esi
+    0x6d1216  mov      ecx, edi
+    0x6d1218  call     dword ptr [edx + 0x30]
+    0x6d121b  add      esi, 0x60
+    0x6d121e  cmp      esi, 0xb0cb20
+    0x6d1224  jl       0x6d120c
+    0x6d1226  mov      eax, dword ptr [edi]
+    0x6d1228  push     0xb0ccb0
+    0x6d122d  mov      ecx, edi
+    0x6d122f  call     dword ptr [eax + 0x30]
+    0x6d1232  mov      ecx, dword ptr [0xb0cd24]
+  首个 ret: 0x6d14ef ret  (距入口 +0x2ef)
+
+call@0x6d0990 -> 0x7310d0 sec=.text backed=True
+  前0x40字节: 538b1d88eca800555733ff8be985db7e4a56a17ceca8008b34b885f67437a138b2a8008b8e1c02000085c075088a81ed010000eb05e8e6a5ddff84c074178b86
+  反汇编:
+    0x7310d0  push     ebx
+    0x7310d1  mov      ebx, dword ptr [0xa8ec88]
+    0x7310d7  push     ebp
+    0x7310d8  push     edi
+    0x7310d9  xor      edi, edi
+    0x7310db  mov      ebp, ecx
+    0x7310dd  test     ebx, ebx
+    0x7310df  jle      0x73112b
+    0x7310e1  push     esi
+    0x7310e2  mov      eax, dword ptr [0xa8ec7c]
+    0x7310e7  mov      esi, dword ptr [eax + edi*4]
+    0x7310ea  test     esi, esi
+    0x7310ec  je       0x731125
+    0x7310ee  mov      eax, dword ptr [0xa8b238]
+    0x7310f3  mov      ecx, dword ptr [esi + 0x21c]
+    0x7310f9  test     eax, eax
+    0x7310fb  jne      0x731105
+    0x7310fd  mov      al, byte ptr [ecx + 0x1ed]
+    0x731103  jmp      0x73110a
+    0x731105  call     0x50b6f0
+  首个 ret: 0x73112e ret  (距入口 +0x5e)
+
+call@0x6d099d -> 0x4a2600 sec=.text backed=True
+  前0x40字节: a184eda80053568bf18b0d9811ac00a35cf98900a14c3da8003bc175608b0d30b2a800578b81140600008bb91c0600008d991406000083f8ff740c8d4b04e8fd
+  反汇编:
+    0x4a2600  mov      eax, dword ptr [0xa8ed84]
+    0x4a2605  push     ebx
+    0x4a2606  push     esi
+    0x4a2607  mov      esi, ecx
+    0x4a2609  mov      ecx, dword ptr [0xac1198]
+    0x4a260f  mov      dword ptr [0x89f95c], eax
+    0x4a2614  mov      eax, dword ptr [0xa83d4c]
+    0x4a2619  cmp      eax, ecx
+    0x4a261b  jne      0x4a267d
+    0x4a261d  mov      ecx, dword ptr [0xa8b230]
+    0x4a2623  push     edi
+    0x4a2624  mov      eax, dword ptr [ecx + 0x614]
+    0x4a262a  mov      edi, dword ptr [ecx + 0x61c]
+    0x4a2630  lea      ebx, [ecx + 0x614]
+    0x4a2636  cmp      eax, -1
+    0x4a2639  je       0x4a2647
+    0x4a263b  lea      ecx, [ebx + 4]
+  首个 ret: 0x4a276e ret 4 (距入口 +0x16e)
+
+call@0x6d09aa -> 0x6a7780 sec=.text backed=True
+  前0x40字节: 83ec148b54241c53568bf18b0d906f88008b022bc18b4a0489442414a06beda80084c057894c241c75318b066a018bceff90d80000008dbe44150000bb040000
+  反汇编:
+    0x6a7780  sub      esp, 0x14
+    0x6a7783  mov      edx, dword ptr [esp + 0x1c]
+    0x6a7787  push     ebx
+    0x6a7788  push     esi
+    0x6a7789  mov      esi, ecx
+    0x6a778b  mov      ecx, dword ptr [0x886f90]
+    0x6a7791  mov      eax, dword ptr [edx]
+    0x6a7793  sub      eax, ecx
+    0x6a7795  mov      ecx, dword ptr [edx + 4]
+    0x6a7798  mov      dword ptr [esp + 0x14], eax
+    0x6a779c  mov      al, byte ptr [0xa8ed6b]
+    0x6a77a1  test     al, al
+    0x6a77a3  push     edi
+    0x6a77a4  mov      dword ptr [esp + 0x1c], ecx
+    0x6a77a8  jne      0x6a77db
+    0x6a77aa  mov      eax, dword ptr [esi]
+    0x6a77ac  push     1
+    0x6a77ae  mov      ecx, esi
+    0x6a77b0  call     dword ptr [eax + 0xd8]
+    0x6a77b6  lea      edi, [esi + 0x1544]
+  首个 ret: 0x6a7b15 ret 8 (距入口 +0x395)
+
+=== T3: 0xb0c1b8..0xb0cc30 按 4 字节对齐 dump ===
+区间 [0xb0c1b8, 0xb0cc30) 共 670 dwords
+  0x00b0c1b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c1fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c200 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c204 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c208 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c20c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c210 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c214 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c218 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c21c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c220 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c224 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c228 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c22c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c230 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c234 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c238 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c23c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c240 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c244 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c248 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c24c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c250 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c254 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c258 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c25c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c260 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c264 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c268 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c26c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c270 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c274 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c278 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c27c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c280 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c284 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c288 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c28c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c290 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c294 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c298 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c29c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c2fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c300 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c304 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c308 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c30c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c310 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c314 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c318 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c31c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c320 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c324 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c328 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c32c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c330 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c334 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c338 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c33c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c340 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c344 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c348 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c34c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c350 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c354 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c358 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c35c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c360 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c364 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c368 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c36c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c370 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c374 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c378 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c37c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c380 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c384 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c388 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c38c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c390 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c394 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c398 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c39c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c3fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c400 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c404 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c408 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c40c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c410 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c414 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c418 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c41c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c420 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c424 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c428 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c42c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c430 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c434 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c438 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c43c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c440 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c444 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c448 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c44c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c450 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c454 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c458 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c45c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c460 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c464 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c468 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c46c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c470 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c474 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c478 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c47c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c480 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c484 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c488 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c48c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c490 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c494 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c498 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c49c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c4fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c500 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c504 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c508 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c50c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c510 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c514 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c518 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c51c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c520 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c524 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c528 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c52c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c530 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c534 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c538 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c53c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c540 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c544 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c548 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c54c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c550 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c554 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c558 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c55c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c560 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c564 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c568 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c56c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c570 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c574 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c578 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c57c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c580 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c584 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c588 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c58c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c590 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c594 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c598 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c59c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c5fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c600 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c604 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c608 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c60c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c610 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c614 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c618 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c61c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c620 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c624 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c628 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c62c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c630 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c634 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c638 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c63c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c640 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c644 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c648 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c64c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c650 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c654 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c658 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c65c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c660 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c664 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c668 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c66c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c670 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c674 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c678 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c67c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c680 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c684 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c688 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c68c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c690 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c694 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c698 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c69c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c6fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c700 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c704 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c708 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c70c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c710 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c714 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c718 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c71c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c720 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c724 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c728 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c72c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c730 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c734 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c738 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c73c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c740 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c744 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c748 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c74c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c750 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c754 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c758 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c75c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c760 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c764 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c768 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c76c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c770 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c774 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c778 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c77c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c780 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c784 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c788 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c78c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c790 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c794 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c798 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c79c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c7fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c800 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c804 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c808 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c80c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c810 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c814 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c818 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c81c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c820 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c824 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c828 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c82c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c830 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c834 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c838 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c83c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c840 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c844 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c848 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c84c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c850 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c854 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c858 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c85c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c860 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c864 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c868 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c86c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c870 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c874 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c878 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c87c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c880 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c884 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c888 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c88c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c890 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c894 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c898 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c89c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c8fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c900 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c904 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c908 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c90c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c910 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c914 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c918 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c91c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c920 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c924 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c928 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c92c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c930 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c934 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c938 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c93c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c940 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c944 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c948 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c94c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c950 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c954 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c958 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c95c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c960 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c964 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c968 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c96c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c970 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c974 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c978 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c97c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c980 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c984 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c988 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c98c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c990 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c994 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c998 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c99c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9a0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9a4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9a8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9ac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9b0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9b4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9b8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9bc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9c0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9c4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9c8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9cc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9d0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9d4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9d8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9dc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9e0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9e4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9e8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9ec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9f0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9f4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9f8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0c9fc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca00 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca04 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca08 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca0c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca10 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca14 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca18 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca1c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca20 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca24 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca28 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca2c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca30 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca34 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca38 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca3c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca40 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca44 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca48 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca4c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca50 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca54 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca58 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca5c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca60 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca64 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca68 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca6c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca70 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca74 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca78 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca7c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca80 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca84 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca88 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca8c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca90 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca94 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca98 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0ca9c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caa0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caa4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caa8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cab0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cab4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cab8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cabc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cac0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cac4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cac8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cacc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cad0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cad4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cad8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cadc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cae0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cae4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cae8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caf0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caf4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0caf8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cafc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb00 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb04 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb08 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb0c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb10 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb14 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb18 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb1c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb20 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb24 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb28 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb2c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb30 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb34 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb38 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb3c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb40 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb44 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb48 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb4c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb50 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb54 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb58 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb5c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb60 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb64 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb68 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb6c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb70 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb74 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb78 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb7c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb80 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb84 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb88 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb8c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb90 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb94 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb98 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cb9c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cba0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cba4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cba8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbac : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbb0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbb4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbb8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbbc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbc0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbc4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbc8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbcc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbd0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbd4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbd8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbdc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbe0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbe4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbe8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbec : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbf0 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbf4 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbf8 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cbfc : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc00 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc04 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc08 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc0c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc10 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc14 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc18 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc1c : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc20 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc24 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc28 : NO_FILE_BACKING (.data BSS 尾部)
+  0x00b0cc2c : NO_FILE_BACKING (.data BSS 尾部)
+
+T3b: 0xb0cb78..0xb0cbdc 完整 dword 列表:
+  0xb0cb78 : NO_FILE_BACKING
+  0xb0cb7c : NO_FILE_BACKING
+  0xb0cb80 : NO_FILE_BACKING
+  0xb0cb84 : NO_FILE_BACKING
+  0xb0cb88 : NO_FILE_BACKING
+  0xb0cb8c : NO_FILE_BACKING
+  0xb0cb90 : NO_FILE_BACKING
+  0xb0cb94 : NO_FILE_BACKING
+  0xb0cb98 : NO_FILE_BACKING
+  0xb0cb9c : NO_FILE_BACKING
+  0xb0cba0 : NO_FILE_BACKING
+  0xb0cba4 : NO_FILE_BACKING
+  0xb0cba8 : NO_FILE_BACKING
+  0xb0cbac : NO_FILE_BACKING
+  0xb0cbb0 : NO_FILE_BACKING
+  0xb0cbb4 : NO_FILE_BACKING
+  0xb0cbb8 : NO_FILE_BACKING
+  0xb0cbbc : NO_FILE_BACKING
+  0xb0cbc0 : NO_FILE_BACKING
+  0xb0cbc4 : NO_FILE_BACKING
+  0xb0cbc8 : NO_FILE_BACKING
+  0xb0cbcc : NO_FILE_BACKING
+  0xb0cbd0 : NO_FILE_BACKING
+  0xb0cbd4 : NO_FILE_BACKING
+  0xb0cbd8 : NO_FILE_BACKING
+  0xb0cbdc : NO_FILE_BACKING
+
+=== T4: 判据落地与 disp32 原始字节扫描 ===
+0xb0cb78..0xb0cbdc 段静态字节不可读 -> 条目数值 NOT_DETERMINED (BSS/运行时填充)。
+判据：1) 若为下标->槽表，条目应为 0..0x19 的小整数；2) 若为消息id表，条目应为 0x11c7/0x11c8 等 id。
+静态无法区分，标记 NOT_DETERMINED；但 disp32=0xb0cb78 的引用位置可实测：
+disp32 == 0xb0cb78 出现位置 (raw_off, VA, 所属段):
+  raw 0x2cfd23  VA 0x6cfd23  sec=.text
+  raw 0x2cfd33  VA 0x6cfd33  sec=.text
+  raw 0x2cfd43  VA 0x6cfd43  sec=.text
+  raw 0x2cfd66  VA 0x6cfd66  sec=.text
+  raw 0x2d05f1  VA 0x6d05f1  sec=.text
+  raw 0x2d078f  VA 0x6d078f  sec=.text
+  raw 0x2d0a7d  VA 0x6d0a7d  sec=.text
+  raw 0x2d0d50  VA 0x6d0d50  sec=.text
+  raw 0x2d1015  VA 0x6d1015  sec=.text
+  raw 0x2d10b8  VA 0x6d10b8  sec=.text
+  raw 0x2d10f1  VA 0x6d10f1  sec=.text
+  raw 0x2d123b  VA 0x6d123b  sec=.text
+  raw 0x2d12b0  VA 0x6d12b0  sec=.text
+  raw 0x2d1326  VA 0x6d1326  sec=.text
+  raw 0x2d139b  VA 0x6d139b  sec=.text
+  raw 0x2d1413  VA 0x6d1413  sec=.text
+  raw 0x2d1443  VA 0x6d1443  sec=.text
+  raw 0x2d1519  VA 0x6d1519  sec=.text
+  raw 0x2d169a  VA 0x6d169a  sec=.text
+  raw 0x2d1783  VA 0x6d1783  sec=.text
+  raw 0x2d17c1  VA 0x6d17c1  sec=.text
+反控 disp32 == 0xb0cb7c 出现次数: 0 (前10: )
+
+=== T5: 结论 ===
+分发器 0x6d0680..0x6d09b3 形状: ret 8 的 stdcall 函数。
+已证实的控制流形态: 以线性 if-else 链为主 + 两段区间二分式分派 (见 T1 区间分派补充)。
+if-else 链证据: cmp eax,[全局id]; jne 下一个 cmp; 命中块 call 不同 0x73XXXX 处理函数后 jmp 0x6d0995。
+  - 0x6d073a cmp eax,[0xb0cb3c]; jne 0x6d074c; 命中 0x6d0742 call 0x731a30
+  - 0x6d074c cmp eax,[0xb0c1b8]; jne 0x6d075e; 命中 0x6d0754 call 0x730f30
+  - 0x6d075e cmp eax,[0xb0cb20]; jne 0x6d0770; 命中 0x6d0766 call 0x730af0
+  - 0x6d0770 cmp eax,[0xb0cb68]; jne 0x6d0782; 命中 0x6d0778 call 0x730d60
+  - 0x6d07c8 cmp eax,[0xb0cb6c]; jne 0x6d07da; 命中 0x6d07d0 call 0x730ea0
+  - 0x6d0827 cmp eax,[0xb0cb38]; jne 0x6d0995; 命中 0x6d0833 call 0x732950
+  - 0x6d0782 mov ecx,[0xb0cc1c]; 0x6d0788 cmp eax,ecx; 0x6d0797 cmp eax,0x19;
+    命中时按 eax 索引 0xb0cb78 得槽号, 0x6d07b2 je 0x6d07be; 0x6d07b4 call 0x731a50 / 0x6d07be call 0x731a70。
+区间分派 (非纯if-else): 0xb0cc20..0xb0cd28 区间 -> 索引子表 call 0x7313a0 / 0x7311c0 / 0x7310d0。
+消息 id -> 处理分支对应表:
+  id=[0xb0cb3c] -> call 0x731a30 (实测命中 0x6d0742)
+  id=[0xb0c1b8] -> call 0x730f30 (实测命中 0x6d0754)
+  id=[0xb0cb20] -> call 0x730af0 (实测命中 0x6d0766)
+  id=[0xb0cb68] -> call 0x730d60 (实测命中 0x6d0778)
+  id=[0xb0cc1c] -> 索引 0xb0cb78 -> call 0x731a50/0x731a70 (按 [槽+0x2d]) (实测:0x6d0742/0x6d07b4/0x6d07be)
+  id=[0xb0cb6c] -> call 0x730ea0 (实测命中 0x6d07d0)
+  id=[0xb0cb38] -> call 0x732950 (实测命中 0x6d0833)
+  id=[0xb0cd28] -> 区间上界: [0xb0cc20..0xb0cd28] -> call 0x7313a0/0x7311c0/0x7310d0 (NOT_DETERMINED 精确id)
+  0xb0cb78 表条目含义: NOT_DETERMINED (运行时BSS，静态无字节)。
+  0xb0cb78..0xb0cbdc 每个 dword 数值: NOT_DETERMINED (同上)。
+  全 .text 中 disp32==0xb0cb78 的位置: 见 T4 (21 处)。
+
+=== 逐项校验 ===
+PASS 4 / 4
+  PASS 正控: cmp eax,[0xb0cb3c] @0x6d073a 
+  PASS 正控: mov ecx,[0xb0cc1c] @0x6d0782 + cmp eax,ecx @0x6d0788 
+  PASS T3: 区间全部无文件后备(证实BSS) backed=0
+  PASS 反控: 0xb0cb7c 命中数与 0xb0cb78 不同或为0 n78=21 n7c=0

@@ -1,0 +1,181 @@
+== A1 全局写入枚举（目标操作数判据：逗号左边含 dword ptr [0xa8b238]） ==
+insn.tsv 行数=1392706 sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+按判据写入总数=210  cmp=180  mov=30  other=0
+读形态（mov reg,[addr]）总数=360
+mov 立即数完整清单（5 处）：
+  0x52dd61 -> 4
+  0x52dd7f -> 3
+  0x52e10f -> 5
+  0x52e3c6 -> 3
+  0x5efdc3 -> 0
+mov 寄存器数=25
+判据说明：cmp [addr],x 的目标操作数在逗号左边，按卡面判据计入写入，但语义上 cmp 不修改内存；故另列“实际写入=仅 mov”口径=30 条，读口径=cmp(180)+mov reg,[addr](360)=540 条。
+正控：0xa8d5f8 按判据 mov 写入数=6（期望 6）
+反控：0xa8b239 按判据写入数=0（期望 0）
+  [PASS] A1 判据写入总数=210
+  [PASS] A1 分组 cmp=180/mov=30/other=0
+  [PASS] A1 读形态=360
+  [PASS] A1 正控 0xa8d5f8 写入=6
+  [PASS] A1 反控 0xa8b239 写入=0
+
+== A2 函数体 0x52d9a0..0x52e816 内写入 0xa8b238 ==
+分派点 52dce1: jmp dword ptr [eax*4+0x52eb58], eax=esi+1, cmp eax,0x12 / ja 52e446
+T1 表 19 项：
+  idx0  esi=-1  -> 0x52dce8
+  idx1  esi=0   -> 0x52e446
+  idx2  esi=1   -> 0x52dd39
+  idx3  esi=2   -> 0x52dd57
+  idx4  esi=3   -> 0x52dd75
+  idx5  esi=4   -> 0x52dd93
+  idx6  esi=5   -> 0x52ddab
+  idx7  esi=6   -> 0x52ddba
+  idx8  esi=7   -> 0x52e764
+  idx9  esi=8   -> 0x52df05
+  idx10 esi=9   -> 0x52e0be
+  idx11 esi=10  -> 0x52e105
+  idx12 esi=11  -> 0x52e10f
+  idx13 esi=12  -> 0x52e446
+  idx14 esi=13  -> 0x52de4c
+  idx15 esi=14  -> 0x52de72
+  idx16 esi=15  -> 0x52ded3
+  idx17 esi=16  -> 0x52e119
+  idx18 esi=17  -> 0x52e119
+函数体内按判据写入 19 条（mov=16, cmp=3）：
+  0x52dd61 mov    dword ptr [0xa8b238], 4                    | T1 idx3 (esi=2)
+  0x52dd7f mov    dword ptr [0xa8b238], 3                    | T1 idx4 (esi=3)
+  0x52e10f mov    dword ptr [0xa8b238], 5                    | T1 idx12 (esi=11)
+  0x52e175 mov    dword ptr [0xa8b238], ebx                  | T2 idx5 -> 0x52e168
+  0x52e1fe mov    dword ptr [0xa8b238], ebx                  | T2 idx1/idx2 -> 0x52e185
+  0x52e213 mov    dword ptr [0xa8b238], ebx                  | T2 idx1/idx2 -> 0x52e185
+  0x52e2b3 mov    dword ptr [0xa8b238], edi                  | T2 idx3 -> 0x52e344 -> T3 idx1 -> 0x52e817
+  0x52e2fa mov    dword ptr [0xa8b238], edi                  | T2 idx3 -> T3 idx3 -> 0x52e2cb
+  0x52e337 mov    dword ptr [0xa8b238], edi                  | T2 idx3 -> T3 idx4 -> 0x52e321
+  0x52e3c6 mov    dword ptr [0xa8b238], 3                    | T2 idx3 -> 0x52e344 -> T4 idx2 -> 0x52e35d
+  0x52e42b mov    dword ptr [0xa8b238], ebx                  | T1 idx1/idx13 默认路径 -> 0x52e446 前后
+  0x52e553 mov    dword ptr [0xa8b238], ebx                  | T5 idx0 block
+  0x52e577 mov    dword ptr [0xa8b238], ebx                  | T5 idx1 block
+  0x52e599 mov    dword ptr [0xa8b238], ebx                  | T5 idx2 block
+  0x52e5b6 mov    dword ptr [0xa8b238], ebx                  | T5 idx3 block
+  0x52e5d4 mov    dword ptr [0xa8b238], ebx                  | T5 idx4 block
+  0x52e5e3 cmp    dword ptr [0xa8b238], 4                    | cmp（判据误计，语义为读）
+  0x52e6a1 cmp    dword ptr [0xa8b238], 4                    | cmp（判据误计，语义为读）
+  0x52e6e0 cmp    dword ptr [0xa8b238], ebx                  | cmp（判据误计，语义为读）
+  [PASS] A2 T1 idx12 落 0x52e10f
+  [PASS] A2 T1 idx3/idx4 落 52dd57/52dd75
+  [PASS] A2 T1 idx17/idx18 同落 0x52e119
+
+== A3 0x52dd61 / 0x52dd7f 上下文 ==
+idx3 指令序列：
+  0x52dd57 b902000000 mov    ecx, 2
+  0x52dd5c be10000000 mov    esi, 0x10
+  0x52dd61 c70538b2a80004000000 mov    dword ptr [0xa8b238], 4
+  0x52dd6b e880140100 call   0x53f1f0
+  0x52dd70 e9d1060000 jmp    0x52e446
+idx4 指令序列：
+  0x52dd75 b901000000 mov    ecx, 1
+  0x52dd7a be10000000 mov    esi, 0x10
+  0x52dd7f c70538b2a80003000000 mov    dword ptr [0xa8b238], 3
+  0x52dd89 e862140100 call   0x53f1f0
+  0x52dd8e e9b3060000 jmp    0x52e446
+idx3：mov ecx,2 / mov esi,0x10 / mov [0xa8b238],4 -> 立即数 4，入口 esi=2，块内 esi=0x10，ecx=2
+idx4：mov ecx,1 / mov esi,0x10 / mov [0xa8b238],3 -> 立即数 3，入口 esi=3，块内 esi=0x10，ecx=1
+  [PASS] A3 idx3 前有 mov esi,0x10
+  [PASS] A3 idx4 前有 mov esi,0x10
+
+== A4 0x52e10f 归属与 idx17/idx18 落点 ==
+0x52e10f..0x52e123 指令序列：
+  0x52e10f c70538b2a80005000000 mov    dword ptr [0xa8b238], 5
+  0x52e119 b938b2a800 mov    ecx, 0xa8b238
+  0x52e11e e89d9f1600 call   0x6980c0
+  0x52e123 a1a83ca800 mov    eax, dword ptr [0xa83ca8]
+0x52e10f 写 5 属 T1 idx12（esi=11），不是 idx17/idx18。
+idx17(esi=0x10)/idx18(esi=0x11) 的共同落点是 0x52e119（mov ecx,0xa8b238 / call 0x6980c0），两idx从 52dce1 直接跳入，进入前无其他指令差异，仅 esi 值不同（0x10 vs 0x11）。
+0x6980c0 入口 push esi / 退出 pop esi（699091），esi 为 callee-saved，回到本函数后 esi 原值保持。
+可区分性实测：T2 idx4 路径 0x52e262 处有 cmp esi,0x11 / sete cl，若执行流到达该处，esi=0x10 与 esi=0x11 产生不同 cl，故两 idx 在函数内并非完全不可区分。
+  [PASS] A4 0x52e10f 属 idx12
+  [PASS] A4 idx17/idx18 同落 0x52e119
+
+== A5 第二分发表 0x52eba4（6 项，eax=[0xa8b238], cmp eax,5 / ja 52e344 @52e158） ==
+  idx0 (值0) -> 0x52dd2f
+  idx1 (值1) -> 0x52e185
+  idx2 (值2) -> 0x52e185
+  idx3 (值3) -> 0x52e344
+  idx4 (值4) -> 0x52e21e
+  idx5 (值5) -> 0x52e168
+  落点 0x52dd2f 首动作：52dd2f mov esi, 0x12; 52dd34 jmp 0x52e446
+  落点 0x52e185 首动作：52e185 mov eax, 0x825c28; 52e18a mov cl, byte ptr [eax + 0xc]
+  落点 0x52e185 首动作：52e185 mov eax, 0x825c28; 52e18a mov cl, byte ptr [eax + 0xc]
+  落点 0x52e344 首动作：52e344 mov ecx, dword ptr [0xa8b238]; 52e34a lea eax, [ecx - 1]
+  落点 0x52e21e 首动作：52e21e mov eax, 0x825c28; 52e223 mov cl, byte ptr [eax + 0xc]
+  落点 0x52e168 首动作：52e168 call 0x6ae2c0; 52e16d test al, al
+值 4 -> idx4 -> 0x52e21e，首动作 mov eax,0x825c28（清零 0x825c28..0x825c68 结构）
+值 5 -> idx5 -> 0x52e168，首动作 call 0x6ae2c0（test al,al；假则 mov [addr],ebx / mov esi,1）
+  [PASS] A5 T2 表六项实测匹配
+
+== A6 第三分发表 0x52ebbc 索引来源 ==
+0x52e262..0x52e287 指令序列：
+  0x52e262 83fe11 cmp    esi, 0x11
+  0x52e265 8ad8 mov    bl, al
+  0x52e267 0f94c1 sete   cl
+  0x52e26a e831d02400 call   0x77b2a0
+  0x52e26f 83c002 add    eax, 2
+  0x52e272 be10000000 mov    esi, 0x10
+  0x52e277 83f804 cmp    eax, 4
+  0x52e27a c6050ed6a80000 mov    byte ptr [0xa8d60e], 0
+  0x52e281 0f87bb000000 ja     0x52e342
+  0x52e287 ff2485bceb5200 jmp    dword ptr [eax*4 + 0x52ebbc]
+T3 表 5 项：idx0->0x52e28e idx1->0x52e817 idx2->0x52e28e idx3->0x52e2cb idx4->0x52e321
+索引 eax = 0x77b2a0 返回值 + 2（add eax,2 在 call 之后），故 eax 不是 0x77b2a0 的原始返回值，而是其返回值加 2。
+0x77b2a0 入口前 8 条指令：
+  0x77b2a0 83ec10 sub    esp, 0x10
+  0x77b2a3 53 push   ebx
+  0x77b2a4 8ad9 mov    bl, cl
+  0x77b2a6 8b0d40768800 mov    ecx, dword ptr [0x887640]
+  0x77b2ac 55 push   ebp
+  0x77b2ad 56 push   esi
+  0x77b2ae 57 push   edi
+  0x77b2af 8b01 mov    eax, dword ptr [ecx]
+第 3 条 mov bl,cl 读取入口 cl（ecx 低字节），故该函数有参数（读 ecx），不是无参函数。
+返回路径实测：77b558/77b57b/77b5bf mov eax,esi；77b5ef xor eax,eax；即返回 0/1/... 等小整数，+2 后落入 0..4 表项。
+  [PASS] A6 T3 表五项实测匹配
+
+== A7 第四/第五分发表 ==
+T4 @0x52ebd0 索引 = [0xa8b238]-1, cmp eax,4 / ja 52e446 @52e34a
+  T4 idx0 (值1) -> 0x52e5e3
+  T4 idx1 (值2) -> 0x52e5e3
+  T4 idx2 (值3) -> 0x52e35d
+  T4 idx3 (值4) -> 0x52e5e3
+  T4 idx4 (值5) -> 0x52e5e3
+T5 @0x52ebe4 索引 = [0xa8eb64], cmp ecx,4 / ja 52e5d4 @52e52d
+  T5 idx0 -> 0x52e53d
+  T5 idx1 -> 0x52e55e
+  T5 idx2 -> 0x52e582
+  T5 idx3 -> 0x52e5a1
+  T5 idx4 -> 0x52e5be
+T5 五项落点的 0x610/0x60c 写入：
+  0x52e53d: 0x52e53d dword ptr [eax + 0x610], 2; 0x52e54d dword ptr [edx + 0x60c], ebx; 0x52e55e dword ptr [eax + 0x610], 2; 0x52e56d dword ptr [eax + 0x60c], 1
+  0x52e55e: 0x52e55e dword ptr [eax + 0x610], 2; 0x52e56d dword ptr [eax + 0x60c], 1; 0x52e587 dword ptr [eax + 0x610], ecx
+  0x52e582: 0x52e587 dword ptr [eax + 0x610], ecx; 0x52e593 dword ptr [edx + 0x60c], ecx; 0x52e5a1 dword ptr [eax + 0x610], ebx; 0x52e5ac dword ptr [eax + 0x60c], 1
+  0x52e5a1: 0x52e5a1 dword ptr [eax + 0x610], ebx; 0x52e5ac dword ptr [eax + 0x60c], 1; 0x52e5be dword ptr [eax + 0x610], ebx; 0x52e5ca dword ptr [ecx + 0x60c], 2
+  0x52e5be: 0x52e5be dword ptr [eax + 0x610], ebx; 0x52e5ca dword ptr [ecx + 0x60c], 2
+归表：0x52e53d [eax+0x610]=2 / [edx+0x60c]=ebx(0)；0x52e55e [eax+0x610]=2 / [eax+0x60c]=1；0x52e582 ecx=1, [eax+0x610]=ecx(1) / [edx+0x60c]=ecx(1)；0x52e5a1 [eax+0x610]=ebx(0) / [eax+0x60c]=1；0x52e5be [eax+0x610]=ebx(0) / [ecx+0x60c]=2。
+  [PASS] A7 T4 表五项实测匹配
+  [PASS] A7 T5 表五项实测匹配
+
+== A8 取值域与总体结论 ==
+A1 数字：判据写入总数=210（cmp=180 / mov=30 / other=0）；读形态=360；正控=6；反控=0。
+逐值写入点（实测）：
+  值 0: 立即数 0x5efdc3（函数外）；函数内寄存器写入 52e175/52e1fe/52e213/52e42b/52e553/52e577/52e599/52e5b6/52e5d4（ebx=0 上下文）；入口路径 T2 idx5 / T2 idx1-2 / T1 idx1,13 / T5 idx0-4。
+  值 1: 无立即数写入点；寄存器写入 0x5ef720 / 0x5ef842（esi=1，函数外），入口路径不在 T1 表内。
+  值 2: 无写入点（全局 mov 立即数清单无 2，寄存器写入亦无实测置 2 的直接证据）。
+  值 3: 立即数 0x52dd7f（T1 idx4，入口 esi=3）、0x52e3c6（T2 idx3 -> T4 idx2）。
+  值 4: 立即数 0x52dd61（T1 idx3，入口 esi=2）；非 esi=1。
+  值 5: 立即数 0x52e10f（T1 idx12，入口 esi=11）。
+原命题核验：
+  (a) 0xa8b238 在 0x52d9a0 内只由消息处理器写 -> REFUTED：全局仍有 0x5ef720/0x5ef73a/0x5ef842/0x5ef85a/0x5efdab/0x5efdc3/0x5efde3/0x5efdf6/0x67e4e8/0x77b532/0x77b562/0x77b585/0x77b5d2 等函数外写入点；反例地址 0x5efdc3。
+  (b) 取值域 {0,1,2,3,4,5} -> REFUTED：立即数写入仅 {0,3,4,5}；1 仅寄存器写入；2 无写入点。反例：mov 立即数清单无 2。
+  (c) 值 4 由 esi=1 置入 -> REFUTED：值 4 由 T1 idx3（入口 esi=2）的 0x52dd61 写入；反例地址 0x52dd61。
+  (d) 值 5 由 esi=11 置入 -> PASS：T1 idx12（esi=11）落 0x52e10f 写 5。
+总体：REFUTED（a/b/c 不成立，d 成立）。
+
+PASS=16 FAIL=0

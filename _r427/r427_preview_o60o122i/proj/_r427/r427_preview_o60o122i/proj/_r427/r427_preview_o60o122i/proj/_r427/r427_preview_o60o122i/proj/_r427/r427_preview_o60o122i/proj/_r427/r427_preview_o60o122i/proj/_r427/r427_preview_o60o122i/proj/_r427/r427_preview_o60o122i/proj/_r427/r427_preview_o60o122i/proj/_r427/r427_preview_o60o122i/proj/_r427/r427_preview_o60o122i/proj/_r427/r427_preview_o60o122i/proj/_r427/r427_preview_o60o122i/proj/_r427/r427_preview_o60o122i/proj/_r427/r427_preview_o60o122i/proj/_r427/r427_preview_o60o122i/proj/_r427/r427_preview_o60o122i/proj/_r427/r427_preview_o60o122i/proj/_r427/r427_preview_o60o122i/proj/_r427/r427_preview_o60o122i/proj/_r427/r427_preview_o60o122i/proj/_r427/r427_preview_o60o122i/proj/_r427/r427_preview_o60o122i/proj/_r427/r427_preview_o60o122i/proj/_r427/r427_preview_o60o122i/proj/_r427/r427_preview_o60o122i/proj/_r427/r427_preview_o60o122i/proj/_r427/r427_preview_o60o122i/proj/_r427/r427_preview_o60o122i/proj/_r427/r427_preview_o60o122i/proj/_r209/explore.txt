@@ -1,0 +1,204 @@
+=== pe185.py ===
+# -*- coding: utf-8 -*-
+"""R185 公共 PE 映射（从 PE 头动态推导，不硬编码边界）。"""
+import struct
+ROOT='/home/t628/projects/ra2-campaign-forge'
+RAW=open(ROOT+'/ra2bench/gamemd.exe','rb').read()
+pe=struct.unpack_from('<I',RAW,0x3c)[0]
+assert RAW[pe:pe+4]==b'PE\0\0'
+NSEC=struct.unpack_from('<H',RAW,pe+6)[0]
+OPTSZ=struct.unpack_from('<H',RAW,pe+20)[0]
+IB=struct.unpack_from('<I',RAW,pe+24+28)[0]
+SECS=[]
+for i in range(NSEC):
+    o=pe+24+OPTSZ+40*i
+    nm=RAW[o:o+8].rstrip(b'\0').decode('latin1')
+    vs,va,rs,ra=struct.unpack_from('<IIII',RAW,o+8)
+    SECS.append({'name':nm,'va':IB+va,'vsize':vs,'rawptr':ra,'rawsize':rs,
+                 'lo':IB+va,'hi_file':IB+va+rs,'hi_virt':IB+va+vs})
+B={s['name']:s for s in SECS}
+def sec_of(va):
+    for s in SECS:
+        if s['lo']<=va<s['hi_file']: return s['name']
+    return None
+def r2o(va):
+    for s in SECS:
+        if s['lo']<=va<s['hi_file']: return s['rawptr']+(va-s['lo'])
+    return None
+def dw(va):
+    o=r2o(va)
+    return None if o is None else struct.unpack_from('<I',RAW,o)[0]
+def where(va):
+    if va is None: return 'None'
+    s=sec_of(va)
+    return s if s else ('virt-only' if any(x['lo']<=va<x['hi_virt'] for x in SECS) else 'other')
+def cstr(va,m=300):
+    o=r2o(va)
+    if o is None: return None
+    e=RAW.find(b'\0',o,o+m)
+    return None if e<0 else RAW[o:e]
+
+=== load insns=336 bytes=1202 ===
+--- pushed strings ---
+006f10d4 008173e8 .data 'House'
+006f1123 008430ec .data 'VeteranLevel'
+006f1139 008430d8 .data 'MindControlDecision'
+006f1157 008430cc .data 'Loadable'
+006f1171 008430c4 .data 'Full'
+006f1187 008430b8 .data 'Annoyance'
+006f11a5 008430ac .data 'GuardSlower'
+006f11bf 008430a0 .data 'Autocreate'
+006f11d5 00843094 .data 'Prebuild'
+006f11f3 00843088 .data 'Reinforce'
+006f120d 00843080 .data 'Droppod'
+006f1223 0084306c .data 'UseTransportOrigin'
+006f1241 00843060 .data 'Recruiter'
+006f125b 00843058 .data 'Whiner'
+006f1271 00843050 .data 'Suicide'
+006f128f 00843040 .data 'LooseRecruit'
+006f12a9 00843034 .data 'Aggressive'
+006f12bf 00843028 .data 'OnTransOnly'
+006f12dd 0084301c .data 'Priority'
+006f12f7 00843018 .data 'Max'
+006f130d 00824e40 .data 'TechLevel'
+006f1334 00889f64 .data '\x90'
+006f1339 0081728c .data 'Tag'
+006f1364 00842dc4 .data 'Group'
+006f137a 00843008 .data 'AvoidThreats'
+006f1398 00842ffc .data 'IonImmune'
+006f13b2 0081a7ec .data 'IsBaseDefense'
+006f13c8 00842fe4 .data 'OnlyTargetHouseEnemy'
+006f13e6 00842fc8 .data 'TransportsReturnOnUnload'
+006f1400 00842fac .data 'AreTeamMembersRecruitable'
+006f1426 00817244 .data 'Waypoint'
+006f1459 00842f98 .data 'TransportWaypoint'
+006f1489 00889f64 .data '\x90'
+006f148e 00817348 .data 'Script'
+006f14bc 00889f64 .data '\x90'
+006f14c1 008172fc .data 'TaskForce'
+unique 34
+--- rets ---
+006f1532 c20400 ret 4
+006f153f c20400 ret 4
+--- calls ---
+006f10a3 0x526b00
+006f10ab 0x410a60
+006f10dc 0x475540
+006f10e5 0x510f60
+006f1107 0x502d30
+006f112b 0x5276d0
+006f1145 0x5276d0
+006f115f 0x5295f0
+006f1179 0x5295f0
+006f1193 0x5295f0
+006f11ad 0x5295f0
+006f11c7 0x5295f0
+006f11e1 0x5295f0
+006f11fb 0x5295f0
+006f1215 0x5295f0
+006f122f 0x5295f0
+006f1249 0x5295f0
+006f1263 0x5295f0
+006f127d 0x5295f0
+006f1297 0x5295f0
+006f12b1 0x5295f0
+006f12cb 0x5295f0
+006f12e5 0x5276d0
+006f12ff 0x5276d0
+006f1319 0x5276d0
+006f1341 0x528a10
+006f134e 0x6e6310
+006f136c 0x5276d0
+006f1386 0x5295f0
+006f13a0 0x5295f0
+006f13ba 0x5295f0
+006f13d4 0x5295f0
+006f13ee 0x5295f0
+006f1408 0x5295f0
+006f1420 0x763610
+006f142e 0x528a10
+006f143b 0x763690
+006f1453 0x763610
+006f1461 0x528a10
+006f146e 0x763690
+006f1496 0x528a10
+006f14a3 0x691c00
+006f14cf 0x528a10
+006f14dc 0x6e85f0
+=== save insns=247 bytes=785 ===
+--- pushed strings ---
+006f15a1 008430ec .data 'VeteranLevel'
+006f15b7 008430d8 .data 'MindControlDecision'
+006f15cd 008430cc .data 'Loadable'
+006f15df 008430c4 .data 'Full'
+006f15f5 008430b8 .data 'Annoyance'
+006f1609 008430ac .data 'GuardSlower'
+006f1615 008173e8 .data 'House'
+006f1629 00843060 .data 'Recruiter'
+006f163f 008430a0 .data 'Autocreate'
+006f1653 00843094 .data 'Prebuild'
+006f1665 00843088 .data 'Reinforce'
+006f167b 00843080 .data 'Droppod'
+006f168f 0084306c .data 'UseTransportOrigin'
+006f16a1 00843058 .data 'Whiner'
+006f16b7 00843040 .data 'LooseRecruit'
+006f16cb 00843034 .data 'Aggressive'
+006f16dd 00843050 .data 'Suicide'
+006f16f3 0084301c .data 'Priority'
+006f1709 00843018 .data 'Max'
+006f171f 00824e40 .data 'TechLevel'
+006f1735 00842dc4 .data 'Group'
+006f174b 00843028 .data 'OnTransOnly'
+006f175d 00843008 .data 'AvoidThreats'
+006f1773 00842ffc .data 'IonImmune'
+006f1787 00842fc8 .data 'TransportsReturnOnUnload'
+006f1799 00842fac .data 'AreTeamMembersRecruitable'
+006f17af 0081a7ec .data 'IsBaseDefense'
+006f17c3 00842fe4 .data 'OnlyTargetHouseEnemy'
+006f17de 0081728c .data 'Tag'
+006f17f5 00817244 .data 'Waypoint'
+006f180e 00842f98 .data 'TransportWaypoint'
+006f182b 00817348 .data 'Script'
+006f1846 008172fc .data 'TaskForce'
+unique 33
+--- rets ---
+006f1857 c20400 ret 4
+006f185e c20400 ret 4
+--- calls ---
+006f1559 0x410b90
+006f1586 0x510f60
+006f15a9 0x5275c0
+006f15bf 0x5275c0
+006f15d3 0x529560
+006f15e7 0x529560
+006f15fb 0x529560
+006f160f 0x529560
+006f161d 0x475610
+006f1631 0x529560
+006f1645 0x529560
+006f1659 0x529560
+006f166d 0x529560
+006f1681 0x529560
+006f1695 0x529560
+006f16a9 0x529560
+006f16bd 0x529560
+006f16d1 0x529560
+006f16e5 0x529560
+006f16fb 0x5275c0
+006f1711 0x5275c0
+006f1727 0x5275c0
+006f173d 0x5275c0
+006f1751 0x529560
+006f1765 0x529560
+006f1779 0x529560
+006f178d 0x529560
+006f17a1 0x529560
+006f17b5 0x529560
+006f17c9 0x529560
+006f17e4 0x528660
+006f17ef 0x763610
+006f17fd 0x528660
+006f1808 0x763610
+006f1816 0x528660
+006f1831 0x528660
+006f184c 0x528660

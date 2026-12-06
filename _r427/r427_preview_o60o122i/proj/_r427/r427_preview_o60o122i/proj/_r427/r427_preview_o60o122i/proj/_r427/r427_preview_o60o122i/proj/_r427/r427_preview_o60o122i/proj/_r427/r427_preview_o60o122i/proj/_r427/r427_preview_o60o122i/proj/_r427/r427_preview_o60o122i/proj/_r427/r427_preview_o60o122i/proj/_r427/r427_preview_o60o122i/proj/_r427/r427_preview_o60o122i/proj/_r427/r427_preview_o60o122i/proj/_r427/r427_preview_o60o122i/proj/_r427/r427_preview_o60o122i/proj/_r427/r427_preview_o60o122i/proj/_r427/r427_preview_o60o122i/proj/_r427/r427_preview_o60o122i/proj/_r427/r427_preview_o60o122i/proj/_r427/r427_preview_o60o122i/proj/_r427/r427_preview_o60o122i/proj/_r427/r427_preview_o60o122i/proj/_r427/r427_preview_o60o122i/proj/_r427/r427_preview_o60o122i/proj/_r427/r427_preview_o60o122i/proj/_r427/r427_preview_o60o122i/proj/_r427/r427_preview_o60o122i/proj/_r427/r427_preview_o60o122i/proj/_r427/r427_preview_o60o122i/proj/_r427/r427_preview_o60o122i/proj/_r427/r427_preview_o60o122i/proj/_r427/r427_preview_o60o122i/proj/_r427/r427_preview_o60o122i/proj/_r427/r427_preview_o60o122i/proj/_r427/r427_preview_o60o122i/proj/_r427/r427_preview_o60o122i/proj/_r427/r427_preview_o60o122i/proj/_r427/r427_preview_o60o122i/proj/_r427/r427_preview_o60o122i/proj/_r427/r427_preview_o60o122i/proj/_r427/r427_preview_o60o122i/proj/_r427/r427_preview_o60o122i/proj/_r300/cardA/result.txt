@@ -1,0 +1,136 @@
+R300 Card A static loops task id R300-CARD-A-LOOPS
+
+Question: for VA range 0x87bf50..0x87c1d0, do the runtime init loop at 0x7cb390..0x7cb3ab and the second loop based at 0x87bf60 fill one object array or two distinct structures?
+
+Ruling: H1 one shared object array.
+
+Discriminating observation: the two loops step the SAME 0x20-byte grid. Loop A enumerates object addresses 0x87bf50 + k*0x20 for k=0..19 and stores each such address as a pointer into an external runtime table at [edx+ecx] with edx = [0xb78bc4]. Loop B starts at 0x87bf60 = 0x87bf50 + 0x10, which is the +0x10 dword field of object 0, and writes to 0x87bf60, 0x87bf80, 0x87bfa0 = +0x10 of objects 0,1,2, stepping by 0x20. Both loops are in the same function with a direct fallthrough 0x7cb3a6 -> 0x7cb3ab, no intervening call, so loop B is a second phase of the same initialization pass, not a distinct structure pass. Static byte anchors on the disk image confirm the +0x10 slots belong to the same 0x20 objects: slot0 at 0x87bf50 begins with vptr e0 8b b7 00 (0x00b78be0), slot1 at 0x87bf70 has dword +0x0c = 02 00 00 00 and dword +0x10 = 01 00 00 00, slot2 at 0x87bf90 has dword +0x0c = 02 00 00 00 and dword +0x10 = 02 00 00 00.
+
+1 PE imagebase and section mapping
+
+exe: ra2bench/gamemd.exe
+size 0x49a110 bytes
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+imagebase 0x00400000, 5 sections:
+  .text    va 0x00401000 vsize 0x3df38d rawptr 0x001000 rawsize 0x3e0000 chars 0x60000020
+  .rdata   va 0x007e1000 vsize 0x030074 rawptr 0x3e1000 rawsize 0x031000 chars 0x40000040
+  .data    va 0x00812000 vsize 0x367be4 rawptr 0x412000 rawsize 0x06c000 chars 0xc0000040
+  .rsrc    va 0x00b7a000 vsize 0x018128 rawptr 0x47e000 rawsize 0x019000 chars 0x40000040
+  .detour  va 0x00b93000 vsize 0x002718 rawptr 0x497000 rawsize 0x003000 chars 0xc0000040
+
+VA mapping (all four query VAs and both negative controls fall in .data; raw = 0x412000 + (VA - 0x812000)):
+  VA 0x0087bf50 -> .data rawoff 0x47bf50 bytes e0 8b b7 00 00 00 00 00 e0 8b b7 00 01 01 00 00
+  VA 0x0087bf60 -> .data rawoff 0x47bf60 bytes 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00
+  VA 0x0087c1b0 -> .data rawoff 0x47c1b0 bytes 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  VA 0x0087c1d0 -> .data rawoff 0x47c1d0 bytes 20 05 93 19 00 00 00 00 00 00 00 00 00 00 00 00
+  VA 0x0087bf30 -> .data rawoff 0x47bf30 bytes 62 6a 65 63 74 40 40 00 94 95 7f 00 00 00 00 00  (negative control, 0x20 before first base)
+  VA 0x0087c1f0 -> .data rawoff 0x47c1f0 bytes 80 97 7f 00 7c 97 7f 00 78 97 7f 00 74 97 7f 00  (negative control, 0x20 after final bound)
+
+Note: 0x87bf30 contains ASCII bj ect@@ and is outside the initialized stride grid; 0x87c1f0 contains a run of pointers 0x007f97xx and is outside the loop A bound 0x87c1d0. Neither is referenced by either loop.
+
+2 Disassembly
+
+Control-flow context (TSV _r281_lead/insn.tsv, addresses 0x7cb380 onward):
+  7cb383 85c0             test eax, eax
+  7cb385 59               pop ecx
+  7cb386 7508             jne 0x7cb390
+  7cb388 6a1a             push 0x1a
+  7cb38a e888250000       call 0x7cd917
+  7cb38f 59               pop ecx
+
+Loop A, 0x7cb390..0x7cb3ab (capstone from raw bytes, matches TSV exactly):
+  7cb390 33c9             xor ecx, ecx                  ; index = 0, byte offset into pointer table
+  7cb392 b850bf8700       mov eax, 0x87bf50             ; base pointer of object array
+  7cb397 8b15c48bb700     mov edx, dword ptr [0xb78bc4] ; runtime pointer table destination
+  7cb39d 890411           mov dword ptr [ecx + edx], eax ; store object address into table
+  7cb3a0 83c020           add eax, 0x20                 ; stride 0x20
+  7cb3a3 83c104           add ecx, 0x04                 ; pointer-table stride 4
+  7cb3a6 3dd0c18700       cmp eax, 0x87c1d0             ; upper bound, exclusive
+  7cb3ab 7cea             jl 0x7cb397                  ; back edge to 7cb397, NOT to 7cb390
+
+Exact CFG: entry from 7cb386 jne 0x7cb390 or fallthrough from 7cb38f pop ecx. Loop back edge 7cb3ab -> 7cb397 (does not re-execute xor ecx or mov eax). Exit fallthrough 7cb3ab -> 7cb3ad into loop B. Base pointer eax starts 0x87bf50, stride 0x20, bound 0x87c1d0 exclusive = (0x87c1d0 - 0x87bf50)/0x20 = 20 slots (0x87bf50 through 0x87c1b0). Destination: external dword table at [0xb78bc4 + ecx], 4-byte stride. No vptr or object slot write in loop A; it only stores object addresses as pointers into the external table.
+
+Loop B, based at 0x87bf60, 0x7cb3ad..0x7cb3e1 (capstone from raw bytes, matches TSV exactly):
+  7cb3ad 33c9             xor ecx, ecx                  ; counter = 0
+  7cb3af ba60bf8700       mov edx, 0x87bf60             ; base = 0x87bf50 + 0x10 (field +0x10 of obj0)
+  7cb3b4 8bf1             mov esi, ecx                  ; back-edge target
+  7cb3b6 8bc1             mov eax, ecx
+  7cb3b8 c1fe05           sar esi, 5                    ; esi = ecx >> 5, source record index
+  7cb3bb 83e01f           and eax, 0x1f                 ; eax = ecx & 0x1f, column within record
+  7cb3be 8b34b5808ab700   mov esi, dword ptr [esi*4 + 0xb78a80] ; source row pointer
+  7cb3c5 8d04c0           lea eax, [eax + eax*8]        ; eax = 9*column
+  7cb3c8 8b0486           mov eax, dword ptr [esi + eax*4] ; source field = row[9*column]
+  7cb3cb 83f8ff           cmp eax, -1
+  7cb3ce 7404             je 0x7cb3d4
+  7cb3d0 85c0             test eax, eax
+  7cb3d2 7503             jne 0x7cb3d7
+  7cb3d4 830aff           or dword ptr [edx], 0xffffffff ; if field == -1 or 0, mark slot 0xffffffff
+  7cb3d7 83c220           add edx, 0x20                 ; stride 0x20, same as loop A
+  7cb3da 41               inc ecx
+  7cb3db 81fac0bf8700     cmp edx, 0x87bfc0             ; bound, exclusive
+  7cb3e1 7cd1             jl 0x7cb3b4                   ; back edge to 7cb3b4
+  7cb3e3 5e               pop esi
+  7cb3e4 c3               ret
+
+Exact CFG: loop B entered by fallthrough from loop A (7cb3ab -> 7cb3ad). Back edge 7cb3e1 -> 7cb3b4 (rewinds to mov esi,ecx, does not re-execute xor ecx or mov edx). Conditional branches 7cb3ce -> 7cb3d4 and 7cb3d2 -> 7cb3d7 are internal; otherwise fallthrough 7cb3ce -> 7cb3d0 -> 7cb3d2 -> 7cb3d4 -> 7cb3d7. Exit fallthrough 7cb3e1 -> 7cb3e3 pop esi -> 7cb3e4 ret. Base pointer edx starts 0x87bf60, stride 0x20, bound 0x87bfc0 exclusive = (0x87bfc0 - 0x87bf60)/0x20 = 3 slots: 0x87bf60, 0x87bf80, 0x87bfa0. These are exactly the +0x10 dword fields of objects at 0x87bf50, 0x87bf70, 0x87bf90. Destination: the object array's own +0x10 field, written with or ...,0xffffffff (sets all bits when source field is -1 or 0, otherwise leaves unchanged). No vptr write; vptr at object +0x0 is untouched.
+
+Dispatcher confirming the same 0x20 grid (0x7cb3fd and 0x7cb44f):
+  7cb3f9 8b442404       mov eax, dword ptr [esp+4]
+  7cb3fd b950bf8700     mov ecx, 0x87bf50
+  7cb402 3bc1           cmp eax, ecx
+  7cb404 7217           jb 0x7cb41d
+  7cb406 3db0c18700     cmp eax, 0x87c1b0
+  7cb40b 7710           ja 0x7cb41d                   ; reject only va > 0x87c1b0, so 0x87c1b0 is ACCEPTED (inclusive)
+  7cb40d 2bc1           sub eax, ecx
+  7cb40f c1f805         sar eax, 5                     ; index = (va - 0x87bf50) >> 5
+  7cb412 83c01c         add eax, 0x1c                  ; +0x1c field of the 0x20 object
+  7cb415 50             push eax
+  7cb416 e8da250000     call 0x7cd9f5
+The second instance at 7cb44b..7cb46e repeats the same range check and calls 0x7cda56. Both use base 0x87bf50 and stride 0x20, treating 0x87bf50..0x87c1b0 as 20 contiguous objects (the cmp 0x87c1b0 with ja means the bound is inclusive). The dispatcher index is (va - 0x87bf50) >> 5 plus 0x1c, so accepted objects map to indices 0x1c..0x2f = 28..47. Loop A runs to 0x87c1d0 exclusive, publishing exactly the same 20 object addresses 0x87bf50..0x87c1b0; the sentinel 0x19930520 at 0x87c1d0 immediately follows the last object. There is no extra slot and no second structure.
+
+3 Direct cross references from TSV
+
+TSV: _r281_lead/insn.tsv, 1392706 lines, sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e. Format: hexVA, hexbytes, mnemonic, op_str separated by tabs.
+
+Direct references to 0x87bf50:
+  7cb392  b850bf8700  mov eax, 0x87bf50
+  7cb3fd  b950bf8700  mov ecx, 0x87bf50
+  7cb44f  b950bf8700  mov ecx, 0x87bf50
+Direct references to 0x87bf60:
+  7cb3af  ba60bf8700  mov edx, 0x87bf60
+Direct references to 0x87c1b0:
+  7cb406  3db0c18700  cmp eax, 0x87c1b0
+  7cb458  3db0c18700  cmp eax, 0x87c1b0
+Direct references to 0x87c1d0:
+  7cb3a6  3dd0c18700  cmp eax, 0x87c1d0
+  7cc1ab  bbd0c18700  mov ebx, 0x87c1d0
+  7cc1b4  bbd0c18700  mov ebx, 0x87c1d0
+Negative-control string 87bf30 also appears once as a substring of 0x7b4630 call bytes at 7652b0 e87bf30400 call 0x7b4630, which is a byte-pattern coincidence, not a reference to VA 0x87bf30. No TSV line contains 87c1f0.
+
+4 Controls
+
+Positive control: the same function contains a known stride-0x20 loop. Loop A at 7cb3a0 add eax,0x20 with bound 7cb3a6 cmp eax,0x87c1d0 and loop B at 7cb3d7 add edx,0x20 with bound 7cb3db cmp edx,0x87bfc0 are both stride-0x20 loops whose TSV lines are listed in section 3. The dispatcher at 7cb40f sar eax,5 and 7cb412 add eax,0x1c derives an index by dividing the same 0x20 stride, confirming the table is a stride-0x20 object array. All positive controls PASS: the TSV instruction lines at 7cb392, 7cb3a6, 7cb3af, 7cb3db, 7cb3fd, 7cb406, 7cb44f, 7cb458 match the capstone decode from raw bytes instruction for instruction.
+
+Negative control 1: VA 0x87bf30, which is 0x20 bytes before the first base 0x87bf50. Raw bytes 62 6a 65 63 74 40 40 00 94 95 7f 00 00 00 00 00. It is ASCII <object@@ followed by a pointer, not a vptr-initialized 0x20 object, and is not addressed by either loop.
+Negative control 2: VA 0x87c1f0, which is 0x20 bytes after the final bound 0x87c1d0. Raw bytes 80 97 7f 00 7c 97 7f 00 78 97 7f 00 74 97 7f 00, a descending run of pointers 0x007f9780, 0x007f977c, 0x007f9778, 0x007f9774. No TSV line references 0x87c1f0. Both negative controls are outside the loop A range 0x87bf50..0x87c1d0 and loop B range 0x87bf60..0x87bfc0; PASS.
+
+5 Explicit ruling and byte anchors
+
+Ruling H1 one shared object array.
+
+Byte anchors on the disk image (all in .data):
+  anchor 0x87bf50: e0 8b b7 00 = vptr 0x00b78be0, the first dword of object 0; also 01 01 00 00 at +0x0c.
+  anchor 0x87bf60: 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00; first 8 bytes are the tail of object 0, then 00 10 00 00 at +0x18.
+  anchor 0x87bf70: dword +0x0c = 02 00 00 00, dword +0x10 = 01 00 00 00 (object 1).
+  anchor 0x87bf90: dword +0x0c = 02 00 00 00, dword +0x10 = 02 00 00 00 (object 2).
+  anchor 0x87c1b0: all zero, the 20th object slot and dispatcher inclusive upper bound (index 0x2f).
+  anchor 0x87c1d0: 20 05 93 19 = 0x19930520, a CRT sentinel immediately after the last object (0x87c1b0..0x87c1cf), confirming loop A's upper bound is the end of the array, not a new structure. In loop A 0x87c1d0 is only the strict jl upper bound and is never stored as an object handle. The two TSV uses at 7cc1ab and 7cc1b4 (mov ebx,0x87c1d0) are an independent static anchor outside this loop pair, not a 21st array slot.
+
+Loop B is part of the same initialization pass. It is entered by direct fallthrough at 7cb3ab -> 7cb3ad, has no intervening call, shares the same 0x20 stride, and targets +0x10 of objects 0,1,2 of the array whose element addresses loop A has just stored into the runtime pointer table. It is not a distinct structure pass and the two are statically separable only as phases of one pass (phase 1 publish object pointers, phase 2 mark a field in the first three objects). No runtime values were inferred.
+
+Loop B source detail: ecx is only 0,1,2, so esi = ecx >> 5 is always 0 and the source row is always dword [0xb78a80]; eax = ecx and 0x1f gives 0,1,2, multiplied by 9 yields row offsets 0x00, 0x24, 0x48. A source dword equal to -1 or 0 marks the corresponding object's +0x10 field as -1. The on-disk +0x10 values 0,1,2 (objects 0,1,2) match this field being an index/id, which would not hold if 0x87bf60/80/a0 were a separate array.
+
+Statistics: exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476; TSV sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e; TSV lines 1392706; direct xref hits 10; loop A slots 20; loop B slots 3; dispatcher slots 20 inclusive (indices 0x1c..0x2f).
+
+Task id: R300-CARD-A-LOOPS
+Actual turns: 34 (includes cross-family audit reconciliation).

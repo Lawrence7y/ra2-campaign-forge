@@ -1,0 +1,33 @@
+# R239-AUDIT 只读审计：对下列 12 条 R239 主会话结论逐条判 TRUE / PARTIAL / FALSE
+
+你只做只读核验，不得修改/创建仓库任何文件（可以把临时脚本写到 /tmp）。
+环境：t628 Linux x86_64，python3 + pefile + capstone 可用。
+目标：/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+      期望 sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，大小 4825360。
+若 sha256 不符，先报告不符。
+
+## 口径（与主会话一致，请照此实现，不要自创）
+- COL：0x18 字节，DWORD signature=0、offset(+4)、cdOffset(+8)、pTypeDescriptor(+0xc)、pClassDescriptor(+0x10)；pTypeDescriptor 指向的结构 +8 处是 .?A 开头的 mangled 名。
+- CHD：signature=0、attributes(+4)、numBaseClasses(+8)、pBaseClassArray(+0xc)。
+- 虚表 v：.rdata/.data 中的地址 v，满足 DWORD(v-4)==该 COL 地址，且 DWORD(v) 是 .text 内地址，连续 .text 地址 dword 个数即长度。
+- 「自有记录块」口径：S = {该 TD 全部 COL 地址} ∪ {该 TD 的 pBaseClassArray 各槽的 BCD 地址值}；
+  从 q = pBaseClassArray-0x18 起地址递减，只要 q 属于 S 就继续，否则停止。块长 = 走过 0x18 的个数。
+
+## 待判结论
+A1 COL 记录总数 1214；其中 pTypeDescriptor 名字以 .?A 开头的 1214 条；有 primary COL（offset==0）的 TD 954 个。
+A2 1214 条 COL 对应的不同 mangled 名恰好 954 个，且没有两个 TD 共用同一个 mangled 名。
+A3 每个 .rdata/.data 内留有一个 dword 槽，其值等于某个 COL 地址：这样的槽位共 1218 个。
+A4 218 个槽里有 4 个不是虚表标记：它们位于 .data 的 0x876ffc/0x87700c/0x87b178/0x87b188，值都是 0x800040（DropPodLocomotionClass 的 ILocomotion COL），且其后一 dword 恒为 0x010000c0 而非常规虚表。
+A5 其余 1214 个槽恰好满足「紧接其后 4 字节处是一个合法虚表（长度>=1）」。
+A6 按上面的块口径，954 个 TD 的自有记录块长度直方图为 {0:236, 1:401, 2:214, 3:25, 4:66, 5:6, 6:1, 7:1, 11:1, 13:2, 14:1}，合计 954。
+A7 块长为 0 的 236 个 TD 全部是只有 1 条 COL 的 TD；这 236 个的停止点 q（=pBaseClassArray-0x18）里，30 个是另一个 TD 的 COL 记录，206 个不是 COL 记录。
+A8 那 206 个停止点处 DWORD[q] 都落在 .rdata/.data，并且该值指向的结构 +8 处的名字不以 .?A 开头（因此不是合法 TypeDescriptor）。请给出反例个数。
+A9 若把停止判据换成「q 是任意一条合法 BCD 记录（pTD 指向 .?A 名、ncont<=64、mdisp<=0x40000、pdisp==0xffffffff）」，则 954 个 TD 的向下行走没有任何一个越过 40 条（即不会失控）。
+A10 单 COL 的 TD 共 860 个，其中 236 个块长为 0。
+A11 主会话测得的「954 个 TD 中只有 11 个能由构造器的直接 E8 调用点回溯出分配大小字面量」——请独立复测这个数，说明你的口径与结果。
+A12 1214 条 COL 中，没有一条是「在 .rdata/.data 里完全找不到值为它自身的 dword 槽」的（即每个 COL 都至少被一个 dword 槽引用）。
+
+## 输出
+把判词写到 /home/t628/projects/ra2-campaign-forge/_r239_r17/audit/VERDICT.md，
+每条给 TRUE/PARTIAL/FALSE + 你实测的数字 + 与你口径的差异说明。
+数字必须是真算的；算不出写 未取得，禁止估计。最多 50 轮内一次到位，不要逐条命令磨预算。

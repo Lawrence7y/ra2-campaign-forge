@@ -1,0 +1,132 @@
+R323I CARD B EVIDENCE
+classification rule: W iff global appears as destination operand of a store/modify mnemonic (mov,or,and,xor,add,sub,adc,sbb,inc,dec,neg,not,xchg); cmp and test are always R; push [global] is R; any other appearance is R. Pointer-like constants anywhere in bytes are not decoded references; decoded operands must be exact [0xVA] tokens.
+body definition: strict ret-bounded body = maximal consecutive TSV rows ending at a ret/retf instruction, starting immediately after the previous ret/retf (or at first row). No fallthrough, call-target or exception-edge merging. BODY_CAP=10000
+dataflow trace: conservative same-register/same-stack-slot no-overwrite. Seed when an instruction loads a low global value into a register or stack slot (W instruction with explicit destination register/slot, or mov reg,[low]); cmp/test never overwrite. A chain is FLOW only if the same un-overwritten register/slot is later used by (a) the facility read instruction or (b) an argument register/slot of a call in the same body. Any other write to that register/slot kills the seed. push [facility] has no dependent register; mov ecx,[facility] has no seed => NO_FLOW unless ecx is already seeded and is used as the destination? (it is overwritten by the load, so no flow).
+
+TSV_TOTAL_ROWS 1392706
+TSV_COLUMNS addr/bytes/mnemonic/operands
+
+SECTION 1: exact decoded operand references
+count 18
+REF 7cd65b bytes=ff0514cb8700 mnem=inc ops=dword ptr [0x87cb14] global=0087cb14 cat=LOW rw=W
+REF 7d4892 bytes=ff35a0cb8700 mnem=push ops=dword ptr [0x87cba0] global=0087cba0 cat=FAC rw=R
+REF 7d48a9 bytes=ff35a0cb8700 mnem=push ops=dword ptr [0x87cba0] global=0087cba0 cat=FAC rw=R
+REF 7d48de bytes=8b0da4cb8700 mnem=mov ops=ecx, dword ptr [0x87cba4] global=0087cba4 cat=FAC rw=R
+REF 7d4b96 bytes=8b0da4cb8700 mnem=mov ops=ecx, dword ptr [0x87cba4] global=0087cba4 cat=FAC rw=R
+REF 7d4d3a bytes=830d08cb8700ff mnem=or ops=dword ptr [0x87cb08], 0xffffffff global=0087cb08 cat=LOW rw=W
+REF 7d4ff2 bytes=3b0508cb8700 mnem=cmp ops=eax, dword ptr [0x87cb08] global=0087cb08 cat=LOW rw=R
+REF 7d5106 bytes=a10ccb8700 mnem=mov ops=eax, dword ptr [0x87cb0c] global=0087cb0c cat=LOW rw=R
+REF 7d515e bytes=3b0500cb8700 mnem=cmp ops=eax, dword ptr [0x87cb00] global=0087cb00 cat=LOW rw=R
+REF 7d516d bytes=3b0510cb8700 mnem=cmp ops=eax, dword ptr [0x87cb10] global=0087cb10 cat=LOW rw=R
+REF 7d5258 bytes=a300cb8700 mnem=mov ops=dword ptr [0x87cb00], eax global=0087cb00 cat=LOW rw=W
+REF 7d5262 bytes=890d0ccb8700 mnem=mov ops=dword ptr [0x87cb0c], ecx global=0087cb0c cat=LOW rw=W
+REF 7d5283 bytes=a310cb8700 mnem=mov ops=dword ptr [0x87cb10], eax global=0087cb10 cat=LOW rw=W
+REF 7d5290 bytes=a310cb8700 mnem=mov ops=dword ptr [0x87cb10], eax global=0087cb10 cat=LOW rw=W
+REF 7d52a3 bytes=a310cb8700 mnem=mov ops=dword ptr [0x87cb10], eax global=0087cb10 cat=LOW rw=W
+REF 7d52a8 bytes=890d0ccb8700 mnem=mov ops=dword ptr [0x87cb0c], ecx global=0087cb0c cat=LOW rw=W
+REF 7d52ae bytes=891d08cb8700 mnem=mov ops=dword ptr [0x87cb08], ebx global=0087cb08 cat=LOW rw=W
+REF 7d5a32 bytes=8b0da4cb8700 mnem=mov ops=ecx, dword ptr [0x87cba4] global=0087cba4 cat=FAC rw=R
+
+SECTION 2: strict ret-bounded bodies
+BODY_TOTAL 31082 BODY_CAP_HIT YES
+BODIES_WITH_LOW_OR_FAC_REFS 7
+BODY 30416 bounds=7cd65b..7cd661 low=True fac=False
+  BREF 7cd65b ff0514cb8700 inc dword ptr [0x87cb14] global=0087cb14 rw=W
+BODY 30647 bounds=7d482c..7d4974 low=False fac=True
+  BREF 7d4892 ff35a0cb8700 push dword ptr [0x87cba0] global=0087cba0 rw=R
+  BREF 7d48a9 ff35a0cb8700 push dword ptr [0x87cba0] global=0087cba0 rw=R
+  BREF 7d48de 8b0da4cb8700 mov ecx, dword ptr [0x87cba4] global=0087cba4 rw=R
+BODY 30650 bounds=7d4b92..7d4bce low=False fac=True
+  BREF 7d4b96 8b0da4cb8700 mov ecx, dword ptr [0x87cba4] global=0087cba4 rw=R
+BODY 30659 bounds=7d4d24..7d4faa low=True fac=False
+  BREF 7d4d3a 830d08cb8700ff or dword ptr [0x87cb08], 0xffffffff global=0087cb08 rw=W
+BODY 30661 bounds=7d4fcc..7d512f low=True fac=False
+  BREF 7d4ff2 3b0508cb8700 cmp eax, dword ptr [0x87cb08] global=0087cb08 rw=R
+  BREF 7d5106 a10ccb8700 mov eax, dword ptr [0x87cb0c] global=0087cb0c rw=R
+BODY 30662 bounds=7d5130..7d52b7 low=True fac=False
+  BREF 7d515e 3b0500cb8700 cmp eax, dword ptr [0x87cb00] global=0087cb00 rw=R
+  BREF 7d516d 3b0510cb8700 cmp eax, dword ptr [0x87cb10] global=0087cb10 rw=R
+  BREF 7d5258 a300cb8700 mov dword ptr [0x87cb00], eax global=0087cb00 rw=W
+  BREF 7d5262 890d0ccb8700 mov dword ptr [0x87cb0c], ecx global=0087cb0c rw=W
+  BREF 7d5283 a310cb8700 mov dword ptr [0x87cb10], eax global=0087cb10 rw=W
+  BREF 7d5290 a310cb8700 mov dword ptr [0x87cb10], eax global=0087cb10 rw=W
+  BREF 7d52a3 a310cb8700 mov dword ptr [0x87cb10], eax global=0087cb10 rw=W
+  BREF 7d52a8 890d0ccb8700 mov dword ptr [0x87cb0c], ecx global=0087cb0c rw=W
+  BREF 7d52ae 891d08cb8700 mov dword ptr [0x87cb08], ebx global=0087cb08 rw=W
+BODY 30675 bounds=7d5a2e..7d5a67 low=False fac=True
+  BREF 7d5a32 8b0da4cb8700 mov ecx, dword ptr [0x87cba4] global=0087cba4 rw=R
+BODIES_WITH_BOTH 0
+
+SECTION 3: no-overwrite dataflow trace for both-category bodies
+
+SECTION 4: symbols.json exact and nearby (0x400) hits
+SYM_VA_FIELDS 16105
+SYMADDR 007cd65b exact=0 nearby=0
+SYMADDR 007d482c exact=0 nearby=0
+SYMADDR 007d4892 exact=0 nearby=0
+SYMADDR 007d48a9 exact=0 nearby=0
+SYMADDR 007d48de exact=0 nearby=0
+SYMADDR 007d4b92 exact=0 nearby=0
+SYMADDR 007d4b96 exact=0 nearby=0
+SYMADDR 007d4d24 exact=0 nearby=0
+SYMADDR 007d4d3a exact=0 nearby=0
+SYMADDR 007d4fcc exact=0 nearby=0
+SYMADDR 007d4ff2 exact=0 nearby=0
+SYMADDR 007d5106 exact=0 nearby=0
+SYMADDR 007d5130 exact=0 nearby=0
+SYMADDR 007d515e exact=0 nearby=0
+SYMADDR 007d516d exact=0 nearby=0
+SYMADDR 007d5258 exact=0 nearby=0
+SYMADDR 007d5262 exact=0 nearby=0
+SYMADDR 007d5283 exact=0 nearby=0
+SYMADDR 007d5290 exact=0 nearby=0
+SYMADDR 007d52a3 exact=0 nearby=0
+SYMADDR 007d52a8 exact=0 nearby=0
+SYMADDR 007d52ae exact=0 nearby=0
+SYMADDR 007d5a2e exact=0 nearby=0
+SYMADDR 007d5a32 exact=0 nearby=0
+SYMADDR 0087cb00 exact=0 nearby=0
+SYMADDR 0087cb08 exact=0 nearby=0
+SYMADDR 0087cb0c exact=0 nearby=0
+SYMADDR 0087cb10 exact=0 nearby=0
+SYMADDR 0087cb14 exact=0 nearby=0
+SYMADDR 0087cb90 exact=0 nearby=0
+SYMADDR 0087cba0 exact=0 nearby=0
+SYMADDR 0087cba1 exact=0 nearby=0
+SYMADDR 0087cba4 exact=0 nearby=0
+
+SECTION 5: PE byte verification
+BYTE_CITED 18 MATCHED 18 MISMATCHED 0
+GLOBAL 0087cb00 section=.data offset=0x47cb00 raw_dword=00000000 around8=0000000000000000
+GLOBAL 0087cb08 section=.data offset=0x47cb08 raw_dword=ffffffff around8=00000000ffffffff
+GLOBAL 0087cb0c section=.data offset=0x47cb0c raw_dword=00000000 around8=ffffffff00000000
+GLOBAL 0087cb10 section=.data offset=0x47cb10 raw_dword=00000000 around8=0000000000000000
+GLOBAL 0087cb14 section=.data offset=0x47cb14 raw_dword=01000000 around8=0000000001000000
+GLOBAL 0087cba0 section=.data offset=0x47cba0 raw_dword=78000000 around8=0700000078000000
+GLOBAL 0087cba4 section=.data offset=0x47cba4 raw_dword=0a000000 around8=780000000a000000
+
+SECTION 6: controls
+POSCTRL 7cd65b bytes=ff0514cb8700 expected=inc dword ptr [0x87cb14] status=PASS tsv_ops=dword ptr [0x87cb14]
+POSCTRL 7d4d3a bytes=830d08cb8700ff expected=or dword ptr [0x87cb08], 0xffffffff status=PASS tsv_ops=dword ptr [0x87cb08], 0xffffffff
+POSCTRL 7d4ff2 bytes=3b0508cb8700 expected=cmp eax, dword ptr [0x87cb08] status=PASS tsv_ops=eax, dword ptr [0x87cb08]
+POSCTRL 7d5106 bytes=a10ccb8700 expected=mov eax, dword ptr [0x87cb0c] status=PASS tsv_ops=eax, dword ptr [0x87cb0c]
+POSCTRL 7d515e bytes=3b0500cb8700 expected=cmp eax, dword ptr [0x87cb00] status=PASS tsv_ops=eax, dword ptr [0x87cb00]
+POSCTRL 7d516d bytes=3b0510cb8700 expected=cmp eax, dword ptr [0x87cb10] status=PASS tsv_ops=eax, dword ptr [0x87cb10]
+POSCTRL 7d4892 bytes=ff35a0cb8700 expected=push dword ptr [0x87cba0] status=PASS tsv_ops=dword ptr [0x87cba0]
+POSCTRL 7d48a9 bytes=ff35a0cb8700 expected=push drow ptr [0x87cba0] status=PASS tsv_ops=dword ptr [0x87cba0]
+POSCTRL 7d48de bytes=8b0da4cb8700 expected=mov ecx, dword ptr [0x87cba4] status=PASS tsv_ops=ecx, dword ptr [0x87cba4]
+POSCTRL 7d4b96 bytes=8b0da4cb8700 expected=mov ecx, dword ptr [0x87cba4] status=PASS tsv_ops=ecx, dword ptr [0x87cba4]
+POSCTRL 7d5a32 bytes=8b0da4cb8700 expected=mov ecx, dword ptr [0x87cba4] status=PASS tsv_ops=ecx, dword ptr [0x87cba4]
+NEGCTRL_A global=0087cb90 decoded_refs=0 le32_occurrences_initialized=0 status=PASS
+NEGCTRL_B global=0087cba1 decoded_refs=0 status=PASS
+CONTROL_TOTAL 13 PASS 13 FAIL 0
+
+SECTION 7: hashes and verdict
+HASH_TSV 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+HASH_PE 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+HASH_SYMBOLS 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+HASH_SCRIPT efbeba3365063f5170bb4da876171c2b7796dee2703797ed2f4c03c0e2ec658a
+TSV_ROWS 1392706
+VERDICT H2 no FLOW body; both_category_bodies=0
+REPORT_CR_COUNT 0
+REPORT_BACKTICK_COUNT 0

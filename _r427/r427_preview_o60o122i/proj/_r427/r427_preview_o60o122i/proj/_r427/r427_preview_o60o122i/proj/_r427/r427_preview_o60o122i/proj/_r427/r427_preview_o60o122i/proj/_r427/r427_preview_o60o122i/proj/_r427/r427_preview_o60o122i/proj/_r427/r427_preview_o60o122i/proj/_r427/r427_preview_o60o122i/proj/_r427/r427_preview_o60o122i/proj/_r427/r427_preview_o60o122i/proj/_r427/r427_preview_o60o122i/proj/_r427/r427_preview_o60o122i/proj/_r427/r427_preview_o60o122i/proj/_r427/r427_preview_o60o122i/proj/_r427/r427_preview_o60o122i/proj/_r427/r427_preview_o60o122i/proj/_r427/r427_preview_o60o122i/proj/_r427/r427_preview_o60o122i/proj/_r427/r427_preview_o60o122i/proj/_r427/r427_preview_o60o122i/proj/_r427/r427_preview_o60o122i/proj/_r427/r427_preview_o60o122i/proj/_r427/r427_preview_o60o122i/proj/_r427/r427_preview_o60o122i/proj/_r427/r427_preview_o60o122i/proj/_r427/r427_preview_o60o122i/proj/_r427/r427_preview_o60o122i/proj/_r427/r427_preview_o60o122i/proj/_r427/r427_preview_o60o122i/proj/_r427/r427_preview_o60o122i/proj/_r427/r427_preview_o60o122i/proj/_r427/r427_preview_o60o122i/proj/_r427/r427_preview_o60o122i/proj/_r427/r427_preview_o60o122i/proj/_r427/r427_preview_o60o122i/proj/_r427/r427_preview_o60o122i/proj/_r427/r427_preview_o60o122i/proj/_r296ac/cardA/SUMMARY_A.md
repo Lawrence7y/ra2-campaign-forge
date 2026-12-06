@@ -1,0 +1,54 @@
+S296AC Card A summary
+verdict=H2
+task=third vtable slot0 body shape and decoded direct callers
+
+decision_counts
+third_body_shape_matches=False
+blitter_control_shape_matches=True
+rleblitter_control_shape_matches=True
+direct_e8_calls_0x49ee10=0
+direct_e8_calls_0x499cc0=0
+direct_e8_calls_0x499da0=0
+fake_direct_e8_calls_0x49ee11=0
+fake_direct_e8_calls_0x499cc1=0
+c706_store_0x7e5bc4=8
+c706_store_0x7e5b88=58
+c706_store_0x7e5ba0=52
+store_encoding_c706c45b7e00=8
+store_encoding_c706885b7e00=58
+store_encoding_c706a05b7e00=52
+decoded_direct_callers_to_slot0_entries=none
+
+pe_anchors
+anchor=0x49ee10 section=.text offset=0x9ee10 bytes=568bf18b4604c706 plus_one_bytes=8bf18b4604c70624 exact_plus_one_differs=True aligned_bytes=568bf18b4604c706 aligned_plus_one_differs=True
+anchor=0x499cc0 section=.text offset=0x99cc0 bytes=8a442404568bf1a8 plus_one_bytes=442404568bf1a801 exact_plus_one_differs=True aligned_bytes=8a442404568bf1a8 aligned_plus_one_differs=True
+anchor=0x499da0 section=.text offset=0x99da0 bytes=8a442404568bf1a8 plus_one_bytes=442404568bf1a801 exact_plus_one_differs=True aligned_bytes=8a442404568bf1a8 aligned_plus_one_differs=True
+anchor=0x7c8b3d section=.text offset=0x3c8b3d bytes=ff742404e8a20800 plus_one_bytes=742404e8a2080000 exact_plus_one_differs=True aligned_bytes=8bc1c20400ff7424 aligned_plus_one_differs=True
+
+controls
+tsv_hash_match=True
+row_count_match=True
+pe_hash_match=True
+all_fake_call_counts_zero=True
+all_pe_plus_one_controls_differ=True
+all_store_encodings_present=True
+
+hashes_and_counts
+result_payload_sha256=413b07fee5a292e01a3043ecfd92eb95ebd5186ca39206cacabd33b3498791db
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+row_count=1392706
+result_cr_count=0
+result_backtick_count=0
+summary_cr_count=0
+summary_backtick_count=0
+
+turn_budget
+requested_turn_budget=80
+requested_budget_note=requested by dispatch card
+actual_tool_calls_including_this_generation=15
+actual_tool_calls_note=Read TSV header; Write evidence.py; one Bash first run; three Bash audit/inspect runs; parser correction; corrected rerun; parser inspection; two failed correction runs and two logs; analyze_body inspection; shape correction and rerun; final turn-count correction and rerun
+
+result_path=/home/t628/projects/ra2-campaign-forge/_r296ac/cardA/result.txt
+evidence_script_path=/home/t628/projects/ra2-campaign-forge/_r296ac/cardA/evidence.py
+scope_note=direct caller means decoded e8 call in corpus; no runtime indirect dispatch or heap inference

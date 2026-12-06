@@ -1,0 +1,7 @@
+# R367 lead note on Card A classification semantics
+
+Card A verdict H3 (inconclusive majority) is accepted, but the per-record class labels are narrower than the words suggest. Under the card's exact rules, "embedded" requires X within abs(VA-C)<=64 of a recorded col_va AND either a bases-name resolution to that owner or a raw dword xref to X inside that neighborhood. Only 6/88 meet this. "separate" means NOT in any such neighborhood AND at most one raw LE32 xref in the whole file; 39/88 meet it, and their raw xrefs are classified as "ambiguous data" with no structural COL anchor. The remaining 43/88 are inconclusive: 48/88 fall inside a neighborhood (6 embedded plus 42 where neither bases nor xref anchor exists), and 1 more is outside a neighborhood with 2 or more xrefs.
+
+Lead recompute independently verifies all structural counts from disk: 954 mapped-valid, 866 H2-pass, 954 chain-pass, 88 residual, 0 failing-chain; 88/88 residual X satisfy X+12==a recorded td and the dword there equals vftable; 0/88 X are members of any recorded COL set; X in +/-64 neighborhood 48/88; bases-resolves-owner 6/88; X equals any vtable-4 0/88; 94 raw LE32 xrefs total with 0 inside a COL neighborhood. Classification counts 6 embedded, 39 separate, 43 inconclusive. Lead recompute _r367/lead/lead_recompute_cardA.txt 38/38 PASS.
+
+The "separate" label does not prove separate allocation. It only proves the absence of the card's specific neighborhood anchor and at most one raw static xref. No run-time allocation claim is made.

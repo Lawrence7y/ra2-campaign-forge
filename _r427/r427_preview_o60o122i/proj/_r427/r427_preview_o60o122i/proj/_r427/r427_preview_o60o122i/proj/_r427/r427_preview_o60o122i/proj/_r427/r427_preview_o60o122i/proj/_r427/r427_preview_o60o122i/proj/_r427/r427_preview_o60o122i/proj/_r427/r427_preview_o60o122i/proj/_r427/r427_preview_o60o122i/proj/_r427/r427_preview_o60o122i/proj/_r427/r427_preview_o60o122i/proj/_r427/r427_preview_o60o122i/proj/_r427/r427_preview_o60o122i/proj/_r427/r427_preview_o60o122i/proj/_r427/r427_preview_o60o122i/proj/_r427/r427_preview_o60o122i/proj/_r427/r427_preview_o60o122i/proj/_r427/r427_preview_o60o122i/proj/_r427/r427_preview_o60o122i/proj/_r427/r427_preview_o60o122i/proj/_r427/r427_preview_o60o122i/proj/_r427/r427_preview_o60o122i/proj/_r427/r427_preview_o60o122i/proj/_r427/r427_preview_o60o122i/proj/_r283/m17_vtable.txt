@@ -1,0 +1,98 @@
+== T1 0x40be10 destructor ==
+   0040be10 mov      eax, dword ptr [0x87f65c]
+   0040be15 push     ebx
+   0040be16 xor      ebx, ebx
+   0040be18 mov      dword ptr [0x87f658], 0x7e184c
+   0040be22 cmp      eax, ebx
+   0040be24 je       0x40be3d
+   0040be26 cmp      byte ptr [0x87f665], bl
+   0040be2c je       0x40be3d
+   0040be2e push     eax
+   0040be2f call     0x7c8b3d
+   0040be34 add      esp, 4
+   0040be37 mov      dword ptr [0x87f65c], ebx
+   0040be3d mov      byte ptr [0x87f665], bl
+   0040be43 mov      dword ptr [0x87f660], ebx
+   0040be49 pop      ebx
+   0040be4a ret      
+
+== T2 two vtables content (0x7e182c / 0x7e184c) ==
+   [007e182c+00] = 0040c160  sec=.text
+   [007e182c+04] = 0040beb0  sec=.text
+   [007e182c+08] = 0040c030  sec=.text
+   [007e182c+0c] = 0040be50  sec=.text
+   [007e182c+10] = 0040c0e0  sec=.text
+   [007e182c+14] = 0040be80  sec=.text
+   [007e184c+00] = 0040c110  sec=.text
+   [007e184c+04] = 0040beb0  sec=.text
+   [007e184c+08] = 0040bef0  sec=.text
+   [007e184c+0c] = 0040bfa0  sec=.text
+   [007e184c+10] = 0040bfd0  sec=.text
+   [007e184c+14] = 0040c010  sec=.text
+
+== T3 slots resolve to which functions ==
+   vt 007e182c slot0 -> 0x40c160 : push esi | mov esi, ecx | mov eax, dword ptr [esi + 4] | mov dword ptr [esi], 0x7e184c | test eax, eax | je 0x40c187
+   vt 007e182c slot1 -> 0x40beb0 : push ebx | push esi | mov esi, dword ptr [ecx + 8] | push edi | mov edi, dword ptr [esp + 0x10] | cmp esi, dword ptr [edi + 8]
+   vt 007e182c slot2 -> 0x40c030 : push ebx | push ebp | mov ebp, dword ptr [esp + 0xc] | push esi | test ebp, ebp | push edi
+   vt 007e182c slot3 -> 0x40be50 : push ebx | push esi | mov esi, ecx | xor ebx, ebx | mov eax, dword ptr [esi + 4] | mov dword ptr [esi + 0x10], ebx
+   vt 007e182c slot4 -> 0x40c0e0 : mov edx, dword ptr [ecx + 0x10] | xor eax, eax | push esi | test edx, edx | jle 0x40c0ff | mov esi, dword ptr [esp + 8]
+   vt 007e184c slot0 -> 0x40c110 : push esi | mov esi, ecx | mov eax, dword ptr [esi + 4] | mov dword ptr [esi], 0x7e184c | test eax, eax | je 0x40c137
+   vt 007e184c slot1 -> 0x40beb0 : push ebx | push esi | mov esi, dword ptr [ecx + 8] | push edi | mov edi, dword ptr [esp + 0x10] | cmp esi, dword ptr [edi + 8]
+   vt 007e184c slot2 -> 0x40bef0 : push ebx | push ebp | mov ebp, dword ptr [esp + 0xc] | push esi | test ebp, ebp | push edi
+   vt 007e184c slot3 -> 0x40bfa0 : push ebx | push esi | mov esi, ecx | xor ebx, ebx | mov eax, dword ptr [esi + 4] | cmp eax, ebx
+   vt 007e184c slot4 -> 0x40bfd0 : mov al, byte ptr [ecx + 0xc] | push esi | test al, al | jne 0x40bfde | xor eax, eax | pop esi
+
+== T4 the 42 registration blocks: shape of first and last ==
+   indirect call sites (42): ['0x5321b1', '0x53221e', '0x53228b'] ... ['0x53326f', '0x5332e3', '0x533357']
+   first block:
+     00532150 mov      al, byte ptr [0xa8b8b4]
+     00532155 sub      esp, 0x10
+     00532158 push     ebx
+     00532159 xor      ebx, ebx
+     0053215b cmp      al, bl
+     0053215d push     esi
+     0053215e je       0x53223d
+     00532164 push     4
+     00532166 call     0x7c8e17
+     0053216b add      esp, 4
+     0053216e cmp      eax, ebx
+     00532170 je       0x53217c
+     00532172 mov      dword ptr [eax], 0x7ebe14
+     00532178 mov      esi, eax
+     0053217a jmp      0x53217e
+     0053217c xor      esi, esi
+     0053217e mov      eax, dword ptr [0x87f660]
+     00532183 mov      ecx, dword ptr [0x87f668]
+     00532189 cmp      ecx, eax
+     0053218b jl       0x5321b8
+     0053218d cmp      byte ptr [0x87f665], bl
+     00532193 jne      0x532199
+     00532195 cmp      eax, ebx
+     00532197 jne      0x5321d0
+     00532199 mov      ecx, dword ptr [0x87f66c]
+     0053219f cmp      ecx, ebx
+     005321a1 jle      0x5321d0
+     005321a3 add      ecx, eax
+     005321a5 mov      eax, dword ptr [0x87f658]
+     005321aa push     ebx
+     005321ab push     ecx
+     005321ac mov      ecx, 0x87f658
+     005321b1 call     dword ptr [eax + 8]
+     005321b4 test     al, al
+     005321b6 je       0x5321d0
+
+== T5 objects registered (immediates stored into [eax]) ==
+   registered type tags: 42, uniq 38
+   first 10: [('0x532172', '0x7ebe14'), ('0x5321de', '0x7ebdec'), ('0x53224b', '0x7ebdc4'), ('0x5322b8', '0x7ebd9c'), ('0x532325', '0x7ebd74'), ('0x532392', '0x7ebd4c'), ('0x5323ff', '0x7ebd24'), ('0x53246c', '0x7ebcfc'), ('0x5324d9', '0x7ebcd4'), ('0x532546', '0x7ebcac')]
+
+== CTRL ==
+PASS P1 dtor 0x40be10 sets vtable 0x7e184c at 0x40be18
+PASS P2 dtor zeroes 0x87f65c/0x87f665/0x87f660 but NOT 0x87f668 (count survives)  [('0x40be10', 'eax, dword ptr [0x87f65c]'), ('0x40be18', 'dword ptr [0x87f658], 0x7e184c'), ('0x40be26', 'byte ptr [0x87f665], bl'), ('0x40be37', 'dword ptr [0x87f65c], ebx'), ('0x40be3d', 'byte ptr [0x87f665], bl'), ('0x40be43', 'dword ptr [0x87f660], ebx')]
+PASS P3 ctor 0x40bdca sets vtable 0x7e182c
+PASS P4 42 indirect call sites in 0x532150  got=42 exp=42
+PASS P5 42 registrations, 38 distinct type tags, only dup = 0x7eb84c x5  (42, 38, {'0x7eb84c': 5})
+PASS P5b the 5 shared-tag registrations are the last five blocks (0x5331xx..0x5333xx)  ['0x533147', '0x5331bb', '0x53322f', '0x5332a3', '0x533317']
+PASS N1 0x7e182c != 0x7e184c
+PASS N2 vtable slot0 differs between the two vtables  ('0x40c160', '0x40c110')
+
+TOTAL 8 PASS 8 FAIL 0

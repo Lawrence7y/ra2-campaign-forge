@@ -1,0 +1,70 @@
+=== 复核审计 A8 的说法：+0x1000 只有 3 个真实写点？逐个打印我测到的 39 条中的代表站点原始指令 ===
+  40c6f2  dd 1d 20 f7 87 00      fstp   QWORD PTR ds:0x87f720                  
+  40c60c  dd 1d 28 f7 87 00      fstp   QWORD PTR ds:0x87f728                  
+  40c5ec  dd 1d 30 f7 87 00      fstp   QWORD PTR ds:0x87f730                  
+  40c76f  a3 38 f7 87 00         mov    ds:0x87f738,eax                        
+  40c774  a3 3c f7 87 00         mov    ds:0x87f73c,eax                        
+  40c765  c7 05 40 f7 87 00 00   mov    DWORD PTR ds:0x87f740,0x0              
+  40c720  a3 44 f7 87 00         mov    ds:0x87f744,eax                        
+  40c5cc  dd 1d 48 f7 87 00      fstp   QWORD PTR ds:0x87f748                  
+  40c5e6  dc 35 48 f7 87 00      fdiv   QWORD PTR ds:0x87f748                  
+  40c7bd  c7 05 50 f7 87 00 bc   mov    DWORD PTR ds:0x87f750,0x7e18bc         
+  40c7e8  c7 05 50 f7 87 00 dc   mov    DWORD PTR ds:0x87f750,0x7e18dc         
+  543845  8b 15 50 f7 87 00      mov    edx,DWORD PTR ds:0x87f750              
+  543850  b9 50 f7 87 00         mov    ecx,0x87f750                           
+
+=== 复核审计 A6：0x406f70 的第二道门（0x406f7c..0x406f87）===
+  406f70  a1 5c e7 87 00         mov    eax,ds:0x87e75c                        
+  406f75  83 ec 08               sub    esp,0x8                                
+  406f78  85 c0                  test   eax,eax                                
+  406f7a  75 71                  jne    0x406fed                               
+  406f7c  a1 28 e7 87 00         mov    eax,ds:0x87e728                        
+  406f81  85 c0                  test   eax,eax                                
+  406f83  74 68                  je     0x406fed                               
+  406f85  56                     push   esi                                    
+  406f86  57                     push   edi                                    
+  406f87  c7 05 5c e7 87 00 01   mov    DWORD PTR ds:0x87e75c,0x1              
+  406f91  e8 1a 24 00 00         call   0x4093b0                               
+
+=== 复核审计 A5：0x87e738 的 8 个写点（含 0x4795c2 / 0x530ce1）===
+  406da0  8b 0d 38 e7 87 00      mov    ecx,DWORD PTR ds:0x87e738              
+  406db0  89 35 38 e7 87 00      mov    DWORD PTR ds:0x87e738,esi              
+  479267  a1 38 e7 87 00         mov    eax,ds:0x87e738                        
+  47927e  8b 0d 38 e7 87 00      mov    ecx,DWORD PTR ds:0x87e738              
+  479291  89 2d 38 e7 87 00      mov    DWORD PTR ds:0x87e738,ebp              
+  479590  a3 38 e7 87 00         mov    ds:0x87e738,eax                        
+  4795bb  a3 38 e7 87 00         mov    ds:0x87e738,eax                        
+  4795c2  89 2d 38 e7 87 00      mov    DWORD PTR ds:0x87e738,ebp              
+  530c70  a3 38 e7 87 00         mov    ds:0x87e738,eax                        
+  530cda  a3 38 e7 87 00         mov    ds:0x87e738,eax                        
+  530ce1  89 2d 38 e7 87 00      mov    DWORD PTR ds:0x87e738,ebp              
+
+=== 复核审计「0x47951c / 0x479597 / 0x530c77 不是入口」===
+  0x479514 prev=479511 ret    0x4                    
+  0x47951c prev=47951a jmp    0x4794f9               
+  0x479597 prev=479595 jmp    0x4795c8               
+  0x4795c2 prev=4795c0 jmp    0x4795c8               
+  0x530c09 prev=530c08 ret                           
+  0x530c77 prev=530c75 jmp    0x530ce7               
+  0x530ce1 prev=530cdf jmp    0x530ce7               
+
+=== objdump 独立复核：0x40c760 附近与宿主函数归属 ===
+  40c760:	b8 80 00 00 00       	mov    eax,0x80
+  40c765:	c7 05 40 f7 87 00 00 	mov    DWORD PTR ds:0x87f740,0x0
+  40c76c:	00 00 00
+  40c76f:	a3 38 f7 87 00       	mov    ds:0x87f738,eax
+  40c774:	a3 3c f7 87 00       	mov    ds:0x87f73c,eax
+  40c779:	c3                   	ret
+  40c77a:	90                   	nop
+  40c77b:	90                   	nop
+  40c77c:	90                   	nop
+  40c77d:	90                   	nop
+  40c77e:	90                   	nop
+  40c77f:	90                   	nop
+  40c780:	33 c0                	xor    eax,eax
+  40c782:	a3 e0 f6 87 00       	mov    ds:0x87f6e0,eax
+  40c787:	a3 e4 f6 87 00       	mov    ds:0x87f6e4,eax
+  40c78c:	a3                   	.byte 0xa3
+  40c78d:	e8                   	.byte 0xe8
+  40c78e:	f6                   	.byte 0xf6
+  40c78f:	87                   	.byte 0x87

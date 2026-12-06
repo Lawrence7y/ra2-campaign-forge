@@ -1,0 +1,49 @@
+== L1: dword map 0x7e1fc0..0x7e2020, marking COL pointers ==
+  7e1fc0 00000000
+  7e1fc4 404e0000
+  7e1fc8 a2529d39
+  7e1fcc 3f91df46
+  7e1fd0 007fb178  <== COL of vtbl@7e1fd4
+  7e1fd4 00410590
+  7e1fd8 007fb190  <== COL of vtbl@7e1fdc
+  7e1fdc 00410580
+  7e1fe0 007fb1a8  <== COL of vtbl@7e1fe4
+  7e1fe4 004105e0
+  7e1fe8 004105f0
+  7e1fec 00410600
+  7e1ff0 00410210
+  7e1ff4 00410220
+  7e1ff8 00410230
+  7e1ffc 007fb210  <== COL of vtbl@7e2000
+  7e2000 00410260
+  7e2004 00410300
+  7e2008 00410310
+  7e200c 004c9150
+  7e2010 00410450
+  7e2014 004c9150
+  7e2018 004c9150
+  7e201c 004103e0
+  7e2020 00410c30
+== L2: per-view true extent = [vtbl .. next COL pointer) ==
+  COL pointer positions: ['0x7e1fd0', '0x7e1fd8', '0x7e1fe0', '0x7e1ffc']
+  view @7e1fd4  extent=1 slots  slots=['0x410590']
+  view @7e1fdc  extent=1 slots  slots=['0x410580']
+  view @7e1fe4  extent=6 slots  slots=['0x4105e0', '0x4105f0', '0x410600', '0x410210', '0x410220', '0x410230']
+  view @7e2000  extent=16 slots  slots=['0x410260', '0x410300', '0x410310', '0x4c9150', '0x410450', '0x4c9150', '0x4c9150', '0x4103e0', '0x410c30', '0x410470', '0x410480', '0x4c9150', '0x4c9150', '0x410be0', '0x410490', '0x4104a0']
+PASS L1-colbefore :: each view is preceded by its own COL pointer
+PASS L2-view12-1slot :: views 12 and 8 have exactly 1 slot each
+  => CORRECTION: view 12 (INoticeSource) has a 1-slot table (0x410590, ret 4),
+     view 8 (INoticeSink) has 0 real slots, view 4 has 3+ (thunks then QueryInterface),
+     view 0 carries the whole AbstractTypeClass interface. Earlier "first 9 slots" per view
+     was an overrun into the adjacent table and is retracted here.
+== L3: same layout check on the derived CampaignClass tables ==
+  7e49fc -4 = 7fc880 (vtbl@7e49fc)
+  7e4a04 -4 = 7fc898 (vtbl@7e4a04)
+  7e4a0c -4 = 7fc8b0 (vtbl@7e4a0c)
+  7e4a28 -4 = 7fc920 (vtbl@7e4a28)
+PASS L3-cols :: all four have their own COL
+== L4: view-0 real extent (walk to the .rdata data that is not a .text pointer) ==
+  walked 62 dwords, terminator=0x411590
+PASS L4-view0 :: view 0 has 62 dwords before the next COL
+
+SELFTEST PASS=4 FAIL=0

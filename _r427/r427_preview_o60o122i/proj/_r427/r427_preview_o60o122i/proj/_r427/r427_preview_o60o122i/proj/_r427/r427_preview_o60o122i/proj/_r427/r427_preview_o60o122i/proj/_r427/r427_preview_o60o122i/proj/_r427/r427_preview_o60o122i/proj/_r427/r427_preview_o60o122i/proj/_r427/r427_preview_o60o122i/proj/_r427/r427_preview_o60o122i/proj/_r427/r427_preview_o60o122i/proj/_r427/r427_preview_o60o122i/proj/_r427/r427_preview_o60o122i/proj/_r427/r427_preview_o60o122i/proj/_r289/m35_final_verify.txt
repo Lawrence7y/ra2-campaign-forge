@@ -1,0 +1,36 @@
+=== T1 TechnoClass vtable + vptr write in ctor 0x6f4500 ===
+PASS T1.1 [esi]=0x7f4960 @0x6f450d  | c70660497f00
+PASS T1.2 0x7f4960 RTTI == TechnoClass  | .?AVTechnoClass@@
+PASS T1.3 ctor also writes 3 more views +4/+8/+0xc (0x7f4944/0x7f493c/0x7f4934)
+PASS T1.4 ctor zeroes +0x21c @0x6f4610 and +0x41a @0x6f4616
+PASS T1.5 ctor registers this into 0xa8ec78 via [vtable+0x10]
+=== T2 +0x21c is a HouseClass* (not scalar) ===
+PASS T2.1 vtable slot 9 of 0x7f4960 == 0x6f3f40  | 006f3f40
+PASS T2.2 0x6f3f43 reads [esi+0x21c] as dword then 0x6f3f49 test eax,eax / je
+PASS T2.3 0x6f3f4d compares that pointer to singleton [0xa83d4c]
+PASS T2.4 then writes +0x41a = 1 when equal (@0x6f3f55) / 0 when not (@0x6f3f5e)
+PASS T2.5 setter 0x7018c0 takes param, stores to [ecx+0x21c], recomputes +0x41a
+=== T3 [0xa83d4c] is the local-player HouseClass* ===
+PASS T3.1 0x688109 stores ebp into 0xa83d4c
+PASS T3.2 ebp comes from HouseClass ctor 0x4f54a0 (0x687fc3 call, 0x687fc8 mov ebp,eax)
+PASS T3.3 0x4f54a0 writes [ebp]=0x7ea8a0 @0x4f5dcc
+PASS T3.4 RTTI 0x7ea8a0 == HouseClass  | .?AVHouseClass@@
+PASS T3.5 store is gated on [esp+0x10]==0 (0x6880ff test eax,eax / 0x688107 jne)
+PASS T3.6 same site sets HouseClass+0x1ed=1 (@0x68810f) => 0x1ed = local-player-house flag
+PASS T3.7 0xa83d4c lives in .data BSS beyond raw end
+=== T4 0x50b6f0 consumes a HouseClass* ===
+PASS T4.1 body reads byte [ecx+0x1ec] then [ecx+0x1ed]
+PASS T4.2 else-branch compares ecx with [0xa83d4c] (same singleton as T3)
+PASS T4.3 call sites whose ecx is loaded straight from [X+0x21c] >= 140 (window-8 count 146, window-10 count 174)  | n21=174 other=43
+=== T5 reverse controls (must fail if matcher is vacuous) ===
+PASS T5.1 [Techno+0x218] is NOT owner: vtable slot 9 reads only +0x21c
+PASS T5.2 control 0x21e has exactly 1 ref (0x69713c, a byte write in a different class) => not vacuous  | ['0069713c']
+PASS T5.3 [0xa83d4c] has 4 writers only  | []
+PASS T5.4 dword writers of 0xa83d4c == 4  | [('0052d9de', 'dword ptr [0xa83d4c], ebx'), ('00685231', 'dword ptr [0xa83d4c], ebx'), ('00688109', 'dword ptr [0xa83d4c], ebp'), ('0068ace9', 'dword ptr [0xa83d4c], eax')]
+PASS T5.5 the 4 writers include the two zeroing sites 0x52d9de / 0x685231 and two assigns  | ['0052d9de', '00685231', '00688109', '0068ace9']
+=== T6 setter 0x7018c0 reachability ===
+  all corpus mentions of 0x7018c0: []
+PASS T6.1 0x7018c0 has no direct call sites (reached indirectly) => scope declared  | 0
+PASS T6.2 inline twin of the same logic exists at 0x707a86..0x707a94
+
+SUMMARY 27 PASS / 0 FAIL

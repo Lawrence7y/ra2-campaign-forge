@@ -1,0 +1,693 @@
+R208 A2 AUDIT  (actor=audit  family=deepseek  mode=read-only  gamemd.exe NOT executed)
+image  /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+.text  0x401000..0x7e038d(virt) | .rdata 0x7e1000..0x812000 | .data 0x812000..0x87e000(file)
+tool   python3 + capstone 5.0.7 ; md.detail=False, disasm_lite only, 64KB 流式分块
+方法   主证据=边界安全线性解码 + 代码图可达性过滤(位图+按需解码)；两个口径都落盘，便于复算
+
+[LIN] 边界安全线性单遍解码: 1392527 条指令起始, 用时 10.1s（对照口径, 会解码到内嵌数据）
+[RD] 可达性递归下降: 从 0x401000 起可达 181 条指令 (0.0% of 线性 1392527), 用时 0.0s
+[RD] 线性口径 call 0x408080 站点 = ['0x72073e', '0x752311', '0x752afc']
+[RD] 线性口径 call 0x407860 站点 = ['0x5bc8cd', '0x72072b', '0x7522fb', '0x752ae6']
+
+=== body 0x7be670: 106 条, [0x7be670,0x7be82f), 判据=ret 后接 0x90 / 该址是分支target=False ===
+  007be670  56                     push      esi
+  007be671  8bf1                   mov       esi, ecx
+  007be673  33c0                   xor       eax, eax
+  007be675  33c9                   xor       ecx, ecx
+  007be677  668b86ee000000         mov       ax, word ptr [esi + 0xee]
+  007be67e  8a8ef2000000           mov       cl, byte ptr [esi + 0xf2]
+  007be684  99                     cdq       
+  007be685  f7f9                   idiv      ecx
+  007be687  33c9                   xor       ecx, ecx
+  007be689  8986c4060000           mov       dword ptr [esi + 0x6c4], eax
+  007be68f  8a8ef3000000           mov       cl, byte ptr [esi + 0xf3]
+  007be695  33c0                   xor       eax, eax
+  007be697  668b86f0000000         mov       ax, word ptr [esi + 0xf0]
+  007be69e  99                     cdq       
+  007be69f  f7f9                   idiv      ecx
+  007be6a1  8b96c4060000           mov       edx, dword ptr [esi + 0x6c4]
+  007be6a7  33c9                   xor       ecx, ecx
+  007be6a9  0fafd0                 imul      edx, eax
+  007be6ac  8986c8060000           mov       dword ptr [esi + 0x6c8], eax
+  007be6b2  8996cc060000           mov       dword ptr [esi + 0x6cc], edx
+  007be6b8  8aaef2000000           mov       ch, byte ptr [esi + 0xf2]
+  007be6be  b820f27b00             mov       eax, 0x7bf220
+  007be6c3  8a8ef3000000           mov       cl, byte ptr [esi + 0xf3]
+  007be6c9  898684070000           mov       dword ptr [esi + 0x784], eax
+  007be6cf  898688070000           mov       dword ptr [esi + 0x788], eax
+  007be6d5  8b8680000000           mov       eax, dword ptr [esi + 0x80]
+  007be6db  a801                   test      al, 1
+  007be6dd  c7868007000030f27b00   mov       dword ptr [esi + 0x780], 0x7bf230
+  007be6e7  7516                   jne       0x7be6ff
+  007be6e9  c7867c07000040ea7b00   mov       dword ptr [esi + 0x77c], 0x7bea40
+  007be6f3  c78680070000b0f07b00   mov       dword ptr [esi + 0x780], 0x7bf0b0
+  007be6fd  eb14                   jmp       0x7be713
+  007be6ff  c7867c07000040f17b00   mov       dword ptr [esi + 0x77c], 0x7bf140
+  007be709  c7868007000090f17b00   mov       dword ptr [esi + 0x780], 0x7bf190
+  007be713  81e902040000           sub       ecx, 0x402
+  007be719  0f84b1000000           je        0x7be7d0
+  007be71f  83e902                 sub       ecx, 2
+  007be722  0f8502010000           jne       0x7be82a
+  007be728  33c9                   xor       ecx, ecx
+  007be72a  8a8e08010000           mov       cl, byte ptr [esi + 0x108]
+  007be730  83e900                 sub       ecx, 0
+  007be733  743e                   je        0x7be773
+  007be735  49                     dec       ecx
+  007be736  7422                   je        0x7be75a
+  007be738  83e903                 sub       ecx, 3
+  007be73b  0f85e9000000           jne       0x7be82a
+  007be741  c78684070000603d7c00   mov       dword ptr [esi + 0x784], 0x7c3d60
+  007be74b  c78688070000b03e7c00   mov       dword ptr [esi + 0x788], 0x7c3eb0
+  007be755  83c8ff                 or        eax, 0xffffffff
+  007be758  5e                     pop       esi
+  007be759  c3                     ret       
+  007be75a  c78684070000c86f7c00   mov       dword ptr [esi + 0x784], 0x7c6fc8
+  007be764  c78688070000c0397c00   mov       dword ptr [esi + 0x788], 0x7c39c0
+  007be76e  83c8ff                 or        eax, 0xffffffff
+  007be771  5e                     pop       esi
+  007be772  c3                     ret       
+  007be773  c78684070000d66d7c00   mov       dword ptr [esi + 0x784], 0x7c6dd6
+  007be77d  8a8eea000000           mov       cl, byte ptr [esi + 0xea]
+  007be783  f6c104                 test      cl, 4
+  007be786  7435                   je        0x7be7bd
+  007be788  a880                   test      al, 0x80
+  007be78a  740f                   je        0x7be79b
+  007be78c  c78688070000804b7c00   mov       dword ptr [esi + 0x788], 0x7c4b80
+  007be796  83c8ff                 or        eax, 0xffffffff
+  007be799  5e                     pop       esi
+  007be79a  c3                     ret       
+  007be79b  a840                   test      al, 0x40
+  007be79d  740f                   je        0x7be7ae
+  007be79f  c78688070000904f7c00   mov       dword ptr [esi + 0x788], 0x7c4f90
+  007be7a9  83c8ff                 or        eax, 0xffffffff
+  007be7ac  5e                     pop       esi
+  007be7ad  c3                     ret       
+  007be7ae  c7868807000030477c00   mov       dword ptr [esi + 0x788], 0x7c4730
+  007be7b8  83c8ff                 or        eax, 0xffffffff
+  007be7bb  5e                     pop       esi
+  007be7bc  c3                     ret       
+  007be7bd  a840                   test      al, 0x40
+  007be7bf  7469                   je        0x7be82a
+  007be7c1  c78684070000946e7c00   mov       dword ptr [esi + 0x784], 0x7c6e94
+  007be7cb  83c8ff                 or        eax, 0xffffffff
+  007be7ce  5e                     pop       esi
+  007be7cf  c3                     ret       
+  007be7d0  8a8e08010000           mov       cl, byte ptr [esi + 0x108]
+  007be7d6  84c9                   test      cl, cl
+  007be7d8  741e                   je        0x7be7f8
+  007be7da  80f904                 cmp       cl, 4
+  007be7dd  754b                   jne       0x7be82a
+  007be7df  c7868407000060427c00   mov       dword ptr [esi + 0x784], 0x7c4260
+  007be7e9  c78688070000a0437c00   mov       dword ptr [esi + 0x788], 0x7c43a0
+  007be7f3  83c8ff                 or        eax, 0xffffffff
+  007be7f6  5e                     pop       esi
+  007be7f7  c3                     ret       
+  007be7f8  c78684070000406d7c00   mov       dword ptr [esi + 0x784], 0x7c6d40
+  007be802  8a8eea000000           mov       cl, byte ptr [esi + 0xea]
+  007be808  f6c104                 test      cl, 4
+  007be80b  741d                   je        0x7be82a
+  007be80d  a880                   test      al, 0x80
+  007be80f  740f                   je        0x7be820
+  007be811  c78688070000d0577c00   mov       dword ptr [esi + 0x788], 0x7c57d0
+  007be81b  83c8ff                 or        eax, 0xffffffff
+  007be81e  5e                     pop       esi
+  007be81f  c3                     ret       
+  007be820  c78688070000a0537c00   mov       dword ptr [esi + 0x788], 0x7c53a0
+  007be82a  83c8ff                 or        eax, 0xffffffff
+  007be82d  5e                     pop       esi
+  007be82e  c3                     ret       
+
+[A1] 体内 idiv 共 2 条: ['0x7be685 "idiv ecx"', '0x7be69f "idiv ecx"']
+[A1] 0x7be67e="mov cl, byte ptr [esi + 0xf2]" ; 0x7be68f="mov cl, byte ptr [esi + 0xf3]" ; 0x7be675="xor ecx, ecx" ; 0x7be687="xor ecx, ecx"
+VERDICT A1 TRUE
+
+[A2] 0x7be673 = "xor eax, eax"
+[A2] 0x7be677 = "mov ax, word ptr [esi + 0xee]"
+[A2] 0x7be684 = "cdq"
+[A2] 0x7be695 = "xor eax, eax"
+[A2] 0x7be697 = "mov ax, word ptr [esi + 0xf0]"
+[A2] 0x7be69e = "cdq"
+[A2] 两处被除数寄存器 eax 的装载都是 word 读，且各自前一/两条为 xor eax,eax 清高位；0x7be684/0x7be69e 的 cdq 进一步把 eax 符号扩到 edx
+VERDICT A2 TRUE
+
+[A3] +0x6c4 : 写 1 处 ['0x7be689 "dword ptr [esi + 0x6c4], eax"'] ; 读 1 处 ['0x7be6a1']
+[A3] +0x6c8 : 写 1 处 ['0x7be6ac "dword ptr [esi + 0x6c8], eax"'] ; 读 0 处 []
+[A3] +0x6cc : 写 1 处 ['0x7be6b2 "dword ptr [esi + 0x6cc], edx"'] ; 读 0 处 []
+[A3] 0x7be6a1="mov edx, dword ptr [esi + 0x6c4]" ; 0x7be6a9="imul edx, eax" ; 0x7be6ac="mov dword ptr [esi + 0x6c8], eax" ; 0x7be6b2="mov dword ptr [esi + 0x6cc], edx"
+[A3] 时序: 0x7be6a9(imul edx,eax) < 0x7be6ac(+0x6c8 写) < 0x7be6b2(+0x6cc 写=edx)；edx 在 imul 前由 0x7be6a1 从 +0x6c4 装入
+VERDICT A3 TRUE
+
+[A4] 窗口 [0x7be400,0x7c4000) 独立线性解码 8189 条, 末条 0x7c3ffc
+[A4] +0x6c4 命中 3 条: ['写@0x7be689', '读@0x7be6a1', '读@0x7be988']
+[A4] +0x6c8 命中 2 条: ['写@0x7be6ac', '读@0x7be98e']
+[A4] +0x6cc 命中 1 条: ['写@0x7be6b2']
+[A4] 递归下降口径在同窗口 +0x6c4] 命中 = [] （与窗口解码一致=False）
+VERDICT A4 TRUE
+
+[A5] +0x6cc] 命中（递归下降口径）= 0
+[A5] 其中落在 [0x7be400,0x7c4000) = 0 []
+[A5] +0x6cc] 命中（线性单遍对照口径）= 71，其中簇内 1 ['0x7be6b2']
+[A5] 两口径差异: 线性独有 71 ['0x413d55', '0x419ce5', '0x419d1f', '0x419d57', '0x41b673', '0x41b67f', '0x41bbe3', '0x41bbff', '0x41bc1c', '0x41bc26'] ; 递归独有 0 []
+[A5] 旁证: 字节串 cc 06 00 00 在 .text 内出现 79 次（上界, 含非指令区）
+[A5] 递归下降口径完整命中列表 = []
+VERDICT A5 FALSE (递归下降口径 全.text=0 / 簇内=0)
+
+=== body 0x7be940: 90 条, [0x7be940,0x7bea33), 判据=ret 后接 0x90 / 该址是分支target=False ===
+  007be940  83ec10                 sub       esp, 0x10
+  007be943  53                     push      ebx
+  007be944  55                     push      ebp
+  007be945  56                     push      esi
+  007be946  8bf1                   mov       esi, ecx
+  007be948  8bea                   mov       ebp, edx
+  007be94a  8a86a4010000           mov       al, byte ptr [esi + 0x1a4]
+  007be950  896c2418               mov       dword ptr [esp + 0x18], ebp
+  007be954  8b5d04                 mov       ebx, dword ptr [ebp + 4]
+  007be957  a802                   test      al, 2
+  007be959  895c240c               mov       dword ptr [esp + 0xc], ebx
+  007be95d  0f85c9000000           jne       0x7bea2c
+  007be963  8b4648                 mov       eax, dword ptr [esi + 0x48]
+  007be966  85c0                   test      eax, eax
+  007be968  7410                   je        0x7be97a
+  007be96a  6a00                   push      0
+  007be96c  6a00                   push      0
+  007be96e  6a06                   push      6
+  007be970  56                     push      esi
+  007be971  ffd0                   call      eax
+  007be973  83c410                 add       esp, 0x10
+  007be976  85c0                   test      eax, eax
+  007be978  750e                   jne       0x7be988
+  007be97a  8b86a8010000           mov       eax, dword ptr [esi + 0x1a8]
+  007be980  85c0                   test      eax, eax
+  007be982  0f84a4000000           je        0x7bea2c
+  007be988  8b8ec4060000           mov       ecx, dword ptr [esi + 0x6c4]
+  007be98e  8b96c8060000           mov       edx, dword ptr [esi + 0x6c8]
+  007be994  57                     push      edi
+  007be995  8bbebc010000           mov       edi, dword ptr [esi + 0x1bc]
+  007be99b  03f8                   add       edi, eax
+  007be99d  8a4514                 mov       al, byte ptr [ebp + 0x14]
+  007be9a0  a840                   test      al, 0x40
+  007be9a2  894c2418               mov       dword ptr [esp + 0x18], ecx
+  007be9a6  89542414               mov       dword ptr [esp + 0x14], edx
+  007be9aa  7408                   je        0x7be9b4
+  007be9ac  8baee8060000           mov       ebp, dword ptr [esi + 0x6e8]
+  007be9b2  eb03                   jmp       0x7be9b7
+  007be9b4  8b6d00                 mov       ebp, dword ptr [ebp]
+  007be9b7  8b430c                 mov       eax, dword ptr [ebx + 0xc]
+  007be9ba  a804                   test      al, 4
+  007be9bc  7408                   je        0x7be9c6
+  007be9be  8b9ef0060000           mov       ebx, dword ptr [esi + 0x6f0]
+  007be9c4  eb02                   jmp       0x7be9c8
+  007be9c6  8b1b                   mov       ebx, dword ptr [ebx]
+  007be9c8  837e4800               cmp       dword ptr [esi + 0x48], 0
+  007be9cc  7423                   je        0x7be9f1
+  007be9ce  a808                   test      al, 8
+  007be9d0  741f                   je        0x7be9f1
+  007be9d2  8b4c2410               mov       ecx, dword ptr [esp + 0x10]
+  007be9d6  24f7                   and       al, 0xf7
+  007be9d8  89410c                 mov       dword ptr [ecx + 0xc], eax
+  007be9db  8b4114                 mov       eax, dword ptr [ecx + 0x14]
+  007be9de  50                     push      eax
+  007be9df  53                     push      ebx
+  007be9e0  6a03                   push      3
+  007be9e2  56                     push      esi
+  007be9e3  ff5648                 call      dword ptr [esi + 0x48]
+  007be9e6  8b542424               mov       edx, dword ptr [esp + 0x24]
+  007be9ea  8b4c2428               mov       ecx, dword ptr [esp + 0x28]
+  007be9ee  83c410                 add       esp, 0x10
+  007be9f1  8b44241c               mov       eax, dword ptr [esp + 0x1c]
+  007be9f5  f6401420               test      byte ptr [eax + 0x14], 0x20
+  007be9f9  8b86ac010000           mov       eax, dword ptr [esi + 0x1ac]
+  007be9ff  50                     push      eax
+  007bea00  52                     push      edx
+  007bea01  51                     push      ecx
+  007bea02  57                     push      edi
+  007bea03  55                     push      ebp
+  007bea04  53                     push      ebx
+  007bea05  7508                   jne       0x7bea0f
+  007bea07  ff9684070000           call      dword ptr [esi + 0x784]
+  007bea0d  eb06                   jmp       0x7bea15
+  007bea0f  ff9688070000           call      dword ptr [esi + 0x788]
+  007bea15  8b4648                 mov       eax, dword ptr [esi + 0x48]
+  007bea18  83c418                 add       esp, 0x18
+  007bea1b  85c0                   test      eax, eax
+  007bea1d  5f                     pop       edi
+  007bea1e  740c                   je        0x7bea2c
+  007bea20  6a00                   push      0
+  007bea22  6a00                   push      0
+  007bea24  6a07                   push      7
+  007bea26  56                     push      esi
+  007bea27  ffd0                   call      eax
+  007bea29  83c410                 add       esp, 0x10
+  007bea2c  5e                     pop       esi
+  007bea2d  5d                     pop       ebp
+  007bea2e  5b                     pop       ebx
+  007bea2f  83c410                 add       esp, 0x10
+  007bea32  c3                     ret       
+
+[A6] ret 数=1 地址=['0x7bea32'] ; 末条 0x7bea32 "ret"
+VERDICT A6 TRUE
+
+[A7] 体内全部 push: ['0x7be943 ebx', '0x7be944 ebp', '0x7be945 esi', '0x7be96a 0', '0x7be96c 0', '0x7be96e 6', '0x7be970 esi', '0x7be994 edi', '0x7be9de eax', '0x7be9df ebx', '0x7be9e0 3', '0x7be9e2 esi', '0x7be9ff eax', '0x7bea00 edx', '0x7bea01 ecx', '0x7bea02 edi', '0x7bea03 ebp', '0x7bea04 ebx', '0x7bea20 0', '0x7bea22 0', '0x7bea24 7', '0x7bea26 esi']
+[A7] 0x7be9f5..0x7bea10 逐条:
+  007be9f5  f6401420               test      byte ptr [eax + 0x14], 0x20
+  007be9f9  8b86ac010000           mov       eax, dword ptr [esi + 0x1ac]
+  007be9ff  50                     push      eax
+  007bea00  52                     push      edx
+  007bea01  51                     push      ecx
+  007bea02  57                     push      edi
+  007bea03  55                     push      ebp
+  007bea04  53                     push      ebx
+  007bea05  7508                   jne       0x7bea0f
+  007bea07  ff9684070000           call      dword ptr [esi + 0x784]
+  007bea0d  eb06                   jmp       0x7bea15
+  007bea0f  ff9688070000           call      dword ptr [esi + 0x788]
+[A7] [0x7bea00,0x7bea05) 内 push 5 条: ['0x7bea00 push edx', '0x7bea01 push ecx', '0x7bea02 push edi', '0x7bea03 push ebp', '0x7bea04 push ebx']
+[A7] 实际 6 次压栈(0x7be9f9..0x7bea04): ['0x7be9ff push eax', '0x7bea00 push edx', '0x7bea01 push ecx', '0x7bea02 push edi', '0x7bea03 push ebp', '0x7bea04 push ebx']
+[A7] 0x7be9f9="mov eax, dword ptr [esi + 0x1ac]" ; 0x7bea05="jne 0x7bea0f" ; 0x7bea07="call dword ptr [esi + 0x784]" ; 0x7bea0f="call dword ptr [esi + 0x788]"
+VERDICT A7 FALSE (断言要求 [0x7bea00,0x7bea05) 内含 6 条 push 且末条为 push dword [esi+0x1ac])
+
+[A8] 0x7be988="mov ecx, dword ptr [esi + 0x6c4]" ; 0x7be98e="mov edx, dword ptr [esi + 0x6c8]"
+[A8] 栈溢出存槽 0x7be9a2="mov dword ptr [esp + 0x18], ecx" (esp=E-0x20 -> E-0x08, 存 ecx=+0x6c4)
+[A8] 栈溢出存槽 0x7be9a6="mov dword ptr [esp + 0x14], edx" (esp=E-0x20 -> E-0x0c, 存 edx=+0x6c8)
+[A8] 0x7be988..0x7bea00 之间对 ecx/edx 的全部写入:
+  007be988  8b8ec4060000           mov       ecx, dword ptr [esi + 0x6c4]  ; 写 ecx
+  007be98e  8b96c8060000           mov       edx, dword ptr [esi + 0x6c8]  ; 写 edx
+  007be9d2  8b4c2410               mov       ecx, dword ptr [esp + 0x10]  ; 写 ecx
+  007be9e6  8b542424               mov       edx, dword ptr [esp + 0x24]  ; 写 edx
+  007be9ea  8b4c2428               mov       ecx, dword ptr [esp + 0x28]  ; 写 ecx
+[A8] 写入条数=5 -> ['0x7be988', '0x7be98e', '0x7be9d2', '0x7be9e6', '0x7be9ea']
+[A8] 关键换算: call 前 esp=E-0x30, 0x7be9e6 读 [esp+0x24]=E-0x0c(=edx 槽), 0x7be9ea 读 [esp+0x28]=E-0x08(=ecx 槽)
+[A8] 0x7be9d2 的 [esp+0x10]: 该点 esp=E-0x20 -> E-0x10 = 0x7be959 "mov dword ptr [esp + 0xc], ebx" 写入的 ebx 槽，不是 +0x6c4 槽
+[A8] 实测"从栈回填"mov 共 3 条: ['0x7be9d2 "ecx, dword ptr [esp + 0x10]"', '0x7be9e6 "edx, dword ptr [esp + 0x24]"', '0x7be9ea "ecx, dword ptr [esp + 0x28]"']（断言称恰 2 条且为 0x7be9d2/0x7be9e6；实际 +0x6c4/+0x6c8 的回填是 0x7be9e6/0x7be9ea）
+VERDICT A8 FALSE
+
+=== [A9] 区间 [0x7be7d0,0x7be82a) 解码 21 条, 终点 0x7be82a ===
+  007be7d0  8a8e08010000           mov       cl, byte ptr [esi + 0x108]
+  007be7d6  84c9                   test      cl, cl
+  007be7d8  741e                   je        0x7be7f8
+  007be7da  80f904                 cmp       cl, 4
+  007be7dd  754b                   jne       0x7be82a
+  007be7df  c7868407000060427c00   mov       dword ptr [esi + 0x784], 0x7c4260
+  007be7e9  c78688070000a0437c00   mov       dword ptr [esi + 0x788], 0x7c43a0
+  007be7f3  83c8ff                 or        eax, 0xffffffff
+  007be7f6  5e                     pop       esi
+  007be7f7  c3                     ret       
+  007be7f8  c78684070000406d7c00   mov       dword ptr [esi + 0x784], 0x7c6d40
+  007be802  8a8eea000000           mov       cl, byte ptr [esi + 0xea]
+  007be808  f6c104                 test      cl, 4
+  007be80b  741d                   je        0x7be82a
+  007be80d  a880                   test      al, 0x80
+  007be80f  740f                   je        0x7be820
+  007be811  c78688070000d0577c00   mov       dword ptr [esi + 0x788], 0x7c57d0
+  007be81b  83c8ff                 or        eax, 0xffffffff
+  007be81e  5e                     pop       esi
+  007be81f  c3                     ret       
+  007be820  c78688070000a0537c00   mov       dword ptr [esi + 0x788], 0x7c53a0
+[A9] +0x784 写 2 处 ['0x7be7df=0x7c4260', '0x7be7f8=0x7c6d40']
+[A9] +0x788 写 3 处 ['0x7be7e9=0x7c43a0', '0x7be811=0x7c57d0', '0x7be820=0x7c53a0']
+VERDICT A9 TRUE
+
+=== [A10] 区间 [0x7be728,0x7be7d0) 解码 44 条, 终点 0x7be7d0 ===
+  007be728  33c9                   xor       ecx, ecx
+  007be72a  8a8e08010000           mov       cl, byte ptr [esi + 0x108]
+  007be730  83e900                 sub       ecx, 0
+  007be733  743e                   je        0x7be773
+  007be735  49                     dec       ecx
+  007be736  7422                   je        0x7be75a
+  007be738  83e903                 sub       ecx, 3
+  007be73b  0f85e9000000           jne       0x7be82a
+  007be741  c78684070000603d7c00   mov       dword ptr [esi + 0x784], 0x7c3d60
+  007be74b  c78688070000b03e7c00   mov       dword ptr [esi + 0x788], 0x7c3eb0
+  007be755  83c8ff                 or        eax, 0xffffffff
+  007be758  5e                     pop       esi
+  007be759  c3                     ret       
+  007be75a  c78684070000c86f7c00   mov       dword ptr [esi + 0x784], 0x7c6fc8
+  007be764  c78688070000c0397c00   mov       dword ptr [esi + 0x788], 0x7c39c0
+  007be76e  83c8ff                 or        eax, 0xffffffff
+  007be771  5e                     pop       esi
+  007be772  c3                     ret       
+  007be773  c78684070000d66d7c00   mov       dword ptr [esi + 0x784], 0x7c6dd6
+  007be77d  8a8eea000000           mov       cl, byte ptr [esi + 0xea]
+  007be783  f6c104                 test      cl, 4
+  007be786  7435                   je        0x7be7bd
+  007be788  a880                   test      al, 0x80
+  007be78a  740f                   je        0x7be79b
+  007be78c  c78688070000804b7c00   mov       dword ptr [esi + 0x788], 0x7c4b80
+  007be796  83c8ff                 or        eax, 0xffffffff
+  007be799  5e                     pop       esi
+  007be79a  c3                     ret       
+  007be79b  a840                   test      al, 0x40
+  007be79d  740f                   je        0x7be7ae
+  007be79f  c78688070000904f7c00   mov       dword ptr [esi + 0x788], 0x7c4f90
+  007be7a9  83c8ff                 or        eax, 0xffffffff
+  007be7ac  5e                     pop       esi
+  007be7ad  c3                     ret       
+  007be7ae  c7868807000030477c00   mov       dword ptr [esi + 0x788], 0x7c4730
+  007be7b8  83c8ff                 or        eax, 0xffffffff
+  007be7bb  5e                     pop       esi
+  007be7bc  c3                     ret       
+  007be7bd  a840                   test      al, 0x40
+  007be7bf  7469                   je        0x7be82a
+  007be7c1  c78684070000946e7c00   mov       dword ptr [esi + 0x784], 0x7c6e94
+  007be7cb  83c8ff                 or        eax, 0xffffffff
+  007be7ce  5e                     pop       esi
+  007be7cf  c3                     ret       
+[A10] +0x784 写 4 处 ['0x7be741=0x7c3d60', '0x7be75a=0x7c6fc8', '0x7be773=0x7c6dd6', '0x7be7c1=0x7c6e94']
+[A10] +0x788 写 5 处 ['0x7be74b=0x7c3eb0', '0x7be764=0x7c39c0', '0x7be78c=0x7c4b80', '0x7be79f=0x7c4f90', '0x7be7ae=0x7c4730']
+[A10] 立即数写计数: +0x784=4 条（断言称 5 处: 4 命名 + 1 非立即数）, +0x788=5 条
+[A10] 注: 函数体内 +0x784 的非立即数写仅在 0x7be6c9（"mov dword ptr [esi + 0x784], eax"），该址在 0x7be728 之前，不在本区间内
+VERDICT A10 TRUE
+
+[A11] byte [esi+0x108] 读: ['0x7be72a "cl, byte ptr [esi + 0x108]"', '0x7be7d0 "cl, byte ptr [esi + 0x108]"']
+[A11] byte [esi+0xea]  读: ['0x7be77d "cl, byte ptr [esi + 0xea]"', '0x7be802 "cl, byte ptr [esi + 0xea]"']
+[A11] test cl,4 站点: ['0x7be783 "cl, 4"', '0x7be808 "cl, 4"']
+VERDICT A11 TRUE
+
+[A13] 宿主 0x720590: 156 条, [0x720590,0x720769), 判据=ret 后接 0x90 / 该址是分支target=False, 末条="ret 4"
+       内含 call 0x408080 @0x72073e: "call 0x408080"
+       体内 "mov dword ptr [reg+off], imm32" 站点 1 个: ['0x720672=0xffffffff']
+       其中 imm32 所指处首 dword 落在 .text（=首槽为 .text 地址的表）的站点 0 个: []
+       --- 宿主 0x720590 全量反汇编 (156 条) ---
+  00720590  83ec28                 sub       esp, 0x28
+  00720593  53                     push      ebx
+  00720594  55                     push      ebp
+  00720595  56                     push      esi
+  00720596  57                     push      edi
+  00720597  8b7c243c               mov       edi, dword ptr [esp + 0x3c]
+  0072059b  8bd9                   mov       ebx, ecx
+  0072059d  6860478400             push      0x844760
+  007205a2  8bcf                   mov       ecx, edi
+  007205a4  e8b763e0ff             call      0x526960
+  007205a9  8be8                   mov       ebp, eax
+  007205ab  33f6                   xor       esi, esi
+  007205ad  85ed                   test      ebp, ebp
+  007205af  896c2414               mov       dword ptr [esp + 0x14], ebp
+  007205b3  89742410               mov       dword ptr [esp + 0x10], esi
+  007205b7  0f8e57010000           jle       0x720714
+  007205bd  8d442418               lea       eax, [esp + 0x18]
+  007205c1  6a20                   push      0x20
+  007205c3  50                     push      eax
+  007205c4  68649f8800             push      0x889f64
+  007205c9  56                     push      esi
+  007205ca  6860478400             push      0x844760
+  007205cf  8bcf                   mov       ecx, edi
+  007205d1  e8ea66e0ff             call      0x526cc0
+  007205d6  50                     push      eax
+  007205d7  6860478400             push      0x844760
+  007205dc  8bcf                   mov       ecx, edi
+  007205de  e82d84e0ff             call      0x528a10
+  007205e3  85c0                   test      eax, eax
+  007205e5  0f841c010000           je        0x720707
+  007205eb  8d4c2418               lea       ecx, [esp + 0x18]
+  007205ef  85c9                   test      ecx, ecx
+  007205f1  7444                   je        0x720637
+  007205f3  8d7c2418               lea       edi, [esp + 0x18]
+  007205f7  83c9ff                 or        ecx, 0xffffffff
+  007205fa  33c0                   xor       eax, eax
+  007205fc  f2ae                   repne scasb al, byte ptr es:[edi]
+  007205fe  f7d1                   not       ecx
+  00720600  49                     dec       ecx
+  00720601  7434                   je        0x720637
+  00720603  8b4324                 mov       eax, dword ptr [ebx + 0x24]
+  00720606  33f6                   xor       esi, esi
+  00720608  85c0                   test      eax, eax
+  0072060a  7e2b                   jle       0x720637
+  0072060c  8b4318                 mov       eax, dword ptr [ebx + 0x18]
+  0072060f  8d542418               lea       edx, [esp + 0x18]
+  00720613  52                     push      edx
+  00720614  8b0cb0                 mov       ecx, dword ptr [eax + esi*4]
+  00720617  51                     push      ecx
+  00720618  e803870a00             call      0x7c8d20
+  0072061d  83c408                 add       esp, 8
+  00720620  85c0                   test      eax, eax
+  00720622  740a                   je        0x72062e
+  00720624  8b4324                 mov       eax, dword ptr [ebx + 0x24]
+  00720627  46                     inc       esi
+  00720628  3bf0                   cmp       esi, eax
+  0072062a  7ce0                   jl        0x72060c
+  0072062c  eb09                   jmp       0x720637
+  0072062e  83feff                 cmp       esi, -1
+  00720631  0f85b2000000           jne       0x7206e9
+  00720637  6890020000             push      0x290
+  0072063c  e8d6870a00             call      0x7c8e17
+  00720641  33ed                   xor       ebp, ebp
+  00720643  83c404                 add       esp, 4
+  00720646  3bc5                   cmp       eax, ebp
+  00720648  743e                   je        0x720688
+  0072064a  89a880020000           mov       dword ptr [eax + 0x280], ebp
+  00720650  89a884020000           mov       dword ptr [eax + 0x284], ebp
+  00720656  6689a800020000         mov       word ptr [eax + 0x200], bp
+  0072065d  c6808802000001         mov       byte ptr [eax + 0x288], 1
+  00720664  c6808902000000         mov       byte ptr [eax + 0x289], 0
+  0072066b  c6808a02000000         mov       byte ptr [eax + 0x28a], 0
+  00720672  c7808c020000ffffffff   mov       dword ptr [eax + 0x28c], 0xffffffff
+  0072067c  c60000                 mov       byte ptr [eax], 0
+  0072067f  c6800001000000         mov       byte ptr [eax + 0x100], 0
+  00720686  8be8                   mov       ebp, eax
+  00720688  8d7c2418               lea       edi, [esp + 0x18]
+  0072068c  83c9ff                 or        ecx, 0xffffffff
+  0072068f  33c0                   xor       eax, eax
+  00720691  f2ae                   repne scasb al, byte ptr es:[edi]
+  00720693  f7d1                   not       ecx
+  00720695  2bf9                   sub       edi, ecx
+  00720697  8bd1                   mov       edx, ecx
+  00720699  8bf7                   mov       esi, edi
+  0072069b  8bfd                   mov       edi, ebp
+  0072069d  c1e902                 shr       ecx, 2
+  007206a0  f3a5                   rep movsd dword ptr es:[edi], dword ptr [esi]
+  007206a2  8bca                   mov       ecx, edx
+  007206a4  83e103                 and       ecx, 3
+  007206a7  f3a4                   rep movsb byte ptr es:[edi], byte ptr [esi]
+  007206a9  8b431c                 mov       eax, dword ptr [ebx + 0x1c]
+  007206ac  8b4b24                 mov       ecx, dword ptr [ebx + 0x24]
+  007206af  8d7314                 lea       esi, [ebx + 0x14]
+  007206b2  3bc8                   cmp       ecx, eax
+  007206b4  7c22                   jl        0x7206d8
+  007206b6  8a4e0d                 mov       cl, byte ptr [esi + 0xd]
+  007206b9  84c9                   test      cl, cl
+  007206bb  7504                   jne       0x7206c1
+  007206bd  85c0                   test      eax, eax
+  007206bf  752e                   jne       0x7206ef
+  007206c1  8b4e14                 mov       ecx, dword ptr [esi + 0x14]
+  007206c4  85c9                   test      ecx, ecx
+  007206c6  7e27                   jle       0x7206ef
+  007206c8  8b16                   mov       edx, dword ptr [esi]
+  007206ca  03c8                   add       ecx, eax
+  007206cc  6a00                   push      0
+  007206ce  51                     push      ecx
+  007206cf  8bce                   mov       ecx, esi
+  007206d1  ff5208                 call      dword ptr [edx + 8]
+  007206d4  84c0                   test      al, al
+  007206d6  7417                   je        0x7206ef
+  007206d8  8b4610                 mov       eax, dword ptr [esi + 0x10]
+  007206db  8b5604                 mov       edx, dword ptr [esi + 4]
+  007206de  8d4801                 lea       ecx, [eax + 1]
+  007206e1  894e10                 mov       dword ptr [esi + 0x10], ecx
+  007206e4  892c82                 mov       dword ptr [edx + eax*4], ebp
+  007206e7  eb06                   jmp       0x7206ef
+  007206e9  8b4318                 mov       eax, dword ptr [ebx + 0x18]
+  007206ec  8b2cb0                 mov       ebp, dword ptr [eax + esi*4]
+  007206ef  8b4c243c               mov       ecx, dword ptr [esp + 0x3c]
+  007206f3  51                     push      ecx
+  007206f4  8bcd                   mov       ecx, ebp
+  007206f6  e885fdffff             call      0x720480
+  007206fb  8b742410               mov       esi, dword ptr [esp + 0x10]
+  007206ff  8b6c2414               mov       ebp, dword ptr [esp + 0x14]
+  00720703  8b7c243c               mov       edi, dword ptr [esp + 0x3c]
+  00720707  46                     inc       esi
+  00720708  3bf5                   cmp       esi, ebp
+  0072070a  89742410               mov       dword ptr [esp + 0x10], esi
+  0072070e  0f8ca9feffff           jl        0x7205bd
+  00720714  e8f768ceff             call      0x407010
+  00720719  85c0                   test      eax, eax
+  0072071b  7442                   je        0x72075f
+  0072071d  6a00                   push      0
+  0072071f  68204e0000             push      0x4e20
+  00720724  e8e768ceff             call      0x407010
+  00720729  8bc8                   mov       ecx, eax
+  0072072b  e83071ceff             call      0x407860
+  00720730  85c0                   test      eax, eax
+  00720732  89432c                 mov       dword ptr [ebx + 0x2c], eax
+  00720735  7428                   je        0x72075f
+  00720737  ba50478400             mov       edx, 0x844750
+  0072073c  8bc8                   mov       ecx, eax
+  0072073e  e83d79ceff             call      0x408080
+  00720743  8b1544e78700           mov       edx, dword ptr [0x87e744]
+  00720749  8b4b2c                 mov       ecx, dword ptr [ebx + 0x2c]
+  0072074c  e8ef73ceff             call      0x407b40
+  00720751  8b1554e78700           mov       edx, dword ptr [0x87e754]
+  00720757  8b4b2c                 mov       ecx, dword ptr [ebx + 0x2c]
+  0072075a  e8f173ceff             call      0x407b50
+  0072075f  5f                     pop       edi
+  00720760  5e                     pop       esi
+  00720761  5d                     pop       ebp
+  00720762  5b                     pop       ebx
+  00720763  83c428                 add       esp, 0x28
+  00720766  c20400                 ret       4
+
+[A13] 宿主 0x752290: 39 条, [0x752290,0x75233e), 判据=ret 后接 0x90 / 该址是分支target=False, 末条="ret"
+       内含 call 0x408080 @0x752311: "call 0x408080"
+       体内 "mov dword ptr [reg+off], imm32" 站点 0 个: []
+       其中 imm32 所指处首 dword 落在 .text（=首槽为 .text 地址的表）的站点 0 个: []
+       --- 宿主 0x752290 全量反汇编 (39 条) ---
+  00752290  56                     push      esi
+  00752291  c705d8d3b10000000000   mov       dword ptr [0xb1d3d8], 0
+  0075229b  c70528d4b10000000000   mov       dword ptr [0xb1d428], 0
+  007522a5  be50d4b100             mov       esi, 0xb1d450
+  007522aa  8bce                   mov       ecx, esi
+  007522ac  e80f50cbff             call      0x4072c0
+  007522b1  83c60c                 add       esi, 0xc
+  007522b4  81fe80d4b100           cmp       esi, 0xb1d480
+  007522ba  7cee                   jl        0x7522aa
+  007522bc  b9f0d3b100             mov       ecx, 0xb1d3f0
+  007522c1  e8fa4fcbff             call      0x4072c0
+  007522c6  b9c8d3b100             mov       ecx, 0xb1d3c8
+  007522cb  e8f04fcbff             call      0x4072c0
+  007522d0  a1ccd4b100             mov       eax, dword ptr [0xb1d4cc]
+  007522d5  c705b8d4b10000000000   mov       dword ptr [0xb1d4b8], 0
+  007522df  85c0                   test      eax, eax
+  007522e1  c705bcd4b10001000000   mov       dword ptr [0xb1d4bc], 1
+  007522eb  5e                     pop       esi
+  007522ec  751c                   jne       0x75230a
+  007522ee  50                     push      eax
+  007522ef  68b80b0000             push      0xbb8
+  007522f4  e8174dcbff             call      0x407010
+  007522f9  8bc8                   mov       ecx, eax
+  007522fb  e86055cbff             call      0x407860
+  00752300  85c0                   test      eax, eax
+  00752302  a3ccd4b100             mov       dword ptr [0xb1d4cc], eax
+  00752307  7501                   jne       0x75230a
+  00752309  c3                     ret       
+  0075230a  ba7c668400             mov       edx, 0x84667c
+  0075230f  8bc8                   mov       ecx, eax
+  00752311  e86a5dcbff             call      0x408080
+  00752316  8b1540e78700           mov       edx, dword ptr [0x87e740]
+  0075231c  8b0dccd4b100           mov       ecx, dword ptr [0xb1d4cc]
+  00752322  e81958cbff             call      0x407b40
+  00752327  8b1550e78700           mov       edx, dword ptr [0x87e750]
+  0075232d  8b0dccd4b100           mov       ecx, dword ptr [0xb1d4cc]
+  00752333  e81858cbff             call      0x407b50
+  00752338  b801000000             mov       eax, 1
+  0075233d  c3                     ret       
+
+[A13] 宿主 0x752ad0: 24 条, [0x752ad0,0x752b33), 判据=ret 后接 0x90 / 该址是分支target=False, 末条="ret"
+       内含 call 0x408080 @0x752afc: "call 0x408080"
+       体内 "mov dword ptr [reg+off], imm32" 站点 0 个: []
+       其中 imm32 所指处首 dword 落在 .text（=首槽为 .text 地址的表）的站点 0 个: []
+       --- 宿主 0x752ad0 全量反汇编 (24 条) ---
+  00752ad0  a1d8d4b100             mov       eax, dword ptr [0xb1d4d8]
+  00752ad5  85c0                   test      eax, eax
+  00752ad7  751c                   jne       0x752af5
+  00752ad9  50                     push      eax
+  00752ada  68b80b0000             push      0xbb8
+  00752adf  e82c45cbff             call      0x407010
+  00752ae4  8bc8                   mov       ecx, eax
+  00752ae6  e8754dcbff             call      0x407860
+  00752aeb  85c0                   test      eax, eax
+  00752aed  a3d8d4b100             mov       dword ptr [0xb1d4d8], eax
+  00752af2  7501                   jne       0x752af5
+  00752af4  c3                     ret       
+  00752af5  ba88668400             mov       edx, 0x846688
+  00752afa  8bc8                   mov       ecx, eax
+  00752afc  e87f55cbff             call      0x408080
+  00752b01  8b1540e78700           mov       edx, dword ptr [0x87e740]
+  00752b07  8b0dccd4b100           mov       ecx, dword ptr [0xb1d4cc]
+  00752b0d  e82e50cbff             call      0x407b40
+  00752b12  8b1550e78700           mov       edx, dword ptr [0x87e750]
+  00752b18  8b0dccd4b100           mov       ecx, dword ptr [0xb1d4cc]
+  00752b1e  e82d50cbff             call      0x407b50
+  00752b23  c70580d4b10000000000   mov       dword ptr [0xb1d480], 0
+  00752b2d  b801000000             mov       eax, 1
+  00752b32  c3                     ret       
+
+[A12] 三宿主 vftable 安装站点合计 = 0（断言要求 0）
+[A12] 递归下降口径 call 0x408080 全部站点 = []
+VERDICT A12 FALSE
+
+[A13] 候选共同宿主 0x406ce1: 22 条, [0x406ce1,0x406d32)
+  00406ce1  33d2                   xor       edx, edx
+  00406ce3  b96c628100             mov       ecx, 0x81626c
+  00406ce8  e8d3a4ffff             call      0x4011c0
+  00406ced  3bc7                   cmp       eax, edi
+  00406cef  a324e78700             mov       dword ptr [0x87e724], eax
+  00406cf4  7502                   jne       0x406cf8
+  00406cf6  33f6                   xor       esi, esi
+  00406cf8  e853080000             call      0x407550
+  00406cfd  8b1524e78700           mov       edx, dword ptr [0x87e724]
+  00406d03  8b0d28e78700           mov       ecx, dword ptr [0x87e728]
+  00406d09  e8c2d1ffff             call      0x403ed0
+  00406d0e  85c0                   test      eax, eax
+  00406d10  7502                   jne       0x406d14
+  00406d12  33f6                   xor       esi, esi
+  00406d14  e877b53400             call      0x752290
+  00406d19  e8b2bd3400             call      0x752ad0
+  00406d1e  89352ce78700           mov       dword ptr [0x87e72c], esi
+  00406d24  b801000000             mov       eax, 1
+  00406d29  5f                     pop       edi
+  00406d2a  5e                     pop       esi
+  00406d2b  81c48c000000           add       esp, 0x8c
+  00406d31  c3                     ret       
+[A13] 实测: 宿主指令数/区间 156/[0x720590,0x720769) 39/[0x752290,0x75233e) 24/[0x752ad0,0x752b33)
+[A13] 末条指令 = ret 4 / ret / ret
+[A13] call 0x752290 站点 = [] ; call 0x752ad0 站点 = [] ; 均在 0x406ce1 体内=True
+VERDICT A13 FALSE
+
+[A14] 0x72072b = "call 0x407860"
+       0x72072b -> 0x72073e 之间: ['0x720730:test eax, eax', '0x720732:mov dword ptr [ebx + 0x2c], eax', '0x720735:je 0x72075f', '0x720737:mov edx, 0x844750', '0x72073c:mov ecx, eax', '0x72073e:call 0x408080']
+       eax 落点: ['0x720732 "dword ptr [ebx + 0x2c], eax"']（断言 dword ptr [ebx + 0x2c]）
+[A14] 0x7522fb = "call 0x407860"
+       0x7522fb -> 0x752311 之间: ['0x752300:test eax, eax', '0x752302:mov dword ptr [0xb1d4cc], eax', '0x752307:jne 0x75230a', '0x752309:ret ', '0x75230a:mov edx, 0x84667c', '0x75230f:mov ecx, eax', '0x752311:call 0x408080']
+       eax 落点: ['0x752302 "dword ptr [0xb1d4cc], eax"']（断言 dword ptr [0xb1d4cc]）
+[A14] 0x752ae6 = "call 0x407860"
+       0x752ae6 -> 0x752afc 之间: ['0x752aeb:test eax, eax', '0x752aed:mov dword ptr [0xb1d4d8], eax', '0x752af2:jne 0x752af5', '0x752af4:ret ', '0x752af5:mov edx, 0x846688', '0x752afa:mov ecx, eax', '0x752afc:call 0x408080']
+       eax 落点: ['0x752aed "dword ptr [0xb1d4d8], eax"']（断言 dword ptr [0xb1d4d8]）
+VERDICT A14 FALSE
+
+=== [A15] 递归下降口径，操作数含 "+ 0xd4]" 的指令 0 条（线性口径 320 条）===
+[A15] 其中 "mov dword ptr [reg(+off)], imm32" 站点 0 个:
+[A15] "首槽为 .text 地址的表 & 类名 .?A 可解析" 的 +0xd4 立即数安装站点 = 0 []
+[A15] 0x402440 体: 24 条 [0x402440,0x402497) 判据=ret 后接 0x90 / 该址是分支target=False
+  00402440  56                     push      esi
+  00402441  8bf1                   mov       esi, ecx
+  00402443  8b86d4000000           mov       eax, dword ptr [esi + 0xd4]
+  00402449  89560c                 mov       dword ptr [esi + 0xc], edx
+  0040244c  ff5028                 call      dword ptr [eax + 0x28]
+  0040244f  f686a400000005         test      byte ptr [esi + 0xa4], 5
+  00402456  740b                   je        0x402463
+  00402458  8b96d4000000           mov       edx, dword ptr [esi + 0xd4]
+  0040245e  8bce                   mov       ecx, esi
+  00402460  ff5210                 call      dword ptr [edx + 0x10]
+  00402463  8b86d4000000           mov       eax, dword ptr [esi + 0xd4]
+  00402469  8bce                   mov       ecx, esi
+  0040246b  ff502c                 call      dword ptr [eax + 0x2c]
+  0040246e  8b86bc000000           mov       eax, dword ptr [esi + 0xbc]
+  00402474  85c0                   test      eax, eax
+  00402476  7404                   je        0x40247c
+  00402478  8bce                   mov       ecx, esi
+  0040247a  ffd0                   call      eax
+  0040247c  c7866801000000000000   mov       dword ptr [esi + 0x168], 0
+  00402486  8b8ea4000000           mov       ecx, dword ptr [esi + 0xa4]
+  0040248c  83c908                 or        ecx, 8
+  0040248f  898ea4000000           mov       dword ptr [esi + 0xa4], ecx
+  00402495  5e                     pop       esi
+  00402496  c3                     ret       
+[A15] +0xd4 读=['0x402443', '0x402458', '0x402463'] 写=[]
+VERDICT A15 TRUE
+
+[N1] 同 A4 口径把偏移改 +0x6d4，窗口 [0x7be400,0x7c4000) 命中 = 0 [] ; A4 三值之和 = 6 -> PASS(不等)
+[N2] 同 body() 口径: body(0x7be728)=68 条, body(0x7be7d0)=24 条 -> PASS(不等)
+[N3] 窗口 [0x500000,0x501000) 解码 158 条, "+ 0x6cc]" 命中 0 -> PASS(为 0)
+
+Q1 是。实测被除数装载: 0x7be673 "xor eax, eax" + 0x7be677 "mov ax, word ptr [esi + 0xee]" -> 0x7be684 cdq -> 0x7be685 idiv ecx（除数 0x7be675 xor ecx,ecx + 0x7be67e mov cl,[esi+0xf2]）。
+        第二处: 0x7be695 "xor eax, eax" + 0x7be697 "mov ax, word ptr [esi + 0xf0]" -> 0x7be69e cdq -> 0x7be69f idiv ecx（除数 0x7be687 xor ecx,ecx + 0x7be68f mov cl,[esi+0xf3]）。
+        故两商 = word[+0xee]/byte[+0xf2] 与 word[+0xf0]/byte[+0xf3]（有符号 idiv，除数零扩展）。
+Q2 是（按 push 逆序还原）。实测压栈顺序 0x7be9ff push eax([esi+0x1ac] 的值)、0x7bea00 push edx、0x7bea01 push ecx、0x7bea02 push edi、0x7bea03 push ebp、0x7bea04 push ebx。
+    ecx 来自 0x7be988 "mov ecx,[esi+0x6c4]"（经 0x7be9a2 存 E-0x08、0x7be9ea 回填），edx 来自 0x7be98e "mov edx,[esi+0x6c8]"（经 0x7be9a6 存 E-0x0c、0x7be9e6 回填）。
+    按 32 位 cdecl 参数顺序，第 4/第 5 个实参即 push ecx/push edx -> 分别就是 +0x6c4 与 +0x6c8。
+Q3 否，两者都不可作虚函数（未被任何 vftable 槽引用）。
+    0x408080: .rdata/.data/.text 内 dword 相等引用数=0 [] ; 直接 call 站点=0 []
+    0x407860: .rdata/.data/.text 内 dword 相等引用数=0 [] ; 直接 call 站点=0 []
+    说明: 三宿主的安装走寄存器传递（0x720737 "mov edx, 0x844750"、0x75230a "mov edx, 0x84667c"、0x752af5 "mov edx, 0x846688"），不经过 vftable 槽。
+
+AUDIT_DONE

@@ -1,0 +1,9 @@
+R323I CARD B SUMMARY
+task=r323i_b role=exec family=hy4 budget_requested=80
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols_sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+report_sha256=7290a721dd869b392541aaa3ea42c8d79badc153bca0fb161f133f7eae07b4e4
+controls_pass=13/13
+flow_bodies=NONE
+verdict=H2

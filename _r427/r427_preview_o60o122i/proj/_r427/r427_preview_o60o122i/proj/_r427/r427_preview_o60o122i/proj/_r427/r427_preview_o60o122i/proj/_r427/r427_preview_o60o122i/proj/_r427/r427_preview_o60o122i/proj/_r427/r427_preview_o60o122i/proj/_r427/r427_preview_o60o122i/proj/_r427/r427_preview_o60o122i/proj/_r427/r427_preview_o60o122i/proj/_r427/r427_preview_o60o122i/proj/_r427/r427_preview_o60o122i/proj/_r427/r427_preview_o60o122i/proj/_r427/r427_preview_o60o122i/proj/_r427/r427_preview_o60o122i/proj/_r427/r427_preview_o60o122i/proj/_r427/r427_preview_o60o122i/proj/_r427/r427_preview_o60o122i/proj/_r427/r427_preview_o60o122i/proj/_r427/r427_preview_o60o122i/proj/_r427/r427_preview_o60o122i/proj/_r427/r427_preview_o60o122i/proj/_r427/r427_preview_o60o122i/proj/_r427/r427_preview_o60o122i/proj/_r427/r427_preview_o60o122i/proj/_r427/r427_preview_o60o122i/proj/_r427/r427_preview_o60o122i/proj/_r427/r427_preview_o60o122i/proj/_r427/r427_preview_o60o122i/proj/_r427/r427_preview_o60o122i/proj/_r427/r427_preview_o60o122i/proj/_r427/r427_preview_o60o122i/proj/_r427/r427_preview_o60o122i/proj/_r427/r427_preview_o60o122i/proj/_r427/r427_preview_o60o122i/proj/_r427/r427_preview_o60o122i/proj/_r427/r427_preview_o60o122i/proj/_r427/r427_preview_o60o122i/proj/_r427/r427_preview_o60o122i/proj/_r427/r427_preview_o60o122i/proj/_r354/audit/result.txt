@@ -1,0 +1,88 @@
+R354_AUDIT_EVIDENCE
+auditor=deepseek model=work/cn:deepseek-v4.1-flash role=auditor read_only=yes
+cardA_result=/home/t628/projects/ra2-campaign-forge/_r354/cardA/result.txt
+cardB_result=/home/t628/projects/ra2-campaign-forge/_r354/cardB/result.txt
+tsv_path=/home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+pe_path=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv_rows=1392706
+cardA_sha256=1eaac8d04854be79bd88fa8a1b152fb9adbea21e5e1f2765f3254ef8909ad451
+cardB_sha256=87e9956e641fb6469a2a91792cfb4bbf2e2b0da8a3216bbcd9d61375fda7d564
+window_rows_checked=5264
+corpus_e8_call_rows=68245
+
+CLAIM 1 PASS both result files exist with zero CR, zero backtick, LF end
+  cardA exists=True bytes=289014 newlines=7802 cr=0 backtick=0 end_lf=True
+  cardB exists=True bytes=9173 newlines=207 cr=0 backtick=0 end_lf=True
+CLAIM 2 PASS corpus and PE sha256 and 1392706 physical rows match
+  tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=True
+  pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True
+  tsv_physical_rows=1392706 expected=1392706 match=True last_byte_lf=True parse_failures=0
+  corpus_e8_call_rows=68245 of which target_0x7ca090=188 target_0x7ca091=0
+CLAIM 3 PASS card A has exactly 188 E8 call rows to 0x7ca090, 0x7ca091 has none
+  cardA call_count=188 cardA call rows to 0x7ca090=188 corpus recomputed=188
+  address sets equal=True only_in_cardA=0 only_in_corpus=0
+  corpus rows calling fake 0x7ca091=0 cardA fake_target_section_addr=0x7ca091
+CLAIM 4 PASS all 188 sites carry 16-row pre and 12-row post windows, anchor present
+  cardA call sites=188 sites with wrong counts=0 pre_rows=3008 post_rows=2256 byte mismatches=0
+  anchor function 0x7cf7e8 declared=True; anchored E8 call site 0x7cfad6 present=True pre=16 post=12
+  address note: 0x7cf7e8 is the anchor function entry (push ebp), not a call site.
+  The anchor E8 call is at 0x7cfad6 and its enclosing range starts at 0x7cf7e7, so the
+  anchor function sits one byte outside the 16-row pre window and appears in 0 emitted pre/post rows.
+  The claim is satisfied through the anchor call at 0x7cfad6; the address in the claim wording
+  is the function entry, which is documented separately in card A section 6.
+  Extra window labels such as push and post_test_cmp are emitted in addition to pre/post,
+  but the counted pre and post rows per site are exactly 16 and 12.
+CLAIM 5 PASS PE and TSV bytes agree over 0x7ca1d8..0x7ca1df, first byte is 0xe8
+  pe_bytes=e8a17c00f0a17c00 tsv_bytes=e8a17c00f0a17c00 equal=True
+  byte at 0x7ca1d8 = 0xe8
+CLAIM 6 FAIL card B lists 0x7ca1e8/0x7ca1f0/0x7ca1fc/0x7ca210 with width-4 and width-8 candidate values
+  four considered addresses present in card B section 4=True both widths emitted=True
+  0x7ca1e8 cardB widths=4,8 reported=NA,MISSING_COLUMN true_4B=0x5e08458b true_8B=0x90c3c95f5e08458b
+  0x7ca1f0 cardB widths=4,8 reported=0x68a,0x68a true_4B=0x788068a true_8B=0x5e08458b0788068a
+  0x7ca1fc cardB widths=4,8 reported=0x68a,0x68a true_4B=0x788068a true_8B=0x8801468a0788068a
+  0x7ca210 cardB widths=4,8 reported=0x68a,0x68a true_4B=0x788068a true_8B=0x8801468a0788068a
+  deviation A: 0x7ca1e8 width-4 row reports NA although PE bytes 8b45085e give 0x5e08458b;
+  its width-8 row is emitted with the CANDIDATE column omitted entirely (7 fields, not 8),
+  so no 8-byte value is stated for that address.
+  deviation B: 0x7ca1f0, 0x7ca1fc, 0x7ca210 all report 0x68a for BOTH widths. 0x68a is the
+  little-endian reading of the 2-byte corpus row 8a06 at 0x7ca1f0, not a 4-byte or 8-byte
+  value. True 4-byte values are 0x788068a at all three addresses, true 8-byte values differ.
+  root cause in card B evidence.py lines 223-227: raw = b[:width*2] slices the instruction
+  byte string, so width 4 and width 8 collapse onto the same 2-byte operand.
+  recompute: true 4B at 0x7ca1f0 = 0x788068a, true 8B = 0x5e08458b0788068a
+  reproduce: python3 -c "import pefile; p=pefile.PE('ra2bench/gamemd.exe',fast_load=True); o=p.get_offset_from_rva(0x3ca1f0); print(open('ra2bench/gamemd.exe','rb').read()[o:o+8].hex())"
+CLAIM 7 PASS card B reports zero release-family targets among resolved candidates
+  RESOLVED_CANDIDATE_COUNT=0 RELEASE_FAMILY_EXACT_CANDIDATES=0 real_table=0
+  section 4 RELEASE_FAMILY column over the four flagged addresses=NO,NO,NO,NO,NO,NO,NO
+  independent recompute from PE: no true 4-byte or 8-byte value at any flagged address
+  equals any release-family address in 0x7cf7e8,0x7c93e8,0x7cd9f5,0x7cda56
+  so the zero count is correct even though claim 6 shows the values were miscomputed
+  card B does not state a chosen verdict and never claims to have rejected H2 with evidence
+CLAIM 8 FAIL both files close with a controls section carrying positive and negative controls and a verdict in H1/H2/H3
+  cardA controls section lines=8 positive(True)=3 negative(PASS)=3 verdict=H2
+  cardB POSITIVE_CONTROL_COUNT=6 NEGATIVE_CONTROL_COUNT=10 chosen_verdict=None
+  cardB final two lines: VERDICT_RULE H1 if any resolved candidate is an exact release-family row; H2 if all resolved targets are internal or data-path rows and none is a release-family row; H3 if static bytes cannot resolve or a fake control fails / VERDICT_INPUTS_END
+  cardB emits VERDICT_RULE naming H1/H2/H3 but no verdict value, so the claim fails on card B
+
+CLAIMS_PASS=6 CLAIMS_FAIL=2
+FAILED_CLAIMS=6,8
+AUDIT_VERDICT=REJECT
+
+JUDGMENTS_WHERE_WORDING_MATTERS
+  claim 4 PASS: all 188 sites have exactly 16 pre and 12 post rows and every window byte
+    matches the corpus. 0x7cf7e8 is the anchor function entry (push ebp), so it cannot
+    appear as a call row; the anchor call is 0x7cfad6, which is one of the 188 sites and
+    carries a full 16/12 window. Under a literal reading of anchor call at 0x7cf7e8 the
+    claim would be false; under the card intent (anchor at 0x7cf7e8, call at 0x7cfad6) it holds.
+  claim 6 FAIL: rows for both widths exist at all four addresses, so a row-presence reading
+    passes. The values do not: 0x68a is a 2-byte operand read, not a 4-byte or 8-byte value,
+    and the 0x7ca1e8 width-8 row omits the value column altogether. The substantive claim fails.
+  claim 8 FAIL: card A has a controls section but does not label its entries positive or
+    negative, and card B counts 6 positive and 10 negative controls but emits no chosen
+    verdict, only a VERDICT_RULE and VERDICT_INPUTS_END. Neither file satisfies both halves.
+
+REPRODUCE=python3 /home/t628/projects/ra2-campaign-forge/_r354/audit/evidence.py
+REPRODUCE_MIN=sha256sum _r281_lead/insn.tsv ra2bench/gamemd.exe; wc -l _r281_lead/insn.tsv
+REPRODUCE_BYTES=python3 -c "d=open('ra2bench/gamemd.exe','rb').read(); o=0x1000+(0x7ca1f0-0x401000); b=d[o:o+8]; print(b.hex(), hex(int.from_bytes(b[:4],'little')), hex(int.from_bytes(b[:8],'little')))"

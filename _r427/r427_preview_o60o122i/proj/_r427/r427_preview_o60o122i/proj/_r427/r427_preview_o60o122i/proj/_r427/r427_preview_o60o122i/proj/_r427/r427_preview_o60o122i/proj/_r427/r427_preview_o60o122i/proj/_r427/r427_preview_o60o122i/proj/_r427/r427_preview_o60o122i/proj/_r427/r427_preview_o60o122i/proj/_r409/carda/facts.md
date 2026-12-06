@@ -1,0 +1,160 @@
+# R409 Card A Facts: 0xa83d10 (byte-anchored recomputation)
+
+## Decisive measurements
+- EXE: `ra2bench/gamemd.exe` sha256 `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`
+- imagebase `0x400000`; target VA `0xa83d10` RVA `0x683d10`
+- section `.data` VA `0x812000..0xb79be4`
+- delta `0x271d10`; SizeOfRawData `0x6c000`; VirtualSize `0x367be4`
+- file offset `0x683d10`; in BSS zero-fill: `True`; 4-byte init: `0x00000000 (BSS zero-fill)`
+- symbol table near matches 0; exact hex matches []
+- .text byte-pattern refs to 0xa83d10: **114** (all `mov ecx,0xa83d10`, bytes `b9103da800`)
+- category counts: {"immediate_or_lea": 114}
+- refs followed by E8 call: 87 / 114
+- control 0xa83d11 byte-pattern refs: **0**
+- exact [0xa83d10] write points: 0; read points: 0
+- base+disp window 0xa83d10..0xa83d3f: write points 8, read points 223
+
+## Reference list (decoded instructions)
+- `0x406fc6 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x475920 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x475958 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x47912f bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4791d4 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x47922c bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4795c8 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4c4239 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4c42df bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4c42e9 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4c4835 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4e7e30 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4f2312 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4f231d bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x4f2616 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52c913 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52c925 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52c92f bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52d9a6 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52d9b9 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52dc24 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52dcbb bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52dcc5 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52dedd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52deec bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e2a3 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e2be bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e516 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e766 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e791 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e7d8 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e7e7 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x52e819 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x530cf4 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5355c5 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x55d42a bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x55d436 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x55fbf5 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x55fbff bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5ae173 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5ae17e bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5bfff9 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5c9b75 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5c9b80 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5fa4ea bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5faae1 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x5fb24c bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x67e424 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x67f795 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x683ca8 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x683d05 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x683d14 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x683e53 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x683e61 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6864ab bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6865f3 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x68cd80 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x68cd8f bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x68cd9a bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x68e9c6 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x68eb4d bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b6540 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b6553 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b655e bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b6818 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b6823 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b6928 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b6934 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b69cf bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6b69db bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6be0bc bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6bec29 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6c935c bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6c9367 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6dd43e bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6dd7e1 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6de8ea bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6e1b96 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6e993f bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x6edefb bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x72108b bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x76c6fc bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x76eed6 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x76eee1 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x76ef8d bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77b2ed bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77b2fd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d7a4 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d7b4 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d7be bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d7e2 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d7f3 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d7fd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77d80c bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e155 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e165 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e16f bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e193 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e1a4 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e1ae bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x77e1bd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78b8dd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78b9bd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78b9cd bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78b9d9 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78b9fe bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ba12 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ba1e bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ba2f bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ee23 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ee32 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ee3e bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ee67 bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+- `0x78ee7d bytes=b9103da800 mov ecx, 0xa83d10` category=immediate_or_lea
+
+## Write points
+- none: no `mov [0xa83d10+disp],reg` / `mov [0xa83d10],reg` found
+
+## Field write points (base+disp window)
+- `0x5fa477 disp=0x10 mov byte ptr [0xa83d20], al`
+- `0x5fab1c disp=0x10 mov byte ptr [0xa83d20], al`
+- `0x5fb26f disp=0x10 mov byte ptr [0xa83d20], al`
+- `0x5fa447 disp=0x12 mov byte ptr [0xa83d22], al`
+- `0x5fab5b disp=0x12 mov byte ptr [0xa83d22], al`
+- `0x5fb296 disp=0x12 mov byte ptr [0xa83d22], al`
+- `0x77b571 disp=0x12 mov byte ptr [0xa83d22], al`
+- `0x68ace9 disp=0x3c mov dword ptr [0xa83d4c], eax`
+
+## Three E8 calls to 0x7207f0 (raw bytes)
+- `0x4795c8 b9103da800 mov ecx,0xa83d10` -> `0x4795cd e81e722a00 call 0x7207f0`
+- `0x52c92f b9103da800 mov ecx,0xa83d10` -> `0x52c934 e8b73e1f00 call 0x7207f0`
+- `0x530cf4 b9103da800 mov ecx,0xa83d10` -> `0x530cf9 c60574eca80001 mov byte ptr [0xa8ec74],1` -> `0x530d00 e8ebfa1e00 call 0x7207f0`
+- Inside 0x7207f0: `0x7207ff mov edi,ecx`, `0x720821 mov eax,[edi+0x24]`, `0x720830 mov eax,[edi+0x18]`: fields +0x24/+0x18 of the object at 0xa83d10 are read.
+
+## Hypothesis
+- Tentative: **H1**
+- Rationale: section=.data in_bss=True field_writes=8 ptr_slot_reads=0; all 114 refs are `mov ecx,0xa83d10` (ecx = literal object address, not a dereferenced slot)
+- 0x7207f0 reads `[edi+0x24]`/`[edi+0x18]` where edi=ecx=0xa83d10, consistent with 0xa83d10 being the container object body (H1).
+- H2 excluded: no `mov ecx,ds:[0xa83d10]`; BSS u32=0, not a nonzero VA pointer slot.
+- H3 excluded: section is writable .data, not .rdata/.text.
+
+## Outputs
+- evidence.json, commands.log, trace_a83d10.py

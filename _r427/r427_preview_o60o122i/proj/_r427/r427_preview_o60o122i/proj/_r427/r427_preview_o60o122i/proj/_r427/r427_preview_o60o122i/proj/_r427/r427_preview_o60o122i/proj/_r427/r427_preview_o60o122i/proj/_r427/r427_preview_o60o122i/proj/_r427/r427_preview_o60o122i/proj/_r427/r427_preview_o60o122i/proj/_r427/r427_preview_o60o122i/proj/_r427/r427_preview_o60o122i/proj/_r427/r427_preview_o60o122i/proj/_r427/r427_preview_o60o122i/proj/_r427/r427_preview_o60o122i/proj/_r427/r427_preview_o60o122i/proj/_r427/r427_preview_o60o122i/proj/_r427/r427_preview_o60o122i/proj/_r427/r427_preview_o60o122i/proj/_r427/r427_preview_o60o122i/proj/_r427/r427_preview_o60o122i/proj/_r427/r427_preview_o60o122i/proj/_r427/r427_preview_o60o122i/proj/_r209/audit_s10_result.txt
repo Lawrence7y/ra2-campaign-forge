@@ -1,0 +1,208 @@
+================================================================
+R209-s10 跨家族只读复核（audit / deepseek / work/cn:deepseek-v4.1-flash）
+目标: ra2bench/gamemd.exe
+sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase = 0x400000
+节表(VS/raw): .text 0x401000/0x3df38d  .rdata 0x7e1000/0x30074
+             .data 0x812000/0x367be4(raw 0x6c000)  .rsrc 0xb7a000  .detour 0xb93000
+未修改任何既有文件；本文件是本子代理唯一写入产物。
+================================================================
+
+■ 判据说明（先声明，避免与主会话口径漂移）
+- "COL"：dword[col]==0 且 dword[col+0xc] 指向 TD。
+- "TD"：仅按卡片要求看 TD+8 的 C 串（.?A / .?AV 前缀）。
+  【重要】TD 的 dword[TD] != 0（实测为 0x7f9594，是非虚基类描述符指针），
+  因此若额外要求 dword[TD]==0，则任何口径下命中数都为 0。我按卡片原文不附加此条件。
+- "vtable 起始" = 存放 COL 指针的 4 字节槽 + 4（其上一个 dword 即 COL 指针）。
+- 模板家族只认「顶层模板名」(?$Name@)，不是名字里出现子串。
+
+■■ A1 「.rdata/.data 中值为合法 COL 的 4 字节槽共 1218 个」→ PARTIAL
+复算（两口径都跑，均对 4 字节对齐、双节扫描）：
+  TD 名严格 .?AV 前缀        : slot=1216  distinct COL=1212   (rdata 1212 + data 4)
+  TD 名宽松 .?A  前缀        : slot=1218  distinct COL=1214   (rdata 1214 + data 4)
+  另加 dword[TD]==0 条件     : slot=0
+- 1218 只在「.?A 前缀」口径下成立，多出的 2 个槽是 .?AU 但无虚表的类：
+    slot 0x007eb730  COL 0x00803668  TD 0x00825af0  ".?AUINIEntry@INIClass@@"
+    slot 0x007eb738  COL 0x00803708  TD 0x00825b40  ".?AUINISection@INIClass@@"
+  这两者不是多态类（.?AU = 无虚表），按卡片括号里"且 .?AV 前缀"的写法应排除。
+- 严格口径下 1216 槽对应 1212 个不同 COL：COL 0x00800040 (DropPodLocomotionClass)
+  被 5 个槽重复引用（0x7e8274 / 0x876ffc / 0x87700c / 0x87b178 / 0x87b188）。
+- 与节范围选择无关（用 VirtualSize 还是 SizeOfRawData 结果相同；把 .detour 计入也不变；
+  把 .text 计入槽扫描则涨到 1273，说明卡片"只扫 .rdata/.data"是必要约束）。
+结论：数字 1218 可达，但依赖把 .?AU 也当 TD，与卡片自述的 .?AV 前缀不符；
+      按卡片严格判据的复算值是 1216（1212 distinct COL）。故 PARTIAL。
+
+■■ A2 「容器模板 vtable 409 张（Vector 200 / DynamicVector 195 / TypeList 14）」→ TRUE
+复算（顶层模板名判定）：409 张，精确分布
+  VectorClass=200, DynamicVectorClass=195, TypeList=14 (合计 409)，且 409 个 COL 两两不同。
+一致性校验：409 张里 slot0 取 0x512ae0 的只有 1 张（0x7eac28，见 A5/A7）。
+陷阱提示（主会话若要复核请勿用子串判定）：若判据写成"名字里含 ?$VectorClass@ 等子串"，
+  会得到 417 张，多出的 8 张是 VectorCursor 包装类（顶层名 VectorCursor，
+  名字里嵌套了 Vector/DynamicVector），列表：
+    0x7ea644  VectorCursor<GraphicMenuItem*,DynamicVectorClass<GraphicMenuItem*>>
+    0x7ea6c8  VectorCursor<unsigned int, DynamicVectorClass<unsigned int>>
+    0x7f6f9c  VectorCursor<rc_ptr<WorldDominationTour::Conflict>,...>
+    0x7f702c  VectorCursor<rc_ptr<WorldDominationTour::GameOption>,...>
+    0x7f71cc  VectorCursor<TRect<int>, VectorClass<TRect<int>>>
+    0x7f72c4  VectorCursor<MSSfxEntry*, DynamicVectorClass<MSSfxEntry*>>
+    0x7f72d8  VectorCursor<rc_ptr<WorldDominationTour::Territory>,...>
+    0x7f72ec  VectorCursor<MSAnim*, DynamicVectorClass<MSAnim*>>
+  409 是正确口径下的值。
+
+■■ A3 「每张容器模板 vtable 的连续 .text 槽恰好 7 个」→ TRUE（无例外，按 409 口径）
+复算：从 vtable 起始 (slot+4) 起连续取 dword，统计落在 .text [0x401000,0x7e1000) 的个数：
+  槽数分布 = {7: 409}，例外 0 个。
+若误用 A2 的宽松子串判据，则会出现 8 个例外，各 4 槽（即上列 8 张 VectorCursor 虚表）：
+  0x7ea644 → 4 槽, 0x7ea6c8 → 4, 0x7f6f9c → 4, 0x7f702c → 4,
+  0x7f71cc → 4, 0x7f72c4 → 4, 0x7f72d8 → 4, 0x7f72ec → 4
+（这 8 张不是容器模板 vtable，属 VectorCursor，故不构成 A3 的例外。
+ 主会话台账若在 409 集合里报例外，即为口径混淆。）
+
+■■ A4 「73 字节同构体（原型 0x512ae0，24 条指令，单 ret 4）出现 388 次，且 388 个成员全部是某 vtable 的 slot0」→ TRUE
+复算方法：以 0x512ae0 的 73 字节为掩码模板，仅通配 3 个必然变化字段
+  offset 8..11   (mov dword ptr [esi], imm32 的 vtable 地址)
+  offset 0x19..0x1c (第 1 个 call rel32)
+  offset 0x3c..0x40 (第 2 个 call rel32)
+  其余 49 字节按字节严格相等；在 .text 全域做一次流式正则扫描。
+  出现次数 = 388（互不重叠，最小间隔 80 字节）。
+- 形状核验：388 个成员逐个反汇编，全部 24 条指令、总长 73 字节、恰 1 条 ret 且为 ret 4 → 不合形状 0 个。
+- slot0 membership：以 1216 槽口径的所有 vtable 起始值集合比对 → 388/388 命中，0 个例外。
+- 每个成员体内 mov [esi],imm32 写入的就是它所属 vtable 的起始地址（抽样一致，
+  如 0x40b300 写 0x7e177c，其 slot 位于 0x7e1778）。
+- 附带事实 1：388 个成员只涉及 190 个不同的 vtable imm 值，因为同一 dtor body 被
+  VectorClass/DynamicVectorClass 等多张虚表共用为 slot0。
+- 附带事实 2：388 个成员所归属的虚表里，385 张是容器模板，3 张是普通多态类
+  （slot0 同形析构体）：0x40cc20=LogicClass, 0x49fce0=CounterClass, 0x4aeb50=LayerClass。
+  这不违反"某 vtable 的 slot0"，但说明 A4 的前缀家族比 A2 的容器家族大。
+- 附带事实 3：仅用 8 字节序言 56 8B F1 8B 46 04 C7 06 做锚点会得到 396 个，
+  多出的 8 个是"更大析构体"（含 85 C0 74 10 8B 48 FC 83 C0 FC 49 50 递减删派生体）：
+    0x4e0d80 0x4e0e20 0x510400 0x5104a0 0x6f2680 0x6f2720 0x763ff0 0x764050
+  它们 73 字节模板不匹配，故不计入 388；388 是"73 字节/24 指令/ret 4"这一精确形状的正确数。
+
+■■ A5 「0x7e4db8=VectorClass of int；0x7e4dd8=TypeList of int；
+      0x7eac28/0x7eac48/0x7eac68=VectorClass of Infantry/Unit/AircraftTypeClass*」→ TRUE
+只看原始 C 串字节（COL = dword[vt-4]，TD = dword[COL+0xc]，串 = TD+8）：
+  vt 0x7e4db8  COL 0x7fcdb0  col.d0=0  col.dC=0x81c038  TD 0x81c038
+      raw = ".?AV?$VectorClass@H@@"
+  vt 0x7e4dd8  COL 0x7fce30  col.d0=0  col.dC=0x81c080  TD 0x81c080
+      raw = ".?AV?$TypeList@H@@"
+  vt 0x7eac28  COL 0x803168  col.d0=0  col.dC=0x8251c0  TD 0x8251c0
+      raw = ".?AV?$VectorClass@PBVInfantryTypeClass@@@@"
+  vt 0x7eac48  COL 0x803108  col.d0=0  col.dC=0x825128  TD 0x825128
+      raw = ".?AV?$VectorClass@PBVUnitTypeClass@@@@"
+  vt 0x7eac68  COL 0x803138  col.d0=0  col.dC=0x825080  TD 0x825080
+      raw = ".?AV?$VectorClass@PBVAircraftTypeClass@@@@"
+H=int，与"of int"一致；PBV = const 指针（P=ptr,B=const,V=class），
+即 VectorClass<InfantryTypeClass const *> 等，与"…类星(指针)"一致（带 const 限定）。
+交叉校验：0x7eac28 的 slot0 = 0x512ae0（A4/A7 原型），slot1=0x512c40, slot6=0x5128f0，
+7 槽全部在 .text，符合 A3。
+
+■■ A6 「0x7c8b3d 是 operator delete 包装 / 0x7c8e17 是 operator new 包装」→ TRUE（含两处补充）
+0x7c8b3d 字节: FF 74 24 04 | E8 A2 08 00 00 | 59 | C3
+  push dword ptr [esp+4] ; call 0x7c93e8 ; pop ecx ; ret
+  → 主张的 push/call/ret 成立；补充：ret 前有一条 pop ecx（0x7c8b46），非裸 ret。
+  目标 0x7c93e8 体内: push esi; mov esi,[esp+8]; test esi,esi; je ...;
+  call 0x7cd9f5(锁/临界区, 参数 9); call 0x7cf7bd(查堆块); call 0x7cf7e8; ret
+  → 与"堆块查找+释放"的 operator delete 语义一致。
+0x7c8e17 字节: 6A 01 | FF 74 24 08 | E8 20 06 00 00 | 59 59 | C3
+  push 1 ; push dword ptr [esp+8] ; call 0x7c9442 ; pop ecx ; pop ecx ; ret
+  → 主张成立；补充：ret 前两条 pop ecx。
+  目标 0x7c9442: cmp dword ptr [esp+4], -0x20 ; ja 失败返回 0 ;
+  push [esp+4]; call 0x7c946e(块分配)；对照 [esp+8](=push 的 1，即 nothrow 标志)；
+  call 0x7d06e8；失败 xor eax,eax; ret → 与 sized operator new(nothrow) 一致。
+两处调用参数个数与 pop 数量匹配（thiscall/cdecl 栈平衡），无遗留。
+
+■■ A7 「0x512ae0 体内 [esi+4]/[esi+8] 只写 0、[esi+0xd] 写 0、[esi] 写 0x7eac28，
+      且两处写 0 分别位于 test 分支内与 test al,1 之后」→ TRUE
+完整反汇编（73 字节 / 24 指令）：
+  512ae0 56                push esi
+  512ae1 8bf1              mov esi, ecx
+  512ae3 8b4604            mov eax, dword ptr [esi+4]
+  512ae6 c70628ac7e00      mov dword ptr [esi], 0x7eac28        <-- [esi] = 0x7eac28
+  512aec 85c0              test eax, eax
+  512aee 7417              je 0x512b07
+  512af0 8a4e0d            mov cl, byte ptr [esi+0xd]
+  512af3 84c9              test cl, cl
+  512af5 7410              je 0x512b07
+  512af7 50                push eax
+  512af8 e840602b00        call 0x7c8b3d            (A6 的 delete 包装)
+  512afd 83c404            add esp, 4
+  512b00 c7460400000000    mov dword ptr [esi+4], 0  <-- 分支内(条件 eax!=0 且 cl!=0)
+  512b07 8a442408          mov al, byte ptr [esp+8]
+  512b0b c6460d00          mov byte ptr [esi+0xd], 0
+  512b0f a801              test al, 1
+  512b11 c7460800000000    mov dword ptr [esi+8], 0  <-- 在 test al,1 之后
+  512b18 7409              je 0x512b23
+  512b1a 56                push esi
+  512b1b e81d602b00        call 0x7c8b3d            (同 A6 delete 包装, 同址)
+  512b20 83c404            add esp, 4
+  512b23 8bc6              mov eax, esi
+  512b25 5e                pop esi
+  512b26 c20400            ret 4
+核对逐条：
+ [esi+4]：全函数唯一写点 0x512b00，值 0；位于 test eax,eax / test cl,cl 双分支内 → 成立。
+ [esi+8]：全函数唯一写点 0x512b11，值 0；位于 test al,1(0x512b0f) 之后、je 之前 → 成立。
+ [esi+0xd]：唯一写点 0x512b0b（byte,0），另有读 0x512af0 → 成立（"写 0"指 byte 写，"0xd"是下标一致）。
+ [esi]：唯一写点 0x512ae6，值 0x7eac28 → 成立，且该值与 A5 的 InfantryTypeClass* 向量虚表起始一致。
+ 对 [esi+4]/[esi+8] 全函数无其它任何写（无 inc/add/xchg/rep stos），故"只写 0"成立。
+ 两个 delete 调用目标同为 0x7c8b3d（与 A6 互证）。
+
+================================================================
+计数：
+ TRUE = 6   (A2, A3, A4, A5, A6, A7)
+ PARTIAL = 1 (A1)
+ FALSE = 0
+ CANNOT = 0
+================================================================
+
+■ 可复算最小命令（单条 bash，全量一次跑完；只需 python3 + pefile + capstone）
+cd /home/t628/projects/ra2-campaign-forge && sha256sum ra2bench/gamemd.exe && python3 - <<'PY'
+import pefile,re
+from collections import Counter
+from capstone import Cs,CS_ARCH_X86,CS_MODE_32
+IB=0x400000;d=open('ra2bench/gamemd.exe','rb').read()
+pe=pefile.PE('ra2bench/gamemd.exe',fast_load=True)
+img=bytearray(0xc00000);S={}
+for s in pe.sections:
+    va=IB+s.VirtualAddress;ne=min(s.Misc_VirtualSize,s.SizeOfRawData);n=s.Name.decode().rstrip('\0')
+    S[n]=(va,va+s.Misc_VirtualSize);img[va:va+ne]=d[s.PointerToRawData:s.PointerToRawData+ne]
+D=lambda a:int.from_bytes(img[a:a+4],'little')
+R,Dt,T=S['.rdata'],S['.data'],S['.text']
+inr=lambda a:(R[0]<=a<R[1])or(Dt[0]<=a<Dt[1])
+cs=lambda a:bytes(img[a:img.find(b'\0',a,a+512)])
+def scan(pre):
+    o=[]
+    for lo,hi in (R,Dt):
+        for a in range(lo,hi-3,4):
+            v=D(a)
+            if v<IB or not inr(v) or D(v):continue
+            t=D(v+0xc)
+            if not inr(t):continue
+            s=cs(t+8)
+            if s.startswith(pre):o.append((a,v,t,s))
+    return o
+tl=lambda n:n[6:n.find(b'@',6)]
+print('A1 .?AV',len(scan(b'.?AV')),'| .?A',len(scan(b'.?A')))
+c=[x for x in scan(b'.?AV') if tl(x[3])in(b'VectorClass',b'DynamicVectorClass',b'TypeList')]
+print('A2',len(c),Counter(tl(x[3]).decode() for x in c))
+def sc(vt):
+    n=0
+    while T[0]<=D(vt+4*n)<T[1]:n+=1
+    return n
+print('A3',Counter(sc(x[0]+4) for x in c))
+p=d[0x512ae0-IB:0x512ae0-IB+73];m=bytearray(b'\1'*73)
+for r in((8,12),(0x19,0x1d),(0x3c,0x40)):
+    for k in range(*r):m[k]=0
+oc=[T[0]+x.start() for x in re.finditer(b''.join(re.escape(bytes([b]))if k else b'.'for b,k in zip(p,m)),bytes(img[T[0]:T[1]]),re.S)]
+s0={D(x[0]+4) for x in scan(b'.?AV')}
+print('A4',len(oc),'slot0',sum(1 for a in oc if a in s0))
+for vt in (0x7e4db8,0x7e4dd8,0x7eac28,0x7eac48,0x7eac68):
+    col=D(vt-4);print('A5 %x'%vt,cs(D(col+0xc)+8).decode('latin1'))
+md=Cs(CS_ARCH_X86,CS_MODE_32)
+for a in (0x7c8b3d,0x7c8e17):print('A6 %x'%a,img[a:a+12].hex())
+for i in md.disasm(bytes(img[0x512ae0:0x512ae0+73]),0x512ae0):
+    if 'ptr [esi' in i.op_str and i.op_str.index('ptr [esi')<i.op_str.index(','):print('A7 %x %s'%(i.address,i.op_str))
+PY
+（注意：最后一段 A6 只打印 12 字节原始字节，若要看指令流可对其单独 disasm，
+  但请勿在循环内重复调用 scan()——O(n^2) 会跑数分钟。）
+================================================================

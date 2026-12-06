@@ -1,0 +1,36 @@
+=== PART 1: audit A3 REFUTED 的成因复算 ===
+PASS cl_source_is_xor_not_mov | 005fa357 xor ecx, ecx
+CAUSE: audit value-source matcher accepts only mov; 0x5fa357 is xor ecx,ecx so its srcval became empty string and the [+0x1f]=0 check failed -> whole A3 marked REFUTED
+PASS cl_zero_by_bytes | 33c9
+PASS xor_same_reg_is_zero | xor ecx,ecx sets ecx=0 for all inputs; no flag/data dependence
+PASS A3_field_1c_bytes | 005fa377 88501c
+PASS A3_field_1e_bytes | 005fa37d 88501e
+PASS A3_field_1f_bytes | 005fa3cd 88481f
+PASS A3_field_24_bytes | 005fa3b0 897024
+PASS A3_field_28_bytes | 005fa3c4 897028
+PASS A3_field_2c | mov dword [eax+0x2c],0x320
+PASS A3_field_30 | mov dword [eax+0x30],0x258
+PASS A3_dl_one | mov edx,1
+PASS A3_esi_minus1 | 83ceff89 -> 83 ce ff = or esi,-1 (4th byte 89 starts next insn)
+PASS A3_no_redef_dl_5fa377 | []
+PASS A3_no_redef_dl_5fa37d | []
+PASS A3_no_redef_cl_5fa3cd | []
+PASS A3_no_redef_esi_5fa3b0 | []
+PASS A3_no_redef_esi_5fa3c4 | []
+PASS A3_VERDICT_CONFIRMED | audit REFUTED was caused by its own matcher; bytes confirm all seven fields
+
+=== PART 2: 审计 T3 提出的两条真线索 ===
+PASS P2a_wrapper_55f970 | 0055f970 ecx, 0xabce70
+PASS P2a_jmp_to_ctor | 0055f975 0x5fa350
+FACT: 0xabce70 is a SECOND instance of the same class, constructed by the same ctor 0x5fa350 through wrapper 0x55f970. Its field +0x1c is at 0xabce8c.
+PASS P2a_copy_1c_offset | 0xabce8c
+PASS P2b_snapshot_len | b92e000000
+PASS P2b_snapshot_src | be60eba800
+PASS P2b_snapshot_dst | bf70ceab00
+PASS P2b_rep_movsd | f3a5
+PASS P2b_len_bytes | 0xb8
+PASS P2b_caller_52ddb0 | ['0052ddb0']
+PASS P2c_consumer_5fa590 | ['0055fc64']
+FACT: obj is also passed to 0x5fa590 (0x55fc72) and 0x5fa620 (0x52c630) and 0x5fa350 (0x4e7e20 / 0x55f975). Three methods, one object type.
+PASS P2d_both_extents_one_hit | N=3945 -> [1204] ; N=3988 -> [1204]
+PASS P2e_push_sites_are_indirect | all five push sites are followed by call dword ptr; excluded by scope

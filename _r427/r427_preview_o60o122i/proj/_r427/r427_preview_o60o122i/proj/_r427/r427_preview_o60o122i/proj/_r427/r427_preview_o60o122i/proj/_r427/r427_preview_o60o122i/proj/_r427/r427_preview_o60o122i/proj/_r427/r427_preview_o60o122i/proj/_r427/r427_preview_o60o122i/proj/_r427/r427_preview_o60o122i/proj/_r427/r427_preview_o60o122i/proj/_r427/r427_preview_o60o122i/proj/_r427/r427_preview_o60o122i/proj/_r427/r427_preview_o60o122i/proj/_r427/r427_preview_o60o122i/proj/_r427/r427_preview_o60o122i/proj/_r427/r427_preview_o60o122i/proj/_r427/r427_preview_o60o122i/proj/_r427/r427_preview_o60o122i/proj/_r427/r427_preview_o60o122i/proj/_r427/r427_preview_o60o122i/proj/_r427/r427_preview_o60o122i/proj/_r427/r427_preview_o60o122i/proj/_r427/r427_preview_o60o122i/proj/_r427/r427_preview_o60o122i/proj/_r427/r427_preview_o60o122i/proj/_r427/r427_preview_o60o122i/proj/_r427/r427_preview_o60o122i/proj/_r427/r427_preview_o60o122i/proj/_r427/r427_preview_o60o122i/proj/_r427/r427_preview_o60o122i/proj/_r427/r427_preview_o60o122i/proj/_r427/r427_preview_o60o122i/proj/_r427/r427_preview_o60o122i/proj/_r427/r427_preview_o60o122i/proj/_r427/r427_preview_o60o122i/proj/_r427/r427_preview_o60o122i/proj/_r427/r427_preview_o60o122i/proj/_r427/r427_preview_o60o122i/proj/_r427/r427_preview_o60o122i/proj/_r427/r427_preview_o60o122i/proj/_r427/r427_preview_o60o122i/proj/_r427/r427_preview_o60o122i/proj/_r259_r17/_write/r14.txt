@@ -1,0 +1,22 @@
+## 2.305 R259（2026-11-30）· 宿主判据三条独立检验：R258 的「8 张各自唯一宿主」被证伪，8 → 6 组多宿主 + 判据不含身份信息
+
+**问题.** R258 声称 8 张成员子对象表「宿主身份石锤」。R259 问两件事：(a) 宿主是否唯一；
+(b) R258 的 11 个宿主装表点是否真在构造函数里。
+
+**11 个宿主点里 4 个不在构造函数（Q-B 先做）.** 判据 D1 = 函数内同时出现 test BYTE PTR [esp+X],1 与 call 0x7c8b3d（operator delete，MSVC scalar deleting destructor 签名）；D2 = 函数内 [reg+0] 在装了 T 之后又装 T 的祖先类表（析构恢复基类 vtable）。实测 3 个 D1（0x65aeb3 / 0x4f3f63 / 0x765606）+ 1 个 D2（0x6f4721，末尾换回 0x7edcc0 MissionClass）+ 7 个纯构造 = 11。字节直证 0x65aeb3 起：c7 06 08 05 7f 00 装 RadioClass → c7 86 e0 00 00 00 0c 18 7e 00 装成员 VectorClass@0xe0 → 65af12 c7 06 c0 dc 7e 00 换回 MissionClass → 65af2d call 0x5f3b80 基类析构 → 65af32 test+65af3a call operator delete。负控：随机表替祖先判据后 D2 命中 0/11；D1 在 31,082 个函数里基线 248 = 0.8%（非恒真）。
+
+**宿主不是唯一类，而是链 + 同槽位多实例（Q-A）.** 排除 D1/D2 后仍有 5 组多宿主：(VectorClass<TechnoClass*>, 224) 宿主 RadioClass+TechnoClass；(List<INISection@INIClass>, 12) 与 (GenericList, 12) 宿主 INIClass+CCINIClass；(INoticeSource, 12) 与 (INoticeSink, 8) 宿主 AbstractClass+TaskForceClass。RTTI 侧独立解析（COL 5 dword / CHD / BCD 24 B，1214/1214 解析成功）：TechnoClass 链含 RadioClass、CCINIClass 链含 INIClass ⇒ 5 组两两在基类闭包下可比 = 5/5；随机宿主 2000 次抽取负控 92/12000 = 0.767%（raw 口径 6/6 = 100%）。⇒ 正确表述是「(成员表, 位移) 槽 → 宣告该成员的类 + 若干构成继承链的具体宿主」，R258 的「唯一宿主类」为错。
+
+**槽位唯一性：25 条冲突 0 条真冲突.** 全局 (宿主, 位移) 槽被两表占用 25 处：23 条是同族不同模板实参（DynamicVectorClass/VectorClass/TypeList 三兄弟 = 同一对象的派生视图与基类视图），2 条是 List<INISection> : GenericList 基/派生。100% 可解释，真冲突 0；随机置换负控 359/50000 = 0.718%（objdump 独立复算 309/50000 = 0.618%）。
+
+**R258 判据及其放宽版 FS 不含身份信息.** 执行卡 A 实现 FS（同函数、同寄存器段、任意方向、距离与控制转移皆不限）：命中 76 张（与 R258 A 档 76 相同）。关键：把存点表身份换成随机表 token 后，站点级命中仍是 174/280 = 62.14%，与真值 62.14% 逐位相同（表级 76/98 = 77.55% 亦然，三 seed 一致）。⇒ 不是「命中率虚高」，而是判据**根本不读表身份**，任何基于它的宿主归属不可用。顺序偏置两口径并列：any-early 41 / any-late 44；nearest-early 36 / nearest-late 44（卡 A 报 41/44 是 any 口径，主会话 m6 报 36/44 是 nearest 口径，差异纯属仲裁规则）。
+
+**上界检验（弱证据，不作结论）.** 同函数内对同一 this 的最大存点位移 M：8 对 11 站点全部 disp ≤ M（最小余量 8 B：0x7eea94 M=88 disp=68）。因 M 由含随机位移的写指令决定，对错误宿主也几乎必然成立 ⇒ 只能算一致性检查。
+
+**子代理.** #855（hy4 免费 / exec / FS 判据）43 轮 10.48 分 OVERTIME（预算 8.0），succeeded，自测 19 正控 0 反控；#856（hy4 免费 / exec / RTTI 链）24 轮 6.18 分，succeeded，1214/1214 解析成功、H_in_V 0/8、V_in_H 0/8；#857（deepseek / audit）见本轮收口记录。主会话全部用 objdump 第二工具链独立复算（m6/m7/m8/m12），与卡内表级 77.55%、0/8、0/8 逐项一致，站点级 62.14% 由 m12 补测；卡 B 伪 vtable 3.00% vs 主会话 2.00%（rdata 端点取法差异，非结论分歧）。
+
+**门禁：C16b 3 个未钉节已重钉（本轮门禁侧唯一改动）.** 基线单 FAIL = C16b unpinned 3 > 2（ids 302/303/304）。按当前正文大小 75% 钉入 302:1962 / 303:2797 / 304:3458（既有 289 个 floor 余量最小 0、中位 3860，策略相容），C16_FLOORS_SHA256 由 04cabe97 重钉为 fffe817d。正控 exit 0 / PASS；反控两条：304 floor 改 9999 → FAIL C16 hollowed out + FAIL C16d TAMPERED exit 1；302 floor 改 1900 不改 sha → FAIL C16d TAMPERED exit 1。
+
+**未取得.** 其余 92 张违例表的 (成员表, 位移) 槽归属：FS 已证不含身份信息，唯一剩余路径是跨函数 this 传播（跟 call 目标函数第一个参数），m3/m4 的 call 清空寄存器问题未解。
+
+**防 OOM/并发.** 全程 objdump 文本流或 capstone disasm_lite 64KB 分块，未对整段 .text 开 detail=True；单命令 timeout；收口无孤儿；并发峰值 3 ≤ MAX_SUBAGENTS(4)。

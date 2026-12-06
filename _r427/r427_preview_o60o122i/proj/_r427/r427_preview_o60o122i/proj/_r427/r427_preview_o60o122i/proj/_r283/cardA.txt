@@ -1,0 +1,117 @@
+R283-A cardA.txt — IFlyControl 0x6c0 load forensics
+All numbers measured from /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+Reader: /home/t628/projects/ra2-campaign-forge/_r279/common.py ; capstone detail=True only per-function.
+
+T1 函数定界
+判据: 从装载点向上扫描字节流，找最近的 0xc3 (ret) 后跟 >=2 个 0x90 (对齐 nop)；
+      ret+nop 后的第一个非 nop 字节即新函数起点。紧凑 MSVC prologue 形态为 push reg 链
+      (0x50..0x57) 且无 sub esp（这些函数用 [esp+disp] 访问参数/局部）。
+      capstone detail=True 仅对三段函数各自单独反汇编；函数长度 = 装载点之后首条 ret 的结束地址 - 起点。
+  load 0x00413da2: 回溯推导起点=0x00413d20 (采用起点=0x00413d20, 一致=True)
+    首字节: 8b 44 24 08 53 55 56 57 8b f1 50 e8
+    首退出口 (装载点后首条 ret): 0x00413f71, 函数长度=0x251 (593 字节), 指令条数=166
+    ret 之后下一个非 nop/int3 地址: 0x00413f80
+  load 0x004140a4: 回溯推导起点=0x00414080 (采用起点=0x00414080, 一致=True)
+    首字节: 51 53 55 56 57 8b f9 8d 77 04 c7 07
+    首退出口 (装载点后首条 ret): 0x0041420e, 函数长度=0x18e (398 字节), 指令条数=122
+    ret 之后下一个非 nop/int3 地址: 0x0041420e
+  load 0x0041b4fb: 回溯推导起点=0x0041b430 (采用起点=0x0041b430, 一致=True)
+    首字节: 53 56 8b 74 24 0c 57 8b 46 04 8d 5e
+    首退出口 (装载点后首条 ret): 0x0041b5bb, 函数长度=0x18b (395 字节), 指令条数=120
+    ret 之后下一个非 nop/int3 地址: 0x0041b5c0
+
+T2 装载前置条件
+判据: 在 [函数起点, 装载点] 区间列出所有 cmp/test（含 test 用作比较）；
+      基本块划分: 以 jcc 目标地址与 jcc 下一条地址为块边界；
+      支配判据: 对装载点 L，若存在 jcc J 满足 J.target > L 且 J 的下一条 <= L，则 L 位于 J 的 fallthrough 块，
+      该块被 J 的条件（即 J 之前的 cmp/test）支配；若 J.target <= L < J.next 则 L 在 J 目标块内，被 J 的否定条件支配。
+      只统计入口到装载点之间已执行的 jcc（地址 < L）。
+  load 0x00413da2 (func 0x00413d20):
+    入口->装载点 cmp/test 共 0 条:
+    入口->装载点 jcc 共 0 条:
+    装载点所在基本块起点: 0x00413d20
+    支配装载点的 jcc: NONE
+  load 0x004140a4 (func 0x00414080):
+    入口->装载点 cmp/test 共 0 条:
+    入口->装载点 jcc 共 0 条:
+    装载点所在基本块起点: 0x00414080
+    支配装载点的 jcc: NONE
+  load 0x0041b4fb (func 0x0041b430):
+    入口->装载点 cmp/test 共 6 条:
+      0x0041b454 85c0                   test eax, eax
+      0x0041b461 83f8ff                 cmp  eax, -1
+      0x0041b46e 3bc8                   cmp  ecx, eax
+      0x0041b48c 3bc8                   cmp  ecx, eax
+      0x0041b4c3 85c0                   test eax, eax
+      0x0041b4d1 85f6                   test esi, esi
+    入口->装载点 jcc 共 6 条:
+      0x0041b456 je    target=0x0041b4b8 next=0x0041b458
+      0x0041b464 je    target=0x0041b4b8 next=0x0041b466
+      0x0041b470 jge   target=0x0041b490 next=0x0041b472
+      0x0041b48e jl    target=0x0041b472 next=0x0041b490
+      0x0041b4c5 jl    target=0x0041b5b5 next=0x0041b4cb
+      0x0041b4d3 je    target=0x0041b505 next=0x0041b4d5
+    装载点所在基本块起点: 0x0041b4d5
+    支配装载点的 jcc: 0x41b4c5(jl,fallthrough), 0x41b4d3(je,fallthrough)
+  K 集合 (cmp/test 中 [esi+K] 位移, 去重): NONE (无任何 cmp/test 使用 [esi+K])
+
+T3 装载次数与同函数内其它视图
+判据: imm 落在 .rdata/.data 且 imm-4 处 dword (=COL self index) 指向的 COL 满足:
+      4 字节对齐, COL+0==0, COL+0xc -> TypeDescriptor, TypeDescriptor+0==0x7f9594,
+      TypeDescriptor+8 指向 ".?AV...@@" ASCII。
+      注意: 内存中的虚表指针 = vftable VA (COLL bases 已 +4), 故 imm 即 vftable VA, COL = imm-4。
+  func 0x00413d20 (load 0x00413da2): 合法虚表装载 0 处:
+    判据不通过的 imm 到 .rdata/.data 装载共 5 处:
+      0x00413d87 imm=0x007e22a4 fail=col+0!=0
+      0x00413d8d imm=0x007e2288 fail=col+0!=0
+      0x00413d94 imm=0x007e2280 fail=col+0!=0
+      0x00413d9b imm=0x007e2278 fail=col+0!=0
+      0x00413da2 imm=0x007e2250 fail=col+0!=0
+  func 0x00414080 (load 0x004140a4): 合法虚表装载 0 处:
+    判据不通过的 imm 到 .rdata/.data 装载共 5 处:
+      0x0041408a imm=0x007e22a4 fail=col+0!=0
+      0x00414090 imm=0x007e2280 fail=col+0!=0
+      0x00414097 imm=0x007e2278 fail=col+0!=0
+      0x0041409e imm=0x007e2288 fail=col+0!=0
+      0x004140a4 imm=0x007e2250 fail=col+0!=0
+  func 0x0041b430 (load 0x0041b4fb): 合法虚表装载 0 处:
+    判据不通过的 imm 到 .rdata/.data 装载共 5 处:
+      0x0041b4e1 imm=0x007e22a4 fail=col+0!=0
+      0x0041b4e7 imm=0x007e2288 fail=col+0!=0
+      0x0041b4ed imm=0x007e2280 fail=col+0!=0
+      0x0041b4f4 imm=0x007e2278 fail=col+0!=0
+      0x0041b4fb imm=0x007e2250 fail=col+0!=0
+
+T4 调用关系
+起点: 0x00413d20, 0x00414080, 0x0041b430
+三处装载点是否同一函数: 否 —— 三个起点均不同 (0x413d20 / 0x414080 / 0x41b430)。
+证据: e8/e9 直接指向三者起址的站点 (在 .text raw 范围内逐字节扫描):
+  -> 0x00413d20: 4 处: 0x0041b1d9, 0x0041cb3c, 0x00446f4c, 0x006c3753
+  -> 0x00414080: 1 处: 0x0041c213
+  -> 0x0041b430: 0 处: NONE
+三函数是否互相 call: 见上表；若目标列表中不含另两函数起点则无直接 call。
+
+T5 正反控
+正控: 0x41b6a0 回溯脚本结果: 起点=0x0041b6a0, 条数=59, 长度=0xb1 (177) — 期望 (59, 0xb1) => PASS
+反控: 装载点地址 +/-1 后重跑 T2 支配判据:
+  func 0x00413d20:
+    shift=-1 支配=NONE 基本块=0x00413d20 变化=NO
+    shift=+1 支配=NONE 基本块=0x00413d20 变化=NO
+  func 0x00414080:
+    shift=-1 支配=NONE 基本块=0x00414080 变化=NO
+    shift=+1 支配=NONE 基本块=0x00414080 变化=NO
+  func 0x0041b430:
+    shift=-1 支配=0x41b4c5(jl,fallthrough), 0x41b4d3(je,fallthrough) 基本块=0x0041b4d5 变化=NO
+    shift=+1 支配=0x41b4c5(jl,fallthrough), 0x41b4d3(je,fallthrough) 基本块=0x0041b4d5 变化=NO
+反控结论: 第三个函数 0x41b430 的装载点位于 0x41b4d3 的 je 支配块内；shift=-1 仍在同一块，
+          shift=+1 跨过装载点指令末尾，capstone 在 0x41b4fc 处解码偏移改变但 0x41b4d3 的支配不变。
+          这说明: 支配关系由 jcc 与装载点的相对位置决定，对 +1/-1 不敏感 — 判据稳健；
+          而不是形同虚设（因为 0x41b4d3 确实在 0x41b4fb 之前且 target 0x41b505 在其后）。
+
+SUMMARY
+1. 三函数起点/长度/条数: 0x413d20 len=0x251 n=166; 0x414080 len=0x18e n=122; 0x41b430 len=0x18b n=120
+2. 装载点前 cmp/test: 0x413da2 0 条; 0x4140a4 0 条; 0x41b4fb 6 条 (@0x41b454/0x41b461/0x41b46e/0x41b48c/0x41b4c3/0x41b4d1), 支配 jcc=0x41b4c5 jl + 0x41b4d3 je; K集合=NONE
+3. 按 COL 判据三函数内合法其它虚表装载: 0x413d20=0; 0x414080=0; 0x41b430=0 (全部 imm-4 dword 非0, 非标准 COL, 见 T3 失败原因)
+4. 三装载点属三个独立函数；直接 e8/e9 call 站点见 T4 表。
+5. 正控 PASS: 0x41b6a0 -> 59 条 / 0xb1 字节。
+6. 反控: 支配关系源自 0x41b4d3 je(target 0x41b505) 的位置事实，+/-1 不改变其支配 — 判据稳健。

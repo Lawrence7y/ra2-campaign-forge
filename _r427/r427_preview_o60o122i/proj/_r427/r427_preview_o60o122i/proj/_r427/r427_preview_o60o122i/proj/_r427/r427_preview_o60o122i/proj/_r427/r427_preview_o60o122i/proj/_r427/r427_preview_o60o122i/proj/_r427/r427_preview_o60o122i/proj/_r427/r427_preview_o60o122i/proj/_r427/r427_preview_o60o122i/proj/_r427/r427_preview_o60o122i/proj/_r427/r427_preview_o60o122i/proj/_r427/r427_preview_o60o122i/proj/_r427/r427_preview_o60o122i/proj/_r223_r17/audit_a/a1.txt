@@ -1,0 +1,156 @@
+R223-AUD1 / 家族=deepseek / 角色=audit / 只读复核
+二进制: ra2bench/gamemd.exe  sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+库: _r220_r17/lib_r220.py  (.text 0x401000..0x7e038d; .data 0x812000 vend 0xb79be4 / rawend 0x87e000)
+输出: _r223_r17/audit_a/{s1..s10}.out
+说明: 每条 verdict 独立实测得出，未复述卡面值；FALSE/DIFF 会附我的实测值。全部命令 timeout 300，无 detail=True 全段反汇编。
+
+C1 TRUE
+  实测: lib_r220.cfg(0x7d0a20) => insns=53 span=491 ret=0; 末条 = 0x7d0c04 jmp dword ptr [ecx*4 + 0x7d0d00]
+  取证: 0x7d0c04 原始字节 ff248d000d7d00 (7B); 0x7d0c04+7-0x7d0a20 = 0x1EB = 491
+  最小复算: python3 -c "import sys;sys.path.insert(0,'_r220_r17');from lib_r220 import *;print(stats(0x7d0a20))"
+
+C2 TRUE
+  实测: 闭包(入口 ∪ 各 jmp [reg*4+TAB] 表内 .text 有效项 ∪ jcc 目标 ∪ 顺序后继) => insns=214, 末条 0x7d0d54 ret 封口, span=0x7d0d55-0x7d0a20=0x335=821, ret=8
+  口径: 821 = 末条指令末字节 - 入口（lib stats 语义）；指令尺寸求和 = 597，差额 224B 是夹在代码里的跳转表（0x7d0a80..、0x7d0b68..、0x7d0c08..、0x7d0d00..）与 nop 填充
+  取证: 表展开明细 0x7d0b68 x4 有效 / 0x7d0afc x8 / 0x7d0a80 x3 / 0x7d0d00 x4 / 0x7d0c08 x3 / 0x7d0cb0 经 neg 后 → 0x7d0c94 表
+  注: “有效表项”判定必须是“表内 8 项 + 取值落在 .text”，若放开到 64 项会吃进伪表项 0x498d00 / 0x498e7e，闭包膨胀为 368 条 / 9 ret（见 INCR-1）
+  最小复算: 见 s4.out（s4.py 中 full_cfg，8 项上限 + TLO<=t<THI 过滤）
+
+C3 TRUE
+  实测 ret 集合 = 0x7d0b7e, 0x7d0b8a, 0x7d0b9c, 0x7d0bb6, 0x7d0d16, 0x7d0d24, 0x7d0d3a, 0x7d0d54（与卡面 8 个逐字节位一致）
+  取证: 各 ret 单字节 c3 位置 0x7d0b7e/8a/9c/b6, 0x7d0d16/24/3a/54
+
+C4 TRUE
+  实测: 8 个 ret 的前 5 条内均命中 mov eax, dword ptr [ebp + 8]
+  取证: 0x7d0b78(8b4508)->ret@0x7d0b7e; 0x7d0b84->0x7d0b8a; 0x7d0b96->0x7d0b9c; 0x7d0bb0->0x7d0bb6;
+        0x7d0d10->0x7d0d16; 0x7d0d1e->0x7d0d24; 0x7d0d34->0x7d0d3a; 0x7d0d4e->0x7d0d54
+  语义: [ebp+8]=dst(第1实参), 故 8 条出口恒返回 dst
+
+C5 TRUE
+  实测字节: 0x7d0a34 = 3bfe (cmp edi, esi); 0x7d0a36 = 7608 -> 目标 0x7d0a40
+            0x7d0a38 = 3bf8 (cmp edi, eax); 0x7d0a3a = 0f8278010000 -> 目标 0x7d0a40+0x178 = 0x7d0bb8
+  寄存器换算: esi=[ebp+0xc]=src, ecx=[ebp+0x10]=len, edi=[ebp+8]=dst, eax=ecx+esi=src+len (0x7d0a32 03c6)
+  ⇒ dst<=src 前向(0x7d0a40)；dst>src 且 dst<src+len 反向(0x7d0bb8)
+
+C6 TRUE
+  实测字节: 0x7d0bd3 = fd (std), 0x7d0bd4 = f3a5 (rep movsd), 0x7d0bd6 = fc (cld)
+  取证上下文: 0x7d0bc8 c1e902 / 0x7d0bce 83f908 / 0x7d0bd1 720d / 0x7d0bd7 ff2495000d7d00 (jmp [edx*4+0x7d0d00])
+  补充: 反向路径另有 3 处同类 std/rep movsd/cld = 0x7d0c2a/0x7d0c2b/0x7d0c2d, 0x7d0c54/55/57, 0x7d0c86/87/89；前向路径 0x7d0a53/0x7d0ab0/0x7d0ad6/0x7d0af0 只有 rep movsd 无 std
+
+C7 TRUE
+  实测字节: 0x7d0a74 = ff248d780b7d00 (jmp dword ptr [ecx*4 + 0x7d0b78])
+            0x7d0a63 = 83e904 (sub ecx, 4); 0x7d0a66 = 720c -> 目标 0x7d0a68+0x0c = 0x7d0a74
+  索引域: 进入 0x7d0a5c 时 ecx=len(>=0)，sub ecx,4 产生借位 ⇒ 原 ecx ∈ {0,1,2,3}，新 ecx ∈ {0xfffffffc,0xfffffffd,0xfffffffe,0xffffffff} = {-4,-3,-2,-1}
+  实际读取窗: 0x7d0b78+4*(-4..-1) = 0x7d0b68..0x7d0b74
+  取证: 0x7d0b68 起 16B = 780b7d00 800b7d00 8c0b7d00 a00b7d00 ⇒ 项 0x7d0b78/0x7d0b80/0x7d0b8c/0x7d0ba0（即表 0x7d0b68 的前 4 项），故 0x7d0b78 不是独立表
+
+C8 TRUE
+  实测: 0x7d0b78 起 8 dword = 0x5e08458b, 0x90c3c95f, 0x0788068a, 0x5e08458b, 0x90c3c95f, 0x0788068a, 0x8801468a, 0x458b0147
+  取证字节: 0x7d0b78 = 8b45085e 5fc9c390 8a068807 8b45085e 5fc9c390 8a068807 8a460188 47018b45
+  在范围 [0x7d0a20,0x7d0d60) 内的项数 = 0（逐个判定 in_table_range=False ×8）
+  记法说明: 卡面写的 8b45085e / 5fc9c390 / 8a068807 是代码字节正序字节串，按 dword 解释即上述值；不影响结论
+
+C9 TRUE
+  实测字节: 0x7d0be0 = f7d9 (neg ecx); 0x7d0be2 = ff248db00c7d00 (jmp dword ptr [ecx*4 + 0x7d0cb0])
+  neg 后 ecx = -(0..7)（上游 0x7d0bc8 shr ecx,2 后 ecx<8 才走到 0x7d0be0，0x7d0bd1 720d）⇒ 读窗 0x7d0cb0+4*(-7..0) = 0x7d0c94..0x7d0cb0
+  取证: 0x7d0c94 起 32B = b40c7d00 bc0c7d00 c40c7d00 cc0c7d00 d40c7d00 dc0c7d00 e40c7d00 f70c7d00
+        ⇒ 项 0x7d0cb4/0x7d0cbc/0x7d0cc4/0x7d0ccc/0x7d0cd4/0x7d0cdc/0x7d0ce4/0x7d0cf7（0x7d0cf7 = jmp [edx*4+0x7d0d00]）
+        反向核对: 0x7d0cb0 起 4 项 = f70c7d00 / 8b448e1c / 89448f1c / 8b448e18 —— 后 3 项是代码字节，不是地址
+
+C10 TRUE
+  实测: 0x7d0a80 = 90007d0a, 7d0a90, 7d0abc, 7d0ae0, 后 5 项非 .text 地址（0x068ad123 …）
+        0x7d0c08 = 90007d0d, 7d0c18, 7d0c38, 7d0c60, 后 5 项非 .text 地址（0x2303468a …）
+  陈旧槽不可达证明: 到 0x7d0a6d 必经 0x7d0a46 jne 0x7d0a5c（前置 0x7d0a40 f7c703000000 test edi,3）⇒ dst&3 != 0，且 0x7d0a68 83e003 and eax,3 中 eax=edi ⇒ 索引 ∈{1,2,3}
+                    到 0x7d0bfd 必经 0x7d0bc6 7524 jne 0x7d0bec（前置 0x7d0bc0 test edi,3）⇒ 索引 ∈{1,2,3}
+  取证字节: 0x7d0a80 = 0a7d0090 900a7d00 bc0a7d00 e00a7d00 ...; 0x7d0c08 = 0d7d0090 180c7d00 380c7d00 600c7d00 ...
+
+C11 TRUE（附注：尾部 pop ecx 数量不同，见下）
+  实测: 0x7cd917 insns=10 span=37 = 0x7cd93b+1-0x7cd917, 1 ret@0x7cd93b
+        0x7cd93c insns=9 span=36 = 0x7cd960-0x7cd93c, 1 ret@0x7cd95f
+  共有骨架: cmp dword ptr [0xb78230],1 (833d3082b70001) / jne / call 0x7d5ef8 / push [esp+4] / call 0x7d5f31 / push 0xff
+  取证字节 0x7cd917 起 73B:
+    833d3082b70001 7505 e8d3850000 ff742404 e803860000 68ff000000 ff15a0c28700 5959 c3
+    833d3082b70001 7505 e8ae850000 ff742404 e8de850000 59 68ff000000 ff1514127e00 c3
+  附注(差异点，不影响骨架同构判定): 0x7cd917 在 call 0x7d5f31 后立即 push 0xff，收尾为 0x7cd939 59 / 0x7cd93a 59 / 0x7cd93b c3（两条 pop ecx 清 push [esp+4] 与 0xff 两个槽）；
+        0x7cd93c 在 call 0x7d5f31 后先 0x7cd953 59 pop ecx 再 push 0xff 调 ExitProcess，0x7cd95f c3 运行期不可达（ExitProcess 不返回），故无末尾清参
+
+C12 TRUE
+  实测字节: 0x7cd933 = ff15a0c28700 (call dword ptr [0x87c2a0]); 0x87c2a0 静态 dword = 0x7cbded（文件字节 edbd7c00，位于 .data 可写段 raw 区，非 IAT 槽）
+            0x7cd959 = ff1514127e00 (call dword ptr [0x7e1214]); IAT 0x7e1214 = KERNEL32!ExitProcess（pefile 反查命中）
+  补充: 0x87c2a0 是 .data 里的函数指针槽（可被运行期改写指向 0x7cbded 之外的包装器）；0x7cbded 本体 = push 0/push 1/push [esp+0xc]/call 0x7cbe1c/add esp,0xc/ret
+
+C13 TRUE
+  实测: 0x7cd960 insns=12 span=41 = 0x7cd989-0x7cd960, 1 ret@0x7cd988
+  取证字节: 56 8b35f4117e00 ff35ecc28700 ffd6 ff35dcc28700 ffd6 ff35ccc28700 ffd6 ff35acc28700 ffd6 5e c3
+  要点: 0x7cd961 8b35f4117e00 载入 IAT 0x7e11f4 = KERNEL32!InitializeCriticalSection，随后依次 push+call 0x87c2ec / 0x87c2dc / 0x87c2cc / 0x87c2ac
+
+C14 TRUE
+  实测: 0x7cd989 insns=34 span=108 = 0x7cd9f5-0x7cd989, 1 ret@0x7cd9f4
+  取证字节: 56 57 8b3de4117e00 (IAT 0x7e11e4 = KERNEL32!DeleteCriticalSection) bea8c28700 (esi=0x87c2a8)
+  循环: 0x7cd996 mov eax,[esi] / 0x7cd99a je / 0x7cd99c 81feecc28700 je / 0x7cd9a4 81fedcc28700 je / 0x7cd9ac 81feccc28700 je / 0x7cd9b4 81feacc28700 je
+        / 0x7cd9bc push eax / 0x7cd9bd call edi / 0x7cd9bf push [esi] / 0x7cd9c1 call 0x7c93e8(free) / 0x7cd9c7 add esi,4 / 0x7cd9ca 81fe68c38700 cmp esi,0x87c368 / 0x7cd9d0 7cc4 jl
+  尾部显式四槽: 0x7cd9d2 push [0x87c2cc]+call edi / 0x7cd9da push [0x87c2dc]+call edi / 0x7cd9e2 push [0x87c2ec]+call edi / 0x7cd9ea push [0x87c2ac]+call edi
+  槽数核对: (0x87c368-0x87c2a8)/4 = 48 槽，步长 4，上界互斥(esi<0x87c368)
+
+C15 TRUE
+  实测: 0x7d5ef8 insns=18 span=57 = 0x7d5f31-0x7d5ef8, 1 ret@0x7d5f30
+  取证字节: a13082b700 83f801 740d 85c0 752a 833da4c2870001 7521 68fc000000 e818000000 a10085b700 59 85c0 7402 ffd0 68ff000000 e802000000 59 c3
+  控制流: [0xb78230]==1 → 命中; [0xb78230]==0 且 [0x87c2a4]==1 → 命中; 其余 → 0x7d5f30 ret
+  静态值: 0xb78230 位于 .data 虚拟尾部(0x87e000..0xb79be4 无文件字节) ⇒ 零初始化 = 0；0x87c2a4 文件字节 02000000 ⇒ =2
+  ⇒ 静态路径: cmp 1 不等 → test 0 为 0 → jne 不跳 → cmp [0x87c2a4],1 → 2!=1 jne 0x7d5f30 → 直接 ret，静态 no-op 成立
+  命中分支形态: push 0xfc / call 0x7d5f31 / mov eax,[0xb78500] / pop ecx / test eax,eax / je / call eax / push 0xff / call 0x7d5f31 / pop ecx
+
+C16 TRUE
+  实测: 表基 0x87cba8, stride 8, 终止于 0x87cc38（该处 dword = 0,0）, 项数 = (0x87cc38-0x87cba8)/8 = 0x90/8 = 18
+  首 dword 序列（逐项实测）: 2,8,9,a,10,11,12,13,18,19,1a,1b,1c,78,79,7a,fc,ff
+  第二 dword: 全部指向 R6002/R6008/… 串（0x7f9bec / 0x7f9bc0 / 0x7f9b94 / 0x7f9b70(\r\nabnormal program termination) / 0x7f9b44 … 0x7f999c）
+  第 16 项 (0xfc) → 0x822050, 文件字节 0d0a0000 = CRLF
+  第 17 项 (0xff) → 0x7f998c, 文件字节 72756e74696d65206572726f722000 = "runtime error "（尾随空格）
+  越界核对: 0x87cc38 = 0x00000000 / 0x87cc40 = 0x0000040a（非本表项）
+
+C17 TRUE
+  实测: 0x7cbded insns=6 span=17 = 0x7cbdfe-0x7cbded, 1 ret@0x7cbdfd
+  取证字节 0x7cbded 起 17B: 6a00 6a01 ff74240c e822000000 83c40c c3
+  ⇒ push 0 / push 1 / push [esp+0xc] / call 0x7cbe1c / add esp,0xc / ret（3 参包装，ret 于 0x7cbdfd）
+
+C18 TRUE
+  实测: 0x7cbe1c insns=53 span=165 = 0x7cbec1-0x7cbe1c, 2 ret = 0x7cbeae, 0x7cbec0
+  取证字节: 0x7cbe25 393d0482b700 (cmp [0xb78204], edi) / 0x7cbe2b 7511 jne 0x7cbe3e
+            0x7cbe31 ff15a4117e00 → IAT 0x7e11a4 = KERNEL32!GetCurrentProcess
+            0x7cbe38 ff15b0117e00 → IAT 0x7e11b0 = KERNEL32!TerminateProcess
+            0x7cbeb3 893d0482b700 (mov [0xb78204], edi=1) / 0x7cbeb9 ff1514127e00 → IAT 0x7e1214 = KERNEL32!ExitProcess
+  锁: 0x7cbec1 = 6a0d e82d1b0000 59 c3 (push 0xd / call 0x7cd9f5 / pop ecx / ret)
+      0x7cbeca = 6a0d e8851b0000 59     (push 0xd / call 0x7cda56 / pop ecx)  → 锁 id = 0x0d 成立
+  静态 [0xb78204] = 0（.data BSS 尾区，无文件字节）⇒ 静态走 ExitProcess 分支（[0x7cbeb3] 置 1 后再 ExitProcess）
+
+C19 TRUE
+  实测: 0x7d461e insns=58, span=110 = 0x7d468c-0x7d461e（lib stats 语义：末条 0x7d468a eb f5 jmp 0x7d4681），1 ret@0x7d4686
+        （若只量到 ret 收尾 = 0x7d4686+1-0x7d461e = 105；卡面 110 与 lib stats 口径一致）
+  WideCharToMultiByte 取址: 0x7d4631 8b1d4c127e00 mov ebx,[0x7e124c]; IAT 0x7e124c = KERNEL32!WideCharToMultiByte
+  调用点: 0x7d4641 ffd3 call ebx; 0x7d4663 ffd3 call ebx —— 两处
+  CodePage 立即数: 0x7d463f = 6a01; 0x7d4661 = 6a01（8 参入栈序：edi,edi,edi,edi,-1,eax,edi,1 … 第 1 个正式参数 = 1）
+  lpDefaultChar/lpUsedDefaultChar: 0x7d4637/0x7d4638 与 0x7d4658/0x7d4659 均为 57 push edi，且 0x7d4629 33ff xor edi,edi ⇒ NULL/NULL
+
+C20 TRUE（附注：0x7d465a 地址偏 1 字节）
+  实测: 0x7d461e 闭包内全部 call 目标 = { 0x7d4641 → ebx(WideCharToMultiByte), 0x7d464a → 0x7c9430, 0x7d4663 → ebx, 0x7d466e → 0x7da9cd }
+        体内不存在 E8→0x7c93e8（free）的调用点，也不存在任何 call dword ptr [IAT] 形式的间接 free
+  取证字节: 0x7d464a e8e14dffff (call 0x7c9430); 0x7d466e e85a630000 (call 0x7da9cd); 失败出口 0x7d4687 83c8ff (or eax,-1) / 0x7d468a ebf5 (jmp 0x7d4681=返回序列) —— 失败路径不释放
+  归属转移: 0x7d4652 89442410 存 malloc 指针到局部；0x7d465b 50 push eax 把 malloc 缓冲作为 lpMultiByteStr 传入；0x7d466a ff742414 push dword ptr [esp+0x14] 把同一指针作为首参传入 0x7da9cd
+  附注(实测差异): 0x7d465a 的指令是 55 push ebp（cbMultiByte 方差实参，值 = 首次调用的返回长度），不是缓冲入栈；缓冲入栈在 0x7d465b。第二处 0x7d466a 成立。核心断言（唯一 malloc、无 free、所有权转移、失败路径不释放）全部成立
+
+INCR-1 跳转表展开必须限“表内 8 项 + 目标落在 .text”，否则闭包污染
+  0x7d0b68 / 0x7d0a80 / 0x7d0c08 / 0x7d0cb0 等表其后紧跟代码字节；若把表扫描上限放宽到 64 项并按 TLO<=t<THI 过滤，
+  会吃进 0x7d0b88 附近与 0x7d0c2x 附近被当作地址的字节，闭包从 214 条/8 ret 膨胀为 368 条/9 ret，多出伪 ret 0x498e7e
+  与 0x498d00.. 一整片外部代码。取证: s10.out（A=368/9 含 0x498e7e；B=214/8）
+  复算: 同一 closure 函数仅把 range(8) 改成 range(64) 即复现
+
+INCR-2 两条退出路径其实是“可改写函数指针”与“直接 ExitProcess”两套
+  0x7cd917 走 call dword ptr [0x87c2a0]，该槽是 .data 可写区静态值 0x7cbded（包装器 push 0/push 1/push [esp+0xc]）；
+  0x7cd93c 走 IAT 0x7e1214 ExitProcess，不经包装器。即前者可被 detour 重定向、后者不可。
+  取证: 0x87c2a0 文件字节 edbd7c00；0x7e1214 属 KERNEL32 导入表项
+
+INCR-3 0x7d461e 依赖一个“残留栈槽”传参
+  0x7d4663 的 WideCharToMultiByte 是 stdcall，8 个实参(32B)由被调方清理，返回后 esp 回到 push 前；
+  0x7d466a 读 [esp+0x14] 实际命中 0x7d465b 压入、未被覆盖的 malloc 指针槽（值相同）。即该处不是读局部变量 [esp+0x10]。
+  取证: 0x7d4652 89442410 / 0x7d465b 50 / 0x7d4669 57 / 0x7d466a ff742414
+  价值: 若后续有人对该函数做插桩改写 push/pop 配平，会破坏这次“残留槽复用”的隐式约定，导致 0x7da9cd 收到错误指针

@@ -1,0 +1,80 @@
+{
+ "claims": {
+  "C1": {
+   "verdict": "TRUE",
+   "why": "bounded 389-byte linear decode: 124 insns (claim 124), decoded bytes 389 (claim 389), 1 ret (claim 1), .byte gaps 0; ends at 007d3859 ret"
+  },
+  "C2": {
+   "verdict": "FALSE",
+   "why": "ADDRESS OFF: the call [0x7e12d4] is at 0x7d36e9, not 0x7d36e3 - 0x7d36e3 is push dword [0xb78840] (the codepage arg). Content confirmed: [0x7e12d4]=KERNEL32.dll.GetCPInfo; 0x7d36de lea eax,[ebp-0x14] (2nd arg pushed @0x7d36e2); cmp eax,1 @0x7d36ef; jne 0x7d380e @0x7d36f2; fallback 0x7d3815..0x7d3855 uses only 0x41/0x5a/0x61/0x7a = True and never reads [ebp-0x514]"
+  },
+  "C3": {
+   "verdict": "TRUE",
+   "why": "exactly 3 direct E8 calls: 007d376f->0x7d9729, 007d3793->0x7d10c2, 007d37bb->0x7d10c2; plus 1 indirect call 007d36e9->dword ptr [0x7e12d4]"
+  },
+  "C4": {
+   "verdict": "TRUE",
+   "why": "dest buffers 0x7d3752 [ebp-0x514], 0x7d3776 [ebp-0x214], 0x7d379a [ebp-0x314]; all three sources 0x7d3765/0x7d3784/0x7d37a8 [ebp-0x114]; esi=0x100 @0x7d36fa pushed as length; flags: call1 push 0x1, call2 push esi (register push, esi=0x100 -> value 0x100, not the literal 0x100), call3 push 0x200 @0x7d37b0"
+  },
+  "C5": {
+   "verdict": "TRUE",
+   "why": "0x7d37c5 lea-free mov ecx,[ebp-0x514]; 0x7d37cb mov dx,word ptr [ecx]; double inc ecx @0x7d3806/0x7d3807 = 2-byte stride; 0x7d3808 cmp eax,esi with esi=0x100 = upper bound 0x100"
+  },
+  "C6": {
+   "verdict": "TRUE",
+   "why": "0x7d37ce test dl,1 -> 0x7d37d3 or byte [eax+0xb78961],0x10 then 0x7d37e1 mov byte [eax+0xb78860],dl; 0x7d37e9 test dl,2 -> 0x7d37ee or ...,0x20; neither -> 0x7d37fe and byte [eax+0xb78860],0"
+  },
+  "C7": {
+   "verdict": "TRUE",
+   "why": "blockA 0x7cb3e5 5 insns/20 B (0x7cb3ea cmp byte [0xb781fc],0; 0x7cb3f3 jmp 0x7d3401; 0x7cb3f8 ret) + blockB 0x7d3401..0x7d3481 49 insns/129 B/1 ret => total 54 insns/149 B/2 ret, span 0x7cb3e5..0x7d3481 = 32925"
+  },
+  "C8": {
+   "verdict": "TRUE",
+   "why": "0x7d3431 call 0x7ca75b; 0x7d344e call [0x7e11e4]=KERNEL32.dll.DeleteCriticalSection; 0x7d345c call 0x7c93e8; loop counter [0xb79be0] read @0x7d3410 and @0x7d346c; base [0xb78bc4] loaded at 0x7d3419/0x7d3442/0x7d3454/0x7d3461; 0x7d343d cmp edi,0x14 + 0x7d3440 jl 0x7d346b skips DeleteCriticalSection for idx<0x14"
+  },
+  "C9": {
+   "verdict": "TRUE",
+   "why": "0x7d5791 = 109 B/44 insns/1 ret; 0x7cb428: cmp eax,0x14 @0x7cb42c, idx<0x14 -> add eax,0x1c + push @0x7cb431 + call 0x7cd9f5 @0x7cb435, else add eax,0x20 + call [0x7e11e8]=KERNEL32.dll.EnterCriticalSection @0x7cb444; 0x7cb47a symmetric: cmp eax,0x14 @0x7cb47e, add 0x1c + call 0x7cda56 @0x7cb487, else call [0x7e11ec]=KERNEL32.dll.LeaveCriticalSection @0x7cb496"
+  },
+  "C10": {
+   "verdict": "TRUE",
+   "why": "0x7ca78c = 76 B/30 insns/1 ret; test byte [esi+0xc],0x83 @0x7ca795; calls 0x7cb1f9,0x7d2b54,0x7d2a74,0x7c93e8 (the 0x83 block calls 0x7cb1f9/0x7d2b54/0x7d2a74, the card-listed three); [esi+0x1c] tested @0x7ca7bd -> push+call 0x7c93e8 @0x7ca7c5 then and dword [esi+0x1c],0 @0x7ca7ca"
+  },
+  "C11": {
+   "verdict": "FALSE",
+   "why": "0x7de12f = 45 B/18 insns/1 ret. ENCODING OFF: the slot is not a call operand - esi is loaded once from [0x7e11e0]=KERNEL32.dll.CloseHandle @0x7de135 (mov esi, dword ptr [0x7e11e0]) and then call esi @0x7de146 and @0x7de158, so call dword [0x7e11e0] has 0 hits in this body. Content otherwise confirmed: reads [0x87dd84] @0x7de12f / [0x87dd80] @0x7de148, cmp -1/-2 skip both branches, both .data dwords init 0xfffffffe ([0x87dd80] fileoff 4709760 bytes feffffff, [0x87dd84] fileoff 4709764 bytes feffffff)"
+  },
+  "C12": {
+   "verdict": "TRUE",
+   "why": "WRITE-POINT PART CONFIRMED: full-.text linear scan finds exactly 1 store per slot - [0x87dd84] only 0x7de129 mov, [0x87dd80] only 0x7de10a mov. MISATTRIBUTED READ: the cmp at 0x7de184 is cmp dword [0x87dd84],-2 (a read of 0x87dd84, not of 0x87dd80); the actual [0x87dd80] cmp is at 0x7dd348. 0x7de148 mov eax,[0x87dd80] read confirmed. Ref lists: [0x87dd84] = ['007de129/mov', '007de12f/mov', '007de184/cmp', '007de195/mov'] ; [0x87dd80] = ['007dd22c/mov', '007dd24a/push', '007dd25e/push', '007dd276/push', '007dd2b5/push', '007dd2d1/push', '007dd348/cmp', '007dd356/mov', '007dd396/push', '007de10a/mov', '007de148/mov']"
+  },
+  "C13": {
+   "verdict": "TRUE",
+   "why": "0x7cbed3 = 26 B/12 insns/1 ret; esi=[esp+8](start) @0x7cbed4; cmp esi,[esp+0xc](end) @0x7cbed8 + jae -> pop/ret; mov eax,[esi]; test eax; je; call eax @0x7cbee4; add esi,4; jmp 0x7cbed8"
+  },
+  "C14": {
+   "verdict": "TRUE",
+   "why": "exactly 2 call 0x7cbed3 sites in 0x7cbe1c: 007cbe8b, 007cbe9c; @0x7cbe8b pushes ['0x815dd0', '0x815dc0'] = range [0x815dc0,0x815dd0); @0x7cbe9c pushes ['0x815ddc', '0x815dd4'] = range [0x815dd4,0x815ddc)"
+  },
+  "C15": {
+   "verdict": "TRUE",
+   "why": "[0x815dc0..0x815dd0) = 0,007cb3e5,007d5791,007de12f,0 ; [0x815dd4,0x815ddc) = 0,007d9fbd,0 ; [0x815db8]=007d9fac  [0x815dd8]=007d9fbd"
+  },
+  "C16": {
+   "verdict": "TRUE",
+   "why": "0x7d9fac = 17 B/4 insns/1 ret (push 0x7d9f66; call [0x7e1144]=KERNEL32.dll.SetUnhandledExceptionFilter; mov [0xb7856c],eax; ret); 0x7d9fbd = 13 B/3 insns/1 ret (push [0xb7856c]; call [0x7e1144]; ret); E8 sites 0 and 0; value 0x7d9fac occurs once in the whole file at fileoff 4283832 (va 0x815db8), 0x7d9fbd once at fileoff 4283864 (va 0x815dd8)"
+  },
+  "C17": {
+   "verdict": "TRUE",
+   "why": "skipdata=True, 64KB windows with the window end clamped at .text end and the boundary instruction carried into the next window: entries 1394300 (claim 1394300, delta +0), byte sum 4063232 (claim 4063232 = .text rawsize, delta +0). NOTE the count is window-clamp sensitive: a single un-chunked pass gives 1394186 entries (66 .byte skips) and a 16-byte overshoot variant double-counts 306 boundary insns -> 1394262"
+  },
+  "C18": {
+   "verdict": "TRUE",
+   "why": "E8/RVA-linear scan of .text: call sites to 0x7d36d5 = 007d3613 (claim 1 site 0x7d3613); to 0x7cb3e5 = 0 sites (claim 0)"
+  },
+  "C19": {
+   "verdict": "TRUE",
+   "why": "exactly 2 stores to [0xb782b0] in .text: 007cde1c/mov, 007cde4f/mov (both inside 0x7cdd5a..007cde74); 0x7cdd5a = 283 B/92 insns/1 ret; E8 callers 007cdb63, 007cdc5c, 007cdcf1 (3)"
+  }
+ }
+}

@@ -1,0 +1,68 @@
+PE_IMAGE_BASE 0x400000 PE_SECTIONS .text:v1000/3e0000 .rdata:v3e1000/31000 .data:v412000/6c000 .rsrc:v77a000/19000 .detour:v793000/3000
+
+CORPUS TSV_ROWS 1392706 TSV_SHA256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e PE_SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 CALL_ROWS 94776
+CORPUS_SHA_MATCH TSV=True PE=True
+CORPUS_COUNTS rows_with_0x3f8_text=598 rows_with_87c584_text=5
+
+A1_ANCHOR 0x7cf76c pe=3df8030000 expect=3df8030000 MATCH
+A1_ANCHOR 0x7d0f9a pe=3b3584c58700 expect=3b3584c58700 MATCH
+A1_CONTEXT 0x7cf760..0x7cf76b pe=5bc3a184c58700c38b442404 0x7cf767 pe=c3
+A1 PASS both positive-control byte anchors reproduced from PE
+
+A2_FAKE_0x7cf769 byte_direct_calls=0 text_operand_refs=0
+A2_FAKE_0x7d0f46 byte_direct_calls=0 text_operand_refs=0
+A2_REAL_0x7cf768 byte_direct_calls=0
+A2_REAL_0x7d0f45 byte_direct_calls=3 at 7c9745,7daaba,7daae2
+A2_FAKE_SETTER PASS zero direct calls to fake target 0x7cf769 in whole TSV
+A2_FAKE_COMPARATOR PASS zero direct calls to fake target 0x7d0f46 in whole TSV
+
+A3_INDEPENDENT_WINDOWS: last 30 TSV rows ending at each comparator call
+A3_WINDOW 0x007c9745 span=0x7c96f4..0x7c9745 count=30 cmp87c584=0 imm3f8=0
+A3_WINDOW200 0x007c9745 count=200 cmp87c584=0 imm3f8=0
+A3_WINDOW 0x007daaba span=0x7daa72..0x7daaba count=30 cmp87c584=0 imm3f8=0
+A3_WINDOW200 0x007daaba count=200 cmp87c584=0 imm3f8=0
+A3_WINDOW 0x007daae2 span=0x7daaa0..0x7daae2 count=30 cmp87c584=0 imm3f8=0
+A3_WINDOW200 0x007daae2 count=200 cmp87c584=0 imm3f8=0
+A3_NEARBY 0x007c9473 3b3584c58700 cmp esi, dword ptr [0x87c584] (row_index=1358451)
+A3 PASS 30-instruction windows ending at each call: 7c9745:cmp87c584=0 imm3f8=0 7daaba:cmp87c584=0 imm3f8=0 7daae2:cmp87c584=0 imm3f8=0
+
+A4_CARDA_RESULT actual=f38636bc4dac84d1a1292b97b68fd3183d3c7177b98c7b56038f81a5cec60d69 summary_claim=f38636bc4dac84d1a1292b97b68fd3183d3c7177b98c7b56038f81a5cec60d69 MATCH
+A4 PASS cardA result.txt sha256 vs SUMMARY_A claim
+
+A5_CARDA body_verdict=H2 summary_verdict=H2 flags={'ZERO_DIRECT_CALLS_TO_0x7CF768_CONFIRMED': 'YES', 'SHARED_IDENTICAL_3F8_CHECK': 'NO', 'SETTER_PREDECESSOR_OK': 'YES'}
+A5 PASS cardA VERDICT label matches in result.txt body and SUMMARY_A.md
+
+B1_ANCHOR 0x7cfebc pe=ff05948bb700 expect=ff05948bb700 MATCH
+B1_ANCHOR 0x7cfe1c pe=a1948bb700 expect=a1948bb700 MATCH
+B1_ANCHOR 0x7cfbdf pe=e838020000 0x7cfbdd pe=750e 0x7cfbdb pe=3bd8
+B1 PASS both positive-control byte anchors reproduced from PE
+
+B2_WINDOW40 count=40 span=0x7cfb7f..0x7cfbdf aligned_end=True
+B2_FAKE_0x7cfe1d byte_direct_calls=0
+B2_FAKE_GLOBAL_0xb78b9d window40_refs=0
+B2_ANY_LISTED_GLOBAL window40_refs=0
+B2_FAKE_TARGET PASS zero direct calls to fake target 0x7cfe1d
+B2_FAKE_GLOBAL PASS zero 0xb78b9d references in the 40-instruction window
+
+B3_DIRECT 0x7cfe1c byte_direct_calls=1 sites=7cfbdf/e838020000 text_operand_refs=1
+B3_CARDB_CLAIM 1 RECOMPUTED 1
+B3 PASS cardB claim 1 vs recomputed 1 at 0x7cfbdf
+
+B4_CARDB_BODY_HASH line_claim=2edb7c22ed5762fdb67cbfd522f4641fe7a51dd943d6ce5a2f4dba07046ad9c9 recomputed_prefix=2edb7c22ed5762fdb67cbfd522f4641fe7a51dd943d6ce5a2f4dba07046ad9c9 whole_file=4fd592c4f59e14218c0ccda18f74353d0de3f6114b2bf4002c9adb01342efc2b MATCH
+B4 PASS cardB result.txt self-hash verified against body prefix
+
+B5_CARDB body_verdict=H2 summary_verdict=H2
+B5 PASS cardB VERDICT label matches in result.txt body and SUMMARY_B.md
+
+C1_HYGIENE cardA/result.txt:CR=0:BT=0 cardA/SUMMARY_A.md:CR=0:BT=0 cardB/result.txt:CR=0:BT=0 cardB/SUMMARY_B.md:CR=0:BT=0
+C1 PASS zero CR bytes and zero backticks in all four card text files
+
+C2_SCRIPT cardA/evidence.py lines=400 capstone_markers=NONE
+C2_SCRIPT cardB/evidence.py lines=260 capstone_markers=NONE
+C2_NO_DETAIL PASS neither evidence.py imports capstone or sets detail
+C2_HASHES cardA/result.txt tsv=True pe=True
+C2_HASHES cardB/result.txt tsv=True pe=True
+C2_HASHES PASS both corpus sha256 values present in each result.txt
+
+AUDIT_ITEMS 15
+AUDIT_FINAL 15/15 PASS

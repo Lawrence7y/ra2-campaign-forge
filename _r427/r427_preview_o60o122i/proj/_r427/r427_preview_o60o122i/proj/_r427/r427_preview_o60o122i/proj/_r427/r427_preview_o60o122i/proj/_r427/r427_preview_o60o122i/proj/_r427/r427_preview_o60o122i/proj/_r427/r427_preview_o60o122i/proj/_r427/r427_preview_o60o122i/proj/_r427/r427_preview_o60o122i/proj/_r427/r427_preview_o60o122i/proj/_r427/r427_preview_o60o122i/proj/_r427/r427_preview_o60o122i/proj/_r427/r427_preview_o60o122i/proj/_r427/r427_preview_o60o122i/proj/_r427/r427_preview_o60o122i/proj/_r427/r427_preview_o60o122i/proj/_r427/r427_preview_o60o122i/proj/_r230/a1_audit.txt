@@ -1,0 +1,310 @@
+R230 A1 cross-family read-only audit   role=audit family=deepseek model=work/cn:deepseek-v4.1-flash
+binary ra2bench/gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+IMAGEBASE=0x400000  .text VA [0x401000,0x7e038d) size=0x3df38d
+all decoding below is done by this agent with capstone md.disasm_lite()/disasm() on raw file bytes; no card/doc text is trusted
+
+linear .text sweep: 1392527 insns, 65 undecodable bytes skipped, covered 0x3df34c/0x3df38d bytes
+==== A1  0x407010 body: mov eax,dword ptr [0x87e728] ; ret ====
+  0x407010  mov      eax, dword ptr [0x87e728]   (5 B)
+  0x407015  ret         (1 B)
+  0x407016  nop         (1 B)
+  0x407017  nop         (1 B)
+  bytes 0x407010..0x407017 = a128e78700c39090  [a1 28 e7 87 00 = mov eax,[0x87e728] (moffs32) ; c3 = ret ; 90 90 = align pad]
+  body span=6 bytes (2 insns), following bytes are nop padding -> no third insn in body
+  [0x87e728] file-image value = 0x0 (getter of a global pointer)
+VERDICT A1 TRUE
+
+==== A2  0x407860 arrivals: 0x5bc8cd/0x72072b/0x7522fb/0x752ae6 ====
+  caliber-1 (e8 rel32 byte brute-force over whole .text): 4 hits ['0x5bc8cd', '0x72072b', '0x7522fb', '0x752ae6']
+  caliber-2 (capstone linear sweep, decoded call insns):  4 hits ['0x5bc8cd', '0x72072b', '0x7522fb', '0x752ae6']
+  caliber-3 (e9 rel32 jumps into 0x407860, for completeness): 0 []
+  -- arrival 0x5bc8cd
+      [-2] 0x5bc8c6  call     0x407010
+      [-1] 0x5bc8cb  mov      ecx, eax
+      [+0] 0x5bc8cd  call     0x407860
+      call->0x407860=True ; preceding-2 set=={call 0x407010, mov ecx,eax} = True ; literal order claimed (mov then call) = False
+  -- arrival 0x72072b
+      [-2] 0x720724  call     0x407010
+      [-1] 0x720729  mov      ecx, eax
+      [+0] 0x72072b  call     0x407860
+      call->0x407860=True ; preceding-2 set=={call 0x407010, mov ecx,eax} = True ; literal order claimed (mov then call) = False
+  -- arrival 0x7522fb
+      [-2] 0x7522f4  call     0x407010
+      [-1] 0x7522f9  mov      ecx, eax
+      [+0] 0x7522fb  call     0x407860
+      call->0x407860=True ; preceding-2 set=={call 0x407010, mov ecx,eax} = True ; literal order claimed (mov then call) = False
+  -- arrival 0x752ae6
+      [-2] 0x752adf  call     0x407010
+      [-1] 0x752ae4  mov      ecx, eax
+      [+0] 0x752ae6  call     0x407860
+      call->0x407860=True ; preceding-2 set=={call 0x407010, mov ecx,eax} = True ; literal order claimed (mov then call) = False
+  arrivals found by both brute calibers = exactly the 4 claimed: True
+  each arrival is call 0x407860: True ; preceding 2 insns content-match: True ; preceding order match as literally stated: False
+  FINDING A2-ORDER: real execution order before every arrival is  call 0x407010  ->  mov ecx,eax  ->  call 0x407860.
+    The card states the pair as "mov ecx,eax 与 call 0x407010", i.e. mov first. That literal order does NOT hold at any of the 4 sites;
+    the SET of the 2 preceding insns does hold. Verdict below is taken on the literal (ordered) reading; set-reading would be TRUE.
+VERDICT A2 FALSE
+
+==== A3  0x407860 first bytes claim 51 53 55 33 ed 89 4c 24 08 ====
+  actual 0x407860..0x407868 = 51 53 55 33 ed 89 4c 24 08
+  actual 0x407860..0x407867 (8B) = 51 53 55 33 ed 89 4c 24
+  decode: 0x407860:push ecx | 0x407861:push ebx | 0x407862:push ebp | 0x407863:xor ebp, ebp | 0x407865:mov dword ptr [esp + 8], ecx
+  claimed hex string == actual 9-byte prefix 0x407860..0x407868 : True
+  NIT: card says "首 8 字节" but the listed hex is 9 bytes; the 8-byte window is 51 53 55 33 ed 89 4c 24 (08 is byte #9). Sequence itself is correct.
+VERDICT A3 TRUE
+
+==== 0x407860 linear body 0x407860..0x4079c0 (114 insns) ====
+  0x407860  push     ecx
+  0x407861  push     ebx
+  0x407862  push     ebp
+  0x407863  xor      ebp, ebp
+  0x407865  mov      dword ptr [esp + 8], ecx
+  0x407869  cmp      ecx, ebp
+  0x40786b  jne      0x407875
+  0x40786d  pop      ebp
+  0x40786e  xor      eax, eax
+  0x407870  pop      ebx
+  0x407871  pop      ecx
+  0x407872  ret      8
+  0x407875  push     esi
+  0x407876  mov      esi, dword ptr [esp + 0x18]
+  0x40787a  cmp      esi, ebp
+  0x40787c  push     edi
+  0x40787d  mov      eax, 0x1b58
+  0x407882  ja       0x40789c
+  0x407884  mov      ecx, dword ptr [esp + 0x18]
+  0x407888  cmp      ecx, ebp
+  0x40788a  jbe      0x407896
+  0x40788c  cmp      esi, ebp
+  0x40788e  ja       0x40789c
+  0x407890  jb       0x407896
+  0x407892  cmp      ecx, eax
+  0x407894  jae      0x40789c
+  0x407896  mov      dword ptr [esp + 0x18], eax
+  0x40789a  xor      esi, esi
+  0x40789c  push     0xf8
+  0x4078a1  call     0x7c8e17
+  0x4078a6  mov      ebx, eax
+  0x4078a8  mov      ecx, 0x3e
+  0x4078ad  xor      eax, eax
+  0x4078af  mov      edi, ebx
+  0x4078b1  rep stosd dword ptr es:[edi], eax
+  0x4078b3  add      esp, 4
+  0x4078b6  mov      ecx, ebx
+  0x4078b8  call     0x4072d0
+  0x4078bd  mov      ecx, dword ptr [esp + 0x10]
+  0x4078c1  mov      edx, 0x1000
+  0x4078c6  mov      dword ptr [ebx + 0x10], ecx
+  0x4078c9  call     0x4036c0
+  0x4078ce  mov      dword ptr [ebx + 0x14], eax
+  0x4078d1  mov      dword ptr [eax + 0x94], ebp
+  0x4078d7  mov      eax, dword ptr [ebx + 0x14]
+  0x4078da  mov      dword ptr [eax + 0x90], ebp
+  0x4078e0  mov      ecx, dword ptr [ebx + 0x14]
+  0x4078e3  mov      eax, dword ptr [esp + 0x18]
+  0x4078e7  mov      dword ptr [ecx + 0x98], ebp
+  0x4078ed  mov      edx, dword ptr [ebx + 0x14]
+  0x4078f0  lea      ecx, [ebx + 0x3c]
+  0x4078f3  mov      dword ptr [edx + 0x9c], ebp
+  0x4078f9  mov      dword ptr [ebx + 0x18], eax
+  0x4078fc  mov      dword ptr [ebx + 0x1c], esi
+  0x4078ff  call     0x4084e0
+  0x407904  lea      ecx, [ebx + 0x5c]
+  0x407907  call     0x4085a0
+  0x40790c  mov      dword ptr [ebx + 0x80], ebp
+  0x407912  mov      dword ptr [ebx + 0x88], ebp
+  0x407918  mov      edi, 0x8162c8
+  0x40791d  or       ecx, 0xffffffff
+  0x407920  xor      eax, eax
+  0x407922  lea      edx, [ebx + 0xa4]
+  0x407928  repne scasb al, byte ptr es:[edi]
+  0x40792a  not      ecx
+  0x40792c  sub      edi, ecx
+  0x40792e  mov      eax, ecx
+  0x407930  mov      esi, edi
+  0x407932  mov      edi, edx
+  0x407934  shr      ecx, 2
+  0x407937  rep movsd dword ptr es:[edi], dword ptr [esi]
+  0x407939  mov      ecx, eax
+  0x40793b  and      ecx, 3
+  0x40793e  rep movsb byte ptr es:[edi], byte ptr [esi]
+  0x407940  mov      eax, dword ptr [ebx + 0x14]
+  0x407943  pop      edi
+  0x407944  cmp      eax, ebp
+  0x407946  pop      esi
+  0x407947  je       0x407982
+  0x407949  mov      dword ptr [eax + 0xc0], ebx
+  0x40794f  mov      ecx, dword ptr [ebx + 0x14]
+  0x407952  mov      dword ptr [ecx + 0xb0], 0x4079c0
+  0x40795c  mov      edx, dword ptr [ebx + 0x14]
+  0x40795f  mov      dword ptr [edx + 0xb8], 0x407a30
+  0x407969  mov      eax, dword ptr [ebx + 0x14]
+  0x40796c  mov      dword ptr [eax + 0xbc], 0x407a60
+  0x407976  call     0x4087f0
+  0x40797b  cmp      eax, ebp
+  0x40797d  mov      dword ptr [ebx + 0x30], eax
+  0x407980  jne      0x407991
+  0x407982  mov      ecx, ebx
+  0x407984  call     0x407a90
+  0x407989  xor      eax, eax
+  0x40798b  pop      ebp
+  0x40798c  pop      ebx
+  0x40798d  pop      ecx
+  0x40798e  ret      8
+  0x407991  push     0x87e7f8
+  0x407996  call     dword ptr [0x7e11e8]
+  0x40799c  mov      edx, ebx
+  0x40799e  mov      ecx, 0x87e810
+  0x4079a3  call     0x407440
+  0x4079a8  push     0x87e7f8
+  0x4079ad  call     dword ptr [0x7e11ec]
+  0x4079b3  mov      eax, ebx
+  0x4079b5  pop      ebp
+  0x4079b6  pop      ebx
+  0x4079b7  pop      ecx
+  0x4079b8  ret      8
+  0x4079bb  nop      
+  0x4079bc  nop      
+  0x4079bd  nop      
+  0x4079be  nop      
+  0x4079bf  nop      
+
+==== A4  ret immediates at 0x407872 / 0x40798e / 0x4079b8 ====
+  @0x407872 bytes=c20800 opcode=0xc2 imm16=8
+  @0x40798e bytes=c20800 opcode=0xc2 imm16=8
+  @0x4079b8 bytes=c20800 opcode=0xc2 imm16=8
+  all ret in body: [('0x407872', 'ret 8', 'c20800'), ('0x40798e', 'ret 8', 'c20800'), ('0x4079b8', 'ret 8', 'c20800')]
+VERDICT A4 TRUE
+
+==== A5  mov eax,0x1b58 @0x40787d ; push 0xf8 @0x40789c ====
+  @0x40787d bytes=b8581b0000 -> mov eax, 0x1b58
+  @0x40789c bytes=68f8000000 -> push 0xf8
+  push 0xf8 is immediately followed by call 0x7c8e17 (allocator) -> allocation size imm = 0xf8: True
+  eax uses after 0x40787d: [('0x407892', 'cmp ecx, eax'), ('0x407896', 'mov dword ptr [esp + 0x18], eax'), ('0x4078a6', 'mov ebx, eax'), ('0x4078ad', 'xor eax, eax'), ('0x4078b1', 'rep stosd dword ptr es:[edi], eax'), ('0x4078ce', 'mov dword ptr [ebx + 0x14], eax'), ('0x4078d1', 'mov dword ptr [eax + 0x94], ebp'), ('0x4078d7', 'mov eax, dword ptr [ebx + 0x14]'), ('0x4078da', 'mov dword ptr [eax + 0x90], ebp'), ('0x4078e3', 'mov eax, dword ptr [esp + 0x18]'), ('0x4078f9', 'mov dword ptr [ebx + 0x18], eax'), ('0x407920', 'xor eax, eax'), ('0x40792e', 'mov eax, ecx'), ('0x407939', 'mov ecx, eax'), ('0x407940', 'mov eax, dword ptr [ebx + 0x14]'), ('0x407944', 'cmp eax, ebp'), ('0x407949', 'mov dword ptr [eax + 0xc0], ebx'), ('0x407969', 'mov eax, dword ptr [ebx + 0x14]'), ('0x40796c', 'mov dword ptr [eax + 0xbc], 0x407a60'), ('0x40797b', 'cmp eax, ebp'), ('0x40797d', 'mov dword ptr [ebx + 0x30], eax'), ('0x407989', 'xor eax, eax'), ('0x4079b3', 'mov eax, ebx')]
+  push eax anywhere in body: False
+  -> eax(=0x1b58) is only used as a count bound (cmp/jae at 0x407892/0x407894) and stored as a count (0x407896), never as a size
+VERDICT A5 TRUE
+
+==== A6  0x407a30 vs 0x407a60, len 0x2e, single byte diff ====
+  0x407a30: 568bb1c0000000f6460c03740be86e1900008946208956248b460c24f889460cc786800000000000000033c05ec3
+  0x407a60: 568bb1c0000000f6460c03740be83e1900008946208956248b460c24f889460cc786800000000000000033c05ec3
+  diff offsets=['0xe'] values 0x6e/0x3e ; equal bytes=45 ; terminator bytes [0x407a5e]=90 [0x407a8e]=90 (both 0x90 nop, so len 0x2e each)
+  decode 0x407a30 (14 insns, span 0x2e): push esi | mov esi, dword ptr [ecx + 0xc0] | test byte ptr [esi + 0xc], 3 | je 0x407a48 | call 0x4093b0 | mov dword ptr [esi + 0x20], eax | mov dword ptr [esi + 0x24], edx | mov eax, dword ptr [esi + 0xc] | and al, 0xf8 | mov dword ptr [esi + 0xc], eax | mov dword ptr [esi + 0x80], 0 | xor eax, eax | pop esi | ret
+  decode 0x407a60 (14 insns, span 0x2e): push esi | mov esi, dword ptr [ecx + 0xc0] | test byte ptr [esi + 0xc], 3 | je 0x407a78 | call 0x4093b0 | mov dword ptr [esi + 0x20], eax | mov dword ptr [esi + 0x24], edx | mov eax, dword ptr [esi + 0xc] | and al, 0xf8 | mov dword ptr [esi + 0xc], eax | mov dword ptr [esi + 0x80], 0 | xor eax, eax | pop esi | ret
+VERDICT A6 TRUE
+
+==== A7  0x407a30 / 0x407a60 each exactly 1 call, both -> 0x4093b0 ====
+  0x407a30: call@0x407a3d  e8 rel32=0x0000196e (6510)  ->  (0x407a3d+5+rel32)&0xffffffff = 0x4093b0   capstone=0x4093b0
+  0x407a60: call@0x407a6d  e8 rel32=0x0000193e (6462)  ->  (0x407a6d+5+rel32)&0xffffffff = 0x4093b0   capstone=0x4093b0
+  call counts: 0x407a30=1 ; 0x407a60=1
+VERDICT A7 TRUE
+
+==== A8  imm32 of 0x4079c0 / 0x407a30 / 0x407a60 must be unique in .text ====
+  imm32 0x4079c0 : count=1 at ['0x407958']   (claimed 0x407958)
+     field@0x%x  enclosing store insn: 0x407952:mov dword ptr [ecx + 0xb0], 0x4079c0 | 0x40795c:mov edx, dword ptr [ebx + 0x14]
+  imm32 0x407a30 : count=1 at ['0x407965']   (claimed 0x407965)
+     field@0x%x  enclosing store insn: 0x40795f:mov dword ptr [edx + 0xb8], 0x407a30 | 0x407969:mov eax, dword ptr [ebx + 0x14]
+  imm32 0x407a60 : count=1 at ['0x407972']   (claimed 0x407972)
+     field@0x%x  enclosing store insn: 0x40796c:mov dword ptr [eax + 0xbc], 0x407a60 | 0x407976:call 0x4087f0
+  (each occurrence is the imm32 operand of "mov dword ptr [reg+disp], 0x...." i.e. the vfunc slot write inside 0x407860)
+VERDICT A8 TRUE
+
+==== A9  0x4093b0 first 7 insns ====
+  0x4093b0  mov      eax, dword ptr [0x87e848]
+  0x4093b5  test     eax, eax
+  0x4093b7  je       0x4093bb
+  0x4093b9  jmp      eax
+  0x4093bb  xor      eax, eax
+  0x4093bd  xor      edx, edx
+  0x4093bf  ret      
+  0x4093c0  sub      esp, 8
+  je target=0x4093bb (skips jmp eax on the null branch) ; body ends at ret @0x4093bf ; 8th insn @0x4093c0 = sub esp, 8 is the next function
+VERDICT A9 TRUE
+
+==== A10  0x4093c0: indirect call dword ptr [0x7e11d4] ====
+  0x4093c0  sub      esp, 8
+  0x4093c3  lea      eax, [esp]
+  0x4093c7  push     eax
+  0x4093c8  call     dword ptr [0x7e11d4]
+  0x4093ce  mov      ecx, dword ptr [0x87e82c]
+  0x4093d4  mov      edx, dword ptr [0x87e828]
+  0x4093da  mov      eax, dword ptr [esp + 4]
+  0x4093de  push     ecx
+  [0x7e11d4] call sites in body: [('0x4093c8', 'call dword ptr [0x7e11d4]')]
+  IAT slot 0x7e11d4 -> dll=KERNEL32.dll name=QueryPerformanceCounter
+VERDICT A10 TRUE
+
+==== A11  0x7c8e17 exactly 6 insns ====
+  0x7c8e17  push     1  (2B)
+  0x7c8e19  push     dword ptr [esp + 8]  (4B)
+  0x7c8e1d  call     0x7c9442  (5B)
+  0x7c8e22  pop      ecx  (1B)
+  0x7c8e23  pop      ecx  (1B)
+  0x7c8e24  ret        (1B)
+  0x7c8e25  push     ebp  (1B)
+  0x7c8e26  mov      ebp, esp  (2B)
+  bytes 0x7c8e17..0x7c8e25 = 6a01ff742408e8200600005959c3  [6a01 | ff742408 | e820060000 | 59 | 59 | c3]
+  6-insn body span=0xe, next insn 0x7c8e25=push ebp (different function) -> exactly 6 insns
+VERDICT A11 TRUE
+
+==== A12  0x4036c0: calls at 0x4036c9 -> 0x4035f0 and 0x4036d8 -> 0x402440 ====
+  @0x4036c9 bytes=e822ffffff e8=True rel32=0xffffff22 (-222) -> (0x4036c9+5+rel32)&0xffffffff = 0x4035f0  expect 0x4035f0  OK
+  @0x4036d8 bytes=e863edffff e8=True rel32=0xffffed63 (-4765) -> (0x4036d8+5+rel32)&0xffffffff = 0x402440  expect 0x402440  OK
+  0x4036c0 body: 0x4036c0:push esi | 0x4036c1:push edi | 0x4036c2:mov edi, edx | 0x4036c4:mov edx, 1 | 0x4036c9:call 0x4035f0 | 0x4036ce:mov esi, eax | 0x4036d0:test esi, esi | 0x4036d2:je 0x4036dd | 0x4036d4:mov edx, edi | 0x4036d6:mov ecx, esi | 0x4036d8:call 0x402440 | 0x4036dd:mov eax, esi | 0x4036df:pop edi | 0x4036e0:pop esi
+VERDICT A12 TRUE
+
+==== Q1  0x4072d0 ====
+  bytes 0x4072d0..0x4072dd = 8909894904c7410800000000c3
+  0x4072d0  mov      dword ptr [ecx], ecx
+  0x4072d2  mov      dword ptr [ecx + 4], ecx
+  0x4072d5  mov      dword ptr [ecx + 8], 0
+  0x4072dc  ret      
+  Q1: insn count=4, span=0xd, operands=['dword ptr [ecx], ecx', 'dword ptr [ecx + 4], ecx', 'dword ptr [ecx + 8], 0', '']
+  Q1: image-address (vftable) stores found = NONE -> installs vftable: NO
+  Q1: it is a self-linking init: [ecx]=ecx, [ecx+4]=ecx, [ecx+8]=0, i.e. an empty circular list head, not a vftable writer.
+
+==== Q2  imports ====
+  pefile DIRECTORY_ENTRY_IMPORT entries total = 372 ; per dll = {'xyr.dll': 1, 'KERNEL32.dll': 162, 'USER32.dll': 96, 'GDI32.dll': 22, 'ADVAPI32.dll': 9, 'SHELL32.dll': 1, 'ole32.dll': 15, 'OLEAUT32.dll': 11, 'WINMM.dll': 5, 'WSOCK32.dll': 19, 'DDRAW.dll': 1, 'DSOUND.dll': 1, 'VERSION.dll': 3, 'COMCTL32.dll': 7, 'IMM32.dll': 6, 'binkw32.dll': 13}
+  thunk VA range = 0x7e1000..0xb93758 ; 0x87e848 in import table: NO
+  0x87e848 lies in section .data (outside the IAT VA range) -> it is a plain global, not an import slot. (Matches A9: mov eax,[0x87e848] is a callback-pointer global)
+
+==== Q3  calls inside 0x407860 (in order) ====
+  count=10
+   0x4078a1  0x7c8e17
+   0x4078b8  0x4072d0
+   0x4078c9  0x4036c0
+   0x4078ff  0x4084e0
+   0x407907  0x4085a0
+   0x407976  0x4087f0
+   0x407984  0x407a90
+   0x407996  dword ptr [0x7e11e8]
+   0x4079a3  0x407440
+   0x4079ad  dword ptr [0x7e11ec]
+  Q3: 10 call insns, targets in order = 0x7c8e17, 0x4072d0, 0x4036c0, 0x4084e0, 0x4085a0, 0x4087f0, 0x407a90, dword ptr [0x7e11e8], 0x407440, dword ptr [0x7e11ec]
+
+==== SUMMARY ====
+  A1 = TRUE
+  A2 = FALSE
+  A3 = TRUE
+  A4 = TRUE
+  A5 = TRUE
+  A6 = TRUE
+  A7 = TRUE
+  A8 = TRUE
+  A9 = TRUE
+  A10 = TRUE
+  A11 = TRUE
+  A12 = TRUE
+  TRUE=11  FALSE=1
+  deviation vs main session: A2 only. A3 sequence is correct but the card counts 9 bytes as "8"; ordering nit recorded under A2.
+
+==== minimal recompute commands (read-only, single command each) ====
+  # A1/A4/A5/A9/A11/A12 + Q1/Q3 body dumps
+  python3 -c "import sys;sys.path.insert(0,'_r227');from lib_pe import DATA,f2o;from capstone import Cs,CS_ARCH_X86,CS_MODE_32;md=Cs(CS_ARCH_X86,CS_MODE_32);b=DATA[f2o(0x407860):f2o(0x4079c0)];print('\\n'.join('%x %s %s'%(i.address,i.mnemonic,i.op_str) for i in md.disasm(b,0x407860)))"
+  # A2 (e8 brute) and A8 (imm32 unique)
+  python3 -c "import sys,struct;sys.path.insert(0,'_r227');from lib_pe import DATA,f2o,TEXT_VA0,TEXT_VA1;t=DATA[f2o(TEXT_VA0):f2o(TEXT_VA1)];print([hex(TEXT_VA0+j) for j in range(len(t)-5) if t[j]==0xe8 and ((TEXT_VA0+j+5+struct.unpack_from('<i',t,j+1)[0])&0xffffffff)==0x407860]);[print(hex(v),[hex(TEXT_VA0+j) for j in range(len(t)) if t[j:j+4]==struct.pack('<I',v)]) for v in (0x4079c0,0x407a30,0x407a60)]"
+  # A6 diff / A7 both targets
+  python3 -c "import sys,struct;sys.path.insert(0,'_r227');from lib_pe import DATA,f2o;a=[DATA[f2o(0x407a30)+k] for k in range(0x2e)];b=[DATA[f2o(0x407a60)+k] for k in range(0x2e)];print('diff',[(hex(k),hex(a[k]),hex(b[k])) for k in range(0x2e) if a[k]!=b[k]]);print([hex((s+5+struct.unpack_from('<i',DATA,f2o(s)+1)[0])&0xffffffff) for s in (0x407a3d,0x407a6d)])"
+  # A10/Q2 imports
+  python3 -c "import pefile;p=pefile.PE('ra2bench/gamemd.exe');d=[(i.address,i.name) for m in p.DIRECTORY_ENTRY_IMPORT for i in m.imports];print(len(d),[x for x in d if x[0] in (0x7e11d4,0x87e848)])"
+AUDIT_DONE

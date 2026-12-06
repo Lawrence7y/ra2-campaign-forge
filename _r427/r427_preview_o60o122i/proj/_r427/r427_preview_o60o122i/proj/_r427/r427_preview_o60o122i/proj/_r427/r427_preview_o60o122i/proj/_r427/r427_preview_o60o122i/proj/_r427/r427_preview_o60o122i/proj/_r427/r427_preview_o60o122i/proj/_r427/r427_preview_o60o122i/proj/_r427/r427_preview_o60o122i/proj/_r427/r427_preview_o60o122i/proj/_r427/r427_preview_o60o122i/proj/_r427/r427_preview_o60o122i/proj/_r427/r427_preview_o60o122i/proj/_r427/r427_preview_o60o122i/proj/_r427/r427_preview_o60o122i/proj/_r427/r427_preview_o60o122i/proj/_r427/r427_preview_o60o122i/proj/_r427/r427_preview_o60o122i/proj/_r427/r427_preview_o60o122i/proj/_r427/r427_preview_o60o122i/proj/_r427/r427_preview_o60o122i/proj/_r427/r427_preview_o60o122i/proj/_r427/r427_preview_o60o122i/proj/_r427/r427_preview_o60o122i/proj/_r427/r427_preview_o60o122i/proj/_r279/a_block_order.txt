@@ -1,0 +1,344 @@
+R279-A · 0xA8EB60 first-dword write timing vs replay block overwrite
+insn cache: /home/t628/projects/ra2-campaign-forge/_r281_lead/insn.tsv
+insn sha256: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+rows: 1392706 ; range 00401000..007e038c
+
+==============================================================================
+0. POSITIVE / NEGATIVE CONTROL SELF-TEST
+==============================================================================
+positive: 15 known writer addresses -> 15/15 hits
+negative: 3 non-existent addresses -> 0 hits
+SELFTEST: PASS
+
+==============================================================================
+1. FUNCTION START (backward ret boundary, forward past nops)
+==============================================================================
+func_start = first instruction after nearest preceding `ret` (+nop pad).
+All values from instruction bytes in insn.tsv.
+004c794e  func_start=004c794b  prev_ret=004c794a  insn=891560eba800 | mov | dword ptr [0xa8eb60], edx
+004e1eba  func_start=004e1de0  prev_ret=004e1dda  insn=890d60eba800 | mov | dword ptr [0xa8eb60], ecx
+0055d774  func_start=0055d360  prev_ret=0055d359  insn=c70560eba80002000000 | mov | dword ptr [0xa8eb60], 2
+005b6ad7  func_start=005b69e4  prev_ret=005b69e1  insn=890d60eba800 | mov | dword ptr [0xa8eb60], ecx
+005baeca  func_start=005bae7e  prev_ret=005bae7b  insn=891560eba800 | mov | dword ptr [0xa8eb60], edx
+005c4997  func_start=005c46e0  prev_ret=005c46d9  insn=a360eba800 | mov | dword ptr [0xa8eb60], eax
+005c4ba7  func_start=005c46e0  prev_ret=005c46d9  insn=890d60eba800 | mov | dword ptr [0xa8eb60], ecx
+005e4de1  func_start=005e4bff  prev_ret=005e4bfe  insn=a360eba800 | mov | dword ptr [0xa8eb60], eax
+005e74aa  func_start=005e7460  prev_ret=005e745e  insn=891560eba800 | mov | dword ptr [0xa8eb60], edx
+0069bae7  func_start=0069bab0  prev_ret=0069baad  insn=c70560eba80002000000 | mov | dword ptr [0xa8eb60], 2
+0069bb5f  func_start=0069bb40  prev_ret=0069bb3f  insn=a360eba800 | mov | dword ptr [0xa8eb60], eax
+006ad734  func_start=006ad346  prev_ret=006ad343  insn=890d60eba800 | mov | dword ptr [0xa8eb60], ecx
+0079520a  func_start=00794e65  prev_ret=00794e64  insn=a360eba800 | mov | dword ptr [0xa8eb60], eax
+00797301  func_start=007970d0  prev_ret=007970cd  insn=892d60eba800 | mov | dword ptr [0xa8eb60], ebp
+00797568  func_start=007970d0  prev_ret=007970cd  insn=891560eba800 | mov | dword ptr [0xa8eb60], edx
+constructor  005fa35a  func_start=05fa350  (prev ret=05fa340)
+loader       0052d9a0  func_start=0052d9a0  (first ret; direct byte evidence)
+
+==============================================================================
+2. WRITE VALUE + REGISTER PROVENANCE
+==============================================================================
+Literal detection: imm from `mov dword ptr [0xa8eb60], 2` (C7 05 ... 02 00 00 00).
+Register trace: last backward instruction writing the register within the
+same basic block; stop at ret/jmp or scan limit (220 insns).
+004c794e  REG edx   source=004c794b  loaded via mov              8b5607 | mov | edx, dword ptr [esi + 7]
+004e1eba  REG ecx   source=未取得       block boundary at 004e1eb8  
+0055d774  LITERAL 2  bytes=c70560eba80002000000
+005b6ad7  REG ecx   source=005b6ac2  register from xor at 005b6ac2  33c9 | xor | ecx, ecx
+005baeca  REG edx   source=005baebf  loaded via mov              8b1568b2a800 | mov | edx, dword ptr [0xa8b268]
+005c4997  REG eax   source=005c4986  loaded via mov              a168b2a800 | mov | eax, dword ptr [0xa8b268]
+005c4ba7  REG ecx   source=005c4b9b  loaded via mov              8b0d68b2a800 | mov | ecx, dword ptr [0xa8b268]
+005e4de1  REG eax   source=005e4dd9  return value of call 0x7c9b72  e8944d1e00 | call | 0x7c9b72
+005e74aa  REG edx   source=005e749b  loaded via mov              8b1568b2a800 | mov | edx, dword ptr [0xa8b268]
+0069bae7  LITERAL 2  bytes=c70560eba80002000000
+0069bb5f  REG eax   source=0069bb55  loaded via mov              a120ed8300 | mov | eax, dword ptr [0x83ed20]
+006ad734  REG ecx   source=006ad72c  computed: ecx, eax          2bc8 | sub | ecx, eax
+0079520a  REG eax   source=007951fb  loaded via mov              a168b2a800 | mov | eax, dword ptr [0xa8b268]
+00797301  REG ebp   source=00797234  loaded via mov              bd02000000 | mov | ebp, 2
+00797568  REG edx   source=00797558  loaded via mov              8b1568b2a800 | mov | edx, dword ptr [0xa8b268]
+
+MANUAL BYTE TRACE for 0x4e1eba (backward scan stopped at jmp 0x4e1eb8,
+which is the guard-skip jump, not a defining boundary):
+    004e1e14  b906000000 | mov | ecx, 6
+    004e1e19  2bc8 | sub | ecx, eax
+    004e1e1b  a160eba800 | mov | eax, dword ptr [0xa8eb60]
+    004e1e20  3bc1 | cmp | eax, ecx
+    004e1e22  0f8498000000 | je | 0x4e1ec0
+    004e1eb8  eb06 | jmp | 0x4e1ec0
+    004e1eba  890d60eba800 | mov | dword ptr [0xa8eb60], ecx
+  -> ecx @0x4e1eba = 6 - eax, where eax = return of call ebx at 0x4e1e12
+     (ReadFile-style byte count). Source instruction: 0x4e1e19 sub ecx,eax.
+
+==============================================================================
+3. WRITER PRECONDITIONS (test/cmp/je/jne immediately before write)
+==============================================================================
+Branch conditions within [-40,+0] instructions before writer, measured.
+004c794e:
+    004c7929  test   byte ptr [0xa8d5f8], 2
+    004c7930  jne    0x4c8109
+004e1eba:
+    004e1e3c  je     0x4e1eba
+    004e1e3e  cmp    eax, 5
+    004e1e41  je     0x4e1eba
+    004e1e59  cmp    dword ptr [0xa802c8], 0x80
+    004e1e63  jge    0x4e1ec0
+    004e1eb8  jmp    0x4e1ec0
+0055d774:
+    0055d71c  cmp    eax, esi
+    0055d71e  jge    0x55d724
+    0055d722  jmp    0x55d726
+    0055d765  jmp    0x55d7c2
+    0055d76c  test   al, al
+    0055d76e  jne    0x55d79e
+005b6ad7:
+    (no test/cmp/jcc in 45-insn window)
+005baeca:
+    005bae6b  cmp    eax, esi
+    005bae6d  je     0x5bae7e
+    005baea4  cmp    eax, 0x2710
+    005baeb0  je     0x5baebf
+    005baeb2  cmp    ecx, eax
+    005baeb4  jae    0x5baebf
+005c4997:
+    (no test/cmp/jcc in 45-insn window)
+005c4ba7:
+    005c4b38  ja     0x5c4b52
+    005c4b3a  jmp    dword ptr [eax*4 + 0x5c4c84]
+    005c4b43  jmp    0x5c4b58
+    005c4b4b  jmp    0x5c4b58
+    005c4b50  jmp    0x5c4b58
+    005c4b6c  jmp    0x5c4b87
+005e4de1:
+    005e4d79  cmp    eax, ebx
+    005e4d7b  jne    0x5e4d87
+    005e4db4  cmp    eax, ebx
+    005e4db6  je     0x5e4dc6
+    005e4dd4  cmp    eax, ebx
+    005e4dd6  je     0x5e4de6
+005e74aa:
+    005e741e  test   eax, eax
+    005e7420  jl     0x5e744e
+    005e7422  cmp    eax, dword ptr [0xa8b8d8]
+    005e7428  jge    0x5e744e
+    005e7433  test   ebx, ebx
+    005e7435  je     0x5e744e
+0069bae7:
+    0069bac3  test   al, al
+    0069bac5  je     0x69bb3f
+    0069bad3  cmp    eax, -1
+    0069bad6  jne    0x69bae2
+    0069bae2  cmp    dword ptr [ecx], 0
+    0069bae5  jne    0x69baf1
+0069bb5f:
+    0069bb22  jne    0x69bb2f
+    0069bb3a  jmp    0x407150
+    0069bb46  test   al, al
+    0069bb48  je     0x69bbdc
+    0069bb5a  cmp    eax, -1
+    0069bb5d  je     0x69bb6e
+006ad734:
+    006ad6c6  test   ecx, ecx
+    006ad6c8  jle    0x6ad6f9
+    006ad6dd  test   al, al
+    006ad6df  je     0x6ad6f9
+    006ad711  test   eax, eax
+    006ad713  je     0x6ad73c
+0079520a:
+    00795175  cmp    eax, edx
+    00795177  jge    0x795187
+    00795187  test   byte ptr [0xb777b0], 1
+    0079518e  jne    0x79533f
+    00795198  cmp    eax, edx
+    0079519a  jl     0x795171
+00797301:
+    0079722a  cmp    esi, eax
+    0079722c  jl     0x7971f9
+00797568:
+    007974bc  jmp    0x7974ce
+    007974c6  jmp    0x7974ce
+    007974e3  jmp    0x7974fe
+
+==============================================================================
+4. LOADER / GATE / BLOCK-RW EVIDENCE
+==============================================================================
+0052d9a0  loader entry                        81ec10010000 | sub | esp, 0x110
+0052db2d  gate1 jne skip                      0f85b00a0000 | jne | 0x52e5e3
+0052db26  gate1 test al                       a06beda800 | mov | al, byte ptr [0xa8ed6b]
+0052db3a  gate2 je skip                       0f8400010000 | je | 0x52dc40
+0052db33  gate2 test bit2                     f605f8d5a80002 | test | byte ptr [0xa8d5f8], 2
+0052dc07  block READ 0xb8 -> 0xa8eb60         ff5024 | call | dword ptr [eax + 0x24]
+0052e952  block WRITE 0xb8 <- 0xa8eb60        ff5030 | call | dword ptr [eax + 0x30]
+push 0xb8 @52dbfd: 68b8000000 | push | 0xb8
+push a8eb60 @52dc02: 6860eba800 | push | 0xa8eb60
+push a8eb60 @52e94d: 6860eba800 | push | 0xa8eb60
+loader ret: 0052e816
+callers of loader:
+  0048cdd3  e8c80b0a00 | call | 0x52d9a0
+  0048cdd8  84c0 | test | al, al
+  0048cfaa  e8f1090a00 | call | 0x52d9a0
+  0048cfaf  84c0 | test | al, al
+
+==============================================================================
+5. WRITER vs LOADER / GATED BLOCK
+==============================================================================
+loader range = [0x52d9a0, 0052e816)
+gated read-block range = [0x52db33, 0x52dc40)
+004c794e  in_loader=False  in_gated_block=False  func=004c794b
+004e1eba  in_loader=False  in_gated_block=False  func=004e1de0
+0055d774  in_loader=False  in_gated_block=False  func=0055d360
+005b6ad7  in_loader=False  in_gated_block=False  func=005b69e4
+005baeca  in_loader=False  in_gated_block=False  func=005bae7e
+005c4997  in_loader=False  in_gated_block=False  func=005c46e0
+005c4ba7  in_loader=False  in_gated_block=False  func=005c46e0
+005e4de1  in_loader=False  in_gated_block=False  func=005e4bff
+005e74aa  in_loader=False  in_gated_block=False  func=005e7460
+0069bae7  in_loader=False  in_gated_block=False  func=0069bab0
+0069bb5f  in_loader=False  in_gated_block=False  func=0069bb40
+006ad734  in_loader=False  in_gated_block=False  func=006ad346
+0079520a  in_loader=False  in_gated_block=False  func=00794e65
+00797301  in_loader=False  in_gated_block=False  func=007970d0
+00797568  in_loader=False  in_gated_block=False  func=007970d0
+
+==============================================================================
+6. CALL GRAPH — callers of the 15 writer functions
+==============================================================================
+func 004c794b (writers 004c794e): 0 direct call sites 
+func 004e1de0 (writers 004e1eba): 1 direct call sites 004e1da1
+func 0055d360 (writers 0055d774): 6 direct call sites 0048ce8a, 00608206, 0060d407, 0062314e, 00623d72, 00624271
+func 005b69e4 (writers 005b6ad7): 0 direct call sites 
+func 005bae7e (writers 005baeca): 0 direct call sites 
+func 005c46e0 (writers 005c4997,005c4ba7): 0 direct call sites 
+func 005e4bff (writers 005e4de1): 0 direct call sites 
+func 005e7460 (writers 005e74aa): 5 direct call sites 005c4bb3, 005dd2c8, 005dd488, 007955f4, 0079759b
+func 0069bab0 (writers 0069bae7): 6 direct call sites 0048cc70, 0048ce85, 0055d154, 0055d1e2, 0055d240, 0055d28d
+func 0069bb40 (writers 0069bb5f): 6 direct call sites 0048ceb4, 00559dbc, 0055d145, 0055d1d3, 0055d231, 0055d27e
+func 006ad346 (writers 006ad734): 0 direct call sites 
+func 00794e65 (writers 0079520a): 0 direct call sites 
+func 007970d0 (writers 00797301,00797568): 0 direct call sites 
+NOTE: indirect calls (call [reg+off]) are NOT resolved statically;
+writers reached only via vtable/indirect dispatch are marked 未取得 in
+caller list above. Relative ordering is inferred from the two direct
+loader call sites at 0x48cdd3 / 0x48cfaa inside the same function.
+
+==============================================================================
+7. CONSTRUCTOR / MIRROR / INITIAL STATE
+==============================================================================
+static-init table raw @0x812004 (32 bytes): e03c4000103d4000303d4000503d4000703d4000903d4000b03d4000f03d4000
+ctor 05fa350: mov eax,ecx ; ... ; 05fa35a: c70003000000 mov [eax],3
+ctor writes first dword = 3  ->  0xa8eb60 = 3 at static-init time
+mirror 0xa8b268: 05b6ad1/05c497b/... write it; 059?? read it; loader 052d17d writes it from [eax+0x14a0] (within loader, before gates).
+
+==============================================================================
+7b. CALL SEQUENCE IN LOADER CALLER func 0x48cd91 (direct byte evidence)
+==============================================================================
+Direct `call` instructions inside [0x48cd91, 0x48d100), in address order:
+  0048cdb4  call 0x4068e0                
+  0048cdc5  call 0x4068e0                
+  0048cdd3  call 0x52d9a0                  <== LOADER
+  0048cdfd  call 0x4a3c30                
+  0048ce08  call 0x54f720                
+  0048ce1e  call dword ptr [eax + 0xc]   
+  0048ce35  call 0x6c87f0                
+  0048ce5d  call 0x7241a0                
+  0048ce85  call 0x69bab0                  <== writer func
+  0048ce8a  call 0x55d360                  <== writer func
+  0048ce93  call 0x55cfd0                
+  0048ce9c  call 0x48c8b0                
+  0048cea1  call 0x55cfd0                
+  0048ceaa  call 0x72dfb0                
+  0048ceb4  call 0x69bb40                  <== writer func
+  0048cee2  call 0x4068e0                
+  0048ceea  call 0x48e0b0                
+  0048cf02  call 0x4a3c30                
+  0048cf09  call 0x532100                
+  0048cf1c  call 0x473ce0                
+  0048cf3e  call 0x5da720                
+  0048cf4e  call 0x5f0070                
+  0048cf79  call 0x699450                
+  0048cfa1  call dword ptr [edx + 0x10]  
+  0048cfaa  call 0x52d9a0                  <== LOADER
+  0048cfc3  call dword ptr [eax + 0x14]  
+  0048cff7  call 0x5f1c60                
+  0048d01a  call 0x5f1c30                
+  0048d056  call 0x643c50                
+  0048d06a  call 0x5f1c30                
+  0048d08c  call 0x406f70                
+  0048d0a7  call dword ptr [edx + 8]     
+  0048d0b9  call 0x48d1e0                
+  0048d0e5  call 0x5f1c60                
+KEY OBSERVATION: 0x48cc70 calls func 0x69bab0 (writer 0x69bae7=LITERAL 2)
+BEFORE the first loader call 0x48cdd3; 0x48ce85/0x48ce8a/0x48ceb4 call
+writer funcs 0x69bab0/0x55d360/0x69bb40 AFTER the first loader call
+0x48cdd3 and BEFORE the second loader call 0x48cfaa. Therefore any of
+those three writers that executes on a replay path runs BETWEEN two
+loader invocations — the second loader call can overwrite 0xa8eb60
+again from the file (if its gate passes).
+
+==============================================================================
+8. SUMMARY / ANSWERS
+==============================================================================
+Q1  Function starts (section 1) — all direct ret-boundary byte evidence:
+    004c794e -> func 004c794b
+    004e1eba -> func 004e1de0
+    0055d774 -> func 0055d360
+    005b6ad7 -> func 005b69e4
+    005baeca -> func 005bae7e
+    005c4997 -> func 005c46e0
+    005c4ba7 -> func 005c46e0
+    005e4de1 -> func 005e4bff
+    005e74aa -> func 005e7460
+    0069bae7 -> func 0069bab0
+    0069bb5f -> func 0069bb40
+    006ad734 -> func 006ad346
+    0079520a -> func 00794e65
+    00797301 -> func 007970d0
+    00797568 -> func 007970d0
+Q2  Loader-relative: NONE of the 15 writers is inside loader 0x52d9a0
+    or inside the 0x52db33-gated read block (section 5, measured).
+    However, in caller func 0x48cd91: 0x69bab0 (writer 0x69bae7=2)
+    is called at 0x48cc70 BEFORE first loader call 0x48cdd3;
+    0x69bab0/0x55d360/0x69bb40 are called at 0x48ce85/0x48ce8a/
+    0x48ceb4 AFTER first loader call, BEFORE second at 0x48cfaa.
+    -> writers 0x69bae7,0x55d774,0x69bb5f can run between two loader
+       invocations on that path (static inference; gate outcomes unknown).
+Q3  Literal-2 writers: 0055d774,0069bae7 ; register writers: 004c794e,004e1eba,005b6ad7,005baeca,005c4997,005c4ba7,005e4de1,005e74aa,0069bb5f,006ad734,0079520a,00797301,00797568
+    register provenance:
+      004c794e edx  source=004c794b loaded via mov
+      004e1eba ecx  source=未取得      block boundary at 004e1eb8
+      005b6ad7 ecx  source=005b6ac2 register from xor at 005b6ac2
+      005baeca edx  source=005baebf loaded via mov
+      005c4997 eax  source=005c4986 loaded via mov
+      005c4ba7 ecx  source=005c4b9b loaded via mov
+      005e4de1 eax  source=005e4dd9 return value of call 0x7c9b72
+      005e74aa edx  source=005e749b loaded via mov
+      0069bb5f eax  source=0069bb55 loaded via mov
+      006ad734 ecx  source=006ad72c computed: ecx, eax
+      0079520a eax  source=007951fb loaded via mov
+      00797301 ebp  source=00797234 loaded via mov
+      00797568 edx  source=00797558 loaded via mov
+Q4  No-replay regular run: ctor sets 0xa8eb60=3 at static-init;
+    which of the 15 writers execute depends on dynamic conditions.
+    Direct call evidence: 0x69bae7(=2), 0x55d774(=2), 0x69bb5f
+    have direct call sites from the loader-caller function, so in a
+    session that runs that function they are the demonstrable
+    overwriters of the ctor value; which fires is guard-dependent.
+    With replay file open: block read 0x52dc07 loads 0xb8 bytes over
+    0xa8eb60 at loader time; writers in the caller function can run
+    after the first loader call and before the second, so final value
+    is the second loader's file block (if its gate passes) — else
+    the last writer that executes. Static analysis cannot fix the
+    numeric final value; it is data-dependent (file contents).
+Q5  EVIDENCE CLASSES:
+    DIRECT BYTE: all writer opcodes/addresses; ctor c70003000000=3;
+      gate test/je/jne opcodes; 0xb8 and 0xa8eb60 push args at read/save;
+      loader call sites 0x48cdd3 and 0x48cfaa; writer-func call sites;
+      ret boundaries; literal immediate 2; register-source instruction
+      addresses (0x5b6ac2 xor ecx,ecx; 0x4e1e14/0x6ad727 mov ecx,6
+      then sub ecx,eax; 0x797234 mov ebp,2; 0x69bb55 load from
+      0x83ed20; 0x83ed20 init/save semantics).
+    STATIC INFERENCE: which guarded writer executes in a given run;
+      relative order of writer vs loader beyond the measured call sites;
+      resolution of indirect call edges (0 direct-call writers exist).
+    INDISTINGUISHABLE statically: runtime values in registers/flags that
+      decide gate1/gate2/writer guards; whether the replay-file block
+      read actually passes its gates in a given session; final numeric
+      value of 0xa8eb60 at any point after the first write.

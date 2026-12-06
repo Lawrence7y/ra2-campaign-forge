@@ -1,0 +1,82 @@
+R221-E2 静态取证报告（exec / hy4 / hy4flash-free）
+binary=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+imagebase=0x400000 .text=0x401000..0x7e038d capstone=5.0.7
+stdout: _r221_r17/s2_exec/stdout.txt (272 lines, sha256=99c46dca4bafd706f3abaad518c3f51308252d7257988872f5aaf6788f879c2f)
+全程逐地址 _insn 线性反汇编，未对整段 .text 开 detail=True；无 gamemd.exe 运行/注入。
+
+== 断言计数 ==
+PASS=3  FAIL=0  UNKNOWN=0
+N1 PASS refs_dword(0xb70000)=0
+N2 PASS 0x7c9b72 ret 恰 1 条，地址 0x7c9bfc (bytes=c3)
+N3 PASS 0x7c9b72 附近不存在针对 0x20/0x9 的直接首空白比较；首次 TEST/CMP 为 0x7c9b7a 833d9cc7870001 (cmp dword ptr [0x87c79c],1)；空白跳过实为查表掩码 0x7c9b9e 83e008 (and eax,8) + 0x7c9ba1 85c0 (test eax,eax)
+
+== 功能号 1..6 实测结论（附地址与原始字节）==
+
+[1] 0x7c9b72 _atoi：ntdll 风格线性 atoi。
+  stats: insns=59 bytes=139 ret=1 rets=[0x7c9bfc c3]。
+  首空白跳过：非直接 cmp 0x20/0x9；走全局 CRT ctype 表 0x87c590：
+    0x7c9b95 8b0d90c58700 (mov ecx,[0x87c590])；0x7c9b9b 8a0441 (mov al,[ecx+eax*2])；
+    0x7c9b9e 83e008 (and eax,8)——空白判据位掩码 0x8；0x7c9ba1 85c0 / 0x7c9ba3 7403 / 0x7c9ba5 47 (inc edi) 循环跳过。
+    分支路径 0x7c9b83..0x7c9b89 改调 0x7d1311 (ctype 位表取值器，push 8 取字节)。
+  符号处理：0x7c9bac 83fe2d (cmp esi,0x2d '-')；0x7c9bb3 83fe2b (cmp esi,0x2b '+')；
+    符号存在则 0x7c9bb8 0fb637 再次取字符；收尾 0x7c9bef 83fd2d + 0x7c9bf6 f7d8 (neg eax)。
+  isdigit 判据：非 cmp 0x30/0x39，而是同一 CRT 表位掩码：
+    0x7c9bd3 a190c58700 (mov eax,[0x87c590])；0x7c9bd8 8a0470；0x7c9bdb 83e004 (and eax,4)——数字判据位掩码 0x4；
+    0x7c9bde 85c0 / 0x7c9be0 740d 决定是否累加；另一路径 0x7c9bc7 6a04 + 0x7d1311 等价取位。
+  乘 10 形态：lea 而非 imul：0x7c9be2 8d049b (lea eax,[ebx+ebx*4])；0x7c9be5 8d5c46d0 (lea ebx,[esi+eax*2-0x30])，即 ebx=ebx*10+(c-'0')。
+  溢出/上溢界限魔数 0xccccccd / 0x7fffffff：UNKNOWN——本函数体 0x7c9b72..0x7c9bfc 全 59 条指令中未出现；该 atoi 为无溢出检查的朴素实现。
+
+[2] 0x7d1311：CRT ctype 位表取值器（__pctype 辅助）。
+  stats: insns=46 bytes=117 ret=2 rets=[0x7d137c c9 c3 中的 c3、0x7d1385 c3]（leave 在 0x7d137b/0x7d1384）。
+  逻辑：0x7d1315 8b4508 取参数 ch；0x7d131b 81f900010000 (cmp ecx,0x100) 边界；
+    0x7d1323 8b0d90c58700 / 0x7d1329 0fb70441 从 [0x87c590] 取 word 位表；
+    高字节路径 0x7d133e f644560180 (test byte [esi+edx*2+1],0x80) 判多字节；
+    0x7d136f e8b5830000 call 0x7d9729 stats(insns,bytes,ret)=(117,329,1)（内部 E8，非 IAT）；
+    收尾 0x7d1381 23450c (and eax,[ebp+0xc]) 应用调用者掩码。
+  call 全量：仅 1 条 E8，0x7d136f -> 0x7d9729；无 IAT 形态 call。
+  全局槽（全部绝对内存操作数）：0x87c590 read@[0x7d1323,0x7d1332] write=[]（sec=.data，static=0x87c59a）。
+  9 个环境槽在体内的读写均为空。
+
+[3] 0x7d461e：遍历环境表/宽字符数组槽的辅助函数；读 0xb781ec，不读 0xb781e4。
+  stats: insns=58 bytes=110 ret=1 rets=[0x7d4686 c3]（末尾 0x7d4687 83c8ff or eax,-1 / 0x7d468a ebf5 回跳收尾）。
+  关键字节：0x7d4622 8b35ec81b700 (mov esi,[0xb781ec])；0x7d462b 8b06 (mov eax,[esi])；0x7d462d 3bc7 (cmp eax,edi)；
+    0x7d4631 8b1d4c127e00 (mov ebx,[0x7e124c]) = KERNEL32.dll!WideCharToMultiByte（IAT 间接 call）；
+    0x7d4641 ffd3 / 0x7d4663 ffd3 (call ebx)；0x7d464a e8e14dffff call 0x7c9430 stats=(6,18,1)；
+    0x7d466e e85a630000 call 0x7da9cd stats=(155,391,1)；0x7d4673 8b4604 / 0x7d4676 83c604 推进 esi 链；
+    0x7d4686 c3 ret。
+  E8 call 全量：0x7d464a->0x7c9430 (6,18,1)；0x7d466e->0x7da9cd (155,391,1)。间接：0x7d4631 IAT WideCharToMultiByte。
+  全局槽（全部绝对内存操作数）：0x7e124c read@[0x7d4631]（IAT -> KERNEL32.dll!WideCharToMultiByte）；
+    0xb781ec read@[0x7d4622] write=[]；0xb781e4 体内无引用。
+
+[4] 环境表普查（refs_dword 全 .text；静态初值均 dword()=0x0）：
+  0xb781e4  refs=11  0x7cbc3d 0x7cbc5b 0x7d5b06 0x7da9f7 0x7daa13 0x7daa4c 0x7daa74 0x7daafd 0x7dab57 0x7dab93 0x7daba3
+  0xb781ec  refs=5   0x7cbc4a 0x7d4624 0x7daa22 0x7daa56 0x7daa67
+  0xb781f0  refs=0   []
+  0xb781f4  refs=1   0x7d5ba9
+  0xb781f8  refs=0   []
+  0xb78200  refs=1   0x7cbe4a
+  0xb78bb4  refs=2   0x7cbc34 0x7d5b6f
+  0xb78a64  refs=8   0x7d34e8 0x7d35ba 0x7d35e6 0x7d36cc 0x7d375a 0x7d378f 0x7d37b7 0x7d4602
+  0xb78840  refs=11  0x7d349f 0x7d34fd 0x7d35a2 0x7d36c2 0x7d36e5 0x7d3760 0x7d377e 0x7d37a2 0x7d3865 0x7d45ee 0x7dae49
+  （各槽 refs<=12，均已全列，无需截断）
+
+[5] 族判定：0x7d461e 与 getenv 核心 0x7cbc32 不同族。
+  0x7cbc32 首条实测：0x7cbc32 833db48bb70000 (cmp dword ptr [0xb78bb4],0) —— 符合卡面 getenv 核心特征。
+  E8 调用者：0x7cbc32 <- [0x7cbc1d, 0x7d4d55]（n=2）；0x7d461e <- [0x7cbc50, 0x7daa28]（n=2）；交集 n=0 []。
+  且 0x7d461e 不读 0xb781e4（见[3]/[4]），而 0x7cbc32 首条即查 0xb78bb4；结论：非同族调用链。
+
+[6] 0x7dab6c：不是真实入口，真实入口为 0x7dab66。
+  区域原始字节 0x7dab60..0x7dab70: 742d8b7c24105750ff742414e86e9aff。
+  判据：0x7dab66 起为 57 (push edi) 50 (push eax) ff742414 (push [esp+0x14]) 的参数压栈前导，随后 0x7dab6c e86e9affff (call 0x7d45df)；
+    0x7dab66 之前 0x7dab62 8b7c2410 / 0x7dab60 742d 属上一函数尾部（条件跳转+取参），非本函数前导；
+    0x7dab6c 落在一串 push 中间，仅为 call 站点，不能作为入口。
+  stats(0x7dab66): insns=28 bytes=70 ret=1 rets=[0x7dab9e c3] first=0x7dab66 push edi last=0x7dabaa jmp 0x7dab9c。
+  stats(0x7dab6c): CFG 回退合并到同一 first，insns=28 bytes=64（起点不同导致跨度差 6，ret 同为 0x7dab9e），进一步佐证 0x7dab6c 非入口。
+  call 站点：0x7dab6c e86e9affff -> 0x7d45df stats=(24,63,3)（内部 E8）。
+  全局槽（全部绝对内存操作数）：0xb781e4 read@[0x7dab91, 0x7daba1]（2b05e481b700 sub eax,[0xb781e4]）write=[]；其余环境槽无引用。
+
+== 备注 ==
+- [1] 溢出魔数、[1] 直接 isdigit 0x30/0x39 比较在实测范围内不存在，均如实写 UNKNOWN/否定结论，未臆造。
+- 0x7c9b72 的 E8 调用者全量扫描 n=91（含 0x7c9c01、0x7d4ee5 等），证明其为共享 CRT 风格 atoi；数字见 stdout.txt。
+- 进程检查：orphan-match lines=3 均为 harness/其他子代理 claude 进程，未发现 gamemd.exe 或本脚本孤儿进程。

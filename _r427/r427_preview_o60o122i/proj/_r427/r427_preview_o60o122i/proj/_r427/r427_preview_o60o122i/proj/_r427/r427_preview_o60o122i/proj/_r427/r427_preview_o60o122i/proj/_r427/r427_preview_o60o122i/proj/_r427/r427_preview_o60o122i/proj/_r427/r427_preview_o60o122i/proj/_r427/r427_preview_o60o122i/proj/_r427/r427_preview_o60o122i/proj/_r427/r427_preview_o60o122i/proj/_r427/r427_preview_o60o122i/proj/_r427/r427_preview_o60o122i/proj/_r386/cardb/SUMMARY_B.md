@@ -1,0 +1,11 @@
+# S386 R386 Card B - Summary
+- sha256: `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476` (expected `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`, match=True)
+- Verdict: **H2**
+- Distinguishing sentence: At least one required H1 leg fails: ebx provenance terminates in a call-clobbered/unresolved source or no writer to the 0xb78a80 family is statically visible in raw .text, so the address computation is isolated rather than a proven second index family.
+- Boundary: 0x7d93a0 ret_c3 ; decode aligned=True ; terminal provenance=boundary_reached_with_unresolved (source=) ; write-after-last-call=False
+- Positive controls: bytes16=8d0c9d808ab7008d908004000089013b, bytes5=e89c45ffff, dword counts 38/4/1=True
+- Hit classification: 0xb78a80 38 hits (38 detail-verified in .text, 0 write_memory); 0x87c2a8 4 hits; 0x87c368 1 hit
+- Negatives: +0x10000 rejected (control shifted VA=0x7e947c, section=.rdata), 0xdeadbeef unmapped, fabricated symbol count=0, BSS value rejected, detail-before-count enforced, no runtime claims
+- Invariants: True (19/19 PASS)
+- Actual harness turn count: 10
+- Static-only note: all observations are raw-file bytes and static decodes; no runtime ordering, call frequency or value is asserted.

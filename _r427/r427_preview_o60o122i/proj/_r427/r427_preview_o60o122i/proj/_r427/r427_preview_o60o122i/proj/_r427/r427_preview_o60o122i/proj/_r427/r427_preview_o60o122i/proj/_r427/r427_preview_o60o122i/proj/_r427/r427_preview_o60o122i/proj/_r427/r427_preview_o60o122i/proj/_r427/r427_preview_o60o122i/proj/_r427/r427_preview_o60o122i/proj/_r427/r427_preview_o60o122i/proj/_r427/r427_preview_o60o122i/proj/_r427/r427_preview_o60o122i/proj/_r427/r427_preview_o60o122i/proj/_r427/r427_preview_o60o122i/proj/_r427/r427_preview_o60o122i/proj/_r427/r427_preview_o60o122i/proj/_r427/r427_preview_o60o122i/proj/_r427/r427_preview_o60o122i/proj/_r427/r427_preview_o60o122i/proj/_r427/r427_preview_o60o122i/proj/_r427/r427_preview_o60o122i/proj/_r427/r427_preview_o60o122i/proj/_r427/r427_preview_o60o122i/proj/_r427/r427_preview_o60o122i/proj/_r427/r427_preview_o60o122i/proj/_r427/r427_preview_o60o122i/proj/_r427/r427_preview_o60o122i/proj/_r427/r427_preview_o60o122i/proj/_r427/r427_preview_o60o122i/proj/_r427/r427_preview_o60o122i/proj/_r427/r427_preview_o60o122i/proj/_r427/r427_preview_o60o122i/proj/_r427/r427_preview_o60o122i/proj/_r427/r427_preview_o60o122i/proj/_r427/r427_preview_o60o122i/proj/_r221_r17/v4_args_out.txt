@@ -1,0 +1,47 @@
+call1-DayRel             depth=14 pushes=14  a1..a11=['ebx', 'ebx', 'eax', 'ecx', 'ecx', 'ecx', 'edi', 'ecx', 'ecx', 'ecx', 'ecx']
+call1-DayAbs             depth=14 pushes=14  a1..a11=['ebx', 'edi', 'eax', 'ecx', 'edi', 'edi', 'ecx', 'ecx', 'ecx', 'ecx', 'ecx']
+call2-DayRel-StdRel      depth=14 pushes=14  a1..a11=['edi', 'ebx', 'dword ptr [esi + 0x14]', 'eax', 'eax', 'eax', 'edi', 'eax', 'eax', 'eax', 'eax']
+call2-DayRel-StdAbs      depth=14 pushes=14  a1..a11=['edi', 'edi', 'dword ptr [esi + 0x14]', 'eax', 'edi', 'edi', 'eax', 'eax', 'eax', 'eax', 'eax']
+call2-DayAbs-StdRel      depth=14 pushes=14  a1..a11=['edi', 'ebx', 'dword ptr [esi + 0x14]', 'eax', 'eax', 'eax', 'edi', 'eax', 'eax', 'eax', 'eax']
+call2-DayAbs-StdAbs      depth=14 pushes=14  a1..a11=['edi', 'edi', 'dword ptr [esi + 0x14]', 'eax', 'edi', 'edi', 'eax', 'eax', 'eax', 'eax', 'eax']
+fallback-DST             depth=14 pushes=14  a1..a11=['ebx', 'ebx', 'eax', '4', 'ebx', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+fallback-STD             depth=25 pushes=25  a1..a11=['edi', 'ebx', 'dword ptr [esi + 0x14]', '0xa', '5', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS A1 栈深 14 = 3(prologue)+11(实参)；第二次调用点前已被 add esp,0x2c 清掉 11 ⇒ 仍 14 | {'call1-DayRel': 14, 'call1-DayAbs': 14, 'call2-DayRel-StdRel': 14, 'call2-DayRel-StdAbs': 14, 'call2-DayAbs-StdRel': 14, 'call2-DayAbs-StdAbs': 14, 'fallback-DST': 14, 'fallback-STD': 25}
+PASS A2 首个调用点栈深 14，add esp,0x2c=44B=11 dword 与 11 实参吻合
+PASS A3 第二次调用点栈深仍为 14（首调用实参已被 0x7d5071 清空） | 14
+PASS A4 兜底两次调用各 11 实参、合并 add esp,0x58=22 dword 一次清两批
+PASS A5 DaylightDate.wYear==0 ⇒ rulemode=1、a5=nth、a6=wDayOfWeek、a7=0、a1=1 | ['ebx', 'ebx', 'eax', 'ecx', 'ecx', 'ecx', 'edi', 'ecx', 'ecx', 'ecx', 'ecx']
+PASS A6 DaylightDate.wYear!=0 ⇒ rulemode=0、a5=0、a6=0、a7=wDay、a1=1 | ['ebx', 'edi', 'eax', 'ecx', 'edi', 'edi', 'ecx', 'ecx', 'ecx', 'ecx', 'ecx']
+PASS A7 绝对支路的关键指令栈序：0x7d5050 wDay → 0x7d5058 push edi → 0x7d5060 push edi → 0x7d5063 push edi
+PASS A8 StandardDate 相对支路 a1=0(STD 槽) a2=1 a3 直读 [esi+0x14]（eax 已被 0x7d506a 覆写）a8..a11=h/m/s/ms | ['edi', 'ebx', 'dword ptr [esi + 0x14]', 'eax', 'eax', 'eax', 'edi', 'eax', 'eax', 'eax', 'eax']
+PASS A9 StandardDate 绝对支路 a1=0 a2=0 a5=0 a6=0 a7=wDay | ['edi', 'edi', 'dword ptr [esi + 0x14]', 'eax', 'edi', 'edi', 'eax', 'eax', 'eax', 'eax', 'eax']
+PASS A10 相对支路 a5=nth 取 [0xb78396](wDay)、a6=wday 取 [0xb78394](wDayOfWeek)、a4=month 取 [0xb78392]
+PASS A11 绝对支路 a7=wDay=[ebp+0x20]，rolemode=0 时按 表[month]+day 计算（0x7d522b add ecx,[ebp+0x20]）
+PASS A12 兜底 DST：a1=1 a2=1 a4=4 a5=1 a6=0 a7=0 a8=2 (4月第1周日 02:00:00.000) | ['ebx', 'ebx', 'eax', '4', 'ebx', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS A13 兜底 STD：a1=0 a2=1 a4=0xa a5=5 a6=0 a7=0 a8=2 (10月第5周日 02:00:00.000) | ['edi', 'ebx', 'dword ptr [esi + 0x14]', '0xa', '5', 'edi', 'edi', '2', 'edi', 'edi', 'edi']
+PASS A14 兜底 DST 的 a3(tm_year) 来自 eax（0x7d4fe7 mov eax,[esi+0x14]），与 a3 直读内存的 STD 等价
+PASS A15 wYear==0 判定用 di(=0) 比较，edi 在 0x7d4fcf 清零
+PASS B1 北半球区间中段（start<yday<end）返回 1
+PASS B2 yday<start 返回 0
+PASS B3 yday>end 返回 0
+PASS B4 yday==start 且 ms>=start_ms 返回 1（左边界含）
+PASS B5 yday==start 且 ms<start_ms 返回 0
+PASS B6 yday==end 且 ms<end_ms 返回 1（右边界不含）
+PASS B7 yday==end 且 ms>=end_ms 返回 0
+PASS B8 南半球（start_yday>end_yday）yday>start 或 yday<end 返回 1、中段返回 0
+PASS C1 反控：start/end 互换后同一 yday 结论翻转（北半球中段 1 / 南半球中段 0） | (1, 0)
+PASS C2 反控：右边界改为包含会在 ms==end_ms 时错判 1
+PASS D1 0x7d510e cmp edx,eax / 0x7d5110 jge 0x7d5130（南北半球分派）
+PASS D2 0x7d5112/0x7d511a 双越界早退到 0x7d4fd9 (xor eax,eax)
+PASS D3 中段 0x7d512a mov eax,ebx (ebx=1) 返回 1
+PASS D4 边界段 0x7d5144 秒级比较：cmp eax,[0x87cb00] setge / cmp eax,[0x87cb10] setl
+PASS D5 0x7d5144 的 ms 公式再算一遍（不复用缓存）：[esi+8]*60+[esi+4] → *60+[esi] → *1000
+PASS D6 缓存命中前置：tm_year==[0x87caf8] 时再比 [0x87cb08]，相等才跳 0x7d5100
+PASS D7 [0xb782f0]==0 ⇒ 走硬编码兜底；非 0 ⇒ 用 TZI 的 SYSTEMTIME 现算（0x7d500a 起）
+PASS D8 硬编码兜底两次调用的月份/nth/wday：DST=4月第1周日, STD=10月第5(最后)周日
+PASS D9 0x7d4fcc 体内 call 站点 4 个（全为 0x7d5178）+ 0x7d5004 后无其它 call | ['0x7d5065', '0x7d50b4', '0x7d50e3', '0x7d50f8']
+PASS D10 0x7d4fcc stats 149/428/1ret@0x7d512f
+PASS D11 0x7d4fab 包装器 stats 12/33/1ret@0x7d4fcb，锁 0xb 加/解各一次
+PASS D12 0x7d4fab E8 调用者 3: 0x7cd316/0x7cd34d/0x7d2a57 | ['0x7cd316', '0x7cd34d', '0x7d2a57']
+
+TOTAL PASS=37 FAIL=0

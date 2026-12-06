@@ -1,0 +1,91 @@
+R222-E2 STATIC FORENSICS REPORT
+binary=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+artifacts: run.py lines=247 sha256=34bf399fba2e2c3394d698720594b9d6afb4b54118c2d66ee71e8911881f6429
+stdout.txt lines=282 sha256=56974db36ce630ca328cf7513633be8ce596dc15181ba550678933b7d6d0a255
+
+ASSERTION COUNT: PASS=3 FAIL=0 TOTAL=3
+
+1) [1] LINEAR 0x7dc378..0x7dc40f
+1) [1] stats(0x7dc378) insns=62 bytes=151 ret=1 rets=['0x7dc40e'] first=0x7dc378 push ebp last=0x7dc40e ret 
+
+[2] 0x7dc378 SEMANTICS
+[2] call site 0x007dc38c  e89febfeff            call     0x7caf30  bytes=e89febfeff  target=0x7caf30
+[2] call site 0x007dc397  e85916ffff            call     0x7cd9f5  bytes=e85916ffff  target=0x7cd9f5
+[2] call site 0x007dc3dc  e87516ffff            call     0x7cda56  bytes=e87516ffff  target=0x7cda56
+[2] call site 0x007dc3e8  e86916ffff            call     0x7cda56  bytes=e86916ffff  target=0x7cda56
+[2] call site 0x007dc3f5  e85c16ffff            call     0x7cda56  bytes=e85c16ffff  target=0x7cda56
+[2] lock id immediate bytes=6a19 at 0x7dc395 (raw@0x7dc395=6a19e85916ffff8b750859660fb61e66)
+[2] lock sites   =['0x7dc395']
+[2] unlock sites =['0x7dc3da', '0x7dc3e6', '0x7dc3f3']
+[2] lock/unlock raw bytes: site 0x7dc395=6a19e85916ffff8b750859660fb61e66, 0x7dc3da=6a19e87516ffff5933c0eb256a19e869, 0x7dc3e6=6a19e86916ffff598d46ffeb186a19e8, 0x7dc3f3=6a19e85c16ffff8b450c590fb7cb2bc1
+[2] ret sites    =['0x7dc40e']
+[2] path 0x7dc384 (global==0): 0x7dc386/0x7dc389 push args -> call 0x7caf30 -> pop/pop -> jmp 0x7dc40b -> pop esi/ebx/ebp -> ret 0x7dc40e. NO unlock call on this path (no lock taken).
+[2] path 0x7dc3b3 (2-byte match): 0x7dc3e6 push 0x19 -> call 0x7cda56 -> pop -> lea eax,[esi-1] -> jmp 0x7dc40b -> ret. UNLOCKED before ret.
+[2] path 0x7dc3a7/0x7dc3d5 (single/NUL match): 0x7dc3f3 push 0x19 -> call 0x7cda56 -> ... -> 0x7dc40b -> ret. UNLOCKED before ret.
+[2] path 0x7dc3b9 (2nd byte NUL): 0x7dc3da push 0x19 -> call 0x7cda56 -> pop -> xor eax,eax -> jmp 0x7dc40b -> ret. UNLOCKED before ret.
+[2] path 0x7dc3cd (no match, exhausted NUL): falls 0x7dc3cf->0x7dc3d7->0x7dc3a0 -> bx==0 -> 0x7dc3f3 unlock -> ret. UNLOCKED before ret.
+[2] fast-path condition: cmp dword ptr [0xb7885c], 0 at 0x7dc37b raw=833d5c88b70000; sec=.data, static dword=UNKNOWN(BSS/no file bytes), jne 0x7dc395 for slow path; eq 0 -> 0x7caf30.
+
+[3] FAST PATH 0x7caf30
+[3] stats(0x7caf30) insns=89 bytes=188 ret=6 rets=['0x7caf24', '0x7cafa7', '0x7cafd6', '0x7cafdd', '0x7cafe4', '0x7cafeb'] first=0x7caf20 lea eax, [edx - 1] last=0x7cafeb ret 
+[3] first 20 insns:
+[3] byte-test sites: 0x7caf48 mov cl,[edx] raw=8a0a4238d974d184c97451f7c2030000 ; 0x7caf4a inc edx raw=4238d974d184c97451f7c20300000075 ; 0x7caf4b cmp cl,bl raw=38d974d184c97451f7c20300000075ed ; 0x7caf4d je 0x7caf20 raw=74d184c97451f7c20300000075ed0bd8
+[3] 0x7caf20 lea eax,[edx-1] raw=8d42ff5bc38da424000000008d642400; edx originates from 0x7caf3c mov edx,[esp+8] (haystack arg = ebp+8 at caller), advanced by the byte (0x7caf4a) and dword (0x7caf81 add edx,4) loops; [edx-1] points at the byte just compared at 0x7caf4b.
+[3] 0x7cafd0/0x7cafd7/0x7cafde/0x7cafe5 lea eax,[edx-4/-3/-2/-1] adjust for the tested byte in the dword at [edx-4].
+[3] RET contract: 1 match -> pointer (lea eax,[edx-N]); no match (including NUL byte) -> 0x7cafa5 xor eax,eax then 0x7cafa7 ret. Return value is pointer on match, zero otherwise.
+[3] stats(0x7caf20) ={'entry': '0x7caf20', 'insns': 3, 'bytes': 5, 'ret': 1, 'rets': ['0x7caf24'], 'last': '0x7caf24 ret ', 'first': '0x7caf20 lea eax, [edx - 1]'}
+
+[4] SLOW PATH DOUBLE-BYTE
+[4] table test: 0x7dc3ac   raw=f6806189b70004741a8a46014684c074   test byte ptr [eax + 0xb78961], 4 ; table base=0xb78961 (sec=.data), index=eax=zero-extended bl (0x7dc3a9 movzx eax,bl raw=0fb6c3f6806189b70004741a8a460146)
+[4] 0x7dc3b3 je 0x7dc3cf (single-byte). 0x7dc3b5 mov al,[esi+1] gives second byte, 0x7dc3b8 inc esi advances pointer past first byte, 0x7dc3b9 test al,al checks NUL.
+[4] 0x7dc3bd movzx ecx,bx (first byte); 0x7dc3c0 movzx eax,al (second byte); 0x7dc3c3 shl ecx,8; 0x7dc3c6 or ecx,eax -> 16-bit needle. raw: 0x7dc3bd=0fb7cb0fb6c0c1e1080bc8394d0c7419 0x7dc3c0=0fb6c0c1e1080bc8394d0c7419eb080f 0x7dc3c3=c1e1080bc8394d0c7419eb080fb7c339 0x7dc3c6=0bc8394d0c7419eb080fb7c339450c74
+[4] compare: 0x7dc3c8 cmp dword ptr [ebp+0xc], ecx raw=394d0c7419eb080fb7c339450c741c46 ; compared arg = stack slot ebp+0xc (second argument, the character/needle), compared as dword against the 16-bit combined value.
+[4] match pointer site: 0x7dc3ee lea eax,[esi-1] raw=8d46ffeb186a19e85c16ffff8b450c59 ; esi was incremented at 0x7dc3b8 inc esi (raw=4684c0741d0fb7cb0fb6c0c1e1080bc8) after loading the first byte, so esi-1 points at the first byte of the matching 2-byte sequence.
+[4] single-byte match site: 0x7dc3fa mov eax,[ebp+0xc], 0x7dc3fe movzx ecx,bx, 0x7dc401 sub eax,ecx, 0x7dc403 neg, 0x7dc405 sbb, 0x7dc407 not, 0x7dc409 and eax,esi raw=23c65e5b5dc3568b7424083b35808bb7 ; returns pointer when needle==first byte.
+
+[5] 0x7d1311..0x7d1386 AND 0x7d9729
+[5] linear 0x7d1311..0x7d1386:
+[5] stats(0x7d1311) ={'entry': '0x7d1311', 'insns': 46, 'bytes': 117, 'ret': 2, 'rets': ['0x7d137c', '0x7d1385'], 'last': '0x7d1385 ret ', 'first': '0x7d1311 push ebp'}
+[5] ret sites: 0x7d137c (raw=c30fb7450a23450cc9c356e8d4c5ffff) and 0x7d1385 (raw=c356e8d4c5ffffff1530137e0083f8ff)
+[5] 0x7d1344..0x7d1374 push/pop/add esp detail:
+[5] cdecl stack cleanup: 0x7d1374 add esp,0x1c raw=83c41c85c07502c9c30fb7450a23450c -> 0x1c bytes = 7 dwords of pushed args. Pushes in order (high-to-low address): 0x7d1361 push 1; 0x7d1363 push 0; 0x7d1365 push 0; 0x7d1367 push ecx; 0x7d1368 push eax; 0x7d136c push eax(lea srcbuf); 0x7d136d push 1. Pop 0x7d135d pops the branch-set length into eax (2 or 1), so 1 dword is consumed and re-pushed at 0x7d1368.
+[5] argument sources (callee 0x7d9729, stack after call at [esp]..[esp+0x18]):
+[5] arg1 [esp+0]  = 1 (immediate push 0x7d136d, flags/source type)
+[5] arg2 [esp+4]  = lea eax,[ebp-4] at 0x7d1369, pushed 0x7d136c => multi-byte source buffer (stack slot ebp-4/ebp-3/ebp-2 assembled at 0x7d134a/0x7dc4d/0x7dc58)
+[5] arg3 [esp+8]  = eax popped at 0x7d135d = 2 (single-byte lead set at 0x7d1350) or 1 (0x7d135b) => source byte count
+[5] arg4 [esp+0xc] = ecx = lea [ebp+0xa] at 0x7d135e, pushed 0x7d1367 => wide output buffer (word at ebp+0xa)
+[5] arg5 [esp+0x10] = immediate 0 (push 0x7d1365) => reserved
+[5] arg6 [esp+0x14] = immediate 0 (push 0x7d1363) => reserved
+[5] arg7 [esp+0x18] = immediate 1 (push 0x7d1361) => wide output capacity in bytes/words
+[5] caller result: 0x7d1377 test eax,eax; 0x7d1379 jne 0x7d137d; 0x7d137b leave/0x7d137c ret => fail path returns 0; success 0x7d137d movzx eax,[ebp+0xa]; 0x7d1381 and eax,[ebp+0xc]; 0x7d1385 ret.
+[5] stats(0x7d9729) insns=117 bytes=329 ret=1 rets=['0x7d9871'] first=0x7d9729 push ebp last=0x7d9871 ret 
+[5] all ret sites in 0x7d9729 body:
+[5]   0x007d9825  c3                    ret
+[5]   0x007d9871  c3                    ret
+[5] callee prologue: 0x7d972c push -1, 0x7d972e push 0x7fa2e0, 0x7d9733 push 0x7cc1d4, SEH frame at 0x7d973f/0x7d9746; globals 0xb78568 initialized at 0x7d9793 / read at 0x7d974f/0x7d9798; dispatch cmp eax,2 at 0x7d9798 (IAT 0x7e131c/0x7e1320) and cmp eax,1 at 0x7d97c1 (IAT 0x7e11c4). Args read at 0x7d97a9/0x7d97ac/0x7d97af/0x7d97b2 and 0x7d97d9/0x7d97dc/0x7d97eb.
+
+[6] CLONE BLOCK 0x7dabac
+[6] linear 49 insns 0x7dabac..0x7dac12:
+[6] stats(0x7dabac) insns=49 bytes=103 ret=2 rets=['0x7dabba', '0x7dac12']
+[6] count loop: 0x7dabbb cmp [edi],0; 0x7dabbe lea eax,[edi+4]; 0x7dabc3 mov edx,[eax]; 0x7dabc5 inc ecx; 0x7dabc6 add eax,4; 0x7dabc9 test edx,edx; 0x7dabcb jne 0x7dabc3. ecx starts 0 (0x7dabb1 xor ecx,ecx), loop reads entries starting at edi+4 while nonzero, so ecx = number of NON-NULL entries, EXCLUDING the NULL sentinel at edi[0]. Nonzero arg edi itself is required (0x7dabb3 test edi,edi / 0x7dabb5 jne).
+[6] allocation: 0x7dabcf lea eax,[ecx*4 + 4] raw=8d048d040000005650e853e8feff8bf0 => bytes = (count_nonnull + 1) * 4 = count*4 + 4 immediate (the +4 is the NULL sentinel slot). Allocated via 0x7dabd8 call 0x7c9430 (malloc) raw=e853e8feff8bf05985f68bee75086a09; result 0x7dabdd mov esi,eax; ebp=esi at 0x7dabe2 to preserve original pointer.
+[6] copy loop: 0x7dabee mov eax,[edi]; 0x7dabf0 mov ebx,edi; 0x7dabf2 test eax,eax; 0x7dabf4 je sentinel; 0x7dabf6 push eax; 0x7dabf7 add ebx,4; 0x7dabfa call 0x7d5408 (entry clone) raw=e809a8ffff89068b035983c604ebe983; 0x7dabff mov [esi],eax; 0x7dac01 mov eax,[ebx]; 0x7dac03 pop ecx; 0x7dac04 add esi,4; 0x7dac07 jmp 0x7dabf2. Source slot size = 4 bytes (pointer dword). The size source for each string is in 0x7d5408: 0x7d5412 call 0x7d15a0 (strlen) then 0x7d5417 inc eax before 0x7d5419 call 0x7c9430 (malloc) => length+1 including NUL.
+[6] sentinel write: 0x7dac09 and dword ptr [esi], 0 raw=8326008bc55e5d5b5fc3568b7424083b ; width = 4 bytes (dword). Return: 0x7dac0c mov eax,ebp raw=8bc55e5d5b5fc3568b7424083b35808b -> original allocation pointer.
+[6] alloc-failure branch: 0x7dabe6 push 9 raw=6a09e82a2dffff598b078bdf85c07413 ; 0x7dabe8 call 0x7cd917 raw=e82a2dffff598b078bdf85c074135083 ; 0x7dabed pop ecx. Failure code 9 is pushed; execution then CONTINUES into the copy loop with esi=0 (no early return). Early return only when edi==0: 0x7dabb7 xor eax,eax / 0x7dabba ret.
+
+[7] ASSERTIONS
+[7] P1 rets=['0x7dabba', '0x7dac12'], CFG preds={'0x7dabba': ['0x7dabb9'], '0x7dac12': ['0x7dac11']}, eax/ebp setters before ret={8235962: ('0x7dabb7', 'xor', 'eax, eax'), 8236050: ('0x7dac0c', 'mov', 'eax, ebp')} -> PASS
+[7] P2 call 0x7c9430(malloc) site=0x7d5419 raw=e81240ffff5985c059740b5650e8c5f7 ; call 0x7d4bf0(strcpy) site=0x7d5426 raw=e8c5f7ffff59595ec333c05ec3ff7424 -> PASS
+[7] P3 stats(0x7dc379) insns=61 first=0x7dc379 mov ebp, esp vs stats(0x7dc378) insns=62 first=0x7dc378 push ebp -> PASS
+[7] PASS=3 FAIL=0 TOTAL=3
+
+[8] PROCESS CHECK
+[8] r222-related python3 processes:
+[8] note: no child processes were spawned; only this script (excluded by PID) matches s2_exec/run.py.
+
+CONCLUSIONS:
+- 0x7dc378 strchr-like: global fast path 0xb7885c==0 -> 0x7caf30; slow path uses 0xb78961 flag table and lock id 0x19 (push raw 6a19).
+- 0x7caf30: pointer on match (lea eax,[edx-1]) / 0 on no match (xor eax,eax).
+- 0x7d1311 -> 0x7d9729: 7 dwords (add esp,0x1c), returns [ebp+0xa] & [ebp+0xc] on success.
+- 0x7dabac: count excludes sentinel; malloc (ecx*4+4); per-entry clone 0x7d5408 (strlen+1 via inc eax before malloc, then strcpy); sentinel and dword [esi],0; returns pointer in ebp->eax.
+All numbers measured from stdout.txt; no estimates; no gamemd.exe execution, no network.

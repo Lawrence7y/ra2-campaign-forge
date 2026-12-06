@@ -1,0 +1,47 @@
+# R282-AUDIT 跨家族只读复核报告（deepseek / work-cn:deepseek-v4.1-flash）
+
+复核数据源：_r281_lead/insn.tsv（1392706 行，实测 41996367 字节）、ra2bench/gamemd.exe（4825360 字节）。RTTI 名字统一用 COL+0xc 的 TypeDescriptor，魔数 0x7f9594，名字在 TD+8 起的 C 字符串。
+
+## P1 — CONFIRMED
+
+- 分发点四条指令：0x52dcd5 = 8d4601 lea eax,[esi+1]；0x52dcd8 = 83f812 cmp eax,0x12；0x52dcdb = 0f8765070000 ja 0x52e446（rel32 复算 = 0x52e446）；0x52dce1 = ff248558eb5200 jmp dword ptr [eax*4+0x52eb58]。
+- 19 项全值（0x52eb58 起，raw = e8dc5200 46e45200 39dd5200 57dd5200 75dd5200 93dd5200 abdd5200 badd5200 64e75200 05df5200 bee05200 05e15200 0fe15200 46e45200 4cde5200 72de5200 d3de5200 19e15200 19e15200）：
+  idx0 0052dce8, idx1 0052e446, idx2 0052dd39, idx3 0052dd57, idx4 0052dd75, idx5 0052dd93, idx6 0052ddab, idx7 0052ddba, idx8 0052e764, **idx9 0052df05**, **idx10 0052e0be**, idx11 0052e105, idx12 0052e10f, idx13 0052e446, idx14 0052de4c, idx15 0052de72, idx16 0052ded3, idx17 0052e119, idx18 0052e119。
+- idx0 之前 0x52eb54 = c3000001（是相邻函数的 ret，不是表项），idx19 = 0x52dd2f 属表外。
+- 复算：python3 -c “import sys;sys.path.insert(0,'_r279');from n_util import u32,txt;[print('%08x %s %s %s'%t) for t in txt(0x52dcd5,0x12)];[print(i,'%08x'%u32(0x52eb58+4*i)) for i in range(19)]”
+
+## P2 — CONFIRMED
+
+- 唯一两处写 0xa83cf8：0x4e6efd = c705f83ca800e49f7e00 → 0x7e9fe4；0x4e6f28 = c705f83ca80004a07e00 → 0x7ea004（均在 0x4e6ee0 构造体与 0x4e6f20 析构体内，0xa83cf8 全文件 refs=10、写=2）。
+- 0x7e9fe4 → COL 0x8016a8 → TD 0x823548 = .?AV?$DynamicVectorClass@PAVCampaignClass@@@@；0x7ea004 → COL 0x8016d8 → TD 0x823518 = .?AV?$VectorClass@PAVCampaignClass@@@@。
+- 旁证一致：COL 0x8016a8 的 class descriptor 0x801698 基类表 0x801688 第一项 bcd 0x801658 的 TD 正是 .?AV?$VectorClass@PAVCampaignClass@@@@，mdisp=0。
+
+## P3 — CONFIRMED（结论成立，但卡面第二条证据窗用错了对象）
+
+- 字段偏移全部正确，可用更强证据复核：0x558745 lea ecx,[esi+0x20] 后依次 [ecx]=0x7ed30c、[ecx+4]=0、[ecx+8]=0、[ecx+0xc]=0x01（字节）、[ecx+0xd]=0（字节）、[ecx+0x10]=0、[ecx+0x14]=0x0a —— 这是同一模板 DynamicVectorClass 的构造，独立印证 +0/+4/+8/+0xc/+0xd/+0x10/+0x14 布局。
+- 0x4e6ee0 窗确认 0xa83cfc/0xa83d00/0xa83d04/0xa83d05/0xa83d0c/0xa83d08 与 0xa83cf8 的相对关系；0x4e6f20 窗确认析构写 0xa83cf8(0x7ea004)、0xa83cfc、0xa83d05、0xa83d00。
+- 需修正：卡面引用的 0x4e7020..0x4e705a 与 0xa83cf8 无关，它操作的是 0xa83c98(vtable 0x7ea084 = .?AV?$VectorClass@PAVHouseTypeClass@@@@)/0xa83c9c/0xa83ca0/0xa83ca5，属另一全局对象。该窗作为本条的“依据”应删除。
+
+## P4 — REFUTED
+
+- 写入条数确实只有 5 条：0x46cbdc、0x46cc5f、0x46cf28、0x46d0df、0x4e6f11（0xa83d08 全文件 refs=21：写=5、mov 读=14、cmp 读=2；没有任何 add/inc/dec 形式的 RMW 写入）。
+- 但算术分类错：0x46cc5f 也是“减一”，不是加一。其前序是 0x46cc52 mov ecx,[0xa83d08] → 0x46cc58 cmp eax,ecx → 0x46cc5a jge → 0x46cc5c dec ecx → 0x46cc5d cmp eax,ecx → 0x46cc5f 存回，形态与 0x46d0dc/0x46d0df 完全同构（都是 VectorClass Remove/Delete 路径）。
+- 正确分类：加一 2 条（0x46cbdc 前 inc ecx@0x46cbdb、0x46cf28 前 inc ecx@0x46cf27）；减一 2 条（0x46cc5f、0x46d0df）；清零 1 条（0x4e6f11，eax=0 来自 0x4e6ee0 的 xor eax,eax）。主会话把 5 写读成“1 减 + 3 加 + 1 清零”，是错的。
+
+## P5 — CONFIRMED
+
+- 入口成立：0x46ce10 之前 0x46ce03..0x46ce0f 是 13 个 90 nop，前一函数以 0x46ce00 c20400 ret 4 结束。
+- 0x46ce97 = 68a0030000 push 0x3a0（实测 imm32 = 0x3a0 = 928），0x46ce9c call 0x7c8e17 分配，0x46cea1 mov esi,eax。
+- 四个 vtable：0x46cec6 [esi]=0x7e4a28、0x46cecc [esi+4]=0x7e4a0c、0x46ced3 [esi+8]=0x7e4a04、0x46ceda [esi+0xc]=0x7e49fc（四个 COL 0x7fc920/0x7fc8b0/0x7fc898/0x7fc880 的 TD 均为 .?AVCampaignClass@@）。
+- 容器插入：0x46cf1f mov ecx,[0xa83d08] → 0x46cf25 mov eax,ecx → 0x46cf27 inc ecx → 0x46cf28 存回 → 0x46cf2e mov ecx,[0xa83cfc] → 0x46cf34 893481 mov [ecx+eax*4],esi。
+
+## P6 — CONFIRMED
+
+- 全文件 call 0x46ce10 仅 2 条：0x52cc67（bytes e8a401f4ff，rel 复算 target=0x46ce10）与 0x52cd2c（bytes e8df00f4ff，target=0x46ce10）。两条都落在 0x52cb90..0x52cd68（该函数唯一 ret 在 0x52cd68）。
+- 补充（非反驳）：0x52cb90 的调用者共 4 处 —— 0x52c605、0x52df25（idx9）、0x52e0c4（idx10）、0x685609；卡面只列了 2 处。
+
+## P7 — CONFIRMED
+
+- 0x8261a8 = “BATTLEMD*.INI”；0x52cba0 push 0x8261a8 → 0x52cba9 ff1508127e00 call dword ptr [0x7e1208]；IAT 0x7e1208 = KERNEL32.dll!FindFirstFileA（pefile 实测）。
+- 同函数内 FindNextFileA 0x7e120c 在 0x52ccab、FindClose 0x7e1300 在 0x52ccba。
+- 范围提示：0x52cf19 / 0x52cf28 的第二对 FindNextFileA/FindClose 不在 0x52cb90 内（该函数已在 0x52cd68 ret），它属于紧随其后的同级函数（0x5

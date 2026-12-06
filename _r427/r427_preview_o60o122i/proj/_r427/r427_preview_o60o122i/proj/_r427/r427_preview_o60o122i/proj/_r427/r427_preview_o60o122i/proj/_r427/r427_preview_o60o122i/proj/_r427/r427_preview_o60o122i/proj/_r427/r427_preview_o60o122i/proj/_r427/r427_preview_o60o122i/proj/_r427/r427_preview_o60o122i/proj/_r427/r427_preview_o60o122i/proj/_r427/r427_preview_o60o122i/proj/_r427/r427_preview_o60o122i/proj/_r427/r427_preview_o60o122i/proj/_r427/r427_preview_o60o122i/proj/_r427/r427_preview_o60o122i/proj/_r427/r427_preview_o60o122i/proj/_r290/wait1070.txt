@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1070,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 32,
+      "elapsed_sec": 1037,
+      "elapsed_min": 17.28,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 17.28' vs 预算 8.0']",
+      "result": "审计完成，产物写入 `_r290c/AUDIT_REPORT.md`（356 行，无反引号）。本轮只读：除该文件外未写任何仓库文件，未派发子代理，未触碰 harness/server.py 等。\n\n## 判定结果（7 条命题）\n\n| 命题 | 判定 | 关键差异 |\n|---|---|---|\n| P1 0x50c170 按名查索引 | CONFIRMED | 两 ret 0x50c202 / 0x50c20c，eax 分别来自 `or eax,-1` 与 `mov eax,edx`；步长 4（`add ebp,4` + `inc edx`）；名字偏移 0x15ff4。措辞需微调：`mov edi,[ebp]` 在循环体内（不是只取首元素），比较对象是名字字段的栈拷贝 |\n| P2 8 个调用点 / -1 不外泄 | CONFIRMED | 8 点全复现；7 点判 -1，0x4752ad 为 `shl edx,cl`。新发现：0x6877f3 与 0x6878a5 上界检查用 `jg` 而非 `jge`，eax==Count 时理论上读 Items[Count]，但 0x50c170 值域 0..Count-1 使其不可触发 |\n| P3 容器身份与布局 | CONFIRMED | 两 vtable 的 COL→TD→名全复现（0x7e9ee4→0x8233a8 DynamicVectorClass@PAVHouseClass，0x7e9f04→0x823378 VectorClass@PAVHouseClass）；六偏移 0/4/8/0xc/0xd/0x10/0x14 无误。+8/+0xc/+0xd/+0x14 的语义标签依赖 YRpp 约定，非纯静态可证 |\n| P4 0xa83d4c 写站点 | **PARTIAL** | 4 个直接 mov 写站点无误，但“无其它形态”不成立：0x67fa04 `push 0xa83d4c` → 0x67fa0e `call 0x6cf240` → 0x6cf2a8 `mov dword ptr [edi],0` 间接写 0；另有 3 处地址外传给虚调用（0x67f802/0x67f9f3）。且 0x68ad18 距 0x68ace9 是 10 条指令，不是 8 条 |\n| P5 三返回谓词 | CONFIRMED | ret 0x50b70f/0x50b715/0x50b723；217 个 call；0x0050b6f0 小端字节在整文件出现 0 次。附注：0x50b730 起是同族第二变体，“谓词唯一”不成立 |\n| P6 +0x1ec/+0x1ed/+0x1ee | **PARTIAL** | 13/5/8 计数与 byte 宽度全复现，多类复用结论成立；但“函数内第一条 RTTI 立即数写”判据可证伪地误判——0x4f54a0 是 HouseClass ctor（0x4f54a7 `mov ebp,ecx`），0x4f54cf 的 Tag 向量 vptr 写的是 this+0x38 成员，0x4f5dcc 的 HouseClass vptr 才是本体。另 0x6112ec、0x4f85b0 的“所属函数”跨越了 ret 边界。我改用两条硬判据（同一偏移 byte/dword 宽度冲突；60 处 `call/jmp [reg+0x1ec]`）证明复用 |\n| P7 0xa8b238 | CONFIRMED | 30 写站点、值集合 {0,3,4,5}+寄存器、117 处 cmp ...,4、字面 0 为 0 处。口径风险：0x48c8c6 与 0x668b8e 是与 `xor` 置零寄存器比较的等价 ==0；且 0xa8b238 被 219 处当 this 传入 27 个 callee（8 个会写成员），它是结构体首地址而非纯标量 |\n\n## 扫描可信度支撑\n对每个目标地址做整文件小端 4 字节原始子串计数，与 TSV 解码引用数逐项比对全部相等（0xa8022c 217/217、0xa83d4c 534/534、0xa8b238 790 解码 vs 791 原始，差值来自 0x5098f1 指令内巧合子串），故“全语料 N 处”在本轮成立。\n\n## 三条需上游修正的口径\n1. P4 需补“间接写 0 路径”，否则“谁清空当前 house”因果链不完整。\n2. P6 的类归属判据必须替换，且函数入口判据要加 ret 边界约束。\n3. P7 不能据此断言“没有模式==0 的分支”。\n\n最小复算命令已按命题写在报告第 10 节（每条一条命令出全部证据）。",
+      "error": null
+    }
+  ]
+}

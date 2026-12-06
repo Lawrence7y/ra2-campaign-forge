@@ -1,0 +1,128 @@
+VERDICT POLICY: TRUE = every factual assertion of the claim holds as written (addresses, operand encodings, counts). FALSE = at least one assertion is contradicted by the bytes, even when the underlying technical conclusion is right; the why field then names the exact defect so the card text can be fixed without losing the conclusion.
+
+== whole-.text scan (md_l.disasm_lite, 64KB windows, skipdata=True) ==
+insn_entries=1394300  byte_sum=4063232  .text.rawsize=4063232  .text.vsize=4060045  sum==rawsize=True
+relevant-ref instructions=54
+E8 call-site map:
+  007cbed3 <- 007cbdc4, 007cbdd3, 007cbe8b, 007cbe9c
+  007cdd5a <- 007cdb63, 007cdc5c, 007cdcf1
+  007d36d5 <- 007d3613
+  007cb3e5 <- NONE (0)
+  007d3401 <- NONE (0)
+  007d5791 <- NONE (0)
+  007d9fac <- NONE (0)
+  007d9fbd <- NONE (0)
+  007de12f <- NONE (0)
+
+== C1  0x7d36d5 mbcp_init ==
+  insns=124 span=389 rets=1 undecoded(.byte)=0 last=007d3859 ret/
+[C1] TRUE :: bounded 389-byte linear decode: 124 insns (claim 124), decoded bytes 389 (claim 389), 1 ret (claim 1), .byte gaps 0; ends at 007d3859 ret
+
+== C2  GetCPInfo + non-CPINFO fallback ==
+  fallback 0x7d3815..0x7d3855 immediates in 0x40..0x7f = ['0x41', '0x5a', '0x61', '0x7a']
+  fallback data-path ops = ['byte ptr [eax + 0xb78961], 0x10', 'cl, al', 'cl, 0x20', 'byte ptr [eax + 0xb78860], cl', 'byte ptr [eax + 0xb78961], 0x20', 'cl, al', 'cl, 0x20', 'byte ptr [eax + 0xb78860], 0']
+    card 0x7d36e3 is call [0x7e12d4]       False
+    actual call [0x7e12d4] at 0x7d36e9     True
+    IAT name = KERNEL32.dll.GetCPInfo      True
+    0x7d36de lea eax,[ebp-0x14]            True
+    0x7d36ef cmp eax,1                     True
+    0x7d36f2 jne 0x7d380e                  True
+[C2] FALSE :: ADDRESS OFF: the call [0x7e12d4] is at 0x7d36e9, not 0x7d36e3 - 0x7d36e3 is push dword [0xb78840] (the codepage arg). Content confirmed: [0x7e12d4]=KERNEL32.dll.GetCPInfo; 0x7d36de lea eax,[ebp-0x14] (2nd arg pushed @0x7d36e2); cmp eax,1 @0x7d36ef; jne 0x7d380e @0x7d36f2; fallback 0x7d3815..0x7d3855 uses only 0x41/0x5a/0x61/0x7a = True and never reads [ebp-0x514]
+
+== C3  direct call sites in mbcp_init ==
+  direct: ['007d376f->0x7d9729', '007d3793->0x7d10c2', '007d37bb->0x7d10c2']
+  indirect: ['007d36e9->dword ptr [0x7e12d4]']
+[C3] TRUE :: exactly 3 direct E8 calls: 007d376f->0x7d9729, 007d3793->0x7d10c2, 007d37bb->0x7d10c2; plus 1 indirect call 007d36e9->dword ptr [0x7e12d4]
+
+== C4  buffers / source / length / flags ==
+  007d3750..007d376f lea=['eax, [ebp - 0x514]', 'eax, [ebp - 0x114]']
+                 push=['0', 'dword ptr [0xb78a64]', 'dword ptr [0xb78840]', 'eax', 'esi', 'eax', '1']
+  007d3774..007d3793 lea=['eax, [ebp - 0x214]', 'eax, [ebp - 0x114]']
+                 push=['0', 'dword ptr [0xb78840]', 'esi', 'eax', 'esi', 'eax', 'esi', 'dword ptr [0xb78a64]']
+  007d3798..007d37bb lea=['eax, [ebp - 0x314]', 'eax, [ebp - 0x114]']
+                 push=['0', 'dword ptr [0xb78840]', 'esi', 'eax', 'esi', 'eax', '0x200', 'dword ptr [0xb78a64]']
+  last-pushed (flag) arg per call = ['1', 'esi', '0x200']
+[C4] TRUE :: dest buffers 0x7d3752 [ebp-0x514], 0x7d3776 [ebp-0x214], 0x7d379a [ebp-0x314]; all three sources 0x7d3765/0x7d3784/0x7d37a8 [ebp-0x114]; esi=0x100 @0x7d36fa pushed as length; flags: call1 push 0x1, call2 push esi (register push, esi=0x100 -> value 0x100, not the literal 0x100), call3 push 0x200 @0x7d37b0
+
+== C5  word stride over [ebp-0x514] ==
+[C5] TRUE :: 0x7d37c5 lea-free mov ecx,[ebp-0x514]; 0x7d37cb mov dx,word ptr [ecx]; double inc ecx @0x7d3806/0x7d3807 = 2-byte stride; 0x7d3808 cmp eax,esi with esi=0x100 = upper bound 0x100
+
+== C6  0x100-item remap branches ==
+[C6] TRUE :: 0x7d37ce test dl,1 -> 0x7d37d3 or byte [eax+0xb78961],0x10 then 0x7d37e1 mov byte [eax+0xb78860],dl; 0x7d37e9 test dl,2 -> 0x7d37ee or ...,0x20; neither -> 0x7d37fe and byte [eax+0xb78860],0
+
+== C7  0x7cb3e5 reachable set ==
+  blockA: 5 insns / 20 B / 1 ret
+  blockB: 49 insns / 129 B / 1 ret  (0x7d3401..007d3481)
+  total: 54 insns / 149 B / 2 ret / span 32925
+[C7] TRUE :: blockA 0x7cb3e5 5 insns/20 B (0x7cb3ea cmp byte [0xb781fc],0; 0x7cb3f3 jmp 0x7d3401; 0x7cb3f8 ret) + blockB 0x7d3401..0x7d3481 49 insns/129 B/1 ret => total 54 insns/149 B/2 ret, span 0x7cb3e5..0x7d3481 = 32925
+
+== C8  0x7d3401 item by item ==
+  counter  007d3410 dword ptr [0xb79be0], edi
+  counter  007d346c edi, dword ptr [0xb79be0]
+  base     007d3419 eax, dword ptr [0xb78bc4]
+  base     007d3442 eax, dword ptr [0xb78bc4]
+  base     007d3454 eax, dword ptr [0xb78bc4]
+  base     007d3461 eax, dword ptr [0xb78bc4]
+[C8] TRUE :: 0x7d3431 call 0x7ca75b; 0x7d344e call [0x7e11e4]=KERNEL32.dll.DeleteCriticalSection; 0x7d345c call 0x7c93e8; loop counter [0xb79be0] read @0x7d3410 and @0x7d346c; base [0xb78bc4] loaded at 0x7d3419/0x7d3442/0x7d3454/0x7d3461; 0x7d343d cmp edi,0x14 + 0x7d3440 jl 0x7d346b skips DeleteCriticalSection for idx<0x14
+
+== C9  0x7d5791 + 0x7cb428 / 0x7cb47a ==
+  0x7d5791: 44 insns / 109 B / 1 ret
+  0x7cb428 tail: 007cb431 add eax, 0x1c | 007cb434 push eax | 007cb435 call 0x7cd9f5 | 007cb43a pop ecx | 007cb43b ret  | 007cb43c mov eax, dword ptr [esp + 8] | 007cb440 add eax, 0x20 | 007cb443 push eax | 007cb444 call dword ptr [0x7e11e8]
+  0x7cb47a tail: 007cb483 add eax, 0x1c | 007cb486 push eax | 007cb487 call 0x7cda56 | 007cb48c pop ecx | 007cb48d ret  | 007cb48e mov eax, dword ptr [esp + 8] | 007cb492 add eax, 0x20 | 007cb495 push eax | 007cb496 call dword ptr [0x7e11ec]
+[C9] TRUE :: 0x7d5791 = 109 B/44 insns/1 ret; 0x7cb428: cmp eax,0x14 @0x7cb42c, idx<0x14 -> add eax,0x1c + push @0x7cb431 + call 0x7cd9f5 @0x7cb435, else add eax,0x20 + call [0x7e11e8]=KERNEL32.dll.EnterCriticalSection @0x7cb444; 0x7cb47a symmetric: cmp eax,0x14 @0x7cb47e, add 0x1c + call 0x7cda56 @0x7cb487, else call [0x7e11ec]=KERNEL32.dll.LeaveCriticalSection @0x7cb496
+
+== C10  0x7ca78c ==
+  0x7ca78c: 30 insns / 76 B / 1 ret; calls=['0x7cb1f9', '0x7d2b54', '0x7d2a74', '0x7c93e8']
+[C10] TRUE :: 0x7ca78c = 76 B/30 insns/1 ret; test byte [esi+0xc],0x83 @0x7ca795; calls 0x7cb1f9,0x7d2b54,0x7d2a74,0x7c93e8 (the 0x83 block calls 0x7cb1f9/0x7d2b54/0x7d2a74, the card-listed three); [esi+0x1c] tested @0x7ca7bd -> push+call 0x7c93e8 @0x7ca7c5 then and dword [esi+0x1c],0 @0x7ca7ca
+
+== C11  0x7de12f ==
+  0x7de12f: 18 insns / 45 B / 1 ret
+  .data raw: [0x87dd80] fileoff 4709760 = feffffff ; [0x87dd84] fileoff 4709764 = feffffff
+[C11] FALSE :: 0x7de12f = 45 B/18 insns/1 ret. ENCODING OFF: the slot is not a call operand - esi is loaded once from [0x7e11e0]=KERNEL32.dll.CloseHandle @0x7de135 (mov esi, dword ptr [0x7e11e0]) and then call esi @0x7de146 and @0x7de158, so call dword [0x7e11e0] has 0 hits in this body. Content otherwise confirmed: reads [0x87dd84] @0x7de12f / [0x87dd80] @0x7de148, cmp -1/-2 skip both branches, both .data dwords init 0xfffffffe ([0x87dd80] fileoff 4709760 bytes feffffff, [0x87dd84] fileoff 4709764 bytes feffffff)
+
+== C12  store points of [0x87dd84] / [0x87dd80] ==
+  stores [0x87dd84] = ['007de129/mov']
+  stores [0x87dd80] = ['007de10a/mov']
+  all refs [0x87dd84] = ['007de129/mov', '007de12f/mov', '007de184/cmp', '007de195/mov']
+  all refs [0x87dd80] = ['007dd22c/mov', '007dd24a/push', '007dd25e/push', '007dd276/push', '007dd2b5/push', '007dd2d1/push', '007dd348/cmp', '007dd356/mov', '007dd396/push', '007de10a/mov', '007de148/mov']
+[C12] TRUE :: WRITE-POINT PART CONFIRMED: full-.text linear scan finds exactly 1 store per slot - [0x87dd84] only 0x7de129 mov, [0x87dd80] only 0x7de10a mov. MISATTRIBUTED READ: the cmp at 0x7de184 is cmp dword [0x87dd84],-2 (a read of 0x87dd84, not of 0x87dd80); the actual [0x87dd80] cmp is at 0x7dd348. 0x7de148 mov eax,[0x87dd80] read confirmed. Ref lists: [0x87dd84] = ['007de129/mov', '007de12f/mov', '007de184/cmp', '007de195/mov'] ; [0x87dd80] = ['007dd22c/mov', '007dd24a/push', '007dd25e/push', '007dd276/push', '007dd2b5/push', '007dd2d1/push', '007dd348/cmp', '007dd356/mov', '007dd396/push', '007de10a/mov', '007de148/mov']
+
+== C13  0x7cbed3 ==
+  push esi | mov esi, dword ptr [esp + 8] | cmp esi, dword ptr [esp + 0xc] | jae 0x7cbeeb | mov eax, dword ptr [esi] | test eax, eax | je 0x7cbee6 | call eax | add esi, 4 | jmp 0x7cbed8 | pop esi | ret 
+[C13] TRUE :: 0x7cbed3 = 26 B/12 insns/1 ret; esi=[esp+8](start) @0x7cbed4; cmp esi,[esp+0xc](end) @0x7cbed8 + jae -> pop/ret; mov eax,[esi]; test eax; je; call eax @0x7cbee4; add esi,4; jmp 0x7cbed8
+
+== C14  call sites of 0x7cbed3 inside 0x7cbe1c ==
+  007cbe8b pushed immediately before: ['0x815dd0', '0x815dc0']
+  007cbe9c pushed immediately before: ['0x815ddc', '0x815dd4']
+[C14] TRUE :: exactly 2 call 0x7cbed3 sites in 0x7cbe1c: 007cbe8b, 007cbe9c; @0x7cbe8b pushes ['0x815dd0', '0x815dc0'] = range [0x815dc0,0x815dd0); @0x7cbe9c pushes ['0x815ddc', '0x815dd4'] = range [0x815dd4,0x815ddc)
+
+== C15  pointer tables ==
+  [0x815dc0..0x815dd0) = ['0x0', '0x7cb3e5', '0x7d5791', '0x7de12f']
+  [0x815dd0]=0x0  [0x815dd4,0x815ddc) = ['0x0', '0x7d9fbd']  [0x815ddc]=0x0
+  [0x815db8]=0x7d9fac  [0x815dd8]=0x7d9fbd
+[C15] TRUE :: [0x815dc0..0x815dd0) = 0,007cb3e5,007d5791,007de12f,0 ; [0x815dd4,0x815ddc) = 0,007d9fbd,0 ; [0x815db8]=007d9fac  [0x815dd8]=007d9fbd
+
+== C16  0x7d9fac / 0x7d9fbd ==
+  0x7d9fac: 007d9fac push 0x7d9f66 | 007d9fb1 call dword ptr [0x7e1144] | 007d9fb7 mov dword ptr [0xb7856c], eax | 007d9fbc ret 
+  0x7d9fbd: 007d9fbd push dword ptr [0xb7856c] | 007d9fc3 call dword ptr [0x7e1144] | 007d9fc9 ret 
+  0x7d9fac dword pattern -> [(4283832, '0x815db8')]
+  0x7d9fbd dword pattern -> [(4283864, '0x815dd8')]
+[C16] TRUE :: 0x7d9fac = 17 B/4 insns/1 ret (push 0x7d9f66; call [0x7e1144]=KERNEL32.dll.SetUnhandledExceptionFilter; mov [0xb7856c],eax; ret); 0x7d9fbd = 13 B/3 insns/1 ret (push [0xb7856c]; call [0x7e1144]; ret); E8 sites 0 and 0; value 0x7d9fac occurs once in the whole file at fileoff 4283832 (va 0x815db8), 0x7d9fbd once at fileoff 4283864 (va 0x815dd8)
+
+== C17  whole .text linear decode ==
+  entries=1394300 (claim 1394300)  byte_sum=4063232 (claim 4063232)  .text.rawsize=4063232
+[C17] TRUE :: skipdata=True, 64KB windows with the window end clamped at .text end and the boundary instruction carried into the next window: entries 1394300 (claim 1394300, delta +0), byte sum 4063232 (claim 4063232 = .text rawsize, delta +0). NOTE the count is window-clamp sensitive: a single un-chunked pass gives 1394186 entries (66 .byte skips) and a 16-byte overshoot variant double-counts 306 boundary insns -> 1394262
+
+== C18  E8 entry sites ==
+  ->0x7d36d5: ['007d3613']   ->0x7cb3e5: NONE
+[C18] TRUE :: E8/RVA-linear scan of .text: call sites to 0x7d36d5 = 007d3613 (claim 1 site 0x7d3613); to 0x7cb3e5 = 0 sites (claim 0)
+
+== C19  [0xb782b0] store points + 0x7cdd5a ==
+  stores [0xb782b0] = ['007cde1c/mov', '007cde4f/mov']
+  0x7cdd5a: 92 insns / 283 B / 1 ret; E8 callers=['007cdb63', '007cdc5c', '007cdcf1']
+  all refs [0xb782b0] = ['007cc36a/push', '007cc3c9/push', '007cc3f3/push', '007cc52f/push', '007cc572/push', '007cc5c3/push', '007cc628/push', '007cdde0/mov', '007cde1c/mov', '007cde4f/mov', '007d1182/mov', '007d3669/mov', '007d4e02/push', '007d4e3b/push', '007d6abd/cmp', '007d6ace/push', '007d6b54/push', '007d7819/push', '007d97cf/mov', '007d9e4f/push', '007d9e8f/push', '007da18a/mov', '007da376/mov', '007da7f6/mov', '007dc54e/mov', '007dc665/mov']
+[C19] TRUE :: exactly 2 stores to [0xb782b0] in .text: 007cde1c/mov, 007cde4f/mov (both inside 0x7cdd5a..007cde74); 0x7cdd5a = 283 B/92 insns/1 ret; E8 callers 007cdb63, 007cdc5c, 007cdcf1 (3)
+
+=== non-TRUE (2/19) ===
+C2 FALSE :: ADDRESS OFF: the call [0x7e12d4] is at 0x7d36e9, not 0x7d36e3 - 0x7d36e3 is push dword [0xb78840] (the codepage arg). Content confirmed: [0x7e12d4]=KERNEL32.dll.GetCPInfo; 0x7d36de lea eax,[ebp-0x14] (2nd arg pushed @0x7d36e2); cmp eax,1 @0x7d36ef; jne 0x7d380e @0x7d36f2; fallback 0x7d3815..0x7d3855 uses only 0x41/0x5a/0x61/0x7a = True and never reads [ebp-0x514]
+C11 FALSE :: 0x7de12f = 45 B/18 insns/1 ret. ENCODING OFF: the slot is not a call operand - esi is loaded once from [0x7e11e0]=KERNEL32.dll.CloseHandle @0x7de135 (mov esi, dword ptr [0x7e11e0]) and then call esi @0x7de146 and @0x7de158, so call dword [0x7e11e0] has 0 hits in this body. Content otherwise confirmed: reads [0x87dd84] @0x7de12f / [0x87dd80] @0x7de148, cmp -1/-2 skip both branches, both .data dwords init 0xfffffffe ([0x87dd80] fileoff 4709760 bytes feffffff, [0x87dd84] fileoff 4709764 bytes feffffff)

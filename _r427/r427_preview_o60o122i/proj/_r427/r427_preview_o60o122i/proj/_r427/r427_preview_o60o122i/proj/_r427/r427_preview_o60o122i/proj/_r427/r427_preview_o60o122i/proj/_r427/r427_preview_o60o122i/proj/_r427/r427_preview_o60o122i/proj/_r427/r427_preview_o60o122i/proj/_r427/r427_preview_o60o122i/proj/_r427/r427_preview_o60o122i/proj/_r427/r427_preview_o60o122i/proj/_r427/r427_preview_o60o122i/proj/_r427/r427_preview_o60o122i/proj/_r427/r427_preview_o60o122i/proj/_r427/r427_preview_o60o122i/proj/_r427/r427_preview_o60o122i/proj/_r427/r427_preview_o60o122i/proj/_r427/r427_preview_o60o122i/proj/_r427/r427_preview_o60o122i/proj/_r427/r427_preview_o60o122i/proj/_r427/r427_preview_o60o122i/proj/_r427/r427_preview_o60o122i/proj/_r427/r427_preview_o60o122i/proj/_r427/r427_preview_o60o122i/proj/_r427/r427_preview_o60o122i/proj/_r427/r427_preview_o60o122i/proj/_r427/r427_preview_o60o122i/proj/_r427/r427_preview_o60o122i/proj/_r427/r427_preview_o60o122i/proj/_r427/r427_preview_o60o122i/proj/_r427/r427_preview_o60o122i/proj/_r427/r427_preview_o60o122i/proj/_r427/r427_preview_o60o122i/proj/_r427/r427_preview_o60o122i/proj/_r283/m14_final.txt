@@ -1,0 +1,45 @@
+== F1 lockdown of the 0x402938 registry singleton cluster ==
+   00402940 <- [('0x406bc9', 'e8')]
+   00402990 <- [('0x406dcc', 'e9')]
+   00402af0 <- [('0x406bd4', 'e8'), ('0x406de9', 'e8')]
+PASS F1a entry 0x402938 is nop-padded; caller targets 0x402940  (['0x406bc9'], '9090909090909090')
+PASS F1b 0x402990 unique entry 0x406dcc e9  [('0x406dcc', 'e9')]
+PASS F1c 0x402af0 callers 0x406bd4/0x406de9  ['0x406bd4', '0x406de9']
+PASS F1d init body 22 insns ending ret 0x402985  (22, '0x402985')
+
+== F2 .data backing boundary ==
+   .data rawsize 0x6c000 -> file-backed end VA 0x0087e000
+PASS F2a file-backed .data ends at 0x87e000  got=0x87e000 exp=0x87e000
+PASS F2b 0x87dd88 is file-backed  4709768
+PASS F2c 0x87dd88 page is all-zero in file  got=True exp=True
+PASS F2d 0x87f658 is BSS (no file off)  got=None exp=None
+PASS F2e 0x87f668 is BSS  got=None exp=None
+
+== F3 singleton object layout (0x87dd88) ==
+   +0x18 (0x87dda0) -> registry list A head       (0 refs as abs; only via [eax+0x18])
+   +0x0c (0x815e94+8? no) : 0x87dd94                   (0 refs as abs)
+   +0x1c (0x87dda4)                                  
+   +0xa0 (0x87de28) = node counter, 4 writes (402ad3/402b72/402ba0/402bed)
+   +0xa4 (0x87de2c) = init guard 0/1, 4 refs (402900 R, 402979 W1, 402990 R, 402adf W0)
+   +0xa8 (0x87de30) = list-node pool ptr, 1 write (40296e) + 3 reads (4020da/4021eb/402516)
+
+== F4 command container (0x87f658..0x87f66c) ==
+   0087f658 : vtable/objptr set at 0x532169?
+   0087f65c : element array base
+   0087f660 : capacity
+   0087f665 : disarmed byte flag
+   0087f668 : count
+   0087f66c : aux dword
+PASS F4a 0x87f668 read 84 / write 42 in 0x532150  got=126 exp=126
+PASS F4b registration guard byte 0xa8b8b4 read once at entry  got=True exp=True
+PASS F4c 42 indirect vtable calls (one per command)  got=42 exp=42
+
+== F5 rule-INI evidence (0x52cd70) ==
+PASS F5a three rule-INI string pushes  ['0x52cd97', '0x52ce23', '0x52cf38']
+PASS F5b strings are RULEMD*.INI and RULESMD.INI x2  ['0x82626c', '0x826260', '0x826260']
+
+== CTRL ==
+PASS N1 0x402938+1 must not decode to 22 insns  got=True exp=True
+PASS N2 0x532150 indirect call count is not 41/43  got=42 exp=42
+
+TOTAL 16 PASS 16 FAIL 0

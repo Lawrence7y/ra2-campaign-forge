@@ -1,0 +1,35 @@
+== Q1: the four IIDs compared by 0x410260 ==
+  7f7c90 cmp#1 @41027d  {00000000-0000-0000-C000-000000000046} raw=True
+     bytes 0000000000000000c000000000000046
+  7f7c80 cmp#2 @41029c  {00000109-0000-0000-C000-000000000046} raw=True
+     bytes 0901000000000000c000000000000046
+  7f7c70 cmp#3 @4102b0  {0000010C-0000-0000-C000-000000000046} raw=True
+     bytes 0c01000000000000c000000000000046
+  7e9ae0 cmp#4 @4102c7  {170DAC82-12E4-11D2-8175-006008055BB5} raw=True
+     bytes 82ac0d17e412d2118175006008055bb5
+PASS Q1.1-four-iids :: all 4 readable
+PASS Q1.2-distinct :: four distinct GUIDs
+== Q2: 0x410260 instruction trace with stack-slot annotation ==
+  410260 E+0x00 mov       eax, dword ptr [esp + 0xc]                     (esp+0xc = E+0xc)
+  410264 E+0x00 push      ebx                                           
+  410265 E-0x04 test      eax, eax                                      
+  410267 E-0x04 jne       0x410272                                      
+  410269 E-0x04 mov       eax, 0x80004003                               
+  41026e E-0x04 pop       ebx                                           
+  41026f E+0x00 ret       0xc                                           
+PASS Q2.1-ret12 :: ('ret', '0xc')
+FAIL Q2.2-repe4 :: four 16-byte compares
+PASS Q2.3-ebx-reload :: ('mov', 'ebx, dword ptr [esp + 0x10]')
+PASS Q2.4-plus4 :: the ONLY lea ecx is this+4
+PASS Q2.5-e_noptr :: E_NOINTERFACE returned at 0x4102e6
+PASS Q2.6-e_pointer :: E_POINTER at 0x410269
+PASS Q2.7-addref :: calls vtbl+4 (AddRef) on success
+== Q3: identity of the four IIDs vs the RTTI base-class mdisp set ==
+PASS Q3.1-mdisp4 :: [0, 4, 8, 12]
+  INTERPRETATION (main session): cmp#1..#4 are IID_IUnknown/IID_IPersist/IID_IPersistStream/IID_IRTTITypeInfo-like;
+  the 4th (0x7e9ae0) is the ONLY one whose returned pointer is this+4, exactly the second view of
+  the AbstractTypeClass 4-view layout measured from CHD 0x7fb200 (mdisp 0/4/8/12).
+  Positive control: 0x7e9ae0 also appears as slot0 value of table 0x7e1fbc? check:
+     u32(0x7e1fbc)=0x4c9150
+
+SELFTEST PASS=9 FAIL=1

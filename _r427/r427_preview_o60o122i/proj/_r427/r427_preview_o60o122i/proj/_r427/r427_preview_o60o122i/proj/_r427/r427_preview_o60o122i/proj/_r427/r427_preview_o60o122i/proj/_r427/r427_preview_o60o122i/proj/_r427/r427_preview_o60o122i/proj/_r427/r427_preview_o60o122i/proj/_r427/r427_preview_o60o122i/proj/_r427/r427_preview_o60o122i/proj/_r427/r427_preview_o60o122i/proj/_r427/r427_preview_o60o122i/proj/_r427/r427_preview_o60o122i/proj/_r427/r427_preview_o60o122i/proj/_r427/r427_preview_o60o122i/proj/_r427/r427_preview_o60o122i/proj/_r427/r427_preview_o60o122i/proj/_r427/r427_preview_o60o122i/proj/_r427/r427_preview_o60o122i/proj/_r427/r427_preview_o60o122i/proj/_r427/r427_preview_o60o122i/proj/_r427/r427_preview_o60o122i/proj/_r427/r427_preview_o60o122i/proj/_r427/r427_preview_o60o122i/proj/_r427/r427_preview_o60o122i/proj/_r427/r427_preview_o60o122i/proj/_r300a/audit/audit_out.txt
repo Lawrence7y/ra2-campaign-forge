@@ -1,0 +1,42 @@
+R300a cross-family audit (read-only recheck of cards A and B)
+auditor: R17 subagent, role=audit, family=deepseek, provider=magpie-anthropic, model=work/cn:deepseek-v4.1-flash
+corpus: _r281_lead/insn.tsv sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e rows 1392706
+pe: ra2bench/gamemd.exe sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 ImageBase 0x400000
+no file under R14_COMMON, LEAD_LOCK, LEDGER, STATUS_BOARD, BOARD_ARCHIVE or any card dir was written or modified by this audit.
+
+P1 PASS. Rows 499cc9 c706885b7e00 mov dword ptr [esi],0x7e5b88 and 499da9 c706a05b7e00 mov dword ptr [esi],0x7e5ba0 are both present verbatim; body 499cc0 holds exactly one ret (499cdd c20400 = ret 4) and body 499da0 exactly one ret (499dbd c20400 = ret 4), 12 contiguous rows each, no intervening ret.
+
+P2 PASS. PE 0x7e5b88 first four LE dwords = 0x499cc0,0x4c9150,0x4c9150,0x4c9150; PE 0x7e5ba0 = 0x499da0,0x4c9150,0x4c9150,0x0; the two 16-byte blocks differ (0x7e5b88+16 = 0x7e5b98, disjoint from 0x7e5ba0) and the first slots resolve to real TSV rows 499cc0 (8a442404 mov al,byte ptr [esp+4], 1 row) and 499da0 (same bytes, 1 row).
+
+P3 PASS. 0x7e5b88 slot 0 = 0x499cc0 and the row at 499cc9 inside that body rewrites 0x7e5b88 into [esi] (esi = ecx at 499cc5); 0x7e5ba0 slot 0 = 0x499da0 and the row at 499da9 rewrites 0x7e5ba0 into [esi] (esi = ecx at 499da5). This is the self-referential initializer pattern: each vtable slot 0 points at the only constructor that installs that same vtable address into the object, so the vtable does not point at itself but at its own installer.
+
+P4 PASS. Nearest ret before 0x45eb78 is 45e961 c3, nearest ret after is 45ebb0 c3, and 0 rets exist in the open interval (45eb78,45eb9a); the two writes are 45eb78 c70604217e00 and 45eb9a c70670207e00 inside one ret-delimited body (591 bytes, 45e962..45ebb0), and 45eba0 8935c0dd8900 mov dword ptr [0x89ddc0],esi stores the allocation result (esi = eax of call 0x7c8e17 at 45eb60 after push 0x20 at 45eb5e, row 45eb65 8bf0).
+
+P5 PASS. PE 0x7e2104 first eight dwords = 0x4115a0,0x7bbaf0,0x7bbb90,0x7bbcf0,0x7bb050,0x7bb020,0x7bbab0,0x7bb340; PE 0x7e2070 = 0x411650 then the same seven; the blocks differ in slot 0 only (0x4115a0 vs 0x411650), and 0x4115a0 is exactly slot 0 of the 0x7e2104 block with 0x7bbaf0 at slot 1.
+
+P6 PASS with address correction. The exact rows are 7bbafc 8b06 mov eax,dword ptr [esi] followed by 7bbb01 ff5078 call dword ptr [eax+0x78], and 535cf0 8b01 mov eax,dword ptr [ecx] followed by 535cf2 ff6010 jmp dword ptr [eax+0x10]; body entries 0x7bbaf0 and 0x535cf0 themselves are 83ec30 sub esp,0x30 and 8b01 mov eax,dword ptr [ecx], so the requested rows sit 12 and 2 bytes into those bodies. Whole-TSV opcode counts: call dword ptr [eax+0x78] = 112 rows, jmp dword ptr [eax+0x10] = 3 rows (535cf2, 683fa7, 7b9d82).
+
+P7 PASS on bytes, with a domain caveat. All 16 anchors in the two cards (8 each) reproduce byte-exactly at file offset VA minus 0x400000, and all eight address+1 controls differ. Caveat: the TSV domain is 401000..7e038c, so the .rdata anchors 7e5b88, 7e5ba0, 7e2104, 7e2070 and the mid-instruction +1 addresses 499cca, 499daa, 45eb79, 45eb9b have zero TSV rows by construction and cannot be cross-checked against the TSV byte column; the aligned .text anchors 499cc9, 499da9, 45eb78, 45eb9a (plus 45eba0) all equal their PE prefix exactly.
+
+Card defects found that do not overturn P1..P7
+1. cardA result.txt reports FUNCTION_BODY contiguous=no for both bodies with a nonsensical gap list (for example 0x00499cc1->0x00499cc4); the bodies are in fact contiguous, 12 rows with zero gaps, 0x499cc0..0x499ce0 and 0x499da0..0x499dc0.
+2. cardA FUNCTION_BODY_PE_MATCH no and POSITIVE pe_writer_0x499cc9_matches_tsv no / pe_writer_0x499da9_matches_tsv no are artifacts of passing len(body_bytes) on the hex string (64) to pe.read_va instead of 32 bytes, so TSV 32 bytes were compared with 64 PE bytes; the real comparison is byte-exact equal for both bodies. As printed, these three lines read like failed controls.
+3. cardA BODY_SHAPE_EXCEPT_VTABLE_SAME no is wrong; after normalizing the vtable immediate the only residual difference is the call rel32, and both calls target 0x7c8b3d (0x499cd2 and 0x499db2), so the shape is identical.
+4. cardB result.txt was regenerated during this audit (mtime 2026-12-04 04:10:57, current RESULT_BODY_SHA256 eafa26828847adc90de3deb6667e755f04cfe0885aa4bb7c1810da6ca8090808). The version present at 04:09 carried COUNT_call_dword_ptr_[eax+0x78] 0, COUNT_jmp_dword_ptr_[eax+0x10] 0 and all four per-body dispatch counts 0; this verdict applies to the current file only.
+5. cardB SUMMARY_B.md says slot 1 value 0x7bbaf0 has NO_TSV_ROW, but result.txt itself resolves 7bbaf0 83ec30 sub esp,0x30 and a TSV row at 7bbaf0 exists.
+6. cardB ROW_COUNT 53 for body 0x7bbaf0 omits the terminal ret row (54 rows in 7bbaf0..7bbb7e inclusive). Cosmetic only.
+7. Pre-existing, not a card defect: both cards label the writer bodies 499cc0 and 499da0 as the owners of 0x7e5b88 and 0x7e5ba0, and 52 to 58 near-identical clone constructors elsewhere write the same immediates (58 rows for 0x7e5b88, 52 for 0x7e5ba0), so slot 0 identity rests on the vtable dword, not on uniqueness of the writer body.
+
+Verdict
+Both cards' H1 conclusions are sound on the static evidence. Card A: 0x7e5b88 and 0x7e5ba0 are distinct 16-byte vtable blocks whose slot 0 values 0x499cc0 and 0x499da0 are distinct functions, each of which rewrites its own vtable address into [esi]; writer immediates differ, so the shared-dump H2 reading is correctly rejected. Card B: 45eb78 and 45eb9a are two writes into the same dword ptr [esi] slot inside one ret-delimited function 0x45e962..45ebb0 with no ret between them, the call at 45eb95 targets 0x43ad00 between the writes, and 45eba0 stores that same esi to 0x89ddc0, so two function bodies (H2) are correctly rejected. Card A needs items 1 to 3 corrected before it is treated as a clean control sheet, since three of its own positive controls print as no.
+
+Reproducible minimal commands (all one-shot, from /home/t628/projects/ra2-campaign-forge)
+PE dwords, P2 and P5: od -A x -t x1 -j 0x3e5b88 -N 32 ra2bench/gamemd.exe ; od -A x -t x1 -j 0x3e2104 -N 32 ra2bench/gamemd.exe ; od -A x -t x1 -j 0x3e2070 -N 32 ra2bench/gamemd.exe
+P1 writer rows and rets: awk -F\t '$1=="499cc9"||$1=="499da9"||$1=="499cdd"||$1=="499dbd"{print}' _r281_lead/insn.tsv
+P4 rets and store: awk -F\t '$1>="45e962" && $1<="45ebb0" && $3=="ret"{print} ; $1=="45eba0"||$1=="45eb65"||$1=="45eb95"{print}' _r281_lead/insn.tsv
+P6 counts: rg -c -P '^[0-9a-f]+\tff5078\tcall\tdword ptr \[eax \+ 0x78\]$' _r281_lead/insn.tsv ; rg -n -P '^[0-9a-f]+\tff6010\t' _r281_lead/insn.tsv
+P7 anchors, text side: od -A n -t x1 -j 0x99cc9 -N 6 ra2bench/gamemd.exe ; od -A n -t x1 -j 0x5eb78 -N 6 ra2bench/gamemd.exe ; od -A n -t x1 -j 0x5eb9a -N 6 ra2bench/gamemd.exe
+P7 domain caveat: awk -F\t 'NR==1{mn=$1} {if($1>mx)mx=$1} END{print mn,mx,NR}' _r281_lead/insn.tsv
+Note for the next auditor: od -j takes the raw file offset, so the byte at VA 0x499cc9 is at offset 0x99cc9, not 0x499cc9; passing the VA gives silent zeros past end of file.
+
+turn_count_actual 21 (20 Bash evidence calls plus this file write and the final reply)

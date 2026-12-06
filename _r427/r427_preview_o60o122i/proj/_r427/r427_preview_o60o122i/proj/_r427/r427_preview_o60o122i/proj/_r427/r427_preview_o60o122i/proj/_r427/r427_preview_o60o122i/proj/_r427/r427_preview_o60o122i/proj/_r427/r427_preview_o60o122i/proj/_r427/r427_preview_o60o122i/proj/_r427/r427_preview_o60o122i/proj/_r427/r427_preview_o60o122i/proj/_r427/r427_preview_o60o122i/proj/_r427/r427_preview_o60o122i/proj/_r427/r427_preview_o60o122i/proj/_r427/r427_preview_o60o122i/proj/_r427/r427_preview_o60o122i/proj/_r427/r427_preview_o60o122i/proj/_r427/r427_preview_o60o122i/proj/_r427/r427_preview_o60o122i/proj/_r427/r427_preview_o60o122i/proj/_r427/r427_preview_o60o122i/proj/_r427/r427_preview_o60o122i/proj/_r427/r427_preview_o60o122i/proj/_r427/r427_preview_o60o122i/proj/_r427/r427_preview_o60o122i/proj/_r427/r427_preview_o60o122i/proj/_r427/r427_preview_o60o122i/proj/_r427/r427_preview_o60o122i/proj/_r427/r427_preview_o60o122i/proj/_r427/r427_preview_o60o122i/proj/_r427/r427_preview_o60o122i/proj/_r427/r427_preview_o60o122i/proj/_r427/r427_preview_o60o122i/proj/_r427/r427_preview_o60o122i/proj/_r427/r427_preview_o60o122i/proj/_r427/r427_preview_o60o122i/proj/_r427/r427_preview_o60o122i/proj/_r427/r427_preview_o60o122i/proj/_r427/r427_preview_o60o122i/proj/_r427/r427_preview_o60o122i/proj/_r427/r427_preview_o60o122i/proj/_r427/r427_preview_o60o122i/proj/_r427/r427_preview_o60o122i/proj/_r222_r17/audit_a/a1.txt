@@ -1,0 +1,363 @@
+R222-AUD1  跨家族只读复核（deepseek / audit）  putenv-strchr-realloc-克隆块 20 条断言
+二进制: /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase 0x400000  .text 0x401000..0x7e038d  .rdata 0x7e1000  .data 0x812000  .rsrc 0xb7a000  .detour 0xb93000
+方法: 独立复算。全部用 _insn 逐条解码 + 有界 CFG(lib_r220.cfg) + 线性扫描(带 skipdata 的 capstone 全 .text
+      sweep) 两种方法互相印证；不复用任何他人结论。原始反汇编全文见 audit_a/a1_raw.txt。
+取证脚本: audit_a/a1.py   全量证据: audit_a/a1_raw.txt
+
+================================ 逐条结论 ================================
+
+C1 TRUE
+  实测 stats(0x7da9cd) = insns 155 / bytes 391 / ret 1 / ret 站点 0x7daa38
+  交叉校验: sum(insn.size) = 391，恰好等于 span(0x7da9cd..0x7dab54-1)=391，gap=0（无不可解码洞）
+  入口字节 0x7da9cd = 55 8bec            push ebp / mov ebp,esp
+  唯一 ret  0x7daa38 = c3
+  尾指令    0x7dab4f = e9e0feffff        jmp 0x7daa34（回到公共尾声 0x7daa34..0x7daa38）
+
+C2 TRUE
+  体内 call 共 14 条 = 直接 E8 13 条 + IAT 间接 1 条；E8 目标去重 9 个
+  0x7da9e1 e892190000   -> 0x7dc378  x1
+  0x7daa0c e89b010000   -> 0x7dabac  x1
+  0x7daa28 e8f19bffff   -> 0x7d461e  x1
+  0x7daa43 e8e8e9feff   -> 0x7c9430  x3 (0x7daa43 / 0x7daa5e / 0x7dab12)
+  0x7daa7f e8d0000000   -> 0x7dab54  x1
+  0x7daa9b e848e9feff   -> 0x7c93e8  x2 (0x7daa9b / 0x7dab47)
+  0x7daaba e88664ffff   -> 0x7d0f45  x2 (0x7daaba / 0x7daae2)
+  0x7dab0a e8916affff   -> 0x7d15a0  x1
+  0x7dab23 e8c8a0ffff   -> 0x7d4bf0  x1
+  0x7dab40 ff152c137e00   call dword ptr [0x7e132c]
+  IAT 反查: 0x7e132c 属于 KERNEL32.dll 描述符(FirstThunk+151, 共 162 项) -> SetEnvironmentVariableA  ✓
+  附警告: 纯 E8 字节扫描在该 391 字节窗口内会得到 16 个 0xE8（0x7daa05 / 0x7daa44 / 0x7dab49 是
+          3b05.. / 8d.. 的立即数或 ModRM 冒充），逐条解码后只有 13 条真 call。原始 FF15 仅 1 处（0x7dab40）。
+          即：任何只按字节找 E8 的统计会把 C2 记成 16 条，正确值 14（含 IAT）。
+
+C3 TRUE
+  三道守卫都跳到 0x7daa31（83c8ff  or eax,0xffffffff）→ 0x7daa34..0x7daa38 ret
+  (1) 0x7da9d7 397d08        cmp dword ptr [ebp+8],edi   (edi=0，0x7da9d5 33ff xor edi,edi)
+      0x7da9da 7455          je 0x7daa31
+  (2) 0x7da9e1 e892190000    call 0x7dc378(strchr)      ; 参数 0x3d='='（0x7da9dc 6a3d push 0x3d）
+      0x7da9e6 8bf0 mov esi,eax / 0x7da9e9 3bf7 cmp esi,edi
+      0x7da9ef 7440          je 0x7daa31                  <-- 断言给的 0x7da9ef 是这条 je（cmp 在 0x7da9e9）
+  (3) 0x7da9f1 397508        cmp dword ptr [ebp+8],esi
+      0x7da9f4 743b          je 0x7daa31                  ; strchr 结果 == arg1 → 首字符即 '='，名字为空
+
+C4 TRUE
+  0x7da9f6 a1e481b700   mov eax,dword ptr [0xb781e4]
+  0x7da9fb 33db         xor ebx,ebx                  ; bl=0
+  0x7da9fd 385e01       cmp byte ptr [esi+1],bl      ; esi = strchr 返回的 '=' 地址（0x7da9e6 mov esi,eax）
+  0x7daa00 0f94c3       sete bl                      ; [esi+1]==0 → bl=1
+  esi 确为 '=' 地址：esi 来自 0x7da9e1 的 strchr 返回值，未经改动（0x7da9e6 之后到 0x7da9fd 无 esi 写）。
+  "NAME=" 后面无字符 → ebx=1（空值标志），语义成立。
+
+C5 TRUE   机制四项全对；但附 NOTE-1（标签失效，见 INCR-1）
+  0x7daa03 3b05e881b700   cmp eax,dword ptr [0xb781e8]   ; eax 已由 0x7da9f6 载入 [0xb781e4]
+  0x7daa09 750c           jne 0x7daa17                   ; 不等 → 跳过克隆
+  0x7daa0b 50             push eax
+  0x7daa0c e89b010000     call 0x7dabac                  ; 克隆
+  0x7daa11 59             pop ecx
+  0x7daa12 a3e481b700     mov dword ptr [0xb781e4],eax   ; 克隆结果写回 0xb781e4
+  0xb781e8 引用站点: 全镜像(含 .rdata/.data/.detour 逐字节 find) 仅 1 处，file off 0x3daa05 = VA 0x7daa05  ✓
+  NOTE-1: [0xb781e8] 在镜像中的初值 = 0x00000000（.data，raw 全 0），且全镜像不存在任何写入它的指令
+          （89 05 / 89 0d / a3 / c7 05 / ff 05 各形态对 0xb781e8 全部 -1 命中，.detour 段内也 0 命中）。
+          镜像无 .reloc（DataDirectory[5]=0,0）。所以 0x7daa0c 的"克隆"分支在本镜像里静态不可达，
+          "写时复制判据"只是反汇编层面的形式判据，运行期不成立。详见 INCR-1。
+
+C6 TRUE
+  窄哨兵 4 字节数组:
+  0x7daa41 6a04           push 4
+  0x7daa43 e8e8e9feff     call 0x7c9430          ; malloc
+  0x7daa4b a3e481b700     mov [0xb781e4],eax
+  0x7daa52 8938           mov dword ptr [eax],edi ; edi=0 → 写 0 哨兵
+  宽哨兵 4 字节数组:
+  0x7daa5c 6a04           push 4
+  0x7daa5e e8cde9feff     call 0x7c9430          ; malloc
+  0x7daa66 a3ec81b700     mov [0xb781ec],eax
+  0x7daa6d 8938           mov dword ptr [eax],edi
+  两次 malloc 之间夹着 0x7daa54 393dec81b700 cmp [0xb781ec],edi / 0x7daa5a 7513 jne 0x7daa6f
+  （宽数组已存在则不再分配），lazy 语义成立。
+
+C7 TRUE   附 NOTE-2（"index 比较"的准确内涵见 INCR-3）
+  stats(0x7dab54) = 35 条 / 88 字节 / 1 ret @ 0x7dab9e
+  基础指针 0x7dab55 8b35e481b700   mov esi,[0xb781e4]
+  命中分支（返回非负 = 下标，不取负）:
+    0x7dab9f 8bc6                 mov eax,esi
+    0x7daba1 2b05e481b700         sub eax,[0xb781e4]
+    0x7daba7 c1f802               sar eax,2
+    0x7dabaa ebf0                 jmp 0x7dab9c(尾声)
+  未命中分支（返回负数 = -(条目数)）:
+    0x7dab8f 8bc6                 mov eax,esi
+    0x7dab91 2b05e481b700         sub eax,[0xb781e4]
+    0x7dab97 c1f802               sar eax,2
+    0x7dab9a f7d8                 neg eax                    <-- 负数即未命中，语义成立
+    0x7dab9c 5f/0x7dab9d 5e pop / 0x7dab9e c3 ret
+  远端 NUL 命中（loop 头部 [esi]==0）也走 0x7dab8f → 返回 -(n)，与"负数=未命中"一致。
+  匹配判据两段:
+    (a) 0x7dab6c e86e9affff  call 0x7d45df  — 实参 (arg1, entry串, namelen)
+        入栈证据: 0x7dab62 8b7c2410 mov edi,[esp+0x10](=namelen) / 0x7dab66 57 push edi /
+                  0x7dab67 50 push eax(entry) / 0x7dab68 ff742414 push [esp+0x14](=arg1) /
+                  0x7dab71 83c40c add esp,0xc
+        0x7d45df 内部再调 0x7da725（7 实参，含 locale 0xb78a64 / 0xb78840），返回 0 表示相等
+    (b) 0x7dab78 8b06 mov eax,[esi] / 0x7dab7a 8a0438 mov al,[eax+edi]（edi=namelen）
+        0x7dab7d 3c3d cmp al,0x3d / 0x7dab7f 741e je 命中
+        0x7dab81 84c0 test al,al / 0x7dab83 741a je 命中
+  即"名字按 namelen 精确比较 + [entry+namelen] 必须是 '=' 或 NUL" 成立。
+  NOTE-2: (a) 实为大小写不敏感的名字比较（见 INCR-3），不是整数下标比较；下标只在 0x7dab9f/0x7dab8f 由指针差算出。
+
+C8 TRUE   附 NOTE-3（"尾哨兵清零"由搬移本身完成，非独立清零指令）
+  0x7daa95 ff34b7       push dword ptr [edi+esi*4]   ; 取命中条目
+  0x7daa98 8d3cb7       lea edi,[edi+esi*4]
+  0x7daa9b e848e9feff   call 0x7c93e8 (free)         ; 先 free
+  0x7daaa1 833f00       cmp dword ptr [edi],0        ; 搬移循环头
+  0x7daaa4 740b         je 0x7daab1
+  0x7daaa6 8b4704       mov eax,dword ptr [edi+4]    <-- 断言的两条指令之一
+  0x7daaa9 46           inc esi
+  0x7daaaa 8907         mov dword ptr [edi],eax      <-- 断言的两条指令之二
+  0x7daaac 83c704       add edi,4
+  0x7daaaf ebf0         jmp 0x7daaa1
+  NOTE-3: 循环把 [edi+4] 依次前移，最后一个 0 哨兵被搬到 array[n-1]，循环退出条件就是 [edi]==0；
+          之后没有独立的 mov [edi],0 清零指令。谓"尾哨兵清零"结果成立，但实现是"搬移带下来"。
+
+C9 TRUE
+  0x7daac7 8b4508       mov eax,dword ptr [ebp+8]     ; arg1 = 完整 "NAME=value" 串指针
+  0x7daaca 8904b7       mov dword ptr [edi+esi*4],eax ; 直接换指针进数组
+  0x7daacd eb32         jmp 0x7dab01
+  该分支入口 0x7daa91 85db test ebx,ebx / 0x7daa93 7432 je 0x7daac7（ebx==0 即非空值命名 + 命中）。
+  全程无 strlen/strcpy/malloc 调用 -> 不做字符串复制，成立。
+
+C10 TRUE
+  0x7daad3 85f6                 test esi,esi             ; 未命中时 esi=-n（0x7dab9a neg）
+  0x7daad5 7d02                 jge 0x7daad9
+  0x7daad7 f7de                 neg esi                  ; 取绝对值
+  0x7daad9 8d04b508000000       lea eax,[esi*4+8]        ; 分配尺寸 = esi*4+8
+  0x7daae0 50 / 0x7daae1 57 / 0x7daae2 e85e64ffff  push size / push 旧块 / call 0x7d0f45(realloc)
+  0x7daaeb 0f8440ffffff         je 0x7daa31              ; 失败 → -1
+  0x7daaf1 8b4d08               mov ecx,[ebp+8]
+  0x7daaf4 890cb0               mov dword ptr [eax+esi*4],ecx      ; 新条目
+  0x7daaf7 8364b00400           and dword ptr [eax+esi*4+4],0      ; 新哨兵
+  0x7daafc a3e481b700           mov [0xb781e4],eax
+  尺寸核算: 未命中返回 -n(n=现有条目数)，abs→n；n*4+8 = (n+2) dword = n 旧条目 + 1 新条目 + 1 哨兵，自洽。
+  该分支仅 ebx==0（追加）可达: 0x7daacf 85db / 0x7daad1 757a jne 0x7dab4d（删除+未命中直接返 0）。
+
+C11 TRUE   但 NOTE-4: "增长路径"标签错误，实测这是删除后的 shrink-to-fit 路径
+  0x7daab1 8bc6         mov eax,esi
+  0x7daab3 c1e002       shl eax,2                ; 尺寸 = esi*4（确为 esi*4，不是 esi*4+4）✓
+  0x7daab6 50 / 0x7daab7 ff75fc push [ebp-4] / 0x7daaba e88664ffff call 0x7d0f45(realloc)
+  0x7daac0 85c0 test eax,eax
+  0x7daac3 743c         je 0x7dab01              ; 失败仍继续走 0x7dab01，不向调用者报错 ✓
+  0x7daac5 eb35         jmp 0x7daafc             ; 成功才写回 [0xb781e4]
+  NOTE-4: 0x7daab1 的唯一前驱是 0x7daaa4（删除搬移循环的退出跳转）。全 CFG 内无第二入口，
+          所以它是"删除 1 条后把数组收缩到 n*4"的 shrink 路径，不是增长路径。
+          语义核算: 搬移后 esi = n（含被搬下来的哨兵槽），n*4 = (n-1 条目 + 1 哨兵) dword，正确、无 off-by-one。
+          增长动作在 C10 的 0x7daad9 分支（esi*4+8）。
+
+C12 TRUE
+  0x7dab01 837d0c00     cmp dword ptr [ebp+0xc],0    ; arg2==0 则整段跳过
+  0x7dab05 7446         je 0x7dab4d
+  0x7dab07 ff7508       push arg1 / 0x7dab0a e8916affff call 0x7d15a0 (strlen)
+  0x7dab0f 40 / 0x7dab10 40   inc eax / inc eax       ; len+2
+  0x7dab11 50 / 0x7dab12 e819e9feff call 0x7c9430 (malloc)
+  0x7dab17 8bf0 mov esi,eax / 0x7dab1a 85f6 test / 0x7dab1d 742e je 0x7dab4d ; 失败静默返回 0
+  0x7dab1f ff7508       push arg1                   ; src
+  0x7dab22 56            push esi                    ; dest = 新缓冲区
+  0x7dab23 e8c8a0ffff   call 0x7d4bf0 (strcpy)      ; 断言"dest, src 顺序" ✓（cdecl 右→左入栈）
+  0x7dab28 8bc6         mov eax,esi
+  0x7dab2a 59           pop ecx
+  0x7dab2b 2b4508       sub eax,[ebp+8]             ; dest - arg1
+  0x7dab2e 59           pop ecx
+  0x7dab2f 0345f8       add eax,[ebp-8]             ; + strchr 指针（0x7da9ec 存入 [ebp-8]）
+  0x7dab32 802000       and byte ptr [eax],0        ; '=' 截成 NUL
+  0x7dab35 40           inc eax                     ; 值指针 = '='+1
+  0x7dab36 f7db neg ebx / 0x7dab38 1bdb sbb ebx,ebx / 0x7dab3a f7d3 not ebx
+                        ; ebx=0 → 0/sbb 0/not → 0xffffffff；ebx=1 → 0xffffffff/not → 0
+  0x7dab3c 23d8         and ebx,eax                 ; 空值则 &0 → NULL
+  0x7dab3e 53 push ebx / 0x7dab3f 56 push esi / 0x7dab40 ff152c137e00 call [0x7e132c]
+                        ; SetEnvironmentVariableA(name=新缓冲区, value=值指针 或 NULL)
+  0x7dab46 56 / 0x7dab47 e89ce8feff call 0x7c93e8 (free 临时缓冲)
+  空值（ebx=1）→ value=NULL → Win32 删除该变量，成立。
+
+C13 TRUE
+  stats(0x7dabac) = 49 条 / 103 字节 / 2 ret: 0x7dabba(c3, eax=0 早退) 与 0x7dac12(c3, eax=ebp)
+    0x7dabb3 85ff test edi,edi / 0x7dabb5 7504 jne / 0x7dabb7 33c0 xor eax,eax / 0x7dabb9 5f / 0x7dabba c3
+    0x7dac09 832600 and dword ptr [esi],0 / 0x7dac0c 8bc5 mov eax,ebp / ... / 0x7dac12 c3
+  计数口径（含哨兵读）:
+    0x7dabbb 833f00       cmp dword ptr [edi],0       ; 先查第 0 项
+    0x7dabbe 8d4704       lea eax,[edi+4]
+    0x7dabc1 740a         je 0x7dabcd                 ; arr[0]==0 → ecx 保持 0
+    0x7dabc3 8b10         mov edx,dword ptr [eax]
+    0x7dabc5 41           inc ecx                     <-- inc ecx 在 test edx 之前 ✓
+    0x7dabc6 83c004       add eax,4
+    0x7dabc9 85d2         test edx,edx
+    0x7dabcb 75f6         jne 0x7dabc3
+  核算: 循环退出时 ecx = 最后一个非空条目下标 + 1 = n（哨兵槽下标），即 ecx 恰等于条目数 n ✓
+  分配: 0x7dabcf 8d048d04000000  lea eax,[ecx*4+4]   -> n*4+4 = (n+1) dword ✓
+        0x7dabd7 50 push eax / 0x7dabd8 e853e8feff call 0x7c9430(malloc)
+  复制: 0x7dabf6 50 push eax / 0x7dabfa e809a8ffff call 0x7d5408(strdup) / 0x7dabff 8906 mov [esi],eax
+        末尾 0x7dac09 832600 and dword ptr [esi],0 写哨兵
+  结论: n 条目 + 1 哨兵刚好放下，成立。失败路径 0x7dabd8 后 test esi,esi → 0x7dabe6 6a09/push 9 调 0x7cd917(errno/invalid param) 再继续用 ebp(NULL)。
+
+C14 TRUE
+  stats(0x7d5408) = 23 条 / 43 字节 / 2 ret @ 0x7d542e(c3 返 eax) 与 0x7d5432(c3 返 eax=0)
+  0x7d5409 8b742408   mov esi,[esp+8]
+  0x7d540d 85f6 / 0x7d540f 741e je 0x7d542f（NULL → 返 0）
+  0x7d5411 56 push esi / 0x7d5412 e889c1ffff call 0x7d15a0  (strlen) ✓
+  0x7d5417 40 inc eax                                            ; +1 ✓
+  0x7d5418 50 / 0x7d5419 e81240ffff call 0x7c9430 (malloc) ✓
+  0x7d541f 85c0 / 0x7d5422 740b je 0x7d542f
+  0x7d5424 56 push esi / 0x7d5425 50 push eax / 0x7d5426 e8c5f7ffff call 0x7d4bf0 (strcpy) ✓
+  0x7d5408 全镜像 E8 调用者 = 35 个（E8 字节扫描与 capstone 全程线性扫描结果完全一致，diff=∅）
+    0x473da2 0x47ab2b 0x47ac7d 0x47acdb 0x47ad5e 0x525b8d 0x525e07 0x525f0d 0x525f5b 0x526062
+    0x526070 0x5286fc 0x528912 0x528920 0x5b3c95 0x5d583b 0x5e0d2a 0x5e3d2c 0x65cb04 0x6745cf
+    0x68c735 0x68d0e7 0x68d156 0x68d1c5 0x68d234 0x68d2a3 0x68d312 0x68d381 0x690f0b 0x69e44f
+    0x7a5612 0x7a7ef1 0x7a83ce 0x7cd568 0x7dabfa
+  （补充: 另有 E9(rel32 jmp) 指向 0x7d5408 的站点 0 处；故 35 即全部直接调用入口）
+
+C15 TRUE
+  stats(0x7d0f45) = 125 条 / 312 字节 / 1 ret @ 0x7d107c(c3)
+  arg1==0 -> malloc:
+    0x7d0f4e 85db test ebx,ebx / 0x7d0f50 750e jne
+    0x7d0f52 ff750c push [ebp+0xc] / 0x7d0f55 e8d684ffff call 0x7c9430 ✓ / 0x7d0f5b e9.. jmp 尾声
+  arg2==0 -> free 且返 0:
+    0x7d0f63 85f6 test esi,esi / 0x7d0f65 750e jne
+    0x7d0f67 53 push ebx / 0x7d0f68 e87b84ffff call 0x7c93e8(free) ✓
+    0x7d0f6e 33c0 xor eax,eax ✓
+  16 字节对齐（两处，断言只提到一处）:
+    0x7d0feb 83c60f add esi,0xf     / 0x7d0fee 83e6f0 and esi,0xfffffff0 ✓
+    0x7d103d 83c60f add esi,0xf     / 0x7d1040 83e6f0 and esi,0xfffffff0   (第二处)
+  增长路径直调 HeapAlloc:
+    0x7d0ff4 ff359c8bb700   push dword ptr [0xb78b9c]   ; 堆句柄 ✓
+    0x7d0ffa ff1578127e00   call dword ptr [0x7e1278]   ; IAT 反查 = HeapAlloc ✓
+    0x7d1047 ff359c8bb700   push dword ptr [0xb78b9c]   ; 第二处调用点
+  上界拒绝:
+    0x7d0f77 83fee0   cmp esi,-0x20
+    0x7d0f7a 0f87d9000000 ja 0x7d1059
+  全部成立。（附: 另有 0x7d0f9a 3b3584c58700 cmp esi,[0x87c584] = 0x3f8 的阈值分支。）
+
+C16 TRUE
+  stats(0x7dc378) = 62 条 / 151 字节 / 1 ret @ 0x7dc40e(c3)
+  快路径:
+    0x7dc37b 833d5c88b70000  cmp dword ptr [0xb7885c],0
+    0x7dc384 750f            jne 0x7dc395
+    0x7dc38c e89febfeff      call 0x7caf30     ✓（[0xb7885c]==0 时走此路）
+  慢路径锁 id 0x19 = 25 ✓:
+    0x7dc395 6a19 push 0x19 / 0x7dc397 call 0x7cd9f5   (加锁)
+    0x7dc3da 6a19 / 0x7dc3dc call 0x7cda56            (解锁)
+    0x7dc3e6 6a19 / 0x7dc3e8 call 0x7cda56            (解锁)
+    0x7dc3f3 6a19 / 0x7dc3f5 call 0x7cda56            (解锁)
+  前导字节判据:
+    0x7dc3a9 0fb6c3 movzx eax,bl
+    0x7dc3ac f6806189b70004   test byte ptr [eax+0xb78961],4   ✓
+  匹配返回:
+    0x7dc3ee 8d46ff lea eax,[esi-1]   ✓（esi 已 inc 过一次）
+  失败返回 0:
+    0x7dc3da ... 0x7dc3e2 33c0 xor eax,eax   （"前导字节处遇 NUL"分支）
+    另一处的未命中出口 0x7dc3f3..0x7dc409 用 sub/neg/sbb/not/and 归一：c==0 时返回 esi（指向 NUL），否则 0。
+  成立。
+
+C17 TRUE
+  stats(0x7d461e) = 58 条 / 110 字节 / 1 ret @ 0x7d4686(c3)
+  0x7d4631 8b1d4c127e00   mov ebx,dword ptr [0x7e124c]    ; IAT 反查 = WideCharToMultiByte ✓
+  两处调用站点（寄存器间接 call ebx）:
+    0x7d4641 ffd3  call ebx    ✓
+    0x7d4663 ffd3  call ebx    ✓
+  逐条目回调 putenv 核心:
+    0x7d4669 57 push edi(0) / 0x7d466a ff742414 push [esp+0x14] / 0x7d466e e85a630000 call 0x7da9cd ✓
+  返回值:
+    0x7d467f 33c0 xor eax,eax      → 0（成功）✓
+    0x7d4687 83c8ff or eax,-1      → 0xffffffff（失败）✓（0x7d468a ebf5 jmp 0x7d4681 尾声）
+  成立。附: 0x7d461e 全镜像调用者 2 个: 0x7cbc50 与 0x7daa28（见 INCR-2）。
+
+C18 TRUE
+  stats(0x7d1311) = 46 条 / 117 字节 / 2 ret @ 0x7d137c(c3) 与 0x7d1385(c3)
+  慢路调用与实参:
+    0x7d1369 8d45fc lea eax,[ebp-4] / 0x7d136c 50 push eax
+    0x7d1361 6a01 push 1 / 0x7d1363 6a00 push 0 / 0x7d1365 6a00 push 0 / 0x7d1367 51 push ecx / 0x7d1368 50 push eax / 0x7d136d 6a01 push 1
+    0x7d136f e8b5830000 call 0x7d9729
+    0x7d1374 83c41c add esp,0x1c      ; 0x1c = 28 = 7 dword ✓
+  返回:
+    0x7d1377 85c0 test eax,eax / 0x7d1379 7502 jne 0x7d137d / 0x7d137b c9 leave / 0x7d137c c3
+      → 慢路失败返回，eax 此时为 0 ✓
+    0x7d137d 0fb7450a movzx eax,[ebp+0xa] / 0x7d1381 23450c and eax,[ebp+0xc] / 0x7d1384 c9 / 0x7d1385 c3
+  成立。附 stats(0x7d9729) = 117 条 / 329 字节 / 1 ret @ 0x7d9871。
+
+C19 TRUE
+  stats(0x7c9430) = 6 条 / 18 字节 / 1 ret @ 0x7c9441(c3)
+  0x7c9430 ff35c482b700   push dword ptr [0xb782c4]   ; 堆句柄，首条指令 ✓
+  0x7c9436 ff742408       push dword ptr [esp+8]
+  0x7c943a e803000000     call 0x7c9442
+  0x7c943f 59 / 0x7c9440 59 pop ecx ×2 / 0x7c9441 c3
+  附: 0x7c9442 自身首两条 = 83 7c2414 e0(cmp [esp+4],-0x20) / 77.. (ja)，即 >0xffffffe0 转发大块路径。
+
+C20 TRUE
+  .text 内 dword 引用（refs_dword，逐字节小端搜索；与"全镜像 find"结果一致，无越界站点）:
+    0xb781e4 n=11: 0x7cbc3d 0x7cbc5b 0x7d5b06 0x7da9f7 0x7daa13 0x7daa4c 0x7daa74 0x7daafd
+                    0x7dab57 0x7dab93 0x7daba3
+    0xb781ec n=5 : 0x7cbc4a 0x7d4624 0x7daa22 0x7daa56 0x7daa67
+    0xb781e8 n=1 : 0x7daa05
+  写入点在 .text 内的分布（a3 形态）: [0xb781e4] 3 处(0x7daa12/0x7daa4b/0x7daafc)、[0xb781ec] 1 处(0x7daa66)、
+  [0xb781e8] 0 处（见 INCR-1）。
+
+============================ INCR（增量事实） ============================
+
+INCR-1  0xb781e8 是死标志：初值 0、全镜像零写入、"克隆"分支静态不可达
+  实测: dword(0xb781e8)=0x00000000（.data 段 raw 全 0）
+        全镜像（.text/.rdata/.data/.rsrc/.detour）对 LE 0x00b781e8 的逐字节出现次数 = 1，仅 .text 0x7daa05
+        对该地址的写指令形态全部 0 命中:
+          89 05 e8 81 b7 00 = -1     a3 e8 81 b7 00 = -1
+          89 0d e8 81 b7 00 = -1     c7 05 e8 81 b7 00 = -1
+          ff 05 e8 81 b7 00 = -1
+        .detour 段(0xb93000,0x3000)内对 e481b7/e881b7/ec81b7 三个全局的引用 = 0
+        镜像无重定位: DataDirectory[5]=(0,0)，段表只有 .text/.rdata/.data/.rsrc/.detour
+  结论: 0x7daa03 cmp eax,[0xb781e8] 恒为 (数组指针 == NULL)，仅在窄环境指针为 NULL 时为"真"，
+        因此 0x7dabac 这个克隆函数在本镜像中是静态不可达代码（DFG 上只有 0x7daa0c 一个调用者）。
+        凡以"写时复制"为前提的推断（例如"克隆被频繁触发"、"0x7dabac 有运行时热度"）都不成立。
+
+INCR-2  0x7d461e 的调用者只有 2 个，且 putenv 侧被"窄=空 且 宽≠空"门控 → 首次使用时由宽 env 反向派生窄 env
+  0x7daa17 3bc7           cmp eax,edi          ; eax=[0xb781e4]
+  0x7daa19 7554           jne 0x7daa6f
+  0x7daa1b 397d0c         cmp dword ptr [ebp+0xc],edi  ; arg2(是否同步 Win32)==0 → 跳过
+  0x7daa1e 7419           je 0x7daa39
+  0x7daa20 393dec81b700   cmp dword ptr [0xb781ec],edi ; 宽 env 为 NULL → 跳过
+  0x7daa26 7411           je 0x7daa39
+  0x7daa28 e8f19bffff     call 0x7d461e                ; 宽 → 窄 反向同步
+  0x7d461e 的 E8 调用者全集 = {0x7cbc50, 0x7daa28}（capstone 全程扫描与 E8 扫描一致）
+  结论: putenv 首调（窄 env 未建立）时不是新建空表，而是先尝试从宽 env 逐条 WideCharToMultiByte 派生并回灌
+        0x7da9cd；这解释了 0x7daa28 与 0x7daa39（新建 4 字节空哨兵）两条互斥路径的关系。
+
+INCR-3  C7 的"匹配"实为大写不敏感的名字比较（不是整数下标比较）
+  0x7d45df（C7 在 0x7dab6c 调用的比较器）内部:
+    0x7d45e2 837d1000   cmp dword ptr [ebp+0x10],0   ; 长度 0 → 直接返 0(相等)
+    0x7d45f8 ff7510 push [ebp+0x10](len) / 0x7d45fb ff7508 push [ebp+8](str1)
+    0x7d45f2 ff7510 push [ebp+0x10](len) / 0x7d45f5 ff750c push [ebp+0xc](str2)
+    0x7d45fe 6a01 push 1 / 0x7d4600 ff35648ab700 push [0xb78a64](locale) / 0x7d4606 e81a610000 call 0x7da725
+    0x7d460b 83c41c add esp,0x1c（7 实参）
+    0x7d4612 b8ffffff7f mov eax,0x7fffffff ; 错误返回
+    0x7d4619 83c0fe add eax,-2            ; 归一化为 0=相等
+  该比较器的另一调用者是 0x7cbc90（窄 env 的 getenv 侧），与 0x7dab6c 共用
+  结论: Windows 上 env 查找是大小写不敏感、按 namelen 比较；任何"大小写敏感匹配"的推断都应推翻。
+
+============================ 复算命令（最小可复算） ============================
+前置: cd /home/t628/projects/ra2-campaign-forge/_r222_r17/audit_a
+全量一次到位: python3 a1.py   （写 a1_raw.txt，含 C1..C20 全部反汇编原文）
+
+单条最小命令（L 即 lib_r220，路径 /home/t628/projects/ra2-campaign-forge/_r220_r17）:
+  C1  : L.stats(0x7da9cd)
+  C2  : [i for i in L.cfg(0x7da9cd) if i.mnemonic=='call']  (14 条；IAT 名用 pefile 解析 0x7e132c)
+  C3-C12: for i in L.cfg(0x7da9cd): print(hex(i.address),i.mnemonic,i.op_str)
+  C5  : L.refs_img(0xb781e8) / L.bytes_at(0x7daa03,6).hex()=='3b05e881b700'
+  C7  : L.stats(0x7dab54); L.cfg(0x7dab54)
+  C13 : L.stats(0x7dabac); L.bytes_at(0x7dabcf,7).hex()=='8d048d04000000'
+  C14 : L.stats(0x7d5408); len(L.find_e8_calls_all_text(0x7d5408))==35
+  C15 : L.stats(0x7d0f45); L.bytes_at(0x7d0feb,3).hex()=='83c60f'; L.bytes_at(0x7d0fee,3).hex()=='83e6f0'
+  C16 : L.stats(0x7dc378); L.bytes_at(0x7dc395,2).hex()=='6a19'; L.bytes_at(0x7dc3ee,3).hex()=='8d46ff'
+  C17 : L.stats(0x7d461e); L.bytes_at(0x7d4641,2).hex()=='ffd3'; L.bytes_at(0x7d4663,2).hex()=='ffd3'
+  C18 : L.bytes_at(0x7d1374,3).hex()=='83c41c'; [hex(i.address) for i in L.cfg(0x7d1311) if i.mnemonic=='ret']
+  C19 : L.stats(0x7c9430); L.bytes_at(0x7c9430,6).hex()=='ff35c482b700'
+  C20 : len(L.refs_dword(0xb781e4)), len(L.refs_dword(0xb781ec)), len(L.refs_dword(0xb781e8))
+  INCR-1: L.dword(0xb781e8)==0 且 _DATA.find(b'\xe8\x81\xb7\x00') 唯一命中 file off 0x3daa05
+          _DATA.find(b'\xa3\xe8\x81\xb7\x00')==-1 (即 mov[0xb781e8],eax 不存在)
+
+============================ 声明 ============================
+本轮为只读复核：未运行 gamemd.exe，未修改 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE，
+未派发子代理，未跨目录批量扫描；仅写本目录 audit_a/ 下 a1.py a1_raw.txt a1.txt report.txt。
+所有 verdict 均为本地独立复算，未参考任何他人给出的中间值。

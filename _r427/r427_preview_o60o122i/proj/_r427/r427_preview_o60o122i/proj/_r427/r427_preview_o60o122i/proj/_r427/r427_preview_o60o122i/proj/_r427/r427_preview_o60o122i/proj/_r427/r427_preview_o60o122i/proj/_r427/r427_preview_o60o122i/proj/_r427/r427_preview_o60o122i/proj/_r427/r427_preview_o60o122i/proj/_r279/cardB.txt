@@ -1,0 +1,420 @@
+PASS SHA256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+=== SECTION 1: function boundary and exit predecessors ===
+PASS 1a-boundary: 0x6d04f0..0x6d067c: 124 instructions / 396 bytes
+PASS 1b-ret4: ret 4 sites: 0x6d053a, 0x6d05c0, 0x6d064a, 0x6d0679
+PASS 1c-exit-0x6d053a: ret 4 at 0x6d053a; immediate predecessor 0x6d0537; predecessor basic block starts at 0x6d04f0
+PASS 1c-exit-0x6d05c0: ret 4 at 0x6d05c0; immediate predecessor 0x6d05bd; predecessor basic block starts at 0x6d053d
+PASS 1c-exit-0x6d064a: ret 4 at 0x6d064a; immediate predecessor 0x6d0647; predecessor basic block starts at 0x6d061e
+PASS 1c-exit-0x6d0679: ret 4 at 0x6d0679; immediate predecessor 0x6d0676; predecessor basic block starts at 0x6d0672
+PASS 1d-padding: 0x6d067c..0x6d067f = 90909090, next 0x6d0680 belongs to another dispatcher
+PASS 1e-nonoverlap: 0x6d04f0..0x6d067c does not overlap 0x6d04a0..0x6d04c6, 0x6d04d0..0x6d04f0, 0x6d0680..0x6d06a0
+PASS 1f-neighbors-single-ret: 0x6d04a0 and 0x6d04d0 each have exactly one plain c3 ret before 0x6d04f0
+PASS 1g-reachability: basic-block entries from entry reachability: 0x6d04f0, 0x6d053d, 0x6d05c3, 0x6d05d1, 0x6d05f5, 0x6d061e, 0x6d064d, 0x6d0669, 0x6d0672
+PASS 2a-gadgets-returns: 2 exit ret 4 sites: 0x6a7fc0 (enabled path), 0x6a807c (disabled or unchanged path)
+=== SECTION 2: 0x6a7d70 disassembly and field access ===
+PASS 2b-raw-size: 0x6a7d70..0x6a807f: 229 instructions / 783 bytes
+PASS 2c-parameter: first explicit stack argument is [esp+8] after push esi; this = ecx aliased to esi at 0x6a7d71.
+PASS 2d-return: bl = saved [esp+0xc] = (new [esi+0x53a5] != old al); both exit paths set al=bl then ret 4, so al/eax is the STATE-CHANGED FLAG, not a pointer or error code.
+PASS 2e-accesses: memory accesses of interest, each line measured:
+INFO 0x6a7d73  8a0df8d5a800             mov      cl, byte ptr [0xa8d5f8]
+INFO 0x6a7d79  8a86a5530000             mov      al, byte ptr [esi + 0x53a5]
+INFO 0x6a7d84  8b0d38b2a800             mov      ecx, dword ptr [0xa8b238]
+INFO 0x6a7da6  888ea5530000             mov      byte ptr [esi + 0x53a5], cl
+INFO 0x6a7db3  8896a5530000             mov      byte ptr [esi + 0x53a5], dl
+INFO 0x6a7db9  8a8ea5530000             mov      cl, byte ptr [esi + 0x53a5]
+INFO 0x6a7ddb  8a86a5530000             mov      al, byte ptr [esi + 0x53a5]
+INFO 0x6a7df8  c686a653000001           mov      byte ptr [esi + 0x53a6], 1
+INFO 0x6a7eac  8d9e98150000             lea      ebx, [esi + 0x1598]
+INFO 0x6a7ed7  8b869c530000             mov      eax, dword ptr [esi + 0x539c]
+INFO 0x6a7eee  8b869c530000             mov      eax, dword ptr [esi + 0x539c]
+INFO 0x6a7f01  8dac8644150000           lea      ebp, [esi + eax*4 + 0x1544]
+INFO 0x6a7f0c  8b0d30b2a800             mov      ecx, dword ptr [0xa8b230]
+INFO 0x6a7f26  8b159c6f8800             mov      edx, dword ptr [0x886f9c]
+INFO 0x6a7f2c  8b3df8b4b000             mov      edi, dword ptr [0xb0b4f8]
+INFO 0x6a7f38  a1946f8800               mov      eax, dword ptr [0x886f94]
+INFO 0x6a7fa1  c6058f4b880001           mov      byte ptr [0x884b8f], 1
+INFO 0x6a801c  8b869c530000             mov      eax, dword ptr [esi + 0x539c]
+INFO 0x6a8031  8dac8644150000           lea      ebp, [esi + eax*4 + 0x1544]
+PASS 2f-gadget-fields: writes [this+0x53a5], reads [this+0x539c], calls virtual [vtable+0x88] with this
+PASS 2g-first-arg-not-this: at 0x6d04f0 entry eax=[esp+4] (the stack arg) is pushed as the sole explicit argument to 0x6a7d70; ecx (this, aliased to esi) is passed in ECX and is not that stack arg. 0x6a7d70 consumes [esp+8] = stack arg as requested state (-1 toggle, 1 on, other off) and mutates [ecx+0x53a5]. Therefore the first explicit stack argument of 0x6a7d70 is NOT TabClass this. The ECX this object is the TabClass/Gadget this (0x6d04f0 reads [esi+0x53a5]/[esi+0x5544] and calls slots 0x30/0x34/0x38, matching TabClass vtable 0x7edfb4). The concrete identity of the pushed stack argument object remains UNRESOLVED from static data alone.
+PASS 3a-724730-ret: 0x724730 single ret 4 at 0x7248ae (c2 04 00), NOP filler at 0x7248b1
+PASS 3b-724580-ret: 0x724580 has 3 ret 4 sites: 0x7245ca, 0x724719, 0x72472b
+=== SECTION 3: 0x724730 / 0x724580 semantics ===
+PASS 3c-724730-role: 0x724730 reads [ecx+0x24c], [ecx+0x250], [ecx+0xc], [ecx+4], [ecx], writes [ecx+0x10], [ecx+0xc], calls vtable slot [vtable+8] at 0x7247c5, uses 0x725040 and 0x724f90 as memory-fill constants, heap allocator 0x7c8e17 and deallocator 0x7c8b3d; returns void. It is a dynamic-array (8-byte element) insert/find helper, i.e. a list/table builder, not a character-rendering API.
+PASS 3d-724580-role: 0x724580 reads [ecx+0x24c] and [ecx+0x234+8/0x10/0x14], calls vtable slot [vtable+8] at 0x724641 and [vtable+0x10] at 0x72486e, allocates 0x1c-byte records via 0x7c8e17 and appends them to an 8-byte-element array; returns al=1 on success, al=0 on allocation failure. Also a list/table builder.
+PASS 3e-ecx-object: ecx at both calls is [0x887368] (value 0x71e loaded at 0x6d057f/0x6d0613/0x6d0629/0x6d0659); the object is a UI list/table container with sub-lists at +0x234/+0x24c/+0x250. Its concrete C++ class is UNRESOLVED: no RTTI dword or constructor cross-reference to the [0x887368] global was identified.
+PASS 3f-immediates: immediate 0x842838 is the tip-string table base: ASCII at 0x842838 = Tip:ThumbClosed; further entries Tip:ThumbOpen at 0x842848, Tip:TypeSelect at 0x842858, Tip:Team03 at 0x842868, Tip:Team02 at 0x84287c, Tip:Team01 at 0x842890, Tip:Stop at 0x8428a4, Tip:PlanningMode at 0x8428bc, Tip:Guard at 0x8428d4. 0x724730 receives it as an element value for its 8-byte array. 0xb0cc40 is pushed to TabClass slot 0x30 at 0x6d053f/0x6d064f and its dword read at 0x6d0549; 0xb0ccb0 is pushed to TabClass slot 0x34 at 0x6d05e6; 0xf0 and 0xf1 are immediate 8-byte-array element values appended to the [0x887368] container.
+PASS 3g-api-class: 0x724730 and 0x724580 are text/list output class APIs: YES for list/table output, NO for character rendering. Missing for a full class name: RTTI or constructor cross-reference to the [0x887368] global object.
+PASS 3h-tip-table: 0x842838 string Tip:ThumbClosed verified in .rdata
+=== SECTION 4: four exits, conditions and actions ===
+PASS 4a-exit-0x6d053a: conditions: 0x6a7d70 al!=0 (0x6d0503 test bl,bl / 0x6d0505 je E4), [esi+0x53a5]!=0 (0x6d0511 test al,al / 0x6d0519 je E2), [esi+0x5544]!=0 (0x6d051f test al,al / 0x6d0521 je 0x6d053d). actions: call 0x6d1200 at 0x6d0525; TabClass vtable slot 0x38 push 2 at 0x6d0530; al=bl, pop esi/ebx, add esp,0x1c, ret 4. business name: ON_WITH_BOTH_FLAGS_DO_WORK_THEN_REFRESH. reasoning: state changed and both flags set -> do 0x6d1200 work then refresh.
+PASS 4b-exit-0x6d05c0: conditions: 0x6a7d70 al!=0, [esi+0x53a5]!=0, [esi+0x5544]==0. actions: TabClass slot 0x30 push 0xb0cc40 at 0x6d0546; reads 0xb0cc4c->[esp+0xc], 0xb0cc50->[esp+0x10], 0xb0cc54->[esp+0x14], 0xb0cc58->[esp+0x1c], 0xb0cc64->[esp+0x20] and [esp+0xc] (overwrites 0xb0cc4c), writes byte [esp+0x24]=0, writes 0x842838 to [esp+0x20], calls 0x724730 at 0x6d059b and 0x724580 at 0x6d05ab, TabClass slot 0x38 push 2 at 0x6d05b6; ret 4. business name: ON_WITHOUT_SECOND_FLAG_APPEND_TIP_RECORD_THEN_REFRESH. reasoning: first flag on but second off -> build the Tip: list entry, then refresh.
+PASS 4c-exit-0x6d064a: conditions: 0x6a7d70 al!=0, [esi+0x53a5]==0 (0x6d0519 je 0x6d05c3), [esi+0x5544]!=0 (0x6d05c3 test al,al / 0x6d05c5 je 0x6d064d). actions: 25-iteration loop 0x6d05d1..0x6d05d6 calls TabClass slot 0x34 over 0xb0c1c0..0xb0cb20 step 0x60; call slot 0x34 with 0xb0ccb0; 25-entry mapping loop 0x6d05f5..0x6d0619 reads [edi] from 0xb0cb78..0xb0cbdc, bounds 0<=index<25, computes 0xb0c1c0+index*0x60, reads [slot+0x24] and calls 0x724730; appends 0xf0 via 0x724730 at 0x6d0639; TabClass slot 0x38 push 2 at 0x6d0640; ret 4. business name: OFF_WITH_SECOND_FLAG_REBUILD_25_SLOT_TABLE_PLUS_TIP_THEN_REFRESH. reasoning: first flag off and second on -> touch all 25 command slots, rebuild the 25-entry tip list, append the 0xf0 sentinel, then refresh.
+PASS 4d-exit-0x6d0679: reachable from two condition sets. Path A: 0x6a7d70 al==0 at 0x6d0505 (state unchanged, no further work). Path B: 0x6a7d70 al!=0, [esi+0x53a5]==0, [esi+0x5544]==0: call slot 0x34 with 0xb0cc40 at 0x6d0656, append 0xf1 at 0x6d0664, TabClass slot 0x38 push 2 at 0x6d066f. Both converge at 0x6d0672: al=bl, pop esi/ebx, add esp,0x1c, ret 4. business name: NO_CHANGE_OR_BOTH_FLAGS_OFF_APPEND_F1_AND_REFRESH. reasoning: early no-op when state did not change; otherwise both flags off -> only shadow link refresh plus the 0xf1 sentinel.
+PASS 4e-exits: all four exit conditions and actions enumerated above
+=== SECTION 5: dependency between the two loops ===
+PASS 5-no-dependency: 25-slot loop 0x6d05d1..0x6d05e2 contains no instruction writing 0xb0cb78..0xb0cbdc and no instruction writing [slot+0x24]; it only calls TabClass virtual slot 0x34 and advances edi by 0x60. Its body cannot alter the inputs consumed by the mapping loop 0x6d05f5..0x6d0627 (which reads [0xb0cb78+4*k] and [computed_slot+0x24]). Conclusion: NO static data dependency; any dependency would be through the opaque virtual call 0x34 side effects and is NOT evidenced in this function.
+=== SECTION 6: controls ===
+PASS 6a-positive-slot54: VT 0x7e1964/0x7edfb4/0x7f1094 slot54 = 0x6d04f0, 0x6d04f0, 0x6d04f0
+PASS 6b-positive-slot0: same extractor slot0 = 0x4f4240, 0x4f4240, 0x4f4240
+PASS 6c-rdata-hits: 0x6d04f0 appears as dword exactly 3 times in .rdata: 0x7e1a3c, 0x7ee08c, 0x7f116c
+PASS 6d-negative-shapebutton: VT 0x7e8088 slot54 = 0x4e1960 (not 0x6d04f0), real slot count = 35, terminating sentinel at 0x7e8114 = 0x800010
+PASS 6e-slot53-shared: slot53 = 0x6d02b0, 0x6d02b0, 0x6d02b0 (all 0x6d02b0 but NOT 0x6d04f0)
+PASS 6f-slot55-not-shared: slot55 = 0x7faba0, 0x0, 0x0 (0x7faba0, 0x0, 0x0: not a shared valid code pointer)
+PASS 6g-not-trivial: neighboring slots 53/55 do not all equal 0x6d04f0, so slot54 sharing is nontrivial
+=== COMPLETE DISASSEMBLY: 0x6d04f0 ===
+INFO 0x6d04f0  8b442404                 mov      eax, dword ptr [esp + 4]
+INFO 0x6d04f4  83ec1c                   sub      esp, 0x1c
+INFO 0x6d04f7  53                       push     ebx
+INFO 0x6d04f8  56                       push     esi
+INFO 0x6d04f9  8bf1                     mov      esi, ecx
+INFO 0x6d04fb  50                       push     eax
+INFO 0x6d04fc  e86f78fdff               call     0x6a7d70
+INFO 0x6d0501  8ad8                     mov      bl, al
+INFO 0x6d0503  84db                     test     bl, bl
+INFO 0x6d0505  0f8467010000             je       0x6d0672
+INFO 0x6d050b  8a86a5530000             mov      al, byte ptr [esi + 0x53a5]
+INFO 0x6d0511  84c0                     test     al, al
+INFO 0x6d0513  8a8644550000             mov      al, byte ptr [esi + 0x5544]
+INFO 0x6d0519  0f84a4000000             je       0x6d05c3
+INFO 0x6d051f  84c0                     test     al, al
+INFO 0x6d0521  741a                     je       0x6d053d
+INFO 0x6d0523  8bce                     mov      ecx, esi
+INFO 0x6d0525  e8d60c0000               call     0x6d1200
+INFO 0x6d052a  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6d052c  6a02                     push     2
+INFO 0x6d052e  8bce                     mov      ecx, esi
+INFO 0x6d0530  ff5038                   call     dword ptr [eax + 0x38]
+INFO 0x6d0533  8ac3                     mov      al, bl
+INFO 0x6d0535  5e                       pop      esi
+INFO 0x6d0536  5b                       pop      ebx
+INFO 0x6d0537  83c41c                   add      esp, 0x1c
+INFO 0x6d053a  c20400                   ret      4
+INFO 0x6d053d  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6d053f  6840ccb000               push     0xb0cc40
+INFO 0x6d0544  8bce                     mov      ecx, esi
+INFO 0x6d0546  ff5230                   call     dword ptr [edx + 0x30]
+INFO 0x6d0549  b840ccb000               mov      eax, 0xb0cc40
+INFO 0x6d054e  85c0                     test     eax, eax
+INFO 0x6d0550  0f8413010000             je       0x6d0669
+INFO 0x6d0556  8b0d4cccb000             mov      ecx, dword ptr [0xb0cc4c]
+INFO 0x6d055c  8b1550ccb000             mov      edx, dword ptr [0xb0cc50]
+INFO 0x6d0562  a164ccb000               mov      eax, dword ptr [0xb0cc64]
+INFO 0x6d0567  894c240c                 mov      dword ptr [esp + 0xc], ecx
+INFO 0x6d056b  8b0d54ccb000             mov      ecx, dword ptr [0xb0cc54]
+INFO 0x6d0571  89542410                 mov      dword ptr [esp + 0x10], edx
+INFO 0x6d0575  8b1558ccb000             mov      edx, dword ptr [0xb0cc58]
+INFO 0x6d057b  894c2414                 mov      dword ptr [esp + 0x14], ecx
+INFO 0x6d057f  8b0d68738800             mov      ecx, dword ptr [0x887368]
+INFO 0x6d0585  50                       push     eax
+INFO 0x6d0586  c644242400               mov      byte ptr [esp + 0x24], 0
+INFO 0x6d058b  8944240c                 mov      dword ptr [esp + 0xc], eax
+INFO 0x6d058f  c744242038288400         mov      dword ptr [esp + 0x20], 0x842838
+INFO 0x6d0597  8954241c                 mov      dword ptr [esp + 0x1c], edx
+INFO 0x6d059b  e890410500               call     0x724730
+INFO 0x6d05a0  8b0d68738800             mov      ecx, dword ptr [0x887368]
+INFO 0x6d05a6  8d442408                 lea      eax, [esp + 8]
+INFO 0x6d05aa  50                       push     eax
+INFO 0x6d05ab  e8d03f0500               call     0x724580
+INFO 0x6d05b0  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6d05b2  6a02                     push     2
+INFO 0x6d05b4  8bce                     mov      ecx, esi
+INFO 0x6d05b6  ff5038                   call     dword ptr [eax + 0x38]
+INFO 0x6d05b9  8ac3                     mov      al, bl
+INFO 0x6d05bb  5e                       pop      esi
+INFO 0x6d05bc  5b                       pop      ebx
+INFO 0x6d05bd  83c41c                   add      esp, 0x1c
+INFO 0x6d05c0  c20400                   ret      4
+INFO 0x6d05c3  84c0                     test     al, al
+INFO 0x6d05c5  0f8482000000             je       0x6d064d
+INFO 0x6d05cb  57                       push     edi
+INFO 0x6d05cc  bfc0c1b000               mov      edi, 0xb0c1c0
+INFO 0x6d05d1  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6d05d3  57                       push     edi
+INFO 0x6d05d4  8bce                     mov      ecx, esi
+INFO 0x6d05d6  ff5234                   call     dword ptr [edx + 0x34]
+INFO 0x6d05d9  83c760                   add      edi, 0x60
+INFO 0x6d05dc  81ff20cbb000             cmp      edi, 0xb0cb20
+INFO 0x6d05e2  7ced                     jl       0x6d05d1
+INFO 0x6d05e4  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6d05e6  68b0ccb000               push     0xb0ccb0
+INFO 0x6d05eb  8bce                     mov      ecx, esi
+INFO 0x6d05ed  ff5034                   call     dword ptr [eax + 0x34]
+INFO 0x6d05f0  bf78cbb000               mov      edi, 0xb0cb78
+INFO 0x6d05f5  8b07                     mov      eax, dword ptr [edi]
+INFO 0x6d05f7  85c0                     test     eax, eax
+INFO 0x6d05f9  7c23                     jl       0x6d061e
+INFO 0x6d05fb  83f819                   cmp      eax, 0x19
+INFO 0x6d05fe  7d1e                     jge      0x6d061e
+INFO 0x6d0600  8d0440                   lea      eax, [eax + eax*2]
+INFO 0x6d0603  c1e005                   shl      eax, 5
+INFO 0x6d0606  05c0c1b000               add      eax, 0xb0c1c0
+INFO 0x6d060b  85c0                     test     eax, eax
+INFO 0x6d060d  740f                     je       0x6d061e
+INFO 0x6d060f  8b4824                   mov      ecx, dword ptr [eax + 0x24]
+INFO 0x6d0612  51                       push     ecx
+INFO 0x6d0613  8b0d68738800             mov      ecx, dword ptr [0x887368]
+INFO 0x6d0619  e812410500               call     0x724730
+INFO 0x6d061e  83c704                   add      edi, 4
+INFO 0x6d0621  81ffdccbb000             cmp      edi, 0xb0cbdc
+INFO 0x6d0627  7ccc                     jl       0x6d05f5
+INFO 0x6d0629  8b0d68738800             mov      ecx, dword ptr [0x887368]
+INFO 0x6d062f  68f0000000               push     0xf0
+INFO 0x6d0634  e8f7400500               call     0x724730
+INFO 0x6d0639  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6d063b  5f                       pop      edi
+INFO 0x6d063c  6a02                     push     2
+INFO 0x6d063e  8bce                     mov      ecx, esi
+INFO 0x6d0640  ff5038                   call     dword ptr [eax + 0x38]
+INFO 0x6d0643  8ac3                     mov      al, bl
+INFO 0x6d0645  5e                       pop      esi
+INFO 0x6d0646  5b                       pop      ebx
+INFO 0x6d0647  83c41c                   add      esp, 0x1c
+INFO 0x6d064a  c20400                   ret      4
+INFO 0x6d064d  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6d064f  6840ccb000               push     0xb0cc40
+INFO 0x6d0654  8bce                     mov      ecx, esi
+INFO 0x6d0656  ff5234                   call     dword ptr [edx + 0x34]
+INFO 0x6d0659  8b0d68738800             mov      ecx, dword ptr [0x887368]
+INFO 0x6d065f  68f1000000               push     0xf1
+INFO 0x6d0664  e8c7400500               call     0x724730
+INFO 0x6d0669  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6d066b  6a02                     push     2
+INFO 0x6d066d  8bce                     mov      ecx, esi
+INFO 0x6d066f  ff5038                   call     dword ptr [eax + 0x38]
+INFO 0x6d0672  8ac3                     mov      al, bl
+INFO 0x6d0674  5e                       pop      esi
+INFO 0x6d0675  5b                       pop      ebx
+INFO 0x6d0676  83c41c                   add      esp, 0x1c
+INFO 0x6d0679  c20400                   ret      4
+=== COMPLETE DISASSEMBLY: 0x6a7d70 ===
+INFO 0x6a7d70  56                       push     esi
+INFO 0x6a7d71  8bf1                     mov      esi, ecx
+INFO 0x6a7d73  8a0df8d5a800             mov      cl, byte ptr [0xa8d5f8]
+INFO 0x6a7d79  8a86a5530000             mov      al, byte ptr [esi + 0x53a5]
+INFO 0x6a7d7f  f6c102                   test     cl, 2
+INFO 0x6a7d82  7413                     je       0x6a7d97
+INFO 0x6a7d84  8b0d38b2a800             mov      ecx, dword ptr [0xa8b238]
+INFO 0x6a7d8a  85c9                     test     ecx, ecx
+INFO 0x6a7d8c  7409                     je       0x6a7d97
+INFO 0x6a7d8e  83f905                   cmp      ecx, 5
+INFO 0x6a7d91  0f85e4020000             jne      0x6a807b
+INFO 0x6a7d97  8b4c2408                 mov      ecx, dword ptr [esp + 8]
+INFO 0x6a7d9b  83f9ff                   cmp      ecx, -1
+INFO 0x6a7d9e  740e                     je       0x6a7dae
+INFO 0x6a7da0  83f901                   cmp      ecx, 1
+INFO 0x6a7da3  0f94c1                   sete     cl
+INFO 0x6a7da6  888ea5530000             mov      byte ptr [esi + 0x53a5], cl
+INFO 0x6a7dac  eb0b                     jmp      0x6a7db9
+INFO 0x6a7dae  84c0                     test     al, al
+INFO 0x6a7db0  0f94c2                   sete     dl
+INFO 0x6a7db3  8896a5530000             mov      byte ptr [esi + 0x53a5], dl
+INFO 0x6a7db9  8a8ea5530000             mov      cl, byte ptr [esi + 0x53a5]
+INFO 0x6a7dbf  53                       push     ebx
+INFO 0x6a7dc0  3ac8                     cmp      cl, al
+INFO 0x6a7dc2  0f95c3                   setne    bl
+INFO 0x6a7dc5  84db                     test     bl, bl
+INFO 0x6a7dc7  885c240c                 mov      byte ptr [esp + 0xc], bl
+INFO 0x6a7dcb  0f84a7020000             je       0x6a8078
+INFO 0x6a7dd1  55                       push     ebp
+INFO 0x6a7dd2  57                       push     edi
+INFO 0x6a7dd3  51                       push     ecx
+INFO 0x6a7dd4  8bce                     mov      ecx, esi
+INFO 0x6a7dd6  e875b0faff               call     0x652e50
+INFO 0x6a7ddb  8a86a5530000             mov      al, byte ptr [esi + 0x53a5]
+INFO 0x6a7de1  84c0                     test     al, al
+INFO 0x6a7de3  0f84da010000             je       0x6a7fc3
+INFO 0x6a7de9  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a7deb  8bce                     mov      ecx, esi
+INFO 0x6a7ded  ff9088000000             call     dword ptr [eax + 0x88]
+INFO 0x6a7df3  b9f87db000               mov      ecx, 0xb07df8
+INFO 0x6a7df8  c686a653000001           mov      byte ptr [esi + 0x53a6], 1
+INFO 0x6a7dff  e8ece7eaff               call     0x5565f0
+INFO 0x6a7e04  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a7e06  68f87db000               push     0xb07df8
+INFO 0x6a7e0b  8bce                     mov      ecx, esi
+INFO 0x6a7e0d  ff5230                   call     dword ptr [edx + 0x30]
+INFO 0x6a7e10  b9a0b3b000               mov      ecx, 0xb0b3a0
+INFO 0x6a7e15  e8d6e7eaff               call     0x5565f0
+INFO 0x6a7e1a  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a7e1c  68a0b3b000               push     0xb0b3a0
+INFO 0x6a7e21  8bce                     mov      ecx, esi
+INFO 0x6a7e23  ff5030                   call     dword ptr [eax + 0x30]
+INFO 0x6a7e26  bf487cb000               mov      edi, 0xb07c48
+INFO 0x6a7e2b  8bcf                     mov      ecx, edi
+INFO 0x6a7e2d  e8bee7eaff               call     0x5565f0
+INFO 0x6a7e32  c6472c00                 mov      byte ptr [edi + 0x2c], 0
+INFO 0x6a7e36  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a7e38  57                       push     edi
+INFO 0x6a7e39  8bce                     mov      ecx, esi
+INFO 0x6a7e3b  ff5230                   call     dword ptr [edx + 0x30]
+INFO 0x6a7e3e  83c760                   add      edi, 0x60
+INFO 0x6a7e41  81ffc87db000             cmp      edi, 0xb07dc8
+INFO 0x6a7e47  7ce2                     jl       0x6a7e2b
+INFO 0x6a7e49  b928b3b000               mov      ecx, 0xb0b328
+INFO 0x6a7e4e  e89de7eaff               call     0x5565f0
+INFO 0x6a7e53  6828b3b000               push     0xb0b328
+INFO 0x6a7e58  b9e8f78700               mov      ecx, 0x87f7e8
+INFO 0x6a7e5d  e8aec5e4ff               call     0x4f4410
+INFO 0x6a7e62  b908b4b000               mov      ecx, 0xb0b408
+INFO 0x6a7e67  e884e7eaff               call     0x5565f0
+INFO 0x6a7e6c  6808b4b000               push     0xb0b408
+INFO 0x6a7e71  b9e8f78700               mov      ecx, 0x87f7e8
+INFO 0x6a7e76  e895c5e4ff               call     0x4f4410
+INFO 0x6a7e7b  b9587eb000               mov      ecx, 0xb07e58
+INFO 0x6a7e80  e86be7eaff               call     0x5565f0
+INFO 0x6a7e85  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a7e87  68587eb000               push     0xb07e58
+INFO 0x6a7e8c  8bce                     mov      ecx, esi
+INFO 0x6a7e8e  ff5030                   call     dword ptr [eax + 0x30]
+INFO 0x6a7e91  b9104ab000               mov      ecx, 0xb04a10
+INFO 0x6a7e96  e855e7eaff               call     0x5565f0
+INFO 0x6a7e9b  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a7e9d  68104ab000               push     0xb04a10
+INFO 0x6a7ea2  8bce                     mov      ecx, esi
+INFO 0x6a7ea4  ff5230                   call     dword ptr [edx + 0x30]
+INFO 0x6a7ea7  bf487cb000               mov      edi, 0xb07c48
+INFO 0x6a7eac  8d9e98150000             lea      ebx, [esi + 0x1598]
+INFO 0x6a7eb2  c743f000000000           mov      dword ptr [ebx - 0x10], 0
+INFO 0x6a7eb9  8b03                     mov      eax, dword ptr [ebx]
+INFO 0x6a7ebb  85c0                     test     eax, eax
+INFO 0x6a7ebd  7e07                     jle      0x6a7ec6
+INFO 0x6a7ebf  8bcf                     mov      ecx, edi
+INFO 0x6a7ec1  e88a95e3ff               call     0x4e1450
+INFO 0x6a7ec6  83c760                   add      edi, 0x60
+INFO 0x6a7ec9  81c3940f0000             add      ebx, 0xf94
+INFO 0x6a7ecf  81ffc87db000             cmp      edi, 0xb07dc8
+INFO 0x6a7ed5  7cdb                     jl       0x6a7eb2
+INFO 0x6a7ed7  8b869c530000             mov      eax, dword ptr [esi + 0x539c]
+INFO 0x6a7edd  8d0c40                   lea      ecx, [eax + eax*2]
+INFO 0x6a7ee0  c1e105                   shl      ecx, 5
+INFO 0x6a7ee3  81c1487cb000             add      ecx, 0xb07c48
+INFO 0x6a7ee9  e8b2bf0700               call     0x723ea0
+INFO 0x6a7eee  8b869c530000             mov      eax, dword ptr [esi + 0x539c]
+INFO 0x6a7ef4  8bc8                     mov      ecx, eax
+INFO 0x6a7ef6  c1e105                   shl      ecx, 5
+INFO 0x6a7ef9  2bc8                     sub      ecx, eax
+INFO 0x6a7efb  8d14c8                   lea      edx, [eax + ecx*8]
+INFO 0x6a7efe  8d0490                   lea      eax, [eax + edx*4]
+INFO 0x6a7f01  8dac8644150000           lea      ebp, [esi + eax*4 + 0x1544]
+INFO 0x6a7f08  c6451c01                 mov      byte ptr [ebp + 0x1c], 1
+INFO 0x6a7f0c  8b0d30b2a800             mov      ecx, dword ptr [0xa8b230]
+INFO 0x6a7f12  8b81b8340000             mov      eax, dword ptr [ecx + 0x34b8]
+INFO 0x6a7f18  85c0                     test     eax, eax
+INFO 0x6a7f1a  b81a000000               mov      eax, 0x1a
+INFO 0x6a7f1f  7405                     je       0x6a7f26
+INFO 0x6a7f21  b812000000               mov      eax, 0x12
+INFO 0x6a7f26  8b159c6f8800             mov      edx, dword ptr [0x886f9c]
+INFO 0x6a7f2c  8b3df8b4b000             mov      edi, dword ptr [0xb0b4f8]
+INFO 0x6a7f32  2bd7                     sub      edx, edi
+INFO 0x6a7f34  33ff                     xor      edi, edi
+INFO 0x6a7f36  2bd0                     sub      edx, eax
+INFO 0x6a7f38  a1946f8800               mov      eax, dword ptr [0x886f94]
+INFO 0x6a7f3d  8d4c02f9                 lea      ecx, [edx + eax - 7]
+INFO 0x6a7f41  b81f85eb51               mov      eax, 0x51eb851f
+INFO 0x6a7f46  f7e9                     imul     ecx
+INFO 0x6a7f48  c1fa04                   sar      edx, 4
+INFO 0x6a7f4b  8bca                     mov      ecx, edx
+INFO 0x6a7f4d  c1e91f                   shr      ecx, 0x1f
+INFO 0x6a7f50  03d1                     add      edx, ecx
+INFO 0x6a7f52  d1e2                     shl      edx, 1
+INFO 0x6a7f54  8bda                     mov      ebx, edx
+INFO 0x6a7f56  85db                     test     ebx, ebx
+INFO 0x6a7f58  7e45                     jle      0x6a7f9f
+INFO 0x6a7f5a  8b4538                   mov      eax, dword ptr [ebp + 0x38]
+INFO 0x6a7f5d  6bc03c                   imul     eax, eax, 0x3c
+INFO 0x6a7f60  03c7                     add      eax, edi
+INFO 0x6a7f62  8d14c500000000           lea      edx, [eax*8]
+INFO 0x6a7f69  2bd0                     sub      edx, eax
+INFO 0x6a7f6b  8d0cd5807eb000           lea      ecx, [edx*8 + 0xb07e80]
+INFO 0x6a7f72  e879e6eaff               call     0x5565f0
+INFO 0x6a7f77  8b4538                   mov      eax, dword ptr [ebp + 0x38]
+INFO 0x6a7f7a  6bc03c                   imul     eax, eax, 0x3c
+INFO 0x6a7f7d  03c7                     add      eax, edi
+INFO 0x6a7f7f  8d0cc500000000           lea      ecx, [eax*8]
+INFO 0x6a7f86  2bc8                     sub      ecx, eax
+INFO 0x6a7f88  8d14cd807eb000           lea      edx, [ecx*8 + 0xb07e80]
+INFO 0x6a7f8f  b9e8f78700               mov      ecx, 0x87f7e8
+INFO 0x6a7f94  52                       push     edx
+INFO 0x6a7f95  e876c4e4ff               call     0x4f4410
+INFO 0x6a7f9a  47                       inc      edi
+INFO 0x6a7f9b  3bfb                     cmp      edi, ebx
+INFO 0x6a7f9d  7cbb                     jl       0x6a7f5a
+INFO 0x6a7f9f  8bce                     mov      ecx, esi
+INFO 0x6a7fa1  c6058f4b880001           mov      byte ptr [0x884b8f], 1
+INFO 0x6a7fa8  e863e6ffff               call     0x6a6610
+INFO 0x6a7fad  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a7faf  8a5c2414                 mov      bl, byte ptr [esp + 0x14]
+INFO 0x6a7fb3  6a02                     push     2
+INFO 0x6a7fb5  8bce                     mov      ecx, esi
+INFO 0x6a7fb7  ff5238                   call     dword ptr [edx + 0x38]
+INFO 0x6a7fba  5f                       pop      edi
+INFO 0x6a7fbb  5d                       pop      ebp
+INFO 0x6a7fbc  8ac3                     mov      al, bl
+INFO 0x6a7fbe  5b                       pop      ebx
+INFO 0x6a7fbf  5e                       pop      esi
+INFO 0x6a7fc0  c20400                   ret      4
+INFO 0x6a7fc3  e88874f1ff               call     0x5bf450
+INFO 0x6a7fc8  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a7fca  68f87db000               push     0xb07df8
+INFO 0x6a7fcf  8bce                     mov      ecx, esi
+INFO 0x6a7fd1  ff5034                   call     dword ptr [eax + 0x34]
+INFO 0x6a7fd4  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a7fd6  68a0b3b000               push     0xb0b3a0
+INFO 0x6a7fdb  8bce                     mov      ecx, esi
+INFO 0x6a7fdd  ff5234                   call     dword ptr [edx + 0x34]
+INFO 0x6a7fe0  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a7fe2  68587eb000               push     0xb07e58
+INFO 0x6a7fe7  8bce                     mov      ecx, esi
+INFO 0x6a7fe9  ff5034                   call     dword ptr [eax + 0x34]
+INFO 0x6a7fec  bf487cb000               mov      edi, 0xb07c48
+INFO 0x6a7ff1  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a7ff3  57                       push     edi
+INFO 0x6a7ff4  8bce                     mov      ecx, esi
+INFO 0x6a7ff6  ff5234                   call     dword ptr [edx + 0x34]
+INFO 0x6a7ff9  83c760                   add      edi, 0x60
+INFO 0x6a7ffc  81ffc87db000             cmp      edi, 0xb07dc8
+INFO 0x6a8002  7ced                     jl       0x6a7ff1
+INFO 0x6a8004  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a8006  6828b3b000               push     0xb0b328
+INFO 0x6a800b  8bce                     mov      ecx, esi
+INFO 0x6a800d  ff5034                   call     dword ptr [eax + 0x34]
+INFO 0x6a8010  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a8012  6808b4b000               push     0xb0b408
+INFO 0x6a8017  8bce                     mov      ecx, esi
+INFO 0x6a8019  ff5234                   call     dword ptr [edx + 0x34]
+INFO 0x6a801c  8b869c530000             mov      eax, dword ptr [esi + 0x539c]
+INFO 0x6a8022  8bc8                     mov      ecx, eax
+INFO 0x6a8024  c1e105                   shl      ecx, 5
+INFO 0x6a8027  2bc8                     sub      ecx, eax
+INFO 0x6a8029  33ff                     xor      edi, edi
+INFO 0x6a802b  8d14c8                   lea      edx, [eax + ecx*8]
+INFO 0x6a802e  8d0490                   lea      eax, [eax + edx*4]
+INFO 0x6a8031  8dac8644150000           lea      ebp, [esi + eax*4 + 0x1544]
+INFO 0x6a8038  8b4538                   mov      eax, dword ptr [ebp + 0x38]
+INFO 0x6a803b  6bc03c                   imul     eax, eax, 0x3c
+INFO 0x6a803e  03c7                     add      eax, edi
+INFO 0x6a8040  8d0cc500000000           lea      ecx, [eax*8]
+INFO 0x6a8047  2bc8                     sub      ecx, eax
+INFO 0x6a8049  8d14cd807eb000           lea      edx, [ecx*8 + 0xb07e80]
+INFO 0x6a8050  b9e8f78700               mov      ecx, 0x87f7e8
+INFO 0x6a8055  52                       push     edx
+INFO 0x6a8056  e8f5c3e4ff               call     0x4f4450
+INFO 0x6a805b  47                       inc      edi
+INFO 0x6a805c  83ff3c                   cmp      edi, 0x3c
+INFO 0x6a805f  7cd7                     jl       0x6a8038
+INFO 0x6a8061  8b06                     mov      eax, dword ptr [esi]
+INFO 0x6a8063  68104ab000               push     0xb04a10
+INFO 0x6a8068  8bce                     mov      ecx, esi
+INFO 0x6a806a  ff5034                   call     dword ptr [eax + 0x34]
+INFO 0x6a806d  8b16                     mov      edx, dword ptr [esi]
+INFO 0x6a806f  6a02                     push     2
+INFO 0x6a8071  8bce                     mov      ecx, esi
+INFO 0x6a8073  ff5238                   call     dword ptr [edx + 0x38]
+INFO 0x6a8076  5f                       pop      edi
+INFO 0x6a8077  5d                       pop      ebp
+INFO 0x6a8078  8ac3                     mov      al, bl
+INFO 0x6a807a  5b                       pop      ebx
+INFO 0x6a807b  5e                       pop      esi
+INFO 0x6a807c  c20400                   ret      4
+TOTAL PASS=39 FAIL=0

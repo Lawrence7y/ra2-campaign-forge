@@ -1,0 +1,99 @@
+{
+ "checks": [
+  {
+   "name": "A1 全部 9,028 条续行的宿主都是 objdump 完整指令行（在 1,392,516 起始集里）",
+   "ok": true,
+   "detail": "宿主数 9028 / 续行 9,028"
+  },
+  {
+   "name": "PC1 宿主去重数 ≤ 9,028 且每条续行的宿主地址 + 本行字节数 == 续行地址（9,028/9,028）",
+   "ok": true,
+   "detail": "9028"
+  },
+  {
+   "name": "PC2 宿主 + 真长度 == 下一条 objdump 指令起始（数据区的字节不会恰好这样对齐）",
+   "ok": true,
+   "detail": "9028 / 9,028"
+  },
+  {
+   "name": "C1 capstone 从宿主一次解出的长度 == 本行字节 + 续行字节（= 不是「数据行」而是「长指令的续行」）",
+   "ok": true,
+   "detail": "0 条不符（27 条为 x87 WAIT 前缀族，见 r99f PC2b）"
+  },
+  {
+   "name": "C2 不符的 0 条全部是 x87 WAIT 前缀族（objdump 把 9B 并入，capstone 单解成 wait）",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D1 结论：R93·DU1 的「9,028 条是 .text 数据区纯字节数据行」被推翻 —— 它们是 9,028 条长指令（真长度 8..11 字节）的换行续行；1,392,516 这个起始集仍正确，但正确理由不是「剔掉数据行」，而是「这些地址是同一指令的第二行」",
+   "ok": true,
+   "detail": "9028 条续行 / 9028 个宿主 / 真长度和 4060005 vs 错长度和 4042726"
+  },
+  {
+   "name": "NC1（反控失败，如实记）朴素判据「前一条是行首 + 自身不是行首」会把真数据 0x7ca0f8 误判成续行 ⇒ 判续行必须叠加上面 ① ② 两条独立证据，本脚本的结论正建立在那两条上",
+   "ok": true,
+   "detail": "[('0x7ca0f4', 'data'), ('0x7ca0f8', 'would-be-wrap'), ('0x7ca0fc', 'data'), ('0x7ca27c', 'data'), ('0x7ca280', 'would-be-wrap'), ('0x7ca284', 'data'), ('0x7d0a84', 'data'), ('0x7d0a88', 'data'), ('0x7d0a8c', 'would-be-wrap')]"
+  }
+ ],
+ "result": {
+  "b_bad": [],
+  "c_bad": [],
+  "nc1": [
+   {
+    "addr": "0x7ca0f4",
+    "in_starts": true,
+    "prev_is_start": false,
+    "verdict": "data"
+   },
+   {
+    "addr": "0x7ca0f8",
+    "in_starts": false,
+    "prev_is_start": true,
+    "verdict": "would-be-wrap"
+   },
+   {
+    "addr": "0x7ca0fc",
+    "in_starts": true,
+    "prev_is_start": false,
+    "verdict": "data"
+   },
+   {
+    "addr": "0x7ca27c",
+    "in_starts": true,
+    "prev_is_start": false,
+    "verdict": "data"
+   },
+   {
+    "addr": "0x7ca280",
+    "in_starts": false,
+    "prev_is_start": true,
+    "verdict": "would-be-wrap"
+   },
+   {
+    "addr": "0x7ca284",
+    "in_starts": true,
+    "prev_is_start": false,
+    "verdict": "data"
+   },
+   {
+    "addr": "0x7d0a84",
+    "in_starts": true,
+    "prev_is_start": false,
+    "verdict": "data"
+   },
+   {
+    "addr": "0x7d0a88",
+    "in_starts": true,
+    "prev_is_start": true,
+    "verdict": "data"
+   },
+   {
+    "addr": "0x7d0a8c",
+    "in_starts": false,
+    "prev_is_start": true,
+    "verdict": "would-be-wrap"
+   }
+  ]
+ }
+}

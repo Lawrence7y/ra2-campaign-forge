@@ -1,0 +1,57 @@
+=== A · P7 复核：0x52e817 的表归属 ===
+PASS A1    dword 0x52e817 全文件仅 1 处 = 0x52ebc0，实测 ['0x52ebc0']
+PASS A2    0x52ebc0 = T3 基址 0x52ebbc + 4 ⇒ T3 idx1
+PASS A3    0x52ebc0 已越过 T2 末端 0x52ebbb（T2 仅 6 项）⇒ 不存在「T2 idx7」
+PASS A4    T1 越界检查存在
+PASS A5    T1 阈 0x12 ⇒ eax 0x12 合法 → T1 idx18 落 0x52e119
+PASS A6    T1 idx18 = 0x52e119
+PASS A7    T1 idx17 = 0x52e119
+PASS A8    0x52e817 在 T3 五项内（idx1）
+PASS A9    0x52e817 不在 T2 六项内
+PASS A10   0x52e764 = T1 idx8；idx8 ⇒ esi=7，不是 esi=8
+
+=== B · P9 复核：+0x610 / +0x60c 写入计数口径 ===
+ +0x610 不限基址 14 处: ['0x43b7dd', '0x52da67', '0x52e53d', '0x52e55e', '0x52e587', '0x52e5a1', '0x52e5be', '0x5bad10', '0x665eae', '0x683643', '0x686b95', '0x686bd8', '0x711044', '0x7146b3']
+ +0x60c 不限基址 13 处: ['0x43b7d1', '0x52da72', '0x52e54d', '0x52e56d', '0x52e593', '0x52e5ac', '0x52e5ca', '0x5bad1c', '0x68363d', '0x686b82', '0x686bc2', '0x71103a', '0x71435d']
+PASS B1    +0x610 不限基址 14 处，实测 14
+PASS B2    +0x60c 不限基址 13 处，实测 13
+PASS B3    限基址 {eax,ecx,edx} 时 9/9，实测 9/9
+PASS B4    被滤掉的 +0x610 五处 = ['0x43b7dd', '0x665eae', '0x683643', '0x711044', '0x7146b3']
+PASS B5    被滤掉的 +0x60c 四处 = ['0x43b7d1', '0x68363d', '0x71103a', '0x71435d']
+PASS B6    体内 +0x610 六处与基址无关（全部 eax/ecx/edx）
+
+=== C · U2 复核：函数体 ret 计数与真实代码区上界 ===
+ [0x52d9a0,0x52eb58) 内 ret: ['0x52e816', '0x52e85e', '0x52e877', '0x52eb57']
+PASS C1    真实代码区上界 0x52eb58 下 ret 共 4 处，实测 ['0x52e816', '0x52e85e', '0x52e877', '0x52eb57']
+PASS C2    0x52eb57 是 ret（我上轮用 0x52e900 为界漏掉它）
+PASS C3    0x52eb58 起为 T1 表（首项 0x52dce8）⇒ 代码区确实止于 0x52eb57
+PASS C4    0x52eb57 字节 0xc3
+PASS C5    0x52eb57 前为 0x52eb51 add esp,0x110 / 0x52eb50 pop ebx（T1 idx8 轮询函数的第二出口）
+
+=== D · U3 复核：T3 索引来源归属 ===
+PASS D1    0x52e161 用 T2（0x52eba4）
+PASS D2    0x52e287 用 T3（0x52ebbc）
+PASS D3    0x52e26f add eax,2 位于 0x52e287 之前 ⇒ T3 索引 = 0x77b2a0 返回值 + 2
+PASS D4    0x52e26a call 0x77b2a0
+PASS D5    进入 T3 前经 0x52e25d call 0x52f3f0
+
+=== E · U5 复核：虚调用 call dword ptr [reg+off] 计数口径 ===
+ 窗口 [0x52d9a0,0x52e900) 22 处；[0x52d9a0,0x52eb58) 30 处；[0x52e878,0x52eb58) 11 处
+FAIL E1    截断窗口 19 处（我上轮报 19 但未声明窗口）
+PASS E2    完整代码区 30 处，实测 30
+PASS E3    被漏掉的 0x52e878..0x52eb57 段 11 处，实测 11
+FAIL E4    19 + 11 = 30（两窗口无重叠、无遗漏）
+
+=== F · U4 复核：产物行数与 id 数 ===
+ 行数 91，不同 id 76
+PASS F1    91 行 / 76 个 id，实测 91 / 76
+PASS F2    重复 id 恰为 V8h 与 V9a..V9n（LOG 二次打印所致），实测 15 个
+
+=== G · P4 复核：0x48cf94 的 ebx 取值 ===
+ [0x48cd91,0x48cf94] 内 ebx 定义: []
+PASS G1    该区间内无任何 ebx 定义 ⇒「ebx=0」不能由区间内确定，审计成立
+PASS G2    0x48ccd4 xor ebx,ebx 在分支点 0x48ccd8 之前
+PASS G3    但 0x48cd8c pop ebx 在区间入口之前恢复调用者 ebx
+PASS G4    0x48cd91 是 0x48cd8c 之后新块的起点（0x48ccd8 je 目标）⇒ ebx 值来自调用者而非 0x48ccd4
+
+TOTAL PASS=34 FAIL=2

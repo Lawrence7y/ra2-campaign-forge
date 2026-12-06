@@ -1,0 +1,117 @@
+# R209 S11 跨家族只读审计（audit / deepseek / work-cn-deepseek-v4.1-flash）
+
+bin: ra2bench/gamemd.exe  sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  size=4825360
+PE32 i386; .text 0x401000-0x7e1000  .rdata 0x7e1000-0x812000  .data 0x812000-0x87e000
+RTTI 口径按调度卡：dw(A-4)=COL, dw(COL)==0, dw(COL+0xc)=type_info, ti+8 起 C 串 ".?AV" 前缀；表长=连续 dw 落在 .text 的个数
+实测 COL 命中 1214，vfptr 总数 1212；容器模板表（k=7）= 409
+
+## A1  => TRUE
+   VC=200 DVC=195 TL=14 合计=409
+   不同 slot0 地址数=409  共用分组数=0  共用组内表数=0  (原始字节不同的 slot0 体也是 409)
+   => 上一轮台账「409 张表只对应 385 个不同 slot0、24 张共用」误。385/24 恰等于 A2 的族内/族外表数，疑为口径错配（非 slot0 数）。
+   复算: python3 -c 上述 pe185+COL 扫描, 统计 Counter(dw(A) for A in container_vftables)
+
+## A2  => TRUE
+   家族 slot0（线性反汇编 = 24 条 / 73 B / 单 ret / ret imm=4）= 385 张表
+   族内 24 条归一化（>0xff 立即数抹除）后的体只有 1 种；ret 立即数全部为 4
+   非家族 slot0 = 24 个，线性条数分布 {26: 8, 29: 8, 42: 4, 43: 2, 45: 1, 58: 1}（范围 26..58，字节跨度 74..144）
+   复算: 对每个 slot0 做 disasm(count=1) 递归至首 ret，统计 (条数,字节跨度,ret 数,ret imm)
+
+## A3  => TRUE
+   非家族 24 张 = VC 元素 10 个 + DVC 元素 14 个；DVC 中 Hash 系 4 个 => 10 组 VC/DVC 同元素配对(20 张) + 4 张 Hash 系 DVC
+   Hash 系 4 张:
+      0x7ed540  .?AV?$DynamicVectorClass@U?$HashObject@II@@@@
+      0x7ed520  .?AV?$DynamicVectorClass@U?$HashObject@IUSubzoneConnectionStruct@@@@@@
+      0x7f042c  .?AV?$DynamicVectorClass@U?$HashObject@URadarTrackingStruct@@PAVTechnoClass@@@@@@
+      0x7ef770  .?AV?$DynamicVectorClass@U?$HashObject@VHashString@@PAVSchemeNode@@@@@@
+   配对 slot0（线性、>0xff 立即数抹除后）逐条相同: 9/10
+      USubzoneTrackingStruct                     VC 0x7ed500  58 条 | DVC 0x7ed4a0  45 条 | 相同=False
+      V?$DistributionObject@PAVAITriggerTypeClas VC 0x7f4840  29 条 | DVC 0x7f4860  29 条 | 相同=True
+      V?$DistributionObject@PAVBuildingTypeClass VC 0x7eaaa4  29 条 | DVC 0x7eaac4  29 条 | 相同=True
+      V?$DistributionObject@PAVCellClass@@@?$Dis VC 0x7e9264  29 条 | DVC 0x7e928c  29 条 | 相同=True
+      V?$rc_ptr@VConflict@WorldDominationTour    VC 0x7f6f7c  26 条 | DVC 0x7f6f4c  26 条 | 相同=True
+      V?$rc_ptr@VGameOption@WorldDominationTour  VC 0x7f6ff4  26 条 | DVC 0x7f6fd4  26 条 | 相同=True
+      V?$rc_ptr@VTerritory@WorldDominationTour   VC 0x7f7184  26 条 | DVC 0x7f7164  26 条 | 相同=True
+      V?$rc_ptr@VWDTTerritory                    VC 0x7f7230  26 条 | DVC 0x7f7260  26 条 | 相同=True
+      VWaypointClass                             VC 0x7f6ef4  29 条 | DVC 0x7f6ed4  29 条 | 相同=True
+      VWstring                                   VC 0x7f1294  43 条 | DVC 0x7f12b4  43 条 | 相同=True
+   唯一不同组 = SubzoneTrackingStruct（VC 0x7ed500 58 条 / DVC 0x7ed4a0 45 条）—— 与卡片一致
+     注：配对两体在「仅抹 >8 位立即数」与「抹全部立即数」两种归一化下结论相同；裸字节比较则 0/10（含不同 call 目标，属预期）
+
+## A4  => TRUE
+   基准表 0x7eac28 = .?AV?$VectorClass@PBVInfantryTypeClass@@@@ (k=7)
+   slot addr     CFG条数  CFG跨度  线性条数  线性跨度  CFGret数   被截断
+   0    0x512ae0 24       73       24       73       1          False
+   1    0x512c40 31       62       26       54       2          True
+   2    0x512c80 73       174      28       69       3          True
+   3    0x512d30 18       39       18       39       1          False
+   4    0x512d60 23       51       7        14       2          True
+   5    0x512da0 10       27       5        12       2          True
+   6    0x5128f0 4        13       4        13       1          False
+   CFG 条数 = [24, 31, 73, 18, 23, 10, 4]
+   CFG 跨度 = [73, 62, 174, 39, 51, 27, 13]
+   => slot1/2/4/5 线性被越过首 ret 的前向分支截断；slot0/3/6 不截断。七槽真实条数 24/31/73/18/23/10/4，跨度 73/62/174/39/51/27/13 —— 与卡片逐项相同
+## A5  => TRUE
+   slot4 0x512d60 CFG 展开 23 条（跨度 51 B，2 个 ret），原始字节 8a410c5684c0750633c05ec204008b510833c085d27e158b7424088b49048b363931740b4083c1043bc27cf483c8ff5ec20400
+      0x512d60 mov  al, byte ptr [ecx + 0xc]
+      0x512d63 push esi
+      0x512d64 test al, al
+      0x512d66 jne  0x512d6e
+      0x512d68 xor  eax, eax
+      0x512d6a pop  esi
+      0x512d6b ret  4
+      0x512d6e mov  edx, dword ptr [ecx + 8]
+      0x512d71 xor  eax, eax
+      0x512d73 test edx, edx
+      0x512d75 jle  0x512d8c
+      0x512d77 mov  esi, dword ptr [esp + 8]
+      0x512d7b mov  ecx, dword ptr [ecx + 4]
+      0x512d7e mov  esi, dword ptr [esi]
+      0x512d80 cmp  dword ptr [ecx], esi
+      0x512d82 je   0x512d8f
+      0x512d84 inc  eax
+      0x512d85 add  ecx, 4
+      0x512d88 cmp  eax, edx
+      0x512d8a jl   0x512d80
+      0x512d8c or   eax, 0xffffffff
+      0x512d8f pop  esi
+      0x512d90 ret  4
+   语义：mov al,[ecx+0xc]; test; jne L1; 若为 0 则 xor eax,eax; ret 4（返回 0）
+         L1: edx=[ecx+8](Count); eax=0; 若 edx<=0 走 or eax,-1; 否则 esi=*[esp+8](即 *arg); ecx=[ecx+4](Items)
+             循环 cmp [ecx],esi / je hit / inc eax; add ecx,4; cmp eax,edx; jl 循环 → 未命中 or eax,-1；命中返回下标
+   => 卡片 A5 描述正确，且「共 23 条」与 CFG 展开一致（线性仅 7 条）
+
+## A6  => PARTIAL（数字可复现，但仅在「位置对齐差」口径下成立，且非 14/14 通用）
+   基准对：TL 0x7eac08 (.?AV?$TypeList@PBVInfantryTypeClass@@@@) vs VC 0x7eac28 (.?AV?$VectorClass@PBVInfantryTypeClass@@@@)
+   slot  nVC  nTL  位置差(norm8)     LCS编辑距(norm8) 
+   0     24   24   0              0             
+   1     31   31   0              0             
+   2     73   73   47             22            
+   3     18   19   14             1             
+   4     23   17   23             10            
+   5     10   10   0              0             
+   6     4    4    0              0             
+   位置差 = [0, 0, 47, 14, 23, 0, 0]   (卡片值 0/0/47/14/23/0/0)
+   LCS编辑距 = [0, 0, 22, 1, 10, 0, 0]
+   => 卡片的 47/14/23 是「逐位置对齐差 + 长度差」，不是编辑距；按 LCS 编辑距为 22/1/10
+   通用性：14 组 TL/VC 同元素对中，13 组位置差均为 0/0/47/14/23/0/0，例外为 RgbClass 对（TL 0x7e4e58 / VC 0x7e4e38）= 0/0/53/14/35/0/0
+   子断言1「TL slot3 额外把 [+0x10] 清零」= TRUE: TL slot3 0x5128a0 含 mov dword ptr [esi+0x10],ebx（0x5128a6），VC slot3 0x512d30 无此条（18 条 vs 19 条）
+   子断言2「TL slot2 末尾把 [+0x10] 收敛到 Count」= TRUE: TL slot2 0x512e70 末尾 0x512f01: eax=[esi+8]; ecx=[esi+0x10]; cmp; jge; mov [esi+0x10],eax
+   => 判 PARTIAL。依据两条:
+      (1) 数字口径须钉死为「逐位置对齐差(=位置不同数+长度差)」；改用 LCS 编辑距则为 22/1/10，两者不可混用。
+          卡片措辞「逐槽差异条数」与本口径一致，故 47/14/23 本身无误，属需补注而非错误。
+      (2) 卡片以「TypeList 与 VectorClass」的通称表述，实测 14 组同元素对中 13 组成立，
+          反例: RgbClass 对 TL 0x7e4e58 / VC 0x7e4e38，位置差 = 0/0/53/14/35/0/0（slot2、slot4 与通称值不符）。
+          若改为「除 RgbClass 外的 13 组」则 A6 可判 TRUE。
+
+## A7  => TRUE
+   0x7e18fc .?AVLogicClass@@       k=11  slots=['0x40cc20', '0x40ccd0', '0x40ce50', '0x40cc70', '0x40cf00', '0x40cca0', '0x40ccc0', '0x55baa0', '0x40cc00', '0x40cc10', '0x55b880']
+   0x7e5c54 .?AVCounterClass@@     k=7  slots=['0x49fce0', '0x477c30', '0x477c70', '0x49fb40', '0x477d50', '0x477d90', '0x477890']
+   0x7e6060 .?AVLayerClass@@       k=10  slots=['0x4aeb50', '0x40ccd0', '0x40ce50', '0x40cc70', '0x40cf00', '0x40cca0', '0x40ccc0', '0x5519b0', '0x40cc00', '0x40cc10']
+   LogicClass slot1..6 vs LayerClass slot1..6 全部相同 = True（6/6）
+   注：LogicClass 第 8/9/10/11 槽(0x55baa0/0x40cc00/0x40cc10/0x55b880) 与 LayerClass 第 8/9/10 槽(0x5519b0/0x40cc00/0x40cc10) 部分相同，但卡片只声明 slot1..6，成立
+
+## 摘要
+   A1 TRUE / A2 TRUE / A3 TRUE / A4 TRUE / A5 TRUE / A6 PARTIAL / A7 TRUE
+   建议主会话复算：A1（385 vs 409 的台账纠正，影响面最大）；A6（口径钉死为位置差 + 补 RgbClass 反例，或把断言收窄为 13 组）
+AUDIT DONE  需主会话复算: A1 A6

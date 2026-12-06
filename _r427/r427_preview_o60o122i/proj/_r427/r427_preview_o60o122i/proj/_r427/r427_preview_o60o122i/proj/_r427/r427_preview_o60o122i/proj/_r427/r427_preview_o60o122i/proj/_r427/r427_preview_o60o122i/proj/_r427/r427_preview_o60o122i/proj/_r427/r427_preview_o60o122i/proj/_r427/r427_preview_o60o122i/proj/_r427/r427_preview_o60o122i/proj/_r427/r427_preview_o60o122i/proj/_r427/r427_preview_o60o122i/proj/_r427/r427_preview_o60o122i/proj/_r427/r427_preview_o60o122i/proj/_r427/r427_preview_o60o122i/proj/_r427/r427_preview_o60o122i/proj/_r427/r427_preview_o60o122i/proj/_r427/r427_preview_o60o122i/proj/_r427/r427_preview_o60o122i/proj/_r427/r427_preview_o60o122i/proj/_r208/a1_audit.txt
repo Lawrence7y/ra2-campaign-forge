@@ -1,0 +1,358 @@
+# R208 A1 cross-family read-only audit | family=deepseek role=audit | provider=magpie-anthropic model=work/cn:deepseek-v4.1-flash
+# exe=ra2bench/gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+# .text sha256=bf9d56aea20a9e52432bbc152e8ff08d334712955e2689455770b8333779908e
+# imagebase=00400000 .text=[00401000,007e038d) len=4060045
+# secs: .text va=00001000 vs=003df38d raw=00001000 rs=003e0000 | .rdata va=003e1000 vs=00030074 raw=003e1000 rs=00031000 | .data va=00412000 vs=00367be4 raw=00412000 rs=0006c000 | .rsrc va=0077a000 vs=00018128 raw=0047e000 rs=00019000 | .detour va=00793000 vs=00002718 raw=00497000 rs=00003000
+
+## PASS1 lite sweep: 1392592 insn-starts, 17997 direct branch targets
+
+## A1  filter ' + 0xf2]' or ' + 0xf3]' across full .text
+   00408095  mov          byte ptr [esi + 0xf3], 0
+   004dc76d  mov          dl, byte ptr [eax + 0xf2]
+   005de397  mov          word ptr [esp + 0xf2], 0
+   0068e5d6  lea          eax, [edx + eax + 0xf2]
+   0068e68c  lea          eax, [edx + eax + 0xf2]
+   0068e739  lea          eax, [ecx + edx + 0xf2]
+   0068e861  lea          ecx, [ecx + edx + 0xf2]
+   006f07d9  mov          byte ptr [esi + 0xf2], bl
+   006f07df  mov          byte ptr [esi + 0xf3], bl
+   006f1371  mov          dl, byte ptr [esi + 0xf2]
+   006f138b  mov          byte ptr [esi + 0xf2], al
+   006f1391  mov          al, byte ptr [esi + 0xf3]
+   006f13ab  mov          byte ptr [esi + 0xf3], al
+   006f1756  mov          cl, byte ptr [esi + 0xf2]
+   006f176a  mov          dl, byte ptr [esi + 0xf3]
+   007bd6bb  mov          cl, byte ptr [esi + 0xf2]
+   007bd6c6  mov          dl, byte ptr [esi + 0xf3]
+   007bda4a  mov          cl, byte ptr [esi + 0xf2]
+   007bda55  mov          bl, byte ptr [esi + 0xf3]
+   007be67e  mov          cl, byte ptr [esi + 0xf2]
+   007be68f  mov          cl, byte ptr [esi + 0xf3]
+   007be6b8  mov          ch, byte ptr [esi + 0xf2]
+   007be6c3  mov          cl, byte ptr [esi + 0xf3]
+   007c3712  mov          al, byte ptr [ecx + 0xf2]
+   007c3720  mov          dl, byte ptr [ecx + 0xf3]
+   measured=25 unique=25 claimed=25 missing=[] extra=[]
+   VERDICT A1=TRUE
+
+## A2  0x408080
+   start=00408080 insns=11 range=[00408080,0040809e)
+     00408080  push             esi
+     00408081  mov              esi, ecx
+     00408083  push             0x50
+     00408085  push             edx
+     00408086  lea              eax, [esi + 0xa4]
+     0040808c  push             eax
+     0040808d  call             0x7c91d0
+     00408092  add              esp, 0xc
+     00408095  mov              byte ptr [esi + 0xf3], 0
+     0040809c  pop              esi
+     0040809d  ret              
+   insns=11 range=[00408080,0040809e) seq_match=True
+   VERDICT A2=TRUE
+
+## A3  0x6f06e0
+   insns=124 range=[006f06e0,006f08ec) last='ret 4'
+   alt(stop after 1st ret) insns=124 end=006f08ec
+   VERDICT A3=TRUE
+
+## A4
+   n=1 at ['0x6f07c3'] ; all op_str ending ', 9'=[('0x6f07c3', 'mov', 'dword ptr [esi + 0xec], 9')]
+   VERDICT A4=TRUE
+
+## A5
+   006f07d9  mov              byte ptr [esi + 0xf2], bl
+   006f07df  mov              byte ptr [esi + 0xf3], bl
+   ebx/bl writes in [0x6f06fd,0x6f07df]=[('0x6f06fd', 'xor', 'ebx, ebx')]
+   VERDICT A5=TRUE
+
+## A6
+   006f07fd  mov              dword ptr [esi], 0x7f47d0
+   006f0803  mov              dword ptr [esi + 4], 0x7f47b4
+   006f080a  mov              dword ptr [esi + 8], 0x7f47ac
+   006f0811  mov              dword ptr [esi + 0xc], 0x7f47a4
+   VERDICT A6=TRUE
+
+## A7
+   block=[0x006f070b,0x006f076b) 16 insns x 6B ; first=006f070b  mov              byte ptr [esi + 0xa4], bl
+   last =006f0765  mov              byte ptr [esi + 0xb3], bl ; next@0x6f076b=006f076b  mov              dword ptr [esi + 0xb4], 7
+   VERDICT A7=TRUE
+
+## A8/A9  RTTI chain (x86 COL = signature,offset,cdisp,pTD,pCHD ; name = TD+8)
+   0x7f47d0 col=0080bf10(.rdata) sig=0 mdisp=0 pdisp=0 pTD=00842d28 pCHD=0080bf00 name=.?AVTeamTypeClass@@
+   VERDICT A8=TRUE
+   0x007f47b4 col=0080bea0(.rdata) sig=0 mdisp=4 pdisp=0 pTD=00842d28 pCHD=0080bf00 name=.?AVTeamTypeClass@@
+   0x007f47ac col=0080be88(.rdata) sig=0 mdisp=8 pdisp=0 pTD=00842d28 pCHD=0080bf00 name=.?AVTeamTypeClass@@
+   0x007f47a4 col=0080be70(.rdata) sig=0 mdisp=12 pdisp=0 pTD=00842d28 pCHD=0080bf00 name=.?AVTeamTypeClass@@
+   mdisp_seq=[4, 8, 12]
+   VERDICT A9=TRUE
+
+## A10 0x6f1357
+   insns=141 range=[006f1357,006f1542)
+   push-str 006f1364 -> 00842dc4 'Group'
+   push-str 006f137a -> 00843008 'AvoidThreats'
+   push-str 006f1398 -> 00842ffc 'IonImmune'
+   push-str 006f13b2 -> 0081a7ec 'IsBaseDefense'
+   push-str 006f13c8 -> 00842fe4 'OnlyTargetHouseEnemy'
+   push-str 006f13e6 -> 00842fc8 'TransportsReturnOnUnload'
+   push-str 006f1400 -> 00842fac 'AreTeamMembersRecruitable'
+   push-str 006f1426 -> 00817244 'Waypoint'
+   push-str 006f1459 -> 00842f98 'TransportWaypoint'
+   push-str 006f148e -> 00817348 'Script'
+   push-str 006f14c1 -> 008172fc 'TaskForce'
+   non-string data-sec push imm=[('0x6f1489', '0x889f64'), ('0x6f14bc', '0x889f64')]
+   n_str=11 unique=11 contains={'AvoidThreats': True, 'IonImmune': True, 'IsBaseDefense': True, 'Script': True, 'TaskForce': True}
+   ref 006f1371 mov dl, byte ptr [esi + 0xf2]
+   ref 006f138b mov byte ptr [esi + 0xf2], al
+   ref 006f1391 mov al, byte ptr [esi + 0xf3]
+   ref 006f13ab mov byte ptr [esi + 0xf3], al
+   byte-writes to f2/f3=2 ; f2 writes=['0x6f138b']
+   VERDICT A10=TRUE
+
+## A11 0x6f1595
+   insns=225 range=[006f1595,006f1861)
+   n_str=33 unique=33
+   contains={'VeteranLevel': True, 'MindControlDecision': True, 'Annoyance': True, 'Recruiter': True}
+   ref 006f1756 mov cl, byte ptr [esi + 0xf2]
+   ref 006f176a mov dl, byte ptr [esi + 0xf3]
+   writes to f2/f3=0
+   VERDICT A11=TRUE
+
+## A12 0x7be670
+   insns=106 range=[007be670,007be82f) idiv/div=2 at ['0x7be685', '0x7be69f']
+   --- ctx 007be685 ---
+     007be673  xor              eax, eax
+     007be675  xor              ecx, ecx
+     007be677  mov              ax, word ptr [esi + 0xee]
+     007be67e  mov              cl, byte ptr [esi + 0xf2]
+     007be684  cdq              
+     007be685  idiv             ecx
+     007be687  xor              ecx, ecx
+     007be689  mov              dword ptr [esi + 0x6c4], eax
+     007be68f  mov              cl, byte ptr [esi + 0xf3]
+     007be695  xor              eax, eax
+     007be697  mov              ax, word ptr [esi + 0xf0]
+     007be69e  cdq              
+     007be69f  idiv             ecx
+   --- ctx 007be69f ---
+     007be689  mov              dword ptr [esi + 0x6c4], eax
+     007be68f  mov              cl, byte ptr [esi + 0xf3]
+     007be695  xor              eax, eax
+     007be697  mov              ax, word ptr [esi + 0xf0]
+     007be69e  cdq              
+     007be69f  idiv             ecx
+     007be6a1  mov              edx, dword ptr [esi + 0x6c4]
+     007be6a7  xor              ecx, ecx
+     007be6a9  imul             edx, eax
+     007be6ac  mov              dword ptr [esi + 0x6c8], eax
+     007be6b2  mov              dword ptr [esi + 0x6cc], edx
+     007be6b8  mov              ch, byte ptr [esi + 0xf2]
+     007be6be  mov              eax, 0x7bf220
+   nearest cl divisor-load before each idiv=[('0x7be67e', 'cl, byte ptr [esi + 0xf2]'), ('0x7be68f', 'cl, byte ptr [esi + 0xf3]')]
+   quotient/product stores={'dword ptr [esi + 0x6c4]': [('0x7be689', 'dword ptr [esi + 0x6c4], eax')], 'dword ptr [esi + 0x6c8]': [('0x7be6ac', 'dword ptr [esi + 0x6c8], eax')], 'dword ptr [esi + 0x6cc]': [('0x7be6b2', 'dword ptr [esi + 0x6cc], edx')]}
+   imul=[('0x7be6a9', 'edx, eax')]
+   VERDICT A12=TRUE
+
+## A13 0x7bd6b0
+   insns=709 range=[007bd6b0,007bdf72)
+     007bd6b0  xor              eax, eax
+     007bd6b2  xor              ecx, ecx
+     007bd6b4  mov              ax, word ptr [esi + 0xf8]
+     007bd6bb  mov              cl, byte ptr [esi + 0xf2]
+     007bd6c1  imul             eax, ecx
+     007bd6c4  xor              edx, edx
+     007bd6c6  mov              dl, byte ptr [esi + 0xf3]
+     007bd6cc  imul             eax, edx
+     007bd6cf  add              eax, 4
+     007bd6d2  and              al, 0xfc
+     007bd6d4  mov              dword ptr [esi + 0x774], eax
+     007bd6da  mov              cl, byte ptr [esi + 0x108]
+   checks={'mov_ax_f8': True, 'imul_pair': ['eax, ecx', 'eax, edx'], 'add_eax_4': True, 'and_al_fc': True, 'store774': [('0x7bd6d4', 'dword ptr [esi + 0x774], eax')]}
+   VERDICT A13=TRUE
+
+## A14 0x7c3710
+   start=007c3710 insns=13 range=[007c3710,007c373c)
+     007c3710  xor              eax, eax
+     007c3712  mov              al, byte ptr [ecx + 0xf2]
+     007c3718  mov              dword ptr [edx], eax
+     007c371a  mov              eax, dword ptr [esp + 4]
+     007c371e  xor              edx, edx
+     007c3720  mov              dl, byte ptr [ecx + 0xf3]
+     007c3726  mov              dword ptr [eax], edx
+     007c3728  mov              eax, dword ptr [esp + 8]
+     007c372c  xor              edx, edx
+     007c372e  mov              dl, byte ptr [ecx + 0x108]
+     007c3734  mov              dword ptr [eax], edx
+     007c3736  or               eax, 0xffffffff
+     007c3739  ret              8
+   VERDICT A14=TRUE
+
+## N1  same filter, start=0x408096
+     00408096  xchg             bl, dh
+     00408098  add              byte ptr [eax], al
+     0040809a  add              byte ptr [eax], al
+     0040809c  pop              esi
+     0040809d  ret              
+   0x408096 full-.text insn-start=False inside body(0x408080)=False body-insns=5 filter-hits=0
+   N1=True
+
+## N2  filter ' + 0xf99]' hits=0 -> N2=True
+
+## N3  RTTI(0x12345678) -> ERR vt-4 not mapped (0x12345674)
+   N3=True
+
+## MAP  COL / vftables / slots
+   COL=1216 vftables=1214 slots=6692
+
+## Q1  callers of 0x408080
+   === call 0072073e : 0072073e  call             0x408080
+      enclosing fn [00720590,00720769) insns=156 is_vftable_slot=False
+      vftable installs in enclosing fn=[]
+      CLASS(nearest vftable slot fn <= start) .?AVTextButtonClass@@ vt=007f55dc slot#0 mdisp=0 (fn 00720210)
+   === call 00752311 : 00752311  call             0x408080
+      enclosing fn [00752290,0075233e) insns=39 is_vftable_slot=False
+      vftable installs in enclosing fn=[]
+      CLASS(nearest vftable slot fn <= start) .?AV?$DynamicVectorClass@PAVVocClass@@@@ vt=007f68ac slot#0 mdisp=0 (fn 00751be0)
+   === call 00752afc : NA
+      enclosing fn [00752ad0,00752b33) insns=24 is_vftable_slot=False
+      vftable installs in enclosing fn=[]
+      CLASS(nearest vftable slot fn <= start) .?AV?$DynamicVectorClass@PAVVocClass@@@@ vt=007f68ac slot#0 mdisp=0 (fn 00751be0)
+
+## Q2  callers of 0x6f06e0
+   === call 006c2551 : 006c2551  call             0x6f06e0
+      enclosing fn [006c2510,006c2587) insns=49 is_vftable_slot=True
+      vftable installs in enclosing fn=[]
+      CLASS(slot) .?AV?$TClassFactory@VTeamTypeClass@@@@ vt=007f3ac8 slot#3 mdisp=0
+   === call 006f198a : NA
+      enclosing fn [006f1920,006f19a3) insns=52 is_vftable_slot=False
+      vftable installs in enclosing fn=[]
+      CLASS(nearest vftable slot fn <= start) .?AVTeamTypeClass@@ vt=007f47d0 slot#26 mdisp=0 (fn 006f1550)
+   === call 006f1a70 : 006f1a70  call             0x6f06e0
+      enclosing fn [006f19b0,006f1aa9) insns=87 is_vftable_slot=False
+      vftable installs in enclosing fn=[]
+      CLASS(nearest vftable slot fn <= start) .?AVTeamTypeClass@@ vt=007f47d0 slot#26 mdisp=0 (fn 006f1550)
+
+## Q3  slot counts (longest consecutive .text dword prefix)
+   0x007f47d0 slots=27 first8=['0x00410260', '0x00410300', '0x00410310', '0x006f1c40', '0x00410450', '0x006f1bb0', '0x006f1b90', '0x004103e0'] class=.?AVTeamTypeClass@@
+   0x007f47b4 slots=6 first8=['0x004105e0', '0x004105f0', '0x00410600', '0x00410210', '0x00410220', '0x00410230'] class=.?AVTeamTypeClass@@
+   0x007f47ac slots=1 first8=['0x00410580'] class=.?AVTeamTypeClass@@
+   0x007f47a4 slots=1 first8=['0x00410590'] class=.?AVTeamTypeClass@@
+
+## VERDICT SUMMARY
+   VERDICT A1=TRUE
+   VERDICT A2=TRUE
+   VERDICT A3=TRUE
+   VERDICT A4=TRUE
+   VERDICT A5=TRUE
+   VERDICT A6=TRUE
+   VERDICT A7=TRUE
+   VERDICT A8=TRUE
+   VERDICT A9=TRUE
+   VERDICT A10=TRUE
+   VERDICT A11=TRUE
+   VERDICT A12=TRUE
+   VERDICT A13=TRUE
+   VERDICT A14=TRUE
+## SUMMARY STRING: A1=T A2=T A3=T A4=T A5=T A6=T A7=T A8=T A9=T A10=T A11=T A12=T A13=T A14=T
+## CONTROLS N1=True N2=True N3=True
+AUDIT_DONE
+## APPENDIX 1  Q1/Q2 owner resolution (strict containment: start < call < end)
+   call 0072073e (Q1 caller of 0x408080)  insn='call 0x408080'
+      enclosing fn [007206ef,00720769) insns=37 is_vftable_slot=False
+      data-sec dwords == fn start = 0 []
+      nearest vftable-slot fn <= owner start: 00720210 (vt=007f55dc #0) CLASS=.?AVTextButtonClass@@ delta=1247
+      head: 007206ef mov ecx, dword ptr [esp + 0x3c] ; 007206f3 push ecx ; 007206f4 mov ecx, ebp ; 007206f6 call 0x720480
+   call 00752311 (Q1 caller of 0x408080)  insn='call 0x408080'
+      enclosing fn [00752290,0075233e) insns=39 is_vftable_slot=False
+      data-sec dwords == fn start = 0 []
+      nearest vftable-slot fn <= owner start: 00751be0 (vt=007f68ac #0) CLASS=.?AV?$DynamicVectorClass@PAVVocClass@@@@ delta=1712
+      head: 00752290 push esi ; 00752291 mov dword ptr [0xb1d3d8], 0 ; 0075229b mov dword ptr [0xb1d428], 0 ; 007522a5 mov esi, 0xb1d450
+   call 00752afc (Q1 caller of 0x408080)  insn='call 0x408080'
+      enclosing fn [00752ad0,00752b33) insns=24 is_vftable_slot=False
+      data-sec dwords == fn start = 0 []
+      nearest vftable-slot fn <= owner start: 00751be0 (vt=007f68ac #0) CLASS=.?AV?$DynamicVectorClass@PAVVocClass@@@@ delta=3824
+      head: 00752ad0 mov eax, dword ptr [0xb1d4d8] ; 00752ad5 test eax, eax ; 00752ad7 jne 0x752af5 ; 00752ad9 push eax
+   call 006c2551 (Q2 caller of 0x6f06e0)  insn='call 0x6f06e0'
+      enclosing fn [006c2510,006c2587) insns=49 is_vftable_slot=True
+      data-sec dwords == fn start = 1 ['0x7f3ad4']
+      CLASS(slot)=.?AV?$TClassFactory@VTeamTypeClass@@@@ (vt=007f3ac8 #3)
+      nearest vftable-slot fn <= owner start: 006c2510 (vt=007f3ac8 #3) CLASS=.?AV?$TClassFactory@VTeamTypeClass@@@@ delta=0
+      head: 006c2510 push esi ; 006c2511 push edi ; 006c2512 mov edi, dword ptr [esp + 0x18] ; 006c2516 test edi, edi
+   call 006f198a (Q2 caller of 0x6f06e0)  insn='call 0x6f06e0'
+      enclosing fn [006f1920,006f19a3) insns=52 is_vftable_slot=False
+      data-sec dwords == fn start = 0 []
+      nearest vftable-slot fn <= owner start: 006f1550 (vt=007f47d0 #26) CLASS=.?AVTeamTypeClass@@ delta=976
+      head: 006f1920 push esi ; 006f1921 push edi ; 006f1922 mov edi, ecx ; 006f1924 push edi
+   call 006f1a70 (Q2 caller of 0x6f06e0)  insn='call 0x6f06e0'
+      enclosing fn [006f19b0,006f1aa9) insns=87 is_vftable_slot=False
+      data-sec dwords == fn start = 0 []
+      nearest vftable-slot fn <= owner start: 006f1550 (vt=007f47d0 #26) CLASS=.?AVTeamTypeClass@@ delta=1120
+      head: 006f19b0 sub esp, 0x24 ; 006f19b3 push ebx ; 006f19b4 push ebp ; 006f19b5 push edi
+
+## APPENDIX 2  0x7f47d0 full slot list (27 slots, class .?AVTeamTypeClass@@)
+   [ 0] 00410260 sec=.text
+   [ 1] 00410300 sec=.text
+   [ 2] 00410310 sec=.text
+   [ 3] 006f1c40 sec=.text
+   [ 4] 00410450 sec=.text
+   [ 5] 006f1bb0 sec=.text
+   [ 6] 006f1b90 sec=.text
+   [ 7] 004103e0 sec=.text
+   [ 8] 006f20d0 sec=.text
+   [ 9] 00410470 sec=.text
+   [10] 006f1030 sec=.text
+   [11] 006f20a0 sec=.text
+   [12] 006f20b0 sec=.text
+   [13] 006f1c80 sec=.text
+   [14] 00410490 sec=.text
+   [15] 004104a0 sec=.text
+   [16] 006f20c0 sec=.text
+   [17] 00410440 sec=.text
+   [18] 004104c0 sec=.text
+   [19] 004104f0 sec=.text
+   [20] 00410520 sec=.text
+   [21] 00410530 sec=.text
+   [22] 00410540 sec=.text
+   [23] 00410570 sec=.text
+   [24] 00410c20 sec=.text
+   [25] 006f1090 sec=.text
+   [26] 006f1550 sec=.text
+   membership: 0x6f1550=True 0x6f1920=False 0x6f19b0=False 0x6f1a70=False
+
+## APPENDIX 3  minimal recompute commands (self-contained, write nothing)
+# V1 A1 25-hit set:
+cd /home/t628/projects/ra2-campaign-forge && python3 -c "
+import sys;sys.path.insert(0,'_r227')
+from lib_pe import DATA,f2o,TEXT_VA0,TEXT_VA1
+from capstone import *
+tb=bytes(DATA[f2o(TEXT_VA0):f2o(TEXT_VA0)+(TEXT_VA1-TEXT_VA0)])
+h=[(a,m,o) for a,s,m,o in Cs(CS_ARCH_X86,CS_MODE_32).disasm_lite(tb,TEXT_VA0) if ' + 0xf2]' in o or ' + 0xf3]' in o]
+print(len(h),' '.join('%08x'%a for a,m,o in h))"
+# V2 A2/A3/A14 body shape + end address:
+cd /home/t628/projects/ra2-campaign-forge && python3 -c "
+import sys;sys.path.insert(0,'_r227')
+from lib_pe import DATA,f2o
+from capstone import *
+for v,n in ((0x408080,11),(0x6f06e0,124),(0x7c3710,13)):
+    ins=list(Cs(CS_ARCH_X86,CS_MODE_32).disasm(bytes(DATA[f2o(v):f2o(v)+0x10000]),v))[:n]
+    print('%08x n=%d end=%08x last=%s %s'%(v,len(ins),ins[-1].address+ins[-1].size,ins[-1].mnemonic,ins[-1].op_str))
+    print('   '+' ; '.join(i.mnemonic+' '+i.op_str for i in ins))"
+# V3 A8/A9 RTTI (vt-4 -> COL; mdisp=COL+4; name at *(COL+12)+8):
+cd /home/t628/projects/ra2-campaign-forge && python3 -c "
+import sys,struct;sys.path.insert(0,'_r227')
+from lib_pe import DATA,f2o
+d=lambda v:struct.unpack_from('<I',DATA,f2o(v))[0]
+for vt in (0x7f47d0,0x7f47b4,0x7f47ac,0x7f47a4):
+    c=d(vt-4);td=d(c+12);n=DATA.find(b'\0',f2o(td)+8)
+    print('%08x col=%08x mdisp=%d pTD=%08x name=%s'%(vt,c,struct.unpack('<i',struct.pack('<I',d(c+4)))[0],td,DATA[f2o(td)+8:n].decode()))"
+# V4 Q3 slot counts (longest consecutive .text dword prefix):
+cd /home/t628/projects/ra2-campaign-forge && python3 -c "
+import sys,struct;sys.path.insert(0,'_r227')
+from lib_pe import DATA,f2o,TEXT_VA0,TEXT_VA1
+d=lambda v:struct.unpack_from('<I',DATA,f2o(v))[0]
+for vt in (0x7f47d0,0x7f47b4,0x7f47ac,0x7f47a4):
+    k=0
+    while TEXT_VA0<=d(vt+4*k)<TEXT_VA1:k+=1
+    print('%08x slots=%d'%(vt,k))"
+
+END_OF_AUDIT

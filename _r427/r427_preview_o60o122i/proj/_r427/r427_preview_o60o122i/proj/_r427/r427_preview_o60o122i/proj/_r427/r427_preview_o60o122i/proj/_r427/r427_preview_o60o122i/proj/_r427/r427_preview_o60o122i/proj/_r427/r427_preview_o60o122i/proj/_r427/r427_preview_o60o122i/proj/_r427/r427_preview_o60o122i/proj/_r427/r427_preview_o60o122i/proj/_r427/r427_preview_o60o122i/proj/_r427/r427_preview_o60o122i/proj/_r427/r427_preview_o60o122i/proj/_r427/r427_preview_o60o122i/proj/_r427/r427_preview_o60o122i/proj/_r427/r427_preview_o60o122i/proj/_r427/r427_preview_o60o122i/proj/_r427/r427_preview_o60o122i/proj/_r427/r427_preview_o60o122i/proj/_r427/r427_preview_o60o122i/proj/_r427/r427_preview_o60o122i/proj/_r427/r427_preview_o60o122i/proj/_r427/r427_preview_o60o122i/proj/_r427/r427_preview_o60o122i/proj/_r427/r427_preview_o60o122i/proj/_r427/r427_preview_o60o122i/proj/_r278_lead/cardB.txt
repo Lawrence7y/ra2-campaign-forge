@@ -1,0 +1,48 @@
+=== T1: loop nesting, bounds, byte chains ===
+PASS T1 outer: 0x6a8241 mov edx,[0x886f9c] 
+PASS T1 outer: 0x6a8249 mov esi,[0xb0b4f8] 
+PASS T1 outer: 0x6a824f sub edx,esi 
+PASS T1 outer: adj = 0x12 if [0xa8b230]+0x34b8 != 0 else 0x1a 
+PASS T1 outer: 0x6a8251 sub edx,eax(adj) 
+PASS T1 outer: 0x6a8253/0x6a8258 + [0x886f94] - 7 
+PASS T1 outer: 0x6a825c..0x6a826b signed /100 (magic 0x51eb851f, sar 4, sign corr) 
+PASS T1 outer: ebx=N drives test/jle 0x6a8277 -> 0x6a8327 
+PASS T1 outer increment: [esp+0x14]++ cmp ebx jl 0x6a827f 
+PASS T1 inner: esi from 0, inc, cmp esi,2, jl 0x6a8284 (inner bound = 2) 
+PASS T1 caller: 4 records ebp=0..3, call 0x6a8220 at 0x6a552c 
+=== T2: element count formula and stride ===
+PASS T2 edi=2*outer (0x6a8281 lea edi,[eax+eax]) 
+PASS T2 stride: index = 2*outer*30 + inner; byte = idx*0x38 + 0xb07e80 
+PASS T2 algebra: outer step = 112 bytes (2*0x38), record offset = 3360 bytes 
+PASS T2 count N=0 2*N=0 expected 0
+PASS T2 count N=1 2*N=2 expected 2
+PASS T2 count N=2 2*N=4 expected 4
+=== T3: capacity upper bound and global constraints ===
+PASS T3 0xb0b4f8 writer A: 0x6a50d6 a3f8b4b000 
+PASS T3 0xb0b4f8 writer B: 0x6a5118 a3f8b4b000 
+PASS T3 0xb0b4f8 expr A = [0x886f94]+8+0x1f+0x1e = [0x886f94]+0x45 
+PASS T3 0xb0b4f8 expr B = [0x886f94]+7+0x20+0x1e = [0x886f94]+0x45 
+PASS T3 0xb0b500 = 0x32 (site 0x6a51f5 c70500b5b00032000000) 
+PASS T3 0xb0b500 0x6a51f5 immediate 0x32 confirmed 
+PASS T3 0x886f9c writers: 0x40da91, 0x6a518e, 0x6a51d7 ['40da91', '6a518e', '6a51d7']
+PASS T3 capacity 0x3480/0x38 = 240 elements 
+PASS T3 boundary check at 0x6abfb8: esi += 0xd20, cmp 0xb0b300, jl 
+PASS T3 0xd20 = 60*0x38 (one 60-row block) 
+PASS T3 N <= 133 (adj=0x12 worst case) Nmax=133
+PASS T3 4 records x 2N upper = 1064 (>240 capacity) total=1064
+PASS T3 boundary cap: 0x3480/0xd20 = 4 blocks x 60 rows = 240 elements 
+PASS T3 4 records x 60 = 240 = exact table capacity 
+T3 CONCLUSION: theoretical N from globals can reach ~133, but the 0x6abfb8 boundary
+  checker (esi += 0xd20 = 60*0x38, cmp 0xb0b300, jl) caps each record at 60 elements.
+  With 4 records the table is filled exactly to 240/240 when all 60 rows visible.
+  The "4 rows x visible rows" candidate is CONSISTENT with the boundary logic.
+=== T4: cross-checks ===
+PASS T4a b07e80 total hits = 27 actual=27
+PASS T4a mov-immediate sites = 2 ['6a4dc3', '6abf44']
+PASS T4a lea base-add sites = 25 actual=25
+PASS T4a distribution exhaustive 
+PASS T4b b0b300 sites = 3 ['6a4bd2', '6a4e26', '6abfb8']
+PASS T4b b0b2c8 sites = 0 
+PASS T4b upper-bound compare site present (0x6abfb8) 
+
+PASS=38 FAIL=0

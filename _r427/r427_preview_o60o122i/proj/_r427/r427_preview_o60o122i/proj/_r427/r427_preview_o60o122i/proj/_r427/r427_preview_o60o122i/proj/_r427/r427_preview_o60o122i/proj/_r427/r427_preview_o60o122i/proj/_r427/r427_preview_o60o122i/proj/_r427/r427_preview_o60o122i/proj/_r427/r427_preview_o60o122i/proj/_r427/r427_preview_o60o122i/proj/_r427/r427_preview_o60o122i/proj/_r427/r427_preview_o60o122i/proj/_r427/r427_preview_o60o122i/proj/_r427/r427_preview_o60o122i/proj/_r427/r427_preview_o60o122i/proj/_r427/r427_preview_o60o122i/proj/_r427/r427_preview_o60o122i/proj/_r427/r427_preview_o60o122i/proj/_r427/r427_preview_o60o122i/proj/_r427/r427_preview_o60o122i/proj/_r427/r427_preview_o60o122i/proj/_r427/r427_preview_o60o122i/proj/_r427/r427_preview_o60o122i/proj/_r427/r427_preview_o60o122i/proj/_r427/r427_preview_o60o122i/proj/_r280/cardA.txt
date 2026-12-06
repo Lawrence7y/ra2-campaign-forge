@@ -1,0 +1,277 @@
+R280-A 执行卡取证结果（纯静态，未运行 gamemd.exe）
+生成脚本: _r280/cardA.py
+调度卡 sha256: 346f8a021a5de4d3e603ea48f1adf291cb4f7765ba0a26ea1e0807b522ee1280
+symbols.json sha256: 4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+gamemd.exe sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+image_base=0x400000; .text raw span=[0x401000,0x7e1000)
+主表: dword[0x7e22a4] x 341; 槽 0 起址; 次视图 dword[0x7e2250] x 9
+次视图 9 槽实测: 0x41c670 0x41c680 0x41c690 0x41b6a0 0x41b760 0x41b7d0 0x41b7f0 0x41b840 0x41b860
+thunk 目标 0x414290/0x4142f0/0x414300 首 16 字节（核验非同实现）:
+  0x414290: 53 8b 5c 24 08 55 8b 6c 24 14 56 8b 74 24 14 55
+  0x4142f0: 8b 44 24 04 50 e8 06 c0 ff ff c2 04 00 90 90 90
+  0x414300: 8b 44 24 04 50 e8 06 c0 ff ff c2 04 00 90 90 90
+
+【判据】标签 FULL(d) 表示寄存器 = 完整对象基址 + d。
+  入口 this（ret 4, stdcall 的第 1 参数）按卡片背景是 IFlyControl 子对象 = 完整对象 + 0x6c0(1728)，
+  故初始标签 FULL(1728)。lea reg,[base+disp] / add / sub 按 disp 更新 d；
+  [FULL(d)+disp] 的字段访问偏移 = d+disp。lea reg,[this-0x6c0] 得 d=1728-1728=0，
+  之后 [reg+x] 即完整对象偏移 x；形如 [this-0x5a8] 的合并位移换算为 1728-1448=280=0x118；
+  [this-0x320] 换算为 1728-800=928=0x3a0；[this+4] 换算为 1728+4=1732=0x6c4。
+  [FULL(0)] 取出的值标 VPTR，随后 [VPTR+disp] 视作主表槽 disp/4 并回读槽目标。
+  栈访问（esp/ebp 基址）不列入对象字段表；非 FULL/VPTR 基址单列为「无法归属」。
+  已知起址集合 = symbols.json 中全部 vfuncs 且落在 .text 内：6499 个。
+
+=== 1. 六函数完整反汇编（disasm_lite, detail=False）===
+--- 0x41b6a0 ---
+start=0x41b6a0 end=0x41b751 byte_len=177(0xb1) insn_count=59 this_reg=ebx
+bytes=53 8b 5c 24 08 56 57 8b 43 04 8a 88 fc 0d 00 00 84 c9 74 5f 8b 83 58 fa ff ff 85 c0 75 55 8d b3 40 f9 ff ff 8b ce e8 65 f7 23 00 84 c0 74 44 6a 00 8b ce e8 68 f6 23 00 8b 16 8b ce 8b f8 ff 92 84 01 00 00 83 f8 07 75 2a 85 ff 74 26 8b 07 8b cf ff 50 2c 83 f8 06 75 1a 8b bf 20 05 00 00 8a 87 a9 16 00 00 84 c0 75 48 8a 87 cb 16 00 00 84 c0 75 3e 8d 8b 40 f9 ff ff e8 12 f7 23 00 84 c0 74 0d 8b 4b 04 8a 81 fc 0d 00 00 84 c0 75 17 8b 83 58 fa ff ff 85 c0 74 18 8b 53 04 8a 82 fc 0d 00 00 84 c0 74 0b 5f 5e b8 64 00 00 00 5b c2 04 00
+  0041b6a0   1  push     ebx
+  0041b6a1   4  mov      ebx, dword ptr [esp + 8]
+  0041b6a5   1  push     esi
+  0041b6a6   1  push     edi
+  0041b6a7   3  mov      eax, dword ptr [ebx + 4]
+  0041b6aa   6  mov      cl, byte ptr [eax + 0xdfc]
+  0041b6b0   2  test     cl, cl
+  0041b6b2   2  je       0x41b713
+  0041b6b4   6  mov      eax, dword ptr [ebx - 0x5a8]
+  0041b6ba   2  test     eax, eax
+  0041b6bc   2  jne      0x41b713
+  0041b6be   6  lea      esi, [ebx - 0x6c0]
+  0041b6c4   2  mov      ecx, esi
+  0041b6c6   5  call     0x65ae30
+  0041b6cb   2  test     al, al
+  0041b6cd   2  je       0x41b713
+  0041b6cf   2  push     0
+  0041b6d1   2  mov      ecx, esi
+  0041b6d3   5  call     0x65ad40
+  0041b6d8   2  mov      edx, dword ptr [esi]
+  0041b6da   2  mov      ecx, esi
+  0041b6dc   2  mov      edi, eax
+  0041b6de   6  call     dword ptr [edx + 0x184]
+  0041b6e4   3  cmp      eax, 7
+  0041b6e7   2  jne      0x41b713
+  0041b6e9   2  test     edi, edi
+  0041b6eb   2  je       0x41b713
+  0041b6ed   2  mov      eax, dword ptr [edi]
+  0041b6ef   2  mov      ecx, edi
+  0041b6f1   3  call     dword ptr [eax + 0x2c]
+  0041b6f4   3  cmp      eax, 6
+  0041b6f7   2  jne      0x41b713
+  0041b6f9   6  mov      edi, dword ptr [edi + 0x520]
+  0041b6ff   6  mov      al, byte ptr [edi + 0x16a9]
+  0041b705   2  test     al, al
+  0041b707   2  jne      0x41b751
+  0041b709   6  mov      al, byte ptr [edi + 0x16cb]
+  0041b70f   2  test     al, al
+  0041b711   2  jne      0x41b751
+  0041b713   6  lea      ecx, [ebx - 0x6c0]
+  0041b719   5  call     0x65ae30
+  0041b71e   2  test     al, al
+  0041b720   2  je       0x41b72f
+  0041b722   3  mov      ecx, dword ptr [ebx + 4]
+  0041b725   6  mov      al, byte ptr [ecx + 0xdfc]
+  0041b72b   2  test     al, al
+  0041b72d   2  jne      0x41b746
+  0041b72f   6  mov      eax, dword ptr [ebx - 0x5a8]
+  0041b735   2  test     eax, eax
+  0041b737   2  je       0x41b751
+  0041b739   3  mov      edx, dword ptr [ebx + 4]
+  0041b73c   6  mov      al, byte ptr [edx + 0xdfc]
+  0041b742   2  test     al, al
+  0041b744   2  je       0x41b751
+  0041b746   1  pop      edi
+  0041b747   1  pop      esi
+  0041b748   5  mov      eax, 0x64
+  0041b74d   1  pop      ebx
+  0041b74e   3  ret      4
+
+--- 0x41b760 ---
+start=0x41b760 end=0x41b7b7 byte_len=87(0x57) insn_count=30 this_reg=edi
+bytes=56 57 8b 7c 24 0c 8d b7 40 f9 ff ff 8b ce e8 bd f6 23 00 84 c0 74 16 6a 00 8b ce e8 c0 f5 23 00 8d 4c 24 0c 51 8d 88 88 03 00 00 eb 15 8b 87 58 fa ff ff 85 c0 74 20 8d 54 24 0c 8d 8f e0 fc ff ff 52 e8 29 dc 0a 00 8b 00 5f c1 e8 0c 40 5e d1 e8 83 e0 07 c2 04 00
+  0041b760   1  push     esi
+  0041b761   1  push     edi
+  0041b762   4  mov      edi, dword ptr [esp + 0xc]
+  0041b766   6  lea      esi, [edi - 0x6c0]
+  0041b76c   2  mov      ecx, esi
+  0041b76e   5  call     0x65ae30
+  0041b773   2  test     al, al
+  0041b775   2  je       0x41b78d
+  0041b777   2  push     0
+  0041b779   2  mov      ecx, esi
+  0041b77b   5  call     0x65ad40
+  0041b780   4  lea      ecx, [esp + 0xc]
+  0041b784   1  push     ecx
+  0041b785   6  lea      ecx, [eax + 0x388]
+  0041b78b   2  jmp      0x41b7a2
+  0041b78d   6  mov      eax, dword ptr [edi - 0x5a8]
+  0041b793   2  test     eax, eax
+  0041b795   2  je       0x41b7b7
+  0041b797   4  lea      edx, [esp + 0xc]
+  0041b79b   6  lea      ecx, [edi - 0x320]
+  0041b7a1   1  push     edx
+  0041b7a2   5  call     0x4c93d0
+  0041b7a7   2  mov      eax, dword ptr [eax]
+  0041b7a9   1  pop      edi
+  0041b7aa   3  shr      eax, 0xc
+  0041b7ad   1  inc      eax
+  0041b7ae   1  pop      esi
+  0041b7af   2  shr      eax, 1
+  0041b7b1   3  and      eax, 7
+  0041b7b4   3  ret      4
+
+--- 0x41b7d0 ---
+start=0x41b7d0 end=0x41b7e7 byte_len=23(0x17) insn_count=6 this_reg=eax
+bytes=8b 44 24 04 8b 88 58 fa ff ff 85 c9 0f 95 c0 25 ff 00 00 00 c2 04 00
+  0041b7d0   4  mov      eax, dword ptr [esp + 4]
+  0041b7d4   6  mov      ecx, dword ptr [eax - 0x5a8]
+  0041b7da   2  test     ecx, ecx
+  0041b7dc   3  setne    al
+  0041b7df   5  and      eax, 0xff
+  0041b7e4   3  ret      4
+
+--- 0x41b7f0 ---
+start=0x41b7f0 end=0x41b80f byte_len=31(0x1f) insn_count=8 this_reg=eax
+bytes=8b 44 24 04 6a 00 8b 90 40 f9 ff ff 8d 88 40 f9 ff ff ff 92 f8 03 00 00 85 c0 75 03 c2 04 00
+  0041b7f0   4  mov      eax, dword ptr [esp + 4]
+  0041b7f4   2  push     0
+  0041b7f6   6  mov      edx, dword ptr [eax - 0x6c0]
+  0041b7fc   6  lea      ecx, [eax - 0x6c0]
+  0041b802   6  call     dword ptr [edx + 0x3f8]
+  0041b808   2  test     eax, eax
+  0041b80a   2  jne      0x41b80f
+  0041b80c   3  ret      4
+
+--- 0x41b840 ---
+start=0x41b840 end=0x41b857 byte_len=23(0x17) insn_count=7 this_reg=eax
+bytes=8b 44 24 04 8b 48 04 33 c0 8a 91 0e 0e 00 00 84 d2 0f 95 c0 c2 04 00
+  0041b840   4  mov      eax, dword ptr [esp + 4]
+  0041b844   3  mov      ecx, dword ptr [eax + 4]
+  0041b847   2  xor      eax, eax
+  0041b849   6  mov      dl, byte ptr [ecx + 0xe0e]
+  0041b84f   2  test     dl, dl
+  0041b851   3  setne    al
+  0041b854   3  ret      4
+
+--- 0x41b860 ---
+start=0x41b860 end=0x41b86c byte_len=12(0xc) insn_count=4 this_reg=ecx
+bytes=8b 4c 24 04 33 c0 8a 41 12 c2 04 00
+  0041b860   4  mov      ecx, dword ptr [esp + 4]
+  0041b864   2  xor      eax, eax
+  0041b866   3  mov      al, byte ptr [ecx + 0x12]
+  0041b869   3  ret      4
+
+=== 2. 相对完整对象基址的字段访问偏移表 ===
+--- 0x41b6a0 ---
+  重定位 0041b6be: esi, [ebx - 0x6c0] | base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  重定位 0041b713: ecx, [ebx - 0x6c0] | base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b6a7 mov    eax, dword ptr [ebx + 4]           -> 完整对象 +0x6c4 (1732) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=+0x4 -> base+disp=1732
+  0041b6b4 mov    eax, dword ptr [ebx - 0x5a8]       -> 完整对象 +0x118 (280) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x5a8 -> base+disp=280
+  0041b6be lea    esi, [ebx - 0x6c0]                 -> 完整对象 +0x0 (0) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b6d8 mov    edx, dword ptr [esi]               -> 完整对象 +0x0 (0) ; base=lea from ebx-0x6c0 (--1728) (delta=0) disp=+0x0 -> base+disp=0
+  0041b713 lea    ecx, [ebx - 0x6c0]                 -> 完整对象 +0x0 (0) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b722 mov    ecx, dword ptr [ebx + 4]           -> 完整对象 +0x6c4 (1732) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=+0x4 -> base+disp=1732
+  0041b72f mov    eax, dword ptr [ebx - 0x5a8]       -> 完整对象 +0x118 (280) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x5a8 -> base+disp=280
+  0041b739 mov    edx, dword ptr [ebx + 4]           -> 完整对象 +0x6c4 (1732) ; base=this@[esp+8]=IFlyControl=1728+0x6c0 (delta=1728) disp=+0x4 -> base+disp=1732
+  无法归属的访问 8 条:
+    0041b6aa mov    cl, byte ptr [eax + 0xdfc]         | 基址 reg=eax 来源=load eax, dword ptr [ebx + 4]，无法归属
+    0041b6ed mov    eax, dword ptr [edi]               | 基址 reg=edi 来源=call 返回值，无法归属
+    0041b6f1 call   dword ptr [eax + 0x2c]             | 基址 reg=eax 来源=load eax, dword ptr [edi]，无法归属
+    0041b6f9 mov    edi, dword ptr [edi + 0x520]       | 基址 reg=edi 来源=call 返回值，无法归属
+    0041b6ff mov    al, byte ptr [edi + 0x16a9]        | 基址 reg=edi 来源=load edi, dword ptr [edi + 0x520]，无法归属
+    0041b709 mov    al, byte ptr [edi + 0x16cb]        | 基址 reg=edi 来源=load edi, dword ptr [edi + 0x520]，无法归属
+    0041b725 mov    al, byte ptr [ecx + 0xdfc]         | 基址 reg=ecx 来源=load ecx, dword ptr [ebx + 4]，无法归属
+    0041b73c mov    al, byte ptr [edx + 0xdfc]         | 基址 reg=edx 来源=load edx, dword ptr [ebx + 4]，无法归属
+
+--- 0x41b760 ---
+  重定位 0041b766: esi, [edi - 0x6c0] | base=this@[esp+12]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b766 lea    esi, [edi - 0x6c0]                 -> 完整对象 +0x0 (0) ; base=this@[esp+12]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b78d mov    eax, dword ptr [edi - 0x5a8]       -> 完整对象 +0x118 (280) ; base=this@[esp+12]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x5a8 -> base+disp=280
+  0041b79b lea    ecx, [edi - 0x320]                 -> 完整对象 +0x3a0 (928) ; base=this@[esp+12]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x320 -> base+disp=928
+  无法归属的访问 2 条:
+    0041b785 lea    ecx, [eax + 0x388]                 | 基址 reg=eax 来源=call 返回值，无法归属
+    0041b7a7 mov    eax, dword ptr [eax]               | 基址 reg=eax 来源=call 返回值，无法归属
+
+--- 0x41b7d0 ---
+  0041b7d4 mov    ecx, dword ptr [eax - 0x5a8]       -> 完整对象 +0x118 (280) ; base=this@[esp+4]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x5a8 -> base+disp=280
+  无法归属的访问 0 条
+
+--- 0x41b7f0 ---
+  重定位 0041b7fc: ecx, [eax - 0x6c0] | base=this@[esp+4]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b7f6 mov    edx, dword ptr [eax - 0x6c0]       -> 完整对象 +0x0 (0) ; base=this@[esp+4]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  0041b7fc lea    ecx, [eax - 0x6c0]                 -> 完整对象 +0x0 (0) ; base=this@[esp+4]=IFlyControl=1728+0x6c0 (delta=1728) disp=-0x6c0 -> base+disp=0
+  无法归属的访问 0 条
+
+--- 0x41b840 ---
+  0041b844 mov    ecx, dword ptr [eax + 4]           -> 完整对象 +0x6c4 (1732) ; base=this@[esp+4]=IFlyControl=1728+0x6c0 (delta=1728) disp=+0x4 -> base+disp=1732
+  无法归属的访问 1 条:
+    0041b849 mov    dl, byte ptr [ecx + 0xe0e]         | 基址 reg=ecx 来源=load ecx, dword ptr [eax + 4]，无法归属
+
+--- 0x41b860 ---
+  0041b866 mov    al, byte ptr [ecx + 0x12]          -> 完整对象 +0x6d2 (1746) ; base=this@[esp+4]=IFlyControl=1728+0x6c0 (delta=1728) disp=+0x12 -> base+disp=1746
+  无法归属的访问 0 条
+
+=== 3. 间接调用 call dword ptr [reg+disp] ===
+--- 0x41b6a0 ---
+  0041b6de call [ edx+0x184 (+388) ] -> reg=VPTR(完整对象+0), 主表槽 97 (0x184/4), 槽目标=0x5b3040, 归属=AircraftClass,BuildingClass,FootClass
+  0041b6f1 call [ eax+0x2c (+44) ] -> 无法归属 | 基址 reg=eax 来源=load eax, dword ptr [edi]，无法归属
+
+--- 0x41b760 ---
+  <无间接调用>
+
+--- 0x41b7d0 ---
+  <无间接调用>
+
+--- 0x41b7f0 ---
+  0041b802 call [ edx+0x3f8 (+1016) ] -> reg=VPTR(完整对象+0), 主表槽 254 (0x3f8/4), 槽目标=0x70e140, 归属=AircraftClass,FootClass,InfantryClass
+
+--- 0x41b840 ---
+  <无间接调用>
+
+--- 0x41b860 ---
+  <无间接调用>
+
+=== 4. 直接 call 目标及两个命中判定 ===
+--- 0x41b6a0 ---
+  0041b6c6 -> 0x65ae30 | 命中主表341槽=N | 命中symbols函数起址=N
+  0041b6d3 -> 0x65ad40 | 命中主表341槽=N | 命中symbols函数起址=N
+  0041b719 -> 0x65ae30 | 命中主表341槽=N | 命中symbols函数起址=N
+  小计 direct=3 命中主表=0 命中已知起址=0
+--- 0x41b760 ---
+  0041b76e -> 0x65ae30 | 命中主表341槽=N | 命中symbols函数起址=N
+  0041b77b -> 0x65ad40 | 命中主表341槽=N | 命中symbols函数起址=N
+  0041b7a2 -> 0x4c93d0 | 命中主表341槽=N | 命中symbols函数起址=N
+  小计 direct=3 命中主表=0 命中已知起址=0
+--- 0x41b7d0 ---
+  <无直接调用>
+  小计 direct=0 命中主表=0 命中已知起址=0
+--- 0x41b7f0 ---
+  <无直接调用>
+  小计 direct=0 命中主表=0 命中已知起址=0
+--- 0x41b840 ---
+  <无直接调用>
+  小计 direct=0 命中主表=0 命中已知起址=0
+--- 0x41b860 ---
+  <无直接调用>
+  小计 direct=0 命中主表=0 命中已知起址=0
+总计 direct=6 命中主表槽=0 命中已知起址=0
+
+=== 5. 反控（同一套 in_main_slots 判据）===
+seed=20261117, 从 341 槽随机抽 20 个下标: 74 12 119 103 110 175 153 176 238 31 5 181 150 145 246 60 260 204 241 88
+A 组 = 抽中的槽目标: 0x5f4730 0x41c170 0x70c5d0 0x5f43f0 0x41bea0 0x70ada0 0x415960 0x708b40 0x4d98c0 0x5f6c10 0x41b430 0x41bf00 0x4ddf90 0x5b2f10 0x70b280 0x5f60a0 0x6fb740 0x41bf30 0x4d9920 0x41bf40
+A 组命中率 = 20/20 = 100%
+B 组 = 对应目标 +1（保证不在槽集合中）: 0x5f4731 0x41c171 0x70c5d1 0x5f43f1 0x41bea1 0x70ada1 0x415961 0x708b41 0x4d98c1 0x5f6c11 0x41b431 0x41bf01 0x4ddf91 0x5b2f11 0x70b281 0x5f60a1 0x6fb741 0x41bf31 0x4d9921 0x41bf41
+B 组命中率 = 0/20 = 0%
+结论: 判据对槽目标返回真、对紧邻非槽地址返回假，不是恒真。
+
+=== 6. 精确匹配与结论 ===
+6 个真函数起址是否在主表 341 槽中: 0/6 -> 无
+6 个函数完整字节与 341 槽目标处同长度字节精确匹配数 = 0
+首 16 字节前缀匹配数 = 0
+函数内部以间接调用转发到主表槽的函数数 = 2
+  0x41b6a0 @0041b6de -> 主表槽 97 (0x5b3040) 归属=AircraftClass,BuildingClass,FootClass
+  0x41b7f0 @0041b802 -> 主表槽 254 (0x70e140) 归属=AircraftClass,FootClass,InfantryClass
+
+结论: 独立实现。支持数字: 起址命中主表 0/6；完整字节精确匹配 0/6；首16前缀匹配 0/6；
+  6 个函数均以 IFlyControl 子对象地址(完整对象+0x6c0)为入口 this；其中 3 个含显式 -0x6c0 重定位
+  （0x41b6be 0x41b713 0x41b766 0x41b7fc），4 个含 -0x5a8(0x118) 等负位移换算，0 个只访问子对象内正位移字段；
+  转发到主表槽的函数 2 个（槽 97,254），但函数体字节与主表任一槽均不同，故为主表复用式调用转发、非同实现复用。

@@ -1,0 +1,31 @@
+== C1 indirect call form split ==
+    {'dword ptr [eax + 8]': 3, 'dword ptr [edx + 8]': 39} total 42
+PASS C1a [eax+8] == 3  got=3 exp=3
+PASS C1b [edx+8] == 39  got=39 exp=39
+PASS C1c total indirect == 42  got=42 exp=42
+PASS C1d direct imm calls == 193  got=193 exp=193
+PASS C1e 193+42 == 235  got=235 exp=235
+
+== C2 external (outside 0x532150 body) writes to 0x87f665 / 0x87f668 ==
+   0087f665 total=3 in-body=0 ext=3
+      W 0040bde8 mov      byte ptr [0x87f665], al
+      R 0040be26 cmp      byte ptr [0x87f665], bl
+      W 0040be3d mov      byte ptr [0x87f665], bl
+PASS C2 0087f665 ext W count  2
+   0087f668 total=1 in-body=0 ext=1
+      W 0040be01 mov      dword ptr [0x87f668], eax
+PASS C2 0087f668 ext W count  1
+FAIL C2a 0x87f665 ext writes == 3  got=2 exp=3
+FAIL C2b 0x87f668 ext writes == 2  got=1 exp=2
+
+== C3 bytes of the two zero-stores in 0x402990 ==
+   00402ad3 892d28de8700  (insn: mov dword ptr [0x87de28], ebp)
+   00402adf 892d2cde8700  (insn: mov dword ptr [0x87de2c], ebp)
+PASS C3a 0x402ad3 bytes start 89 2d (mov [abs],ebp)  892d
+PASS C3b 0x402adf bytes start 89 2d  892d
+PASS C3c ebp zeroed at 0x402999 and not rewritten before 0x402adf  [('0x402998', 'ebp'), ('0x402999', 'ebp, ebp'), ('0x40299b', 'eax, ebp'), ('0x4029c2', 'edi, ebp'), ('0x4029fa', 'eax, ebp'), ('0x402a07', 'dword ptr [edx + 0x18], ebp')]
+
+== CTRL ==
+FAIL N1 0x87f660 ext refs must be 0 (container capacity written nowhere else)  got=2 exp=0
+
+TOTAL 13 PASS 10 FAIL 3

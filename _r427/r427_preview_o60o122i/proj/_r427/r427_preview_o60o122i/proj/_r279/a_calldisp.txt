@@ -1,0 +1,126 @@
+R279-A independent recomputation: indirect call/jmp displacement spectrum vs RTTI mdisp set
+target=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+sha256_actual=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sha256_expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  MATCH=True
+size=4825360 expected=4825360
+
+SECTION 0 CONCLUSION
+verdict=H-A
+trigger numbers: observed=6552  null_median=252.0  null_max=2413
+frequency-matched median=3091.0 max=4705 deterministic_greedy=4675
+counter-control (mdisp+1 odd set) observed=0
+Reason: mdisp-bucket site count exceeds both the same-size random-bucket null maximum and the
+frequency-matched control maximum; the effect is not explained by small-displacement frequency alone.
+
+SECTION 1 CENSUS REBUILT FROM BYTES
+PE sections (name, VA, vsize, raw, rawsize):
+  .text    VA=0x401000 vsize=0x3df38d raw=0x1000 rawsz=0x3e0000
+  .rdata   VA=0x7e1000 vsize=0x30074 raw=0x3e1000 rawsz=0x31000
+  .data    VA=0x812000 vsize=0x367be4 raw=0x412000 rawsz=0x6c000
+  .rsrc    VA=0xb7a000 vsize=0x18128 raw=0x47e000 rawsz=0x19000
+  .detour  VA=0xb93000 vsize=0x2718 raw=0x497000 rawsz=0x3000
+card geometry: .text VA=0x401000 vsize=0x3df38d raw=0x1000 rawsz=0x3e0000
+               .rdata VA=0x7e1000 vsize=0x30074 raw=0x3e1000
+               .data VA=0x812000 vsize=0x367be4 raw=0x412000 rawsz=0x6c000
+raw-backed .data end=0x87e000 (virtual end=0xb79be4; tail beyond raw end treated unreadable)
+COL_count=1216  vs 1216 -> EQUAL
+vtable_count=1214  vs 1214 -> EQUAL
+distinct_class_names=954
+mdisp_zero=954  vs 954 -> EQUAL
+mdisp_nonzero=262  vs 262 -> EQUAL
+mdisp_histogram (hex value: count), all 12 distinct values:
+  0x0: 954
+  0x4: 91
+  0x8: 78
+  0xc: 78
+  0x18: 6
+  0x24: 1
+  0x28: 1
+  0x2c: 1
+  0x6c0: 1
+  0x5518: 3
+  0x80f048: 1
+  0x80f088: 1
+rebuilt nonzero mdisp set == card set (excluding 2 anomalies)? NO
+
+SECTION 2 INDIRECT CALL/JMP SITES (mnemonic call/jmp, first operand memory)
+instructions_total_including_synthetic=1393024
+synthetic_data_instructions=127
+real_instructions=1392897
+(a) absolute base==0: 4600
+(b) base register + disp, index==0: 18947
+(c) SIB with index: 3
+(b) disp==0: 824
+(b) disp!=0: 18123
+(b) disp<0: 2
+(b) distinct disp buckets: 343
+(b) all buckets multiples of 4: True
+(b) total sites cross-check: 18947
+
+SECTION 3 TOP 20 DISP BUCKETS (hex, count)
+  0x8: 1716
+  0xc: 1527
+  0x10: 1328
+  0x84: 1130
+  0x2c: 1114
+  0x48: 931
+  0x0: 824
+  0x4: 659
+  0x18: 367
+  0x20: 358
+  0x480: 309
+  0x14: 274
+  0x1b8: 272
+  0x184: 266
+  0x1e8: 264
+  0x60: 235
+  0x78: 235
+  0x40: 233
+  0x24: 205
+  0x34: 201
+
+SECTION 4 NULL CONTROLS
+mdisp bucket counts (b class):
+  0x0: 824
+  0x4: 659
+  0x8: 1716
+  0xc: 1527
+  0x18: 367
+  0x24: 205
+  0x28: 140
+  0x2c: 1114
+  0x6c0: 0
+  0x5518: 0
+observed total=6552
+random same-bucket-count null: 200 trials, 10 buckets/trial drawn without replacement from
+  335 observed non-mdisp disp buckets; min=25 median=252.0 max=2413
+frequency-matched null: 200 trials, for each mdisp bucket choose a non-mdisp bucket of nearest frequency
+  min=1813 median=3091.0 max=4705
+frequency-matched deterministic greedy total=4675
+observed / null_median ratio=26.0000
+
+SECTION 5 COUNTER-CONTROL
+mdisp set shifted +1 -> {0x1,0x5,0x9,0xd,0x19,0x25,0x29,0x2d,0x6c1,0x5519}
+  0x1: 0
+  0x5: 0
+  0x9: 0
+  0xd: 0
+  0x19: 0
+  0x25: 0
+  0x29: 0
+  0x2d: 0
+  0x6c1: 0
+  0x5519: 0
+odd-set observed total=0
+even(mdisp) total=6552  odd(+1) total=0  ratio=nan
+
+SECTION 6 LIMITATIONS / REMAINING EVIDENCE
+- Static scan only: indirect calls through multi-level tables or computed displacements are not attributed
+  to a particular COL; disp equality is treated as the tested hypothesis, not proven per-site identity.
+- 64KB chunk decoding uses a 16-byte lookahead and per-chunk address dedup; instructions straddling a
+  chunk edge are decoded once. Synthetic data bytes are skipped after mnemonic check, so their counts are indicative.
+- vtable detection follows the card rule (dword[va] in .text AND dword[va-4] in COL set); vtables whose
+  preceding dword is not a rebuilt COL are not counted.
+- Frequency-matched control uses nearest-frequency non-mdisp buckets with random tie-breaking; a different
+  matching rule could shift the median, but the random-bucket null already bounds the raw-count comparison.
+- .data virtual tail beyond rawsz 0x6c000 is unreadable and excluded, as mandated.

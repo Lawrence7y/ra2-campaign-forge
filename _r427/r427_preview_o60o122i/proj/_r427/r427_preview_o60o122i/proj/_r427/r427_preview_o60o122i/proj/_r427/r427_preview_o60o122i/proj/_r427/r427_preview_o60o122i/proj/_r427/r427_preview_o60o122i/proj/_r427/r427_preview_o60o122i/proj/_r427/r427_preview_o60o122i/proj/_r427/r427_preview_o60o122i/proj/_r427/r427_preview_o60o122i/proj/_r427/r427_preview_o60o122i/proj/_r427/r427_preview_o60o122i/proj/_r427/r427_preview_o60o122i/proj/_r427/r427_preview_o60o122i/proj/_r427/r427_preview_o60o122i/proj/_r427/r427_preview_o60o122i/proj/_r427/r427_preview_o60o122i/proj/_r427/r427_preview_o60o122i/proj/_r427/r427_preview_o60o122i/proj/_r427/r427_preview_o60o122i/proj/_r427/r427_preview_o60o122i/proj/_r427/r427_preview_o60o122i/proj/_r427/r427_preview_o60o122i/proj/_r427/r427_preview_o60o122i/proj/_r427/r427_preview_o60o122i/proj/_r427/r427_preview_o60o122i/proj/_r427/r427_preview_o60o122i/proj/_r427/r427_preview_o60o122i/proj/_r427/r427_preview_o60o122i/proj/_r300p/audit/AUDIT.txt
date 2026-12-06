@@ -1,0 +1,138 @@
+=== C1 hashes and line count ===
+TSV sha256 = 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+TSV lines  = 1392706
+PE  sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+TSV sha expected: 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+PE  sha expected: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+C1: PASS
+
+=== C2 deliverable LF-only, no backticks, byte lengths ===
+A/result.txt     bytes=3284   CR=0 backtick=0 OK
+A/SUMMARY_A.md   bytes=1712   CR=0 backtick=0 OK
+B/result.txt     bytes=5851   CR=0 backtick=0 OK
+B/SUMMARY_B.md   bytes=2443   CR=0 backtick=0 OK
+C2: PASS
+
+=== C3 direct decoded calls to 0x7c9442 / negative control 0x7c9443 ===
+decoded calls to 0x7c9442: 2
+  7c8e1d  e820060000           call   0x7c9442
+  7c943a  e803000000           call   0x7c9442
+decoded calls to 0x7c9443: 0
+PE e8 rel32 scan over .text: calls to 0x7c9442 = 2
+  7c8e1d  e820060000
+  7c943a  e803000000
+C3: PASS
+
+=== C4 PE byte anchors ===
+7c9430 expected=ff35c482b700ff742408e803000000 got=ff35c482b700ff742408e803000000 OK
+7c8e1d expected=e820060000 got=e820060000 OK
+7c9442 expected=837c2404e0 got=837c2404e0 OK
+7c945d expected=ff742404e88272000085c059 got=ff742404e88272000085c059 OK
+7c946d expected=c3 got=c3 OK
+C4: PASS
+
+=== C5 stack-depth tables ===
+body 7c9430..7c9441
+  7c9430 ff35c482b700         push   dword ptr [0xb782c4]   depth_before=+0
+  7c9436 ff742408             push   dword ptr [esp + 8]    depth_before=-4
+  7c943a e803000000           call   0x7c9442               depth_before=-8
+  7c943f 59                   pop    ecx                    depth_before=-8
+  7c9440 59                   pop    ecx                    depth_before=-4
+  7c9441 c3                   ret                           depth_before=+0
+  pushes_before_call=2 call_depth=-8 final_depth=+0 special_push_depth=-4 other_slot_writers=0
+  note: at 0x7c9436 [esp+8] with depth -4 before push equals body entry [esp+4] (untouched incoming parameter).
+body 7c8e17..7c8e24
+  7c8e17 6a01                 push   1                      depth_before=+0
+  7c8e19 ff742408             push   dword ptr [esp + 8]    depth_before=-4
+  7c8e1d e820060000           call   0x7c9442               depth_before=-8
+  7c8e22 59                   pop    ecx                    depth_before=-8
+  7c8e23 59                   pop    ecx                    depth_before=-4
+  7c8e24 c3                   ret                           depth_before=+0
+  pushes_before_call=2 call_depth=-8 final_depth=+0 special_push_depth=-4 other_slot_writers=0
+  note: at 0x7c8e19 [esp+8] with depth -4 before push equals body entry [esp+4] (untouched incoming parameter).
+C5: PASS
+
+=== C6 verdict A ===
+both callers push their own untouched entry [esp+4] as the final argument before call 0x7c9442;
+no body-local load, arithmetic derivation, or callee return materializes the value in either strict body.
+VERDICT_A=H2
+C6: PASS
+
+=== C7 PE section mapping and .data table ===
+87bf50 -> section=.data raw=0x47bf50
+87c1b0 -> section=.data raw=0x47c1b0
+32-byte string at 0x87bf50 = e08bb70000000000e08bb7000101000000000000000000000010000000000000
+expected                  = e08bb70000000000e08bb7000101000000000000000000000010000000000000
+mapping/string OK
+stride-0x20 dwords from 0x87bf50 through 0x87c1b0 inclusive:
+  slot  0 @87bf50 dword=00b78be0 nonzero=1
+  slot  1 @87bf70 dword=00000000 nonzero=0
+  slot  2 @87bf90 dword=00000000 nonzero=0
+  slot  3 @87bfb0 dword=00000000 nonzero=0
+  slot  4 @87bfd0 dword=00000000 nonzero=0
+  slot  5 @87bff0 dword=00000000 nonzero=0
+  slot  6 @87c010 dword=00000000 nonzero=0
+  slot  7 @87c030 dword=00000000 nonzero=0
+  slot  8 @87c050 dword=00000000 nonzero=0
+  slot  9 @87c070 dword=00000000 nonzero=0
+  slot 10 @87c090 dword=00000000 nonzero=0
+  slot 11 @87c0b0 dword=00000000 nonzero=0
+  slot 12 @87c0d0 dword=00000000 nonzero=0
+  slot 13 @87c0f0 dword=00000000 nonzero=0
+  slot 14 @87c110 dword=00000000 nonzero=0
+  slot 15 @87c130 dword=00000000 nonzero=0
+  slot 16 @87c150 dword=00000000 nonzero=0
+  slot 17 @87c170 dword=00000000 nonzero=0
+  slot 18 @87c190 dword=00000000 nonzero=0
+  slot 19 @87c1b0 dword=00000000 nonzero=0
+nonzero dwords=1 (of 20); nonzero bytes in 0x260 span=13 (of 608)
+C7: PASS
+
+=== C8 TSV reference counts and init loop ===
+0x87bf50 count=3 expected=3
+  7cb392  b850bf8700           mov    eax, 0x87bf50
+  7cb3fd  b950bf8700           mov    ecx, 0x87bf50
+  7cb44f  b950bf8700           mov    ecx, 0x87bf50
+0x87c1b0 count=2 expected=2
+  7cb406  3db0c18700           cmp    eax, 0x87c1b0
+  7cb458  3db0c18700           cmp    eax, 0x87c1b0
+0x87c2a8 count=4 expected=4
+  7cd991  bea8c28700           mov    esi, 0x87c2a8
+  7cd9fc  833c85a8c2870000     cmp    dword ptr [eax*4 + 0x87c2a8], 0
+  7cda04  8d3485a8c28700       lea    esi, [eax*4 + 0x87c2a8]
+  7cda5c  ff3485a8c28700       push   dword ptr [eax*4 + 0x87c2a8]
+decoded rows 0x7cb390..0x7cb3ab:
+  7cb390  33c9                 xor    ecx, ecx
+  7cb392  b850bf8700           mov    eax, 0x87bf50
+  7cb397  8b15c48bb700         mov    edx, dword ptr [0xb78bc4]
+  7cb39d  890411               mov    dword ptr [ecx + edx], eax
+  7cb3a0  83c020               add    eax, 0x20
+  7cb3a3  83c104               add    ecx, 4
+  7cb3a6  3dd0c18700           cmp    eax, 0x87c1d0
+  7cb3ab  7cea                 jl     0x7cb397
+init loop writes 0x87bf50 + i*0x20 into dword [0xb78bc4] + i*4, limit 0x87c1d0, exclusive compare jl 0x7cb397: YES
+this is a runtime initialization loop; it does not change the static-PE H2 verdict, which is based on image bytes.
+C8: PASS
+
+=== C9 verdict B ===
+PE bytes in 0x87bf50..0x87c1b0 are effectively zero-filled with a single nonzero pointer at slot 0;
+no repeated nonzero stride-0x20 static table is visible in the PE image.
+VERDICT_B=H2
+C9: PASS
+
+=== C10 compare with executor summaries (A:H2, B:H2) ===
+executor A verdict: H2; executor B verdict: H2; audit verdicts: A=H2 B=H2
+C10: PASS
+
+=== AUDIT criterion lines ===
+C1 PASS - TSV sha/lines and PE sha recomputed
+C2 PASS - all four deliverables LF-only with no backticks
+C3 PASS - two decoded calls and two PE E8 calls, negative control zero
+C4 PASS - all five PE byte anchors match
+C5 PASS - two pushes, depth zero at ret, entry [esp+4] slot untouched
+C6 PASS - both callers pass untouched entry parameters, verdict H2
+C7 PASS - data mapping, 32-byte string, 1 nonzero dword in 0x260 span
+C8 PASS - reference counts 3/2/4 and runtime init loop confirmed
+C9 PASS - PE range effectively zero-filled and non-structured, verdict H2
+C10 PASS - both audit verdicts agree with executor H2/H2
+AUDIT_FINAL PASS

@@ -1,0 +1,233 @@
+S0 image sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 MATCH_EXPECT = True
+S0 .text = [0x401000,0x7e038d) size=4060045 ; file_size=4825360
+S0 sections: [('.text', '0x401000', 4060045, '0x1000', 4063232), ('.rdata', '0x7e1000', 196724, '0x3e1000', 200704), ('.data', '0x812000', 3570660, '0x412000', 442368), ('.rsrc', '0xb7a000', 98600, '0x47e000', 102400), ('.detour', '0xb93000', 10008, '0x497000', 12288)]
+
+==============================================================================
+[C1] 0x7daf28
+  insns=123 bytes=312 rets=['0x7dafd4'] last=0x7db05b jmp 0x7dafd0
+  span=[0x7daf28,0x7db060) span_len=312
+  C1 insns==123 -> True | bytes==312 -> True | unique ret 0x7dafd4 -> True
+
+[C2] 0x7dc5dc / 0x7dc4c9
+  0x7dc5dc insns=101 bytes=286 rets=['0x7dc6f9'] span=[0x7dc5dc,0x7dc6fa)
+     raw '58 c3' (pop eax;ret) inside span: ['0x7dc69d']
+     linear from SEH handler 0x7dc69f (first 12): [('0x7dc69f', 'mov', 'esp, dword ptr [ebp - 0x18]'), ('0x7dc6a2', 'xor', 'esi, esi'), ('0x7dc6a4', 'xor', 'edi, edi'), ('0x7dc6a6', 'or', 'dword ptr [ebp - 4], 0xffffffff'), ('0x7dc6aa', 'cmp', 'edi, esi'), ('0x7dc6ac', 'je', '0x7dc6e6'), ('0x7dc6ae', 'push', 'dword ptr [ebp - 0x1c]'), ('0x7dc6b1', 'push', 'edi'), ('0x7dc6b2', 'push', 'dword ptr [ebp + 0xc]'), ('0x7dc6b5', 'push', 'dword ptr [ebp + 8]'), ('0x7dc6b8', 'call', 'dword ptr [0x7e1338]'), ('0x7dc6be', 'test', 'eax, eax')]
+     tail-of-handler region rets: ['0x7dc6f9']
+     handler pop insns: [('0x7dc6f5', 'edi'), ('0x7dc6f6', 'esi'), ('0x7dc6f7', 'ebx')]
+  0x7dc4c9 insns=98 bytes=275 rets=['0x7dc5db'] span=[0x7dc4c9,0x7dc5dc)
+     raw '58 c3' (pop eax;ret) inside span: ['0x7dc584']
+     linear from SEH handler 0x7dc586 (first 12): [('0x7dc586', 'mov', 'esp, dword ptr [ebp - 0x18]'), ('0x7dc589', 'xor', 'edi, edi'), ('0x7dc58b', 'xor', 'esi, esi'), ('0x7dc58d', 'or', 'dword ptr [ebp - 4], 0xffffffff'), ('0x7dc591', 'cmp', 'esi, edi'), ('0x7dc593', 'je', '0x7dc5c8'), ('0x7dc595', 'push', 'dword ptr [ebp - 0x1c]'), ('0x7dc598', 'push', 'esi'), ('0x7dc599', 'push', 'dword ptr [ebp + 0xc]'), ('0x7dc59c', 'push', 'dword ptr [ebp + 8]'), ('0x7dc59f', 'call', 'dword ptr [0x7e130c]'), ('0x7dc5a5', 'test', 'eax, eax')]
+     tail-of-handler region rets: ['0x7dc5db']
+     handler pop insns: [('0x7dc5d7', 'edi'), ('0x7dc5d8', 'esi'), ('0x7dc5d9', 'ebx')]
+
+==============================================================================
+[C3] E8 sites
+  naive .text E8-scan -> 0x7daf28 : 62
+  naive .text E8-scan -> 0x7daf29 : 0  []
+  site range: [0x7d617c,0x7d6ada]
+  linear decode [0x7d5f00,0x7d6c00): insns=1117 ; last end=0x7d6c00
+  sites NOT instruction-start-aligned in linear sweep: none
+  all sites' opcode byte == 0xE8: True
+  real 'call 0x7daf28' instructions in linear sweep: 62
+  C3 = 62 / 0 -> True
+
+==============================================================================
+[C4] host functions
+  entry candidates in window (15): ['0x7d5f31', '0x7d6084', '0x7d60b2', '0x7d60b5', '0x7d60d8', '0x7d6146', '0x7d6494', '0x7d6624', '0x7d67f9', '0x7d6819', '0x7d6850', '0x7d68fb', '0x7d6a1d', '0x7d6a3d', '0x7d6aa2']
+  host census:
+    host 0x7d6146 sites=43  body_insns=334 rets=['0x7d6493'] span_end=0x7d6494
+    host 0x7d6624 sites=3  body_insns=125 rets=['0x7d67f8'] span_end=0x7d67f9
+    host 0x7d68fb sites=15  body_insns=124 rets=['0x7d6a1c'] span_end=0x7d6a1d
+    host 0x7d6aa2 sites=1  body_insns=197 rets=['0x7d6ce6'] span_end=0x7d6ce7
+  expected 0x7d6146(43)/0x7d6624(3)/0x7d68fb(15)/0x7d6aa2(1) -> False
+  linear-prev-ret-boundary host map == CFG-containment host map: True | linear counts: {8216902: 43, 8218148: 3, 8218875: 15, 8219298: 1}
+
+==============================================================================
+[C5][C6] args at each site (backward 4 pushes in linear sweep)
+  sites with 4 clean pushes: 57 ; problem sites: [(8216956, [('0x7d6177', 'push', 'eax'), ('0x7d6178', 'push', '1'), ('0x7d617a', 'pop', 'ebx'), ('0x7d617b', 'push', 'ebx')]), (8217058, [('0x7d61da', 'push', '0x37'), ('0x7d61dc', 'push', 'dword ptr [ebp - 4]'), ('0x7d61df', 'or', 'edi, eax'), ('0x7d61e1', 'push', 'ebx')]), (8218185, [('0x7d6644', 'push', 'edi'), ('0x7d6645', 'push', '1'), ('0x7d6647', 'pop', 'ebp'), ('0x7d6648', 'push', 'ebp')]), (8218201, [('0x7d6653', 'push', '0xf'), ('0x7d6655', 'push', 'edi'), ('0x7d6656', 'push', 'ebp'), ('0x7d6657', 'mov', 'esi, eax')]), (8218217, [('0x7d6663', 'push', '0x10'), ('0x7d6665', 'push', 'edi'), ('0x7d6666', 'push', 'ebp'), ('0x7d6667', 'or', 'esi, eax')])]
+  arg3(LCType) all immediate: True
+  distinct LCType = 57 of 57
+  LCType set: 0x14,0x15,0x16,0x17,0x18,0x19,0x1a,0x1f,0x20,0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f,0x30,0x32,0x33,0x34,0x35,0x36,0x38,0x39,0x3a,0x3b,0x3c,0x3d,0x3e,0x3f,0x40,0x41,0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,0x4a,0x4b,0x4c,0x4d,0x4e,0x4f,0x50,0x51,0x52,0x53,0x54,0x55,0x56,0x57,0x1003,0x1004
+  expected set size=62 ; measured size=57 ; equal=False
+  measured-minus-expected: []  expected-minus-measured: ['0xe', '0xf', '0x10', '0x31', '0x37']
+  arg1 (wide flag) distribution: {'ebx': 42, '1': 7, '0': 8}
+  arg1==0 count=0 LCType set=[]
+  C6 expected {0x19,0x1a,0x52..0x57} -> False
+  arg2 distribution: {'dword ptr [ebp - 4]': 38, 'dword ptr [ebp - 8]': 3, 'edi': 15, 'eax': 1}
+  arg4 distribution: {'eax': 54, 'esi': 2, '0xb782b0': 1}
+  per-site dump (site host flag=|arg1| LCID=|arg2| LCType=|arg3| dest=|arg4|):
+    007d618d 0x7d6146 ebx    dword ptr [ebp - 4] 0x32     eax
+    007d619e 0x7d6146 ebx    dword ptr [ebp - 4] 0x33     eax
+    007d61af 0x7d6146 ebx    dword ptr [ebp - 4] 0x34     eax
+    007d61c3 0x7d6146 ebx    dword ptr [ebp - 4] 0x35     eax
+    007d61d4 0x7d6146 ebx    dword ptr [ebp - 4] 0x36     eax
+    007d61f3 0x7d6146 ebx    dword ptr [ebp - 4] 0x2a     eax
+    007d6207 0x7d6146 ebx    dword ptr [ebp - 4] 0x2b     eax
+    007d6218 0x7d6146 ebx    dword ptr [ebp - 4] 0x2c     eax
+    007d6229 0x7d6146 ebx    dword ptr [ebp - 4] 0x2d     eax
+    007d623a 0x7d6146 ebx    dword ptr [ebp - 4] 0x2e     eax
+    007d624e 0x7d6146 ebx    dword ptr [ebp - 4] 0x2f     eax
+    007d625f 0x7d6146 ebx    dword ptr [ebp - 4] 0x30     eax
+    007d6270 0x7d6146 ebx    dword ptr [ebp - 4] 0x44     eax
+    007d6281 0x7d6146 ebx    dword ptr [ebp - 4] 0x45     eax
+    007d6295 0x7d6146 ebx    dword ptr [ebp - 4] 0x46     eax
+    007d62a6 0x7d6146 ebx    dword ptr [ebp - 4] 0x47     eax
+    007d62b7 0x7d6146 ebx    dword ptr [ebp - 4] 0x48     eax
+    007d62c8 0x7d6146 ebx    dword ptr [ebp - 4] 0x49     eax
+    007d62dc 0x7d6146 ebx    dword ptr [ebp - 4] 0x4a     eax
+    007d62ed 0x7d6146 ebx    dword ptr [ebp - 4] 0x4b     eax
+    007d62fe 0x7d6146 ebx    dword ptr [ebp - 4] 0x4c     eax
+    007d630f 0x7d6146 ebx    dword ptr [ebp - 4] 0x4d     eax
+    007d6323 0x7d6146 ebx    dword ptr [ebp - 4] 0x4e     eax
+    007d6334 0x7d6146 ebx    dword ptr [ebp - 4] 0x4f     eax
+    007d6345 0x7d6146 ebx    dword ptr [ebp - 4] 0x38     eax
+    007d6356 0x7d6146 ebx    dword ptr [ebp - 4] 0x39     eax
+    007d636a 0x7d6146 ebx    dword ptr [ebp - 4] 0x3a     eax
+    007d637b 0x7d6146 ebx    dword ptr [ebp - 4] 0x3b     eax
+    007d638c 0x7d6146 ebx    dword ptr [ebp - 4] 0x3c     eax
+    007d639d 0x7d6146 ebx    dword ptr [ebp - 4] 0x3d     eax
+    007d63b4 0x7d6146 ebx    dword ptr [ebp - 4] 0x3e     eax
+    007d63c8 0x7d6146 ebx    dword ptr [ebp - 4] 0x3f     eax
+    007d63dc 0x7d6146 ebx    dword ptr [ebp - 4] 0x40     eax
+    007d63f0 0x7d6146 ebx    dword ptr [ebp - 4] 0x41     eax
+    007d6407 0x7d6146 ebx    dword ptr [ebp - 4] 0x42     eax
+    007d641b 0x7d6146 ebx    dword ptr [ebp - 4] 0x43     eax
+    007d642f 0x7d6146 ebx    dword ptr [ebp - 4] 0x28     eax
+    007d6443 0x7d6146 ebx    dword ptr [ebp - 4] 0x29     eax
+    007d645a 0x7d6146 ebx    dword ptr [ebp - 8] 0x1f     eax
+    007d646e 0x7d6146 ebx    dword ptr [ebp - 8] 0x20     eax
+    007d6485 0x7d6146 ebx    dword ptr [ebp - 8] 0x1003   esi
+    007d691e 0x7d68fb 1      edi          0x15     eax
+    007d692e 0x7d68fb 1      edi          0x14     eax
+    007d693e 0x7d68fb 1      edi          0x16     eax
+    007d694e 0x7d68fb 1      edi          0x17     eax
+    007d6961 0x7d68fb 1      edi          0x18     eax
+    007d6979 0x7d68fb 1      edi          0x50     eax
+    007d6989 0x7d68fb 1      edi          0x51     eax
+    007d6999 0x7d68fb 0      edi          0x1a     eax
+    007d69ac 0x7d68fb 0      edi          0x19     eax
+    007d69bc 0x7d68fb 0      edi          0x54     eax
+    007d69cc 0x7d68fb 0      edi          0x55     eax
+    007d69dc 0x7d68fb 0      edi          0x56     eax
+    007d69ef 0x7d68fb 0      edi          0x57     eax
+    007d69ff 0x7d68fb 0      edi          0x52     eax
+    007d6a0f 0x7d68fb 0      edi          0x53     esi
+    007d6ada 0x7d6aa2 ebx    eax          0x1004   0xb782b0
+
+==============================================================================
+[C7] 0x7daf28 internals
+  0x7daf64 call dword ptr [0x7e1200] -> IAT KERNEL32.dll!GetLastError
+  after GetLastError call (0x7daf64): [('0x7daf6a', 'cmp', 'eax, 0x7a'), ('0x7daf6d', 'jne', '0x7dafcd'), ('0x7daf6f', 'push', 'ebx'), ('0x7daf70', 'push', 'ebx')]
+  calls to 0x7dc5dc inside 0x7daf28: 3 ['0x7daf56', '0x7daf78', '0x7dafa3']
+  calls to 0x7dc4c9 inside 0x7daf28: 1 ['0x7db004']
+  calls to 0x7d461e inside 0x7daf28: 0 []
+  indirect call count in 0x7daf28 = 1
+
+==============================================================================
+[C8][C9] 0x7dc5dc / 0x7dc4c9 internals
+  --- 0x7dc5dc : 101 insns, 1 ret ---
+      first call in body: 0x7dc612 dword ptr [0x7e1338] -> KERNEL32.dll!GetLocaleInfoW
+      indirect calls:
+        0x7dc612 -> slot 0x7e1338 = KERNEL32.dll!GetLocaleInfoW
+        0x7dc625 -> slot 0x7e130c = KERNEL32.dll!GetLocaleInfoA
+        0x7dc64c -> slot 0x7e130c = KERNEL32.dll!GetLocaleInfoA
+        0x7dc675 -> slot 0x7e1338 = KERNEL32.dll!GetLocaleInfoW
+        0x7dc6b8 -> slot 0x7e1338 = KERNEL32.dll!GetLocaleInfoW
+        0x7dc6de -> slot 0x7e124c = KERNEL32.dll!WideCharToMultiByte
+  --- 0x7dc4c9 : 98 insns, 1 ret ---
+      first call in body: 0x7dc4ff dword ptr [0x7e1338] -> KERNEL32.dll!GetLocaleInfoW
+      indirect calls:
+        0x7dc4ff -> slot 0x7e1338 = KERNEL32.dll!GetLocaleInfoW
+        0x7dc512 -> slot 0x7e130c = KERNEL32.dll!GetLocaleInfoA
+        0x7dc539 -> slot 0x7e1338 = KERNEL32.dll!GetLocaleInfoW
+        0x7dc55e -> slot 0x7e130c = KERNEL32.dll!GetLocaleInfoA
+        0x7dc59f -> slot 0x7e130c = KERNEL32.dll!GetLocaleInfoA
+        0x7dc5c0 -> slot 0x7e11c4 = KERNEL32.dll!MultiByteToWideChar
+  global 0xb7859c static=0x0 sec=.data whole-image-dword-refs=2 : [('0x7dc603', '0x3dc603'), ('0x7dc637', '0x3dc637')]
+        ref@0x7dc603 instr=('0x7dc602', 'mov', 'eax, dword ptr [0xb7859c]')
+        ref@0x7dc637 instr=('0x7dc636', 'mov', 'dword ptr [0xb7859c], eax')
+  global 0xb78598 static=0x0 sec=.data whole-image-dword-refs=2 : [('0x7dc4f0', '0x3dc4f0'), ('0x7dc524', '0x3dc524')]
+        ref@0x7dc4f0 instr=('0x7dc4ef', 'mov', 'eax, dword ptr [0xb78598]')
+        ref@0x7dc524 instr=('0x7dc523', 'mov', 'dword ptr [0xb78598], eax')
+  0x7dc5dc : tests on the two status globals:
+  0x7dc4c9 : tests on the two status globals:
+
+==============================================================================
+[C10] jump tables 0x7d0afc / 0x7d0b68
+  tbl1 @0x7d0afc: ['0x7d0b5f', '0x7d0b4c', '0x7d0b44', '0x7d0b3c', '0x7d0b34', '0x7d0b2c', '0x7d0b24', '0x7d0b1c']
+  tbl1 all in .text: True secs: ['.text', '.text', '.text', '.text', '.text', '.text', '.text', '.text']
+  expected tbl1 0x7d0b5f,0x7d0b4c,0x7d0b44,0x7d0b3c,0x7d0b34,0x7d0b2c,0x7d0b24,0x7d0b1c -> True
+  tbl2 @0x7d0b68: ['0x7d0b78', '0x7d0b80', '0x7d0b8c', '0x7d0ba0']
+  expected tbl2 0x7d0b78,0x7d0b80,0x7d0b8c,0x7d0ba0 -> True
+  tbl2 all in .text: True ['.text', '.text', '.text', '.text']
+  tail disasm at each tbl2 target (to first ret):
+    0x7d0b78: [('0x7d0b78', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x7d0b7b', 'pop', 'esi'), ('0x7d0b7c', 'pop', 'edi'), ('0x7d0b7d', 'leave', ''), ('0x7d0b7e', 'ret', '')]
+    0x7d0b80: [('0x7d0b80', 'mov', 'al, byte ptr [esi]'), ('0x7d0b82', 'mov', 'byte ptr [edi], al'), ('0x7d0b84', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x7d0b87', 'pop', 'esi'), ('0x7d0b88', 'pop', 'edi'), ('0x7d0b89', 'leave', ''), ('0x7d0b8a', 'ret', '')]
+    0x7d0b8c: [('0x7d0b8c', 'mov', 'al, byte ptr [esi]'), ('0x7d0b8e', 'mov', 'byte ptr [edi], al'), ('0x7d0b90', 'mov', 'al, byte ptr [esi + 1]'), ('0x7d0b93', 'mov', 'byte ptr [edi + 1], al'), ('0x7d0b96', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x7d0b99', 'pop', 'esi'), ('0x7d0b9a', 'pop', 'edi'), ('0x7d0b9b', 'leave', ''), ('0x7d0b9c', 'ret', '')]
+    0x7d0ba0: [('0x7d0ba0', 'mov', 'al, byte ptr [esi]'), ('0x7d0ba2', 'mov', 'byte ptr [edi], al'), ('0x7d0ba4', 'mov', 'al, byte ptr [esi + 1]'), ('0x7d0ba7', 'mov', 'byte ptr [edi + 1], al'), ('0x7d0baa', 'mov', 'al, byte ptr [esi + 2]'), ('0x7d0bad', 'mov', 'byte ptr [edi + 2], al'), ('0x7d0bb0', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x7d0bb3', 'pop', 'esi'), ('0x7d0bb4', 'pop', 'edi'), ('0x7d0bb5', 'leave', ''), ('0x7d0bb6', 'ret', '')]
+  shared tail search: first 'ret' after 0x7d0b78:
+    ret at 0x7d0b7e ; last 6 insns: [('0x7d0b78', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x7d0b7b', 'pop', 'esi'), ('0x7d0b7c', 'pop', 'edi'), ('0x7d0b7d', 'leave', ''), ('0x7d0b7e', 'ret', '')]
+
+==============================================================================
+[C11] 0x7db030 region
+  [0x87c590]=0x87c59a  [0x87c79c]=0x1
+  0x7db016 cmp dword ptr [0x87c79c], 1
+  0x7db030 mov ecx, dword ptr [0x87c590]
+  window around 0x7db030 (linear, from body start):
+    0x7db010 mov      edi, dword ptr [ebp + 0x14]
+    0x7db013 and      byte ptr [edi], 0
+    0x7db016 cmp      dword ptr [0x87c79c], 1
+    0x7db01d mov      bl, byte ptr [esi]
+    0x7db01f jle      0x7db030
+    0x7db021 movzx    eax, bl
+    0x7db024 push     4
+    0x7db026 push     eax
+    0x7db027 call     0x7d1311
+    0x7db02c pop      ecx
+    0x7db02d pop      ecx
+    0x7db02e jmp      0x7db03f
+    0x7db030 mov      ecx, dword ptr [0x87c590]
+    0x7db036 movzx    eax, bl
+    0x7db039 mov      al, byte ptr [ecx + eax*2]
+    0x7db03c and      eax, 4
+    0x7db03f test     eax, eax
+    0x7db041 je       0x7db059
+    0x7db043 mov      al, byte ptr [edi]
+    0x7db045 mov      cl, 0xa
+    0x7db047 imul     cl
+    0x7db049 add      al, bl
+    0x7db04b sub      al, 0x30
+    0x7db04d inc      esi
+    0x7db04e inc      esi
+    0x7db04f mov      byte ptr [edi], al
+    0x7db051 cmp      esi, 0xb78594
+    0x7db057 jl       0x7db016
+
+==============================================================================
+[C12] 0x7d461e <-> 0x7daf28
+  E8 sites -> 0x7d461e in .text: 2 : ['0x7cbc50', '0x7daa28']
+  any such site inside 0x7daf28 body: []
+  0x7d461e body: insns=58 rets=['0x7d4686']
+  any E8->0x7daf28 site inside 0x7d461e body: []
+  calls out of 0x7d461e body: [('0x7d4641', 'ebx'), ('0x7d464a', '0x7c9430'), ('0x7d4663', 'ebx'), ('0x7d466e', '0x7da9cd')]
+
+==============================================================================
+[C13] 0x7cf7e8 / 0x7cfb13 / 0x7cffc8
+  0x7cf7e8 insns=264 bytes=811 rets=['0x7cfb12'] span=[0x7cf7e8,0x7cfb13)
+  0x7cfb13 insns=275 bytes=777 rets=['0x7cfe1b'] span=[0x7cfb13,0x7cfe1c)
+  0x7cffc8 insns=259 bytes=758 rets=['0x7d02bd'] span=[0x7cffc8,0x7d02be)
+  indirect call sites across 3 bodies: 1
+    fn 0x7cf7e8 site 0x7cfaac slot 0x7e127c = KERNEL32.dll!HeapFree
+  C13 insns==[264,275,259] -> True
+  C13 rets==[0x7cfb12,0x7cfe1b,0x7d02bd] -> True
+
+[C14] 0xb78b80..0xb78bb0 bookkeeping refs per body
+  probe dwords (13): ['0xb78b80', '0xb78b84', '0xb78b88', '0xb78b8c', '0xb78b90', '0xb78b94', '0xb78b98', '0xb78b9c', '0xb78ba0', '0xb78ba4', '0xb78ba8', '0xb78bac', '0xb78bb0']
+  fn 0x7cf7e8 : 10 distinct in-body dword-ref sites ; 10 refs ; [(12028816, '0x7cfa14', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfa47', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfa56', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfa6c', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfa77', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfa89', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfa9c', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfac5', 'mov', 'eax, dword ptr [0xb78b90]'), (12028816, '0x7cfb03', 'mov', 'dword ptr [0xb78b90], eax'), (12028820, '0x7cfab2', 'mov', 'eax, dword ptr [0xb78b94]')]
+  fn 0x7cfb13 : 2 distinct in-body dword-ref sites ; 2 refs ; [(12028812, '0x7cfb63', 'mov', 'eax, dword ptr [0xb78b8c]'), (12028820, '0x7cfb19', 'mov', 'eax, dword ptr [0xb78b94]')]
+  fn 0x7cffc8 : 0 distinct in-body dword-ref sites ; 0 refs ; []
+  total distinct sites over 3 bodies: 12
+  total raw refs in .text for the 12 probe dwords: 182  by value: {'0xb78b80': 21, '0xb78b84': 3, '0xb78b88': 8, '0xb78b8c': 4, '0xb78b90': 21, '0xb78b94': 16, '0xb78b98': 13, '0xb78b9c': 17, '0xb78ba0': 17, '0xb78ba4': 20, '0xb78ba8': 3, '0xb78bac': 19, '0xb78bb0': 20}
+  all byte-unaligned dword values also inside range: 162
+
+DONE

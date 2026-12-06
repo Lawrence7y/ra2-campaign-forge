@@ -1,0 +1,49 @@
+R214 S1 执行报告：0x7d9729 与 0x7d10c2 两个 CRT locale helper 静态取证
+
+自验：gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，size=4825360，均PASS。自测 PASS=34 FAIL=0（正控/反控见 stdout.txt）。
+
+T1 有界 CFG（上限 8000 访问/6000 指令，实际远未触及）
+0x7d9729：可达 117 指令，字节和 318，最远末地址 0x7d9872，跨度 0x149；ret 1 条@0x7d9871。
+E8 站点 8 处：0x7d9768 0x7d9782 0x7d97b6 0x7d97ee 0x7d9808 0x7d9818 0x7d9844 0x7d9856。
+跳转目标 9 个：0x7d9776 0x7d9793 0x7d9798 0x7d97a9 0x7d97c1 0x7d97d7 0x7d982d 0x7d985e 0x7d9860。
+体内无 0x8xxxxx 绝对地址立即数。
+0x7d10c2：可达 177 指令，字节和 511，最远末地址 0x7d12e6，跨度 0x224；ret 1 条@0x7d1263。
+E8 站点 12 处：0x7d1104 0x7d1120 0x7d1143 0x7d1169 0x7d11a1 0x7d11bf 0x7d11f9 0x7d120f 0x7d1242 0x7d1273 0x7d12aa 0x7d12cf。
+跳转目标 13 个（详见 stdout.txt）；体内无 0x8xxxxx 绝对地址立即数。
+注：0x7d10c2 CFG 末地址 0x7d12e6 来自 0x7d1143 对 SEH 帧内辅助函数的 E8 调用，该辅助函数含独立 jmp 目标 0x7d12df；0x7d1264 为 0x7d10c2 内 jcc 引入的异常处理延续。
+
+T2 栈参数读写矩阵（详见 stdout.txt 逐条地址与指令）
+0x7d9729：+8只读(2读) +c只读(3) +10只读(3) +14只读(2) +18读写(4) +1c只读(1) +20只读(1) +24未使用。
+0x7d10c2：+8只读(4) +c只读(4) +10只读(4) +14读写(6) +18只读(3) +1c只读(6) +20读写(5) +24只读(1)。
+两函数均未出现只写参数。
+
+T3 关键分支与全局槽
+0x7d9729 / [0xb78568]：读@0x7d974f (mov eax,[slot])；写@0x7d9793 (mov [slot],eax)。
+比较常量 1 与 2：cmp eax,2@0x7d9798（路径起点 0x7d979b，调用 GetStringTypeA 分支），cmp eax,1@0x7d97c1（路径起点 0x7d97c4，调用 MultiByteToWideChar 分支）。
+默认 locale 槽 0xb782b0 读@0x7d97cf，结果写入 [ebp+0x18]@0x7d97d4。
+0x7d10c2 / [0xb782cc]：读@0x7d10ea (cmp [slot],edi) 与@0x7d114d (mov eax,[slot])；写@0x7d110e 与@0x7d112e。
+比较常量 1 与 2：cmp eax,2@0x7d1152（路径起点 0x7d1155，调用 LCMapStringA 分支），cmp eax,1@0x7d1174（路径起点 0x7d1177，调用 MultiByteToWideChar 分支）。
+默认 locale 槽 0xb782b0 读@0x7d1182，结果写入 [ebp+0x20]@0x7d1187。
+
+T4 IAT 定名调用（按体内出现顺序，slot 经 X.iatn 实测）
+0x7d9729：0x7d9768 GetStringTypeW，0x7d97b6 GetStringTypeA，0x7d9782 GetStringTypeA，0x7d97ee MultiByteToWideChar，0x7d9844 MultiByteToWideChar，0x7d9856 GetStringTypeW。
+0x7d10c2：0x7d1104 LCMapStringW，0x7d1169 LCMapStringA，0x7d1120 LCMapStringA，0x7d11a1 MultiByteToWideChar，0x7d11f9 MultiByteToWideChar。
+0x7d10c2 续：0x7d120f LCMapStringW，0x7d1242 LCMapStringW，0x7d12aa LCMapStringW，0x7d12cf WideCharToMultiByte(slot=0x7e124c)。
+卡面预期未列 WideCharToMultiByte，但实测存在。
+
+T5 上游引用计数
+0x7d9729：E8 调用 3 处@0x7d136f 0x7d376f 0x7d6bb9；4字节小端立即数出现 0 次（无函数指针表引用）。
+0x7d10c2：E8 调用 6 处@0x7c98e7 0x7cb106 0x7d3793 0x7d37bb 0x7dd089 0x7dd0b7；4字节小端立即数出现 0 次。
+反控：0x7d972b（体内非入口）E8 统计 0 处，PASS。
+
+T6 mbcp_init 三处调用点实参准备
+0x7d376f 调 0x7d9729，前 12 指令压栈顺序：push 0，push [0xb78a64]，push [0xb78840]，push eax(=ebp-0x514)，push esi，push eax(=ebp-0x114)，push 1。
+0x7d3793 调 0x7d10c2，压栈顺序：push 1，push 0，push [0xb78840]，push esi，push eax(=ebp-0x214)，push esi，push eax(=ebp-0x114)，push esi，push [0xb78a64]。
+0x7d37bb 调 0x7d10c2，压栈顺序：push [0xb78a64]，push 0，push [0xb78840]，push esi，push eax(=ebp-0x314)，push esi，push eax(=ebp-0x114)，push 0x200，push [0xb78a64]。
+注：0x7d376f 与 0x7d3793/0x7d37bb 调用的是两个不同函数，详见「与卡面不一致」。
+
+与卡面不一致
+1. T6 卡面称三处均为 mbcp_init 调用点；实测 0x7d376f 调 0x7d9729，0x7d3793 与 0x7d37bb 调 0x7d10c2，为两个不同的 locale helper。
+2. T4 卡面预期涉及 GetStringTypeW/A、LCMapStringW/A、MultiByteToWideChar；实测 0x7d10c2 体内另有 WideCharToMultiByte@0x7d12cf(slot=0x7e124c)，预期清单未列。
+3. T1 卡面隐含两函数为短函数；实测 0x7d10c2 CFG 跨至 0x7d12e6（span 0x224），因 SEH 帧内 call 与异常处理延续，属同帧代码。
+4. 主脚本首版用 md_l(skipdata=True) 做 CFG 时漏检绝对地址 mov/cmp；改用 md_d 后 T3 槽访问全部检出。此为方法学修正，非卡面错误。

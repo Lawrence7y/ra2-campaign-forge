@@ -1,0 +1,69 @@
+R278-A 独立重算报告
+
+节 0 结论段
+H-A 覆盖不足（约 82.8%）导致三批数全部偏低：否证。裸 disasm_lite 64KB 分块覆盖 82.762%（首停 0x420ffe），整段单次覆盖 11.133%（首停 0x46f5a0），缺陷确实存在；但满覆盖重算后 M2 READ/WRITE=6491/2521 对历史 6491/2521 为 EQUAL/EQUAL，M3 direct/two=3838/79 对历史 3838/79 为 EQUAL/EQUAL，M1 esp=1188 对历史 1188 为 EQUAL，均无系统性放大。
+H-C 历史本来就开 skipdata、覆盖 100%、三批无需重算：对 M2/M3/M1-esp 获强支持。skipdata 满覆盖实测 100.000%，M2 与 M3 的四项计数逐项完全相等，M1 esp 亦完全相等；这些数字只能由近满覆盖的指令流产生，不可能由 82.762% 或 11.133% 的残缺流产生。
+H-B 历史各有重同步、覆盖近满但引入错位伪指令、重算后数字变小或结构改变：机制可行但对三批数字不被支持。按卡复现的 R272 循环覆盖 99.998%、指令数 1392527，与 skipdata 满覆盖 1392568 仅差 -41；同一构造体下 M2/M3/M1 各口径与满覆盖完全相同（见节 3/4/5），未出现数字变小。
+总判定：R277 关于裸 disasm_lite 停住缺陷的标定成立（裸扫描仅 82.762%/11.133%），但其据此主张三批历史计数须按 skipdata 口径重跑不成立：按满覆盖重跑，M2 与 M3 全部相等，M1 esp 相等；M1 总数差异来自正则/取数口径而非覆盖。最契合的解释是历史扫描已达近满覆盖（skipdata 或等价重同步），H-A 否证、H-B 对数字形态否证、H-C 对 M2/M3/M1-esp 支持。
+
+取证元数据
+target=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=YES
+file_size=4825360 text_va=0x401000 text_vsize=0x3df38d text_raw=0x1000
+pe_sections=.text,0x1000,0x3df38d;.rdata,0x3e1000,0x30074;.data,0x412000,0x367be4;.rsrc,0x77a000,0x18128;.detour,0x793000,0x2718
+symbols_vtable_sample=/classes/?$BlitPlain@E/vtable_va=007F7BDC | /classes/?$BlitPlain@G/vtable_va=007F7BC4 | /classes/?$BlitPlainXlat@E/vtable_va=007E5B70 | /classes/?$BlitPlainXlat@G/vtable_va=007E5A38 | /classes/?$BlitPlainXlatAlpha@G/vtable_va=007E57F8 | /classes/?$BlitPlainXlatZRead@G/vtable_va=007E5990 | /classes/?$BlitPlainXlatZReadWrite@G/vtable_va=007E58A0 | /classes/?$BlitTrans@E/vtable_va=007F7C0C
+vtable_unique=954 raw=954 slotmap=4536 units=252
+iat dir12 rva=0x3e1000 size=0x608 va=0x7e1000 cells=386
+negative_control=0x7e1640..0x7e165f cells=8
+ctor_table_va=0x812004 entries=3944 nonzero=3944 bodies=3944 merged=3940 va_ok=3944
+
+节 1 覆盖基准表
+形态 | yielded(含.byte) | real | consumed | realbytes | skipbytes | cov | realcov | 首个停住地址 | sec
+S1 skipdata=True 64KB disasm_lite | 1392706 | 1392568 | 4060045 | 4059907 | 138 | 100.000% | 99.997% | none | 7.755
+S2 skipdata=True 64KB disasm detail | 1392706 | 1392568 | 4060045 | 4059907 | 138 | 100.000% | 99.997% | none | 72.760
+S3 skipdata=True full disasm_lite | 1392592 | 1392527 | 4060045 | 4059980 | 65 | 100.000% | 99.998% | none | 10.755
+S4 skipdata=False 64KB disasm_lite | 1150117 | 1150117 | 3360178 | 3360178 | 0 | 82.762% | 82.762% | 0x420ffe | 6.213
+S5 skipdata=False full disasm_lite | 155215 | 155215 | 452000 | 452000 | 0 | 11.133% | 11.133% | 0x46f5a0 | 0.943
+S6 skipdata=False 64KB disasm detail | 1150117 | 1150117 | 3360178 | 3360178 | 0 | 82.762% | 82.762% | 0x420ffe | 58.522
+text_bytes=4060045 注：64KB 分块无 skipdata 的首停为每个块内首次不可解码处，首块停在 0x420ffe，但后续块重新同步，故总覆盖 82.762%。
+
+节 2 R272 循环复现结果
+形态：pos=.text 起点；窗口 0x10000；detail=True skipdata=False；无指令 pos+=1，否则 pos=最后一条指令末尾。
+insns=1392527 consumed=4059980 cov=99.998% gaps=65 iters=176 retries=65 sec=174.903
+full_detail_insns=1392568 delta_resync_minus_full=-41
+
+节 3 M1 三口径对照表
+历史参照：R275 4951/esp1112；R276 5724/esp1188。
+满覆盖(a) regex hex | total=4138 esp=1112 | vs4951 DIFF delta=-813 | vs1112 EQUAL | vs5724 DIFF delta=-1586 | vs1188 DIFF delta=-76
+满覆盖(a2) regex hex loose | total=4138 esp=1112 | vs4951 DIFF delta=-813 | vs1112 EQUAL | vs5724 DIFF delta=-1586 | vs1188 DIFF delta=-76
+满覆盖(b) regex hex+dec | total=4276 esp=1188 | vs4951 DIFF delta=-675 | vs1112 DIFF delta=+76 | vs5724 DIFF delta=-1448 | vs1188 EQUAL
+满覆盖(b2) regex hex+dec loose | total=4276 esp=1188 | vs4951 DIFF delta=-675 | vs1112 DIFF delta=+76 | vs5724 DIFF delta=-1448 | vs1188 EQUAL
+R272(a) regex hex | total=4138 esp=1112 | vs4951 DIFF delta=-813 | vs1112 EQUAL | vs5724 DIFF delta=-1586 | vs1188 DIFF delta=-76
+R272(b) regex hex+dec | total=4276 esp=1188 | vs4951 DIFF delta=-675 | vs1112 DIFF delta=+76 | vs5724 DIFF delta=-1448 | vs1188 EQUAL
+满覆盖(c) capstone operands 权威 | total=4616 esp=1188 | vs4951 DIFF delta=-335 | vs1112 DIFF delta=+76 | vs5724 DIFF delta=-1108 | vs1188 EQUAL
+R272(c) capstone operands 权威 | total=4616 esp=1188 | vs4951 DIFF delta=-335 | vs1112 DIFF delta=+76 | vs5724 DIFF delta=-1108 | vs1188 EQUAL
+capstone 权威中 regex(b2) 未覆盖的 vtable 写站点=340（其中 base=0 绝对地址=340，含 index=0）；M1 总数差额主要来自取数/正则口径，不是覆盖。
+
+节 4 M2 对照表
+历史参照：READ 6491 / WRITE 2521；体外 2201 sites / 327 slots / 83 units。
+满覆盖 | READ=6491 EQUAL | WRITE=2521 EQUAL | R+W=0 | UNKNOWN=0 | sites=9012
+满覆盖 体外 | sites=2202 DIFF delta=+1 | slots=328 DIFF delta=+1 | units=84 DIFF delta=+1
+满覆盖 全体 | slots=4536 units=252
+R272循环 | READ=6491 EQUAL | WRITE=2521 EQUAL | R+W=0 | UNKNOWN=0 | sites=9012
+R272循环 体外 | sites=2202 DIFF delta=+1 | slots=328 DIFF delta=+1 | units=84 DIFF delta=+1
+R272循环 全体 | slots=4536 units=252
+全量体外明细共 2202 条；与历史差 1 的候选边界站点（地址,槽,单元,pos）前 6 条：0x4104c4,8943232,213,18; 0x4104ce,8943236,213,18; 0x4104d7,8943240,213,18; 0x4135ee,8943696,242,18; 0x414779,8953532,257,18; 0x4147ca,8953532,257,18
+
+节 5 M3 对照表与负控
+历史参照：direct 3838 / two 79。IAT 由 PE DataDirectory[12] 读取 rva=0x3e1000 size=0x608 va=0x7e1000 cells=386。
+满覆盖 IAT | direct=3838 EQUAL | two=79 EQUAL
+满覆盖 负控 0x7e1640 | direct=0 two=0
+R272循环 IAT | direct=3838 EQUAL | two=79 EQUAL
+R272循环 负控 0x7e1640 | direct=0 two=0
+
+节 6 无法判定与仍缺证据
+1. 未读历史脚本源码（卡面禁止），R275/R276/R272 的精确正则、vtable 取数范围与边界条件只能近似复现。
+2. M1 总数在三种口径下均低于历史值，因缺少历史脚本无法判定差额来自 vtable 集合范围还是附加指令形态；但 esp 子集逐口径完全相等，说明覆盖不是差额来源。
+3. 构造体排除按 3944 个入口线性反汇编到首个 ret；体外三数均多 1，符合单一构造体区间端点闭合差异，具体需历史脚本确认。
+4. 两指令 IAT 规则按卡：ret/jmp/条件跳转为边界，call 不作边界；若历史规则不同，79 的相等只在该规则下成立。
+5. H-C 与 H-B 在覆盖事实层面接近（100.000% vs 99.998%），仅凭三批计数无法彻底区分；但 H-B 预言的数字变小未出现，故对数字形态不支持。

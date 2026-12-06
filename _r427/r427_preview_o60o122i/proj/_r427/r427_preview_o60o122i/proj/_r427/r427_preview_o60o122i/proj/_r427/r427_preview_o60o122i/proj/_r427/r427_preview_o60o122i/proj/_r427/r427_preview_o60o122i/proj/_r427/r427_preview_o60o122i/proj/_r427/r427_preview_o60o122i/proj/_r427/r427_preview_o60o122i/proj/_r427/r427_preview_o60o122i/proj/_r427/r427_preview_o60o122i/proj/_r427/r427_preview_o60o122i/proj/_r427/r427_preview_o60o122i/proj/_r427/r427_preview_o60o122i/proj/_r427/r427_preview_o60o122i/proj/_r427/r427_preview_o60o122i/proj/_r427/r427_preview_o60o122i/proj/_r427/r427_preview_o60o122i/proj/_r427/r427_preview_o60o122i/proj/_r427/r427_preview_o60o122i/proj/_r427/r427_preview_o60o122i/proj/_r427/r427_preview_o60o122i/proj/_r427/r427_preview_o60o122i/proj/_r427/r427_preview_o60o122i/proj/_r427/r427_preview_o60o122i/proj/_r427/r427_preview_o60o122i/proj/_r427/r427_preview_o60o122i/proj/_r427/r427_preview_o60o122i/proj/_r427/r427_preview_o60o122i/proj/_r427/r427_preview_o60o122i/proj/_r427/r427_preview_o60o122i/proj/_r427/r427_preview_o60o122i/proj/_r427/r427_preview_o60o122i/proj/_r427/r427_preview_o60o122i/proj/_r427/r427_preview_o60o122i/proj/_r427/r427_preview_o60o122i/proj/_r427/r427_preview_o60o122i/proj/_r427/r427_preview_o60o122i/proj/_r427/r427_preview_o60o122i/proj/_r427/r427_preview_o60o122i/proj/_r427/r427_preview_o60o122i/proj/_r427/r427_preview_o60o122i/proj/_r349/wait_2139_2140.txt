@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 2139,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 44,
+      "elapsed_sec": 390,
+      "elapsed_min": 6.5,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "Task complete. Three deliverables written to `_r349/cardA/`:\n\n- `evidence.py` — one bounded TSV streaming pass + one PE pass\n- `result.txt` — all emitted evidence\n- `SUMMARY_A.md` — verdict and full summary\n\nVerdict: **H1 with one qualification**. The producer path, round-up-to-16 size, HeapAlloc import (KERNEL32.dll, slot 0x7e1278, hint 409), and callback body are all statically resolved. The qualification: there are exactly **3 contiguous cdecl pushes** before 0x7c94b3 (handle, flags 0, size), not 4 — no \"extra argument 0\" exists in that chain. Four bodies are distinct and ret-bounded; 0x7d06e8 has 3 E8 callers, 0 direct jumps, 0 dword pointers. All hashes, row counts, byte-agreement and fake-target controls pass.",
+      "error": null
+    },
+    {
+      "task_id": 2140,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 10,
+      "elapsed_sec": 163,
+      "elapsed_min": 2.72,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "任务完成。已产出三份文件，未触碰 R14_COMMON/LEAD_LOCK/LEDGER/STATUS_BOARD/BOARD_ARCHIVE，未启动 gamemd.exe，未开子代理。\n\n**核心结论：**\n\n- 10 个 `InitializeCriticalSection` 字面调用全部解析到 `KERNEL32.dll!InitCS`（IAT 槽 `0x7e11f4`，hint `0x1aa`），字节与 PE/TSV 双向一致。\n- 它们分属 **10 个不同的 ret 边界函数体**，不存在任何共享函数体。\n- 只有 body 6（入口即 `0x7cd9f5`，调用在 `0x7cda32`）引用 `0x87c2a8`（2 次：`cmp [eax*4+0x87c2a8],0` 与 `lea esi,[eax*4+0x87c2a8]`），其余 9 个 body 均为 0；`0x87c2a0` 全域为 0。因此 H1 被证伪。\n- `0x7cd9f5` 是按索引惰性构造临界区的独立函数：分配对象 → `InitCS` → 存入 `0x87c2a8[eax]` → 对同槽 `EnterCriticalSection`，并非跨调用点的共享状态表初始化机制。\n- 追踪全局 `0xb78b88/0xb78b90/0xb78b98` 在十个 body 中引用数全为 0。\n- body 0/2/3/4/5 确实存在 vtable-like 立即数内存写入，但都在无关 body 中；body 6 无此类写入。按卡片 H3 的字面条件（\"any body writes a vtable-like immediate\"）判 **H3**，同时在摘要中明确标注：若该子句仅限访问共享表的 body，则结构性结论为 H2。这是静态证据能支持的精确边界，未作任何运行时推断。\n- 正负对照全部通过：哈希、行数、调用数、IAT 解析、PE/TSV 字节一致性、10 个 fake call site 均无匹配行。三个文件均为 LF、零 CR、零反引号。\n\n产物位于 `_r349/cardB/`：`evidence.py`（单遍 TSV + 单遍 PE）、`result.txt`（884 行完整证据）、`SUMMARY_B.md`。",
+      "error": null
+    }
+  ]
+}

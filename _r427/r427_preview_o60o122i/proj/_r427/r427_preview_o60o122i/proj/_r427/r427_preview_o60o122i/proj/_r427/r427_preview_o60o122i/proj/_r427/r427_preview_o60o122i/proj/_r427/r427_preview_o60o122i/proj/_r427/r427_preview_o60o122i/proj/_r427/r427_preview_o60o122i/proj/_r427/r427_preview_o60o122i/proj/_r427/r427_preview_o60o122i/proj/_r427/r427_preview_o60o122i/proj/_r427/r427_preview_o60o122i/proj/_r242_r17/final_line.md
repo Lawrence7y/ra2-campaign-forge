@@ -1,0 +1,2 @@
+
+**本轮终态（R242 收口实测，本行数值为追加之后的盘上状态）.** R14_COMMON 2584991 B / CR 1081 / 276 节末 §2.288；GOAL 5835911 B / CR 337 / 798 节末 §1339；LEAD_LOCK 1959929 B / CR 137 / 末段 QZBE；STATUS_BOARD 41292 B / 217 行 / CR 0；BOARD_ARCHIVE 2002174 B / CR 2952（本轮归档 R235/R236 两段 63 行）；check_disc.py **0 FAIL**（C16_FLOORS **276 节全钉**，表 sha256 **3dbf353ebb32a04a**，unpinned 0 / hollow 0 / missing 0 / min margin 0；C15 内容地板 276 节 / 末节 §2.288 / 字节 2584991 / floor 831406）；C19/C20 指针仍指向 R17_R131_FACTINDEX_V623（e66b99fb/401275）。

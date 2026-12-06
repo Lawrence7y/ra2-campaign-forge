@@ -1,0 +1,103 @@
+S360 R360 AUDIT - read-only cross-family recheck of card A and card B
+auditor=deepseek family provider=magpie-anthropic model=work/cn:deepseek-v4.1-flash
+targets=cardA/result.txt(19510 bytes) cardA/SUMMARY_A.md(13611 bytes) cardB/result.txt(7628 bytes) cardB/SUMMARY_B.md(7604 bytes)
+target_sha256 cardA/result.txt=d470bd45ccb72767cefd7c8ae088dadaa03cf6060af9fea787703f424dc0bf86 cardA/SUMMARY_A.md=6aef957522c2dfbe847f9f98570ba8f8310fa4cce7cf36c37cf27da0cc69d160 cardB/result.txt=3bfc3cf25c51cb67a83be91d24b3f3999c5645739e60b74263363b2177ee8460 cardB/SUMMARY_B.md=efcca12fd32c4158e217410c50a89a036827a96ee32ad0dd44ab7d76694ac698
+
+## claim verdicts
+PASS CLAIM 1 four target files exist, zero CR, zero backtick
+PASS CLAIM 2 four input hashes and corpus row count match expected
+FAIL CLAIM 3 card A reproduces col_va 0x0080EDC8 td 0x0081EFF8 vt 0x007E5B88 vfunc_count 5
+PASS CLAIM 4 card A emits 40-byte dump and vt-8/vt-4 dwords match
+PASS CLAIM 5 card A offset table, function matrix and verdict consistent
+PASS CLAIM 6 card B emits every corpus row 0x77c930-0x77c9a5, count matches
+PASS CLAIM 7 card B exact operand rows, call/ret/lea/zero rows and verdict consistent
+PASS CLAIM 8 both cards report fake controls and all pass
+PASS CLAIM 9 PE byte agreement for every card B xref row in both slices
+
+## 1 file hygiene
+FILE cardA/result.txt status=present bytes=19510 cr=0 backtick=0 lines=264
+FILE cardA/SUMMARY_A.md status=present bytes=13611 cr=0 backtick=0 lines=298
+FILE cardB/result.txt status=present bytes=7628 cr=0 backtick=0 lines=151
+FILE cardB/SUMMARY_B.md status=present bytes=7604 cr=0 backtick=0 lines=146
+
+## 2 inputs
+HASH symbols actual=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 expected=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 match=True
+HASH tsv actual=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=True
+HASH pe actual=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=True
+HASH prior actual=c441ce2662cdf98eb0b2008f5c446c16c3ce2b9f6fd63607a979afee3c725aff expected=c441ce2662cdf98eb0b2008f5c446c16c3ce2b9f6fd63607a979afee3c725aff match=True
+TSV_PHYSICAL_ROWS 1392706 expected=1392706 match=True parse_failures=0
+PE_IMAGE_BASE 00400000 expected=00400000 row_monotonic_check=streamed_in_order
+
+## 3 card A record reproduction (claim 3)
+SYMBOLS_RECORD Blitter col_va=007FF4C8 type_descriptor_va=0081EFF8 vtable_va=007E5B88 vfunc_count=5
+SYMBOLS_RECORD vfuncs=00499CC0,004C9150,004C9150,004C9150,004C9150
+SYMBOLS_TOKEN_0080EDC8_present=False
+SYMBOLS_TOKEN_0081EFF8_present=True
+SYMBOLS_TOKEN_007E5B88_present=True
+SYMBOLS_RECORDS_WITH_COL_0080EDC8=0 NONE
+CARD_A_REPORTED col_va=007FF4C8 type_descriptor_va=0081EFF8 vtable_va=007E5B88 vfunc_count=5
+CARD_A_FIELD_COL_VA=007FF4C8
+CLAIM3_MATCH col_va=False(False) type_descriptor_va=True(True) vtable_va=True(True) vfunc_count=True(True)
+CLAIM3_NOTE the asserted col_va 0x0080EDC8 is absent from symbols.json; the Blitter record holds 0x007FF4C8 and card A reproduces that value faithfully
+CLAIM3_NEAREST_COL_VALUES ?$BlitPlain@E=0080EDE8,?$BlitPlain@G=0080ED98,Blitter=007FF4C8
+
+## 4 card A byte window (claim 4)
+BYTE_LINES=40 offsets=-16..23
+BYTE_LINES_MATCH_PE=True
+INDEPENDENT_DWORD vt-8=00491490 vt-4=007FF4C8 CLAIMED vt-8=00491490 vt-4=007FF4C8 match=True/True
+INDEPENDENT_WINDOW_HEX=601449003014490090144900C8F47F00C09C490050914C0050914C0050914C0050914C00F8F47F00
+
+## 5 card A match tables and verdict (claim 5)
+META_ROWS=12 expected=12 keys_match=True
+META_ROWS_TRUTHFUL=True
+FUNC_MATRIX_ROWS=5 TRUTHFUL=True funcs_ok_from_PE=True
+RECOMPUTED col_at_minus8=False td_at_minus4=False col_shifted=True td_shifted=False meta_partial=False h1=False h2=True
+CARD_A_VERDICT=H2 RECOMPUTED=H2
+CARD_A_CHECK_LINE=CHECK h1=False h2=True h3=False col_at_minus8=False td_at_minus4=False funcs_ok=True check_consistent=True
+CARD_A_XREF_COUNTS_CLAIMED={"vfunc[0]": 0, "vfunc[1]": 0, "vfunc[2]": 0, "vfunc[3]": 0, "vfunc[4]": 0, "vtable_va": 58, "vtable_va+24_fake": 52, "vtable_va-4": 0, "vtable_va-8": 0}
+CARD_A_XREF_COUNTS_RECHECKED={"vfunc[0]": 0, "vfunc[1]": 0, "vfunc[2]": 0, "vfunc[3]": 0, "vfunc[4]": 0, "vtable_va": 58, "vtable_va+24": 52, "vtable_va-4": 0, "vtable_va-8": 0} (informational)
+
+## 6 card B slice A completeness (claim 6)
+CORPUS_ROWS_IN_RANGE=41 CARD_CLAIM=41 CARD_EMITTED=41
+ROW_SET_EQUAL=True
+CARD_SLICE_B_CLAIM lo=0077C9A0 hi=0077C9D0 rows=17 corpus_rows=17
+
+## 7 card B globals, calls, rets, lea, zero write, verdict (claim 7)
+GLOBAL 00B76980 corpus_exact_rows=4 card_claimed_rows=4 card_listed=77c947,77c960,77c979,77c989
+GLOBAL 00B76984 corpus_exact_rows=1 card_claimed_rows=1 card_listed=77c94c
+GLOBAL 00B76988 corpus_exact_rows=3 card_claimed_rows=3 card_listed=77c951,77c96c,77c983
+GLOBAL_LIST_AGREEMENT=True
+CALLS corpus=5 card=5 agree=True
+RETS corpus=4 card=4 agree=True
+LEA_SCALED corpus=[(7850353, '8d0cb0', 'ecx, [eax + esi*4]', 4)] card=[(7850353, '8d0cb0', 'ecx, [eax + esi*4]', 4)] agree=True
+ZERO_WRITES corpus=[(12020096, 7850377, 'c7058069b70000000000', 'dword ptr [0xb76980], 0')] card=[(12020096, 7850377, 'c7058069b70000000000', 'dword ptr [0xb76980], 0')] agree=True
+H1_TERMS zero_write=True mov_eax_to_80=True read_80_as_count=True read_88_as_ptr=True lea_scale4=True
+CARD_B_VERDICT=H1 RECOMPUTED=H1 consistent=True
+
+## 8 fake controls (claim 8)
+CARD_A_FAKE_CLASS BlitterFake_present=False expected_absent=True pass=True
+CARD_A_FAKE_COL value=0080EDE9 tested_offsets=-16,-12,-8,-4,0,4 unmatched=True
+CARD_A_FAKE_CONTROLS_OK True
+CARD_A_FAKE_TD value=0084E719 tested_offsets=-16,-12,-8,-4,0,4 unmatched=True
+CARD_A_FAKE_THRESHOLD target=007E5BA0 need>=100 actual=52 unreachable=True
+CARD_B_CONTROL all_rows_in_text=True
+CARD_B_CONTROL fake_global_zero_xrefs=True
+CARD_B_CONTROL fake_slice_no_call=True
+CARD_B_CONTROL fake_threshold_unreachable=True
+CARD_B_CONTROL hash_match=True
+CARD_B_CONTROL pe_byte_agreement_all_slice=True
+CARD_B_CONTROL row_count_match=True
+INDEPENDENT fake_class_absent=True fake_col_0080EDE9_unmatched=True fake_td_0084E719_unmatched=True fake_slice_rows=0 fake_global_operand_rows=0
+FAKE_CONTROLS_VERDICT cardA=True cardB=True
+
+## 9 PE byte agreement for card B rows (claim 9)
+SLICE_INSTR_ROWS=56 XREF_ROWS=8 comparator_selftest=PASS
+SLICE_BYTE_MISMATCHES=0 []
+XREF_BYTE_MISMATCHES=0 []
+PE_SECTION_MAP .text:va=00401000..007E0FFF:praw=00001000 .rdata:va=007E1000..00811FFF:praw=003E1000 .data:va=00812000..00B79BE3:praw=00412000 .rsrc:va=00B7A000..00B92FFF:praw=0047E000 .detour:va=00B93000..00B95FFF:praw=00497000
+
+## final
+PASS_COUNT=8 FAIL_COUNT=1
+FINAL_VERDICT REJECT
+REPRODUCE python3 /home/t628/projects/ra2-campaign-forge/_r360/audit/evidence.py
+MINIMAL_RECHECK sha256sum <four target files and four inputs>; python3 one pass as above

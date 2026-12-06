@@ -1,0 +1,121 @@
+R296C AUDIT RECOMPUTATION
+image_base=0x400000 sections=[('.text', 4096, 4060045, 4096, 4063232), ('.rdata', 4067328, 196724, 4067328, 200704), ('.data', 4268032, 3570660, 4268032, 442368), ('.rsrc', 7839744, 98600, 4710400, 102400), ('.detour', 7942144, 10008, 4812800, 12288)]
+capstone_window_A_insns=24 corpus_match=True
+
+[PASS] A1
+   measured: corpus_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+   note    : measured independently with chunked sha256 over 41996367 / 4825360 bytes
+[PASS] A2
+   measured: instructions=24 pe_bytes_match=24/24 entry=0x5c5990 first_ret=0x5c59d6 span=0x5c5990..0x5c59d8 fails=[]
+   note    : window bounded by 0x5c5986 ret 4 + NOP padding 0x5c5989..0x5c598f, first ret at end
+[PASS] A3
+   measured: esi+4 reads=['0x5c5993'] bytes=8b4604 ; writes=['0x5c59b0'] bytes=c7460400000000 ; calls_7c8b3d=[('0x5c59a8', 'e890312000'), ('0x5c59cb', 'e86d312000')]
+   note    : esi+4 direction from capstone operand position (op0=dst, op1=src, no CS_AC flags); call targets from rel32 arithmetic
+[PASS] A4
+   measured: push_eax@0x5c59a7=1 eax_writers_between_0x5c5993_0x5c59a8=[] add_esp4_before_second_call=['0x5c59ad'] push_esi@0x5c59ca=1 eax_writers_between_calls=[]
+   note    : second call argument is esi (this), not the [esi+4] value
+[PASS] A4-table
+   measured: row "0x5c5993 -> 0x5c59cb push_eax=True eax_modifiers=[]" is MISLEADING: no eax write occurs between the calls, so an eax-liveness-only test falsely links the second call to the [esi+4] value; the real second-call argument is esi from 0x5c59ca push esi and the earlier push eax was consumed by 0x5c59ad add esp,4
+   note    : corpus-verified: 0x5c59ad add esp,4 is the only stack cleanup between the two calls, and 0x5c59ca push esi (bytes 56) precedes 0x5c59cb
+[PASS] A5
+   measured: corpus_direct_calls=0 corpus_operand_lines=0 raw_pe_e8_sites=0 raw_pe_e9_sites=0
+   note    : corpus direct-edge search is authoritative (proper disassembly); raw E8 scan is an upper-bound check
+[PASS] B6
+   measured: a0=29 a4=22 b0=29 b4=18 sum=98 ; 005d7bec present=True cls=read
+   note    : references counted regardless of read/write/other class; both textual-operand and LE-byte methods agree
+[PASS] B7
+   measured: P4_forward_order_and_real_entry=['0x5d5ac0', '0x5d5e10', '0x5d5ed0'] | P1=['0x5d5ac0', '0x5d5e10', '0x5d5e73', '0x5d5ed0', '0x5d6000', '0x5d6130'] | P2=['0x5d5ac0', '0x5d5e10', '0x5d5e73', '0x5d5ed0'] | P3=['0x5d5ac0', '0x5d5e10', '0x5d5e73', '0x5d5ed0'] | card_claim=[0x5d5ac0,0x5d5e10,0x5d5ed0]
+   note    : numeric claim holds under a real-entry function model; cardB own anchor list carries the spurious 0x5d5e73 because its model promotes every post-ret label to an entry
+[PASS] B7-entry-proof
+   measured: entry_evidence={'0x5d5ac0': {'call_jmp_targets': 1, 'sites': [('0x5d7d22', 'E8')], 'real_entry': True}, '0x5d5e10': {'call_jmp_targets': 16, 'sites': [('0x5e2f8f', 'E9'), ('0x5e6ec0', 'E8'), ('0x5ed5c1', 'E8'), ('0x5ed5e0', 'E8')], 'real_entry': True}, '0x5d5e73': {'call_jmp_targets': 0, 'sites': [], 'real_entry': False}, '0x5d5ed0': {'call_jmp_targets': 7, 'sites': [('0x5e464f', 'E8'), ('0x5e46dd', 'E8'), ('0x5e476a', 'E8'), ('0x5e47c9', 'E8')], 'real_entry': True}, '0x5d5f30': {'call_jmp_targets': 16, 'sites': [('0x5e2f86', 'E8'), ('0x5e465e', 'E8'), ('0x5e4669', 'E8'), ('0x5e4690', 'E8')], 'real_entry': True}, '0x5d6000': {'call_jmp_targets': 0, 'sites': [], 'real_entry': False}, '0x5d6130': {'call_jmp_targets': 1, 'sites': [('0x5e6ede', 'E8')], 'real_entry': True}}
+   note    : 0x5d5e73 reached only by local jne 0x5d5e6d (7504) inside 0x5d5e10 body; zero call/jmp targets
+[PASS] B7-bytes
+   measured: cluster_instruction_bytes_verified=12/12 [('0x5d5adc', 'a3a4fdab00'), ('0x5d5af1', 'c705a0fdab0020ed7e00'), ('0x5d5afb', 'c705b4fdab000a000000'), ('0x5d5b05', 'a3b0fdab00'), ('0x5d5e26', '891da4fdab00'), ('0x5d5e45', 'c705a0fdab0020ed7e00'), ('0x5d5e4f', 'c705b4fdab000a000000'), ('0x5d5e59', '891db0fdab00'), ('0x5d5eec', 'a3a4fdab00'), ('0x5d5f01', 'c705a0fdab0020ed7e00'), ('0x5d5f0b', 'c705b4fdab000a000000'), ('0x5d5f15', 'a3b0fdab00')]
+   note    : cluster member bytes re-read from PE at each VA and compared to corpus bytes
+[PASS] B6-xref
+   measured: cardB_table_vs_recomputed={'0xabfda0': {'claimed': 29, 'mine': 29, 'rows': 29, 'missing_from_cardB': [], 'extra_in_cardB': [], 'cls_mismatch': []}, '0xabfda4': {'claimed': 22, 'mine': 22, 'rows': 22, 'missing_from_cardB': [], 'extra_in_cardB': [], 'cls_mismatch': []}, '0xabfdb0': {'claimed': 29, 'mine': 29, 'rows': 29, 'missing_from_cardB': [], 'extra_in_cardB': [], 'cls_mismatch': []}, '0xabfdb4': {'claimed': 18, 'mine': 18, 'rows': 18, 'missing_from_cardB': [], 'extra_in_cardB': [], 'cls_mismatch': []}}
+   note    : VA-set comparison is exact; class labels compared separately (differences are labelling-only, not counting errors)
+[PASS] B8
+   measured: registrar_refs=2 [('0x5d7d03', 'mov', 'ecx, 0xabfda0'), ('0x5d7d1a', 'cmp', 'esi, dword ptr [0xabfdb0]')] factory_refs=0 factory_direct_callers=0
+   note    : registrar window 89 insns, factory window 20 insns
+[PASS] B9
+   measured: callers=[('0x52caf6', 'e8e5b10a00')] pe_bytes@0x52caf6=e8e5b10a00 operand_lines_naming_0x5d7ce0=1 [('0x52caf6', 'e8e5b10a00', 'call', '0x5d7ce0')]
+   note    : rel32 check: 0x52caf6+5+0x0ab1e5 = 0x5d7ce0
+[PASS] B10
+   measured: neighbor_0xabfdac_refs=10 overlap_with_four=0 list=[('0x5d5ae6', '880dacfdab00', 'mov', 'byte ptr [0xabfdac], cl'), ('0x5d5e38', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d5e98', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d5ef6', '880dacfdab00', 'mov', 'byte ptr [0xabfdac], cl'), ('0x5d5fb3', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d7a49', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d7ab4', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d7b70', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d7e87', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1'), ('0x5d7edb', 'c605acfdab0001', 'mov', 'byte ptr [0xabfdac], 1')]
+   note    : each listed line names 0xabfdac only; none names 0xabfda0/a4/b0/b4
+[PASS] X-corpus
+   measured: lines=1392706 malformed=0 contiguity_gaps=0 first=0x401000 last=0x7e038c
+   note    : contiguous linear sweep means no undecoded holes in the corpus range
+
+--- A window dump (VA bytes mnem ops | PE match) ---
+005c5990 56                   push   esi                                MATCH
+005c5991 8bf1                 mov    esi, ecx                           MATCH
+005c5993 8b4604               mov    eax, dword ptr [esi + 4]           MATCH
+005c5996 c706b0e37e00         mov    dword ptr [esi], 0x7ee3b0          MATCH
+005c599c 85c0                 test   eax, eax                           MATCH
+005c599e 7417                 je     0x5c59b7                           MATCH
+005c59a0 8a4e0d               mov    cl, byte ptr [esi + 0xd]           MATCH
+005c59a3 84c9                 test   cl, cl                             MATCH
+005c59a5 7410                 je     0x5c59b7                           MATCH
+005c59a7 50                   push   eax                                MATCH
+005c59a8 e890312000           call   0x7c8b3d                           MATCH
+005c59ad 83c404               add    esp, 4                             MATCH
+005c59b0 c7460400000000       mov    dword ptr [esi + 4], 0             MATCH
+005c59b7 8a442408             mov    al, byte ptr [esp + 8]             MATCH
+005c59bb c6460d00             mov    byte ptr [esi + 0xd], 0            MATCH
+005c59bf a801                 test   al, 1                              MATCH
+005c59c1 c7460800000000       mov    dword ptr [esi + 8], 0             MATCH
+005c59c8 7409                 je     0x5c59d3                           MATCH
+005c59ca 56                   push   esi                                MATCH
+005c59cb e86d312000           call   0x7c8b3d                           MATCH
+005c59d0 83c404               add    esp, 4                             MATCH
+005c59d3 8bc6                 mov    eax, esi                           MATCH
+005c59d5 5e                   pop    esi                                MATCH
+005c59d6 c20400               ret    4                                  MATCH
+
+--- ref class distribution ---
+  a0 other    10
+  a0 read     2
+  a0 write    17
+  a4 read     11
+  a4 write    11
+  b0 compare  7
+  b0 read     5
+  b0 write    17
+  b4 read     2
+  b4 write    16
+
+--- clusters (B7) ---
+  P1_funcs=['0x5d5ac0', '0x5d5e10', '0x5d5e73', '0x5d5ed0', '0x5d6000', '0x5d6130']
+  P2_funcs=['0x5d5ac0', '0x5d5e10', '0x5d5e73', '0x5d5ed0']
+  P3_funcs=['0x5d5ac0', '0x5d5e10', '0x5d5e73', '0x5d5ed0']
+  P4_funcs(real_entry)=['0x5d5ac0', '0x5d5e10', '0x5d5ed0']
+  entry_evidence:
+    0x5d5ac0 call_jmp_targets=1   real_entry=True sites=[('0x5d7d22', 'E8')]
+    0x5d5e10 call_jmp_targets=16  real_entry=True sites=[('0x5e2f8f', 'E9'), ('0x5e6ec0', 'E8'), ('0x5ed5c1', 'E8'), ('0x5ed5e0', 'E8')]
+    0x5d5e73 call_jmp_targets=0   real_entry=False sites=[]
+    0x5d5ed0 call_jmp_targets=7   real_entry=True sites=[('0x5e464f', 'E8'), ('0x5e46dd', 'E8'), ('0x5e476a', 'E8'), ('0x5e47c9', 'E8')]
+    0x5d5f30 call_jmp_targets=16  real_entry=True sites=[('0x5e2f86', 'E8'), ('0x5e465e', 'E8'), ('0x5e4669', 'E8'), ('0x5e4690', 'E8')]
+    0x5d6000 call_jmp_targets=0   real_entry=False sites=[]
+    0x5d6130 call_jmp_targets=1   real_entry=True sites=[('0x5e6ede', 'E8')]
+
+--- neighbor refs 0xabfdac ---
+  005d5ae6 880dacfdab00         mov    byte ptr [0xabfdac], cl
+  005d5e38 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d5e98 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d5ef6 880dacfdab00         mov    byte ptr [0xabfdac], cl
+  005d5fb3 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d7a49 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d7ab4 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d7b70 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d7e87 c605acfdab0001       mov    byte ptr [0xabfdac], 1
+  005d7edb c605acfdab0001       mov    byte ptr [0xabfdac], 1
+
+--- all direct call/jmp targets to audited entries ---
+  target 0x5c5990 -> []
+  target 0x5d7ce0 -> [('0x52caf6', 'e8e5b10a00')]
+  target 0x5d82b0 -> []
+
+SUMMARY 15/15 PASS
+DONE

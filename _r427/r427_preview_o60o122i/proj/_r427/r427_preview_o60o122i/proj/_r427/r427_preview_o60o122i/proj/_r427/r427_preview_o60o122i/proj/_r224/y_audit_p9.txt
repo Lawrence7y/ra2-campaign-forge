@@ -1,0 +1,100 @@
+=== 1. are the slot writers / call sites / dispatcher reachable in M0? ===
+   0x7be6be in_reachable_window_set=False
+   0x7be6c9 in_reachable_window_set=False
+   0x7be6cf in_reachable_window_set=False
+   0x7be741 in_reachable_window_set=False
+   0x7be7f8 in_reachable_window_set=False
+   0x7bea07 in_reachable_window_set=False
+   0x7bea0f in_reachable_window_set=False
+   0x7c3230 in_reachable_window_set=True
+   0x7c3234 in_reachable_window_set=True
+   0x7c323c in_reachable_window_set=True
+   0x7c324e in_reachable_window_set=True
+   0x7c325a in_reachable_window_set=True
+   0x7c24a2 in_reachable_window_set=True
+   0x7c2557 in_reachable_window_set=True
+   0x6660ed in_reachable_window_set=False
+   0x671762 in_reachable_window_set=False
+   0x7112b4 in_reachable_window_set=False
+   reachable set size in window 0x7c2000..0x7c8500 = 6815
+   slot-call sites are the only path in: 0x7bea07/0x7bea0f reachable=False/False
+
+=== 2. wider stores overlapping dword slots 0x784 / 0x788 (whole .text) ===
+   overlap 0x66f2a9 fstp   qword ptr [esi + 0x780]                disp=0x780 size=8 covers slot 0x784
+   total overlapping-but-not-equal stores = 1
+
+=== 3. [ebp+0x10] / [ebp+0x14] / [ebp+0x18] / [ebp+0x1c] frame reads in dispatcher ===
+   0x7c7379 8b5d1c             mov    ebx, dword ptr [ebp + 0x1c]
+   0x7c737c 668b4d10           mov    cx, word ptr [ebp + 0x10]
+   0x7c737d 8b4d10             mov    ecx, dword ptr [ebp + 0x10]
+   0x7c7380 668b5514           mov    dx, word ptr [ebp + 0x14]
+   0x7c7381 8b5514             mov    edx, dword ptr [ebp + 0x14]
+   0x7c73d3 8b6d18             mov    ebp, dword ptr [ebp + 0x18]
+   (all dispatcher comparisons)
+   0x7c7384 6683f908           cmp    cx, 8
+   0x7c7385 83f908             cmp    ecx, 8
+   0x7c7388 751a               jne    0x7c73a4
+   0x7c738a 6683fa02           cmp    dx, 2
+   0x7c738b 83fa02             cmp    edx, 2
+   0x7c738e 7505               jne    0x7c7395
+   0x7c7390 e937020000         jmp    0x7c75cc
+   0x7c7395 6683fa01           cmp    dx, 1
+   0x7c7396 83fa01             cmp    edx, 1
+   0x7c7399 0f852d020000       jne    0x7c75cc
+   0x7c739a 852d020000e9       test   dword ptr [0xe9000002], ebp
+   0x7c739f e928020000         jmp    0x7c75cc
+   0x7c73a4 6683f910           cmp    cx, 0x10
+   0x7c73a5 83f910             cmp    ecx, 0x10
+   0x7c73a8 0f851e020000       jne    0x7c75cc
+   0x7c73a9 851e               test   dword ptr [esi], ebx
+   0x7c73ae 6683fa02           cmp    dx, 2
+   0x7c73af 83fa02             cmp    edx, 2
+   0x7c73b2 7505               jne    0x7c73b9
+   0x7c73b4 e9cf030000         jmp    0x7c7788
+   0x7c73b9 6683fa01           cmp    dx, 1
+   0x7c73ba 83fa01             cmp    edx, 1
+   0x7c73bd 0f8509020000       jne    0x7c75cc
+   0x7c73be 8509               test   dword ptr [ecx], ecx
+   0x7c73ce 7508               jne    0x7c73d8
+   0x7c73d1 7d0c               jge    0x7c73df
+
+=== 4. count arithmetic per loop (stride x iterations vs [ebp+0x18]) ===
+  -- entry1 (cx=0x10, dx=1) setup
+     0x7c73d3 8b6d18             mov    ebp, dword ptr [ebp + 0x18]
+     0x7c73e3 c1ed04             shr    ebp, 4
+  -- loop1 tail
+     0x7c75a1 7e0f               jle    0x7c75b2
+  -- entry2 (cx=0x10, dx=2) setup
+     0x7c7798 8b6d18             mov    ebp, dword ptr [ebp + 0x18]
+     0x7c779b d1ed               shr    ebp, 1
+     0x7c77aa c1ed04             shr    ebp, 4
+  -- loop2 tail
+     0x7c7969 7e0f               jle    0x7c797a
+  -- pass2 setup
+     0x7c7b57 8b5518             mov    edx, dword ptr [ebp + 0x18]
+     0x7c7b5a c1ea03             shr    edx, 3
+     0x7c7b68 8b6d18             mov    ebp, dword ptr [ebp + 0x18]
+     0x7c7b6b d1ed               shr    ebp, 1
+     0x7c7b7a c1ed04             shr    ebp, 4
+  -- pass2 loop tail
+     0x7c7d39 7e0f               jle    0x7c7d4a
+
+=== 5. does the cx==8 path touch eax / return anything? ===
+   0x7c7371 (1, 'push', 'ebp')
+   0x7c7379 (3, 'mov', 'ebx, dword ptr [ebp + 0x1c]')
+   0x7c737c (4, 'mov', 'cx, word ptr [ebp + 0x10]')
+   0x7c7380 (4, 'mov', 'dx, word ptr [ebp + 0x14]')
+   0x7c7384 (4, 'cmp', 'cx, 8')
+   0x7c738a (4, 'cmp', 'dx, 2')
+   0x7c7390 (5, 'jmp', '0x7c75cc')
+   0x7c75cc (1, 'pop', 'edx')
+   callers ignore eax:
+   0x7c24a7 mov eax, dword ptr [ebx + 0x7ac]
+   0x7c255f mov dword ptr [ebx + 0x7b0], ebp
+   0x7c2565 or eax, 0xffffffff
+
+=== 6. window instruction count three ways ===
+   linear sweep of [0x7c2000,0x7c8500): 8757 instructions
+   on-demand closure reachable: 6815
+   linear-sweep bytes covered = 0x64fc of 0x6500
+   targets decoded as instruction boundaries in linear map: [('0x7bf220', False), ('0x7c39c0', True), ('0x7c3d60', True), ('0x7c3eb0', True), ('0x7c4260', True), ('0x7c43a0', True), ('0x7c4730', True), ('0x7c4b80', True), ('0x7c4f90', True), ('0x7c53a0', True), ('0x7c57d0', True), ('0x7c6d40', True), ('0x7c6dd6', True), ('0x7c6e94', True), ('0x7c6fc8', True)]

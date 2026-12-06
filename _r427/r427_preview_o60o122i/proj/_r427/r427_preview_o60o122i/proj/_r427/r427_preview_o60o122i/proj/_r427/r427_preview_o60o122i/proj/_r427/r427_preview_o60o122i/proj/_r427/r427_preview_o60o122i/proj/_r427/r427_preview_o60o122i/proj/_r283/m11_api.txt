@@ -1,0 +1,38 @@
+== T1 registry API functions in 0x4028a0..0x402c10 ==
+   -- 00402859 insn=26 end=004028aa --
+      nop  | nop  | nop  | nop  | nop  | nop  | nop  | push esi | mov esi, ecx | mov dword ptr [edx + 0xac], esi | mov eax, dword ptr [esi + 0xf0] | inc eax
+   -- 004028ab insn=27 end=004028fd --
+      nop  | nop  | nop  | nop  | nop  | push esi | push edi | mov edi, ecx | mov esi, dword ptr [edi + 0xac] | call 0x407450 | mov eax, dword ptr [esi + 0xf0] | dec eax
+   -- 004028c0 insn=20 end=004028fd --
+      xchg al, dh | add byte ptr [eax], al | add byte ptr [eax - 0x77], cl | xchg al, dh | add byte ptr [eax], al | add byte ptr [ebx + 0x10486], cl | add byte ptr [eax - 0x77], al | xchg byte ptr [ecx + eax], al | add byte ptr [eax], al | mov ecx, edi | call 0x407450 | mov eax, dword ptr [esi + 0x104]
+   -- 004028d0 insn=14 end=004028fd --
+      add byte ptr [eax], al | inc eax | mov dword ptr [esi + 0x104], eax | mov ecx, edi | call 0x407450 | mov eax, dword ptr [esi + 0x104] | dec eax | test eax, eax | mov dword ptr [esi + 0x104], eax | jge 0x4028fb | mov dword ptr [esi + 0x104], 0 | pop edi
+   -- 00402938 insn=22 end=00402985 --
+      nop  | nop  | nop  | nop  | nop  | nop  | nop  | nop  | mov ecx, dword ptr [0x815e98] | call 0x4072c0 | mov eax, dword ptr [0x815e98] | lea ecx, [eax + 0xc]
+   -- 00402990 insn=115 end=00402aea --
+      mov eax, dword ptr [0x87de2c] | sub esp, 0x10 | push ebp | xor ebp, ebp | cmp eax, ebp | je 0x402ae6 | mov eax, dword ptr [0x815e98] | push ebx | push esi | push edi | mov ecx, dword ptr [eax + 0x18] | inc ecx
+   -- 00402af0 insn=35 end=00402b47 --
+      push ebx | push esi | push edi | mov ebx, ecx | push 0x60 | call 0x7c8e17 | mov esi, eax | mov ecx, 0x18 | xor eax, eax | mov edi, esi | rep stosd dword ptr es:[edi], eax | add esp, 4
+
+== T2 callers of init 0x402938 and the whole cluster ==
+   00401000 <- [('0x402080', 'e8'), ('0x4020fa', 'e8'), ('0x40220b', 'e8'), ('0x402234', 'e8'), ('0x402418', 'e8'), ('0x402537', 'e8'), ('0x402974', 'e8'), ('0x402d42', 'e8'), ('0x403efb', 'e8'), ('0x405296', 'e8'), ('0x406b24', 'e8'), ('0x406b38', 'e8'), ('0x406b4c', 'e8'), ('0x406b60', 'e8'), ('0x406b74', 'e8'), ('0x406b88', 'e8'), ('0x406b9c', 'e8'), ('0x406bb0', 'e8')]
+   00402990 <- [('0x406dcc', 'e9')]
+   00402af0 <- [('0x406bd4', 'e8'), ('0x406de9', 'e8')]
+
+== T3 e9 tail-jumps into cluster ==
+   tails: [('0x406dcc', '0x402990')]
+
+== T4 0x4028c0/0x4028d0 real entries (ret+nop scan) ==
+   probe 004028c0 -> entry 0x4028ab
+      insn=27 end=004028fd: nop  | nop  | nop  | nop  | nop  | push esi | push edi | mov edi, ecx | mov esi, dword ptr [edi + 0xac] | call 0x407450
+   probe 004028d0 -> entry 0x4028ab
+      insn=27 end=004028fd: nop  | nop  | nop  | nop  | nop  | push esi | push edi | mov edi, ecx | mov esi, dword ptr [edi + 0xac] | call 0x407450
+   probe 00402900 -> entry 0x4028ab
+      insn=27 end=004028fd: nop  | nop  | nop  | nop  | nop  | push esi | push edi | mov edi, ecx | mov esi, dword ptr [edi + 0xac] | call 0x407450
+
+== T5 CTRL ==
+FAIL P1 init 0x402938 has >=1 caller or tail  (0, 0)
+PASS P2 0x402990 has no e8 caller  [('0x406dcc', 'e9')]
+PASS N1 0x402938 is not the 0x402990 body
+
+TOTAL 3 PASS 2 FAIL 1

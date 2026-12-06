@@ -1,0 +1,354 @@
+================================================================================
+R288-C-AUDIT  independent recount (role=audit, family=deepseek)
+================================================================================
+binary   : ra2bench/gamemd.exe   bytes=4825360
+sha256   : 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase: 0x400000  SizeOfImage=0x796000  capstone=5.0.7  pefile=2024.8.26
+.text    : VA 0x00401000..0x007e038d  (4060045 bytes)
+sections (VA / raw):
+  .text    VA 0x00401000..0x007e038d  raw VA 0x00401000..0x007e1000  linear=True
+  .rdata   VA 0x007e1000..0x00811074  raw VA 0x007e1000..0x00812000  linear=True
+  .data    VA 0x00812000..0x00b79be4  raw VA 0x00812000..0x0087e000  linear=True
+  .rsrc    VA 0x00b7a000..0x00b92128  raw VA 0x00b7a000..0x00b93000  linear=False
+  .detour  VA 0x00b93000..0x00b95718  raw VA 0x00b93000..0x00b96000  linear=False
+NOTE: .data raw stops at VA 0x0087e000; everything above is zero-fill (bss).
+
+--------------------------------------------------------------------------------
+P1  array 0xb0c1c0, 25 slots, step 0x60, bound 0xb0cb20, loops in
+    0x6d04a0 / 0x6d04d0 / 0x6d04f0
+--------------------------------------------------------------------------------
+[P1.1] geometry recomputed arithmetically:
+  0xb0c1c0 + 25*0x60 = 0x00b0cb20   claimed bound 0xb0cb20 -> MATCH
+  0xb0c1c0 + 24*0x60 = 0x00b0cac0   (last slot base)
+  file offset of 0xb0c1c0 = None  -> in section .data
+  .data section = .data ; slot bytes are NOT file-resident (beyond raw end) => slot contents are runtime-initialised, not statically measurable
+  => the 25-slot vptr column cannot be read from the image; only the code constants are checkable.
+
+[P1.2] all .text immediates of the two constants (independent bound check):
+  base  0x00b0c1c0 : 26 site(s) ['0x6cfba3', '0x6cfd57', '0x6d04a5', '0x6d04d5', '0x6d05cd', '0x6d0607', '0x6d07a3', '0x6d0a93', '0x6d0d67', '0x6d0fd5', '0x6d102e', '0x6d10cc', '0x6d110c', '0x6d1208', '0x6d1250', '0x6d12c5', '0x6d133b', '0x6d13b0', '0x6d1428', '0x6d1458', '0x6d14f5', '0x6d152f', '0x6d1676', '0x6d16b0', '0x6d1798', '0x6d17d6']
+  bound 0x00b0cb20 : 11 site(s) ['0x6cfbe7', '0x6cffd8', '0x6d04bd', '0x6d04e6', '0x6d05de', '0x6d0760', '0x6d0feb', '0x6d1220', '0x6d1394', '0x6d1506', '0x6d1687']
+
+[P1.3] 0x6d04a0  card rule = stop at first ret
+  body 0x006d04a0..0x006d04c6  bytes=0x26  instructions=17  last=ret 
+    0x006d04a0  push esi                         56
+    0x006d04a1  push edi                         57
+    0x006d04a2  mov edi, ecx                     8b f9
+    0x006d04a4  mov esi, 0xb0c1c0                be c0 c1 b0 00   <== array constant
+    0x006d04a9  mov eax, dword ptr [esi]         8b 06
+    0x006d04ab  mov ecx, esi                     8b ce
+    0x006d04ad  call dword ptr [eax + 0x20]      ff 50 20
+    0x006d04b0  mov edx, dword ptr [edi]         8b 17
+    0x006d04b2  push esi                         56
+    0x006d04b3  mov ecx, edi                     8b cf
+    0x006d04b5  call dword ptr [edx + 0x30]      ff 52 30
+    0x006d04b8  add esi, 0x60                    83 c6 60   <== array constant
+    0x006d04bb  cmp esi, 0xb0cb20                81 fe 20 cb b0 00   <== array constant
+    0x006d04c1  jl 0x6d04a9                      7c e6
+    0x006d04c3  pop edi                          5f
+    0x006d04c4  pop esi                          5e
+    0x006d04c5  ret                              c3
+  constants inside body: ['0x60', '0xb0c1c0', '0xb0cb20']
+  padding after body: 90 90 90 90 90 90 90 90
+
+  [real extent] first ret followed by padding -> 0x006d04a0..0x006d04c6  n=17  (next byte 90 90 90 90)
+  [real extent] array-related sites inside:
+    0x006d04a4  mov esi, 0xb0c1c0                be c0 c1 b0 00
+    0x006d04b8  add esi, 0x60                    83 c6 60
+    0x006d04bb  cmp esi, 0xb0cb20                81 fe 20 cb b0 00
+
+[P1.3] 0x6d04d0  card rule = stop at first ret
+  body 0x006d04d0..0x006d04ef  bytes=0x1f  instructions=14  last=ret 
+    0x006d04d0  push esi                         56
+    0x006d04d1  push edi                         57
+    0x006d04d2  mov edi, ecx                     8b f9
+    0x006d04d4  mov esi, 0xb0c1c0                be c0 c1 b0 00   <== array constant
+    0x006d04d9  mov eax, dword ptr [edi]         8b 07
+    0x006d04db  push esi                         56
+    0x006d04dc  mov ecx, edi                     8b cf
+    0x006d04de  call dword ptr [eax + 0x34]      ff 50 34
+    0x006d04e1  add esi, 0x60                    83 c6 60   <== array constant
+    0x006d04e4  cmp esi, 0xb0cb20                81 fe 20 cb b0 00   <== array constant
+    0x006d04ea  jl 0x6d04d9                      7c ed
+    0x006d04ec  pop edi                          5f
+    0x006d04ed  pop esi                          5e
+    0x006d04ee  ret                              c3
+  constants inside body: ['0x60', '0xb0c1c0', '0xb0cb20']
+  padding after body: 90 8b 44 24 04 83 ec 1c
+
+  [real extent] first ret followed by padding -> 0x006d04d0..0x006d04ef  n=14  (next byte 90 8b 44 24)
+  [real extent] array-related sites inside:
+    0x006d04d4  mov esi, 0xb0c1c0                be c0 c1 b0 00
+    0x006d04e1  add esi, 0x60                    83 c6 60
+    0x006d04e4  cmp esi, 0xb0cb20                81 fe 20 cb b0 00
+
+[P1.3] 0x6d04f0  card rule = stop at first ret 4
+  body 0x006d04f0..0x006d053d  bytes=0x4d  instructions=27  last=ret 4
+    0x006d04f0  mov eax, dword ptr [esp + 4]     8b 44 24 04
+    0x006d04f4  sub esp, 0x1c                    83 ec 1c
+    0x006d04f7  push ebx                         53
+    0x006d04f8  push esi                         56
+    0x006d04f9  mov esi, ecx                     8b f1
+    0x006d04fb  push eax                         50
+    0x006d04fc  call 0x6a7d70                    e8 6f 78 fd ff
+    0x006d0501  mov bl, al                       8a d8
+    0x006d0503  test bl, bl                      84 db
+    0x006d0505  je 0x6d0672                      0f 84 67 01 00 00
+    0x006d050b  mov al, byte ptr [esi + 0x53a5]  8a 86 a5 53 00 00
+    0x006d0511  test al, al                      84 c0
+    0x006d0513  mov al, byte ptr [esi + 0x5544]  8a 86 44 55 00 00
+    0x006d0519  je 0x6d05c3                      0f 84 a4 00 00 00
+    0x006d051f  test al, al                      84 c0
+    0x006d0521  je 0x6d053d                      74 1a
+    0x006d0523  mov ecx, esi                     8b ce
+    0x006d0525  call 0x6d1200                    e8 d6 0c 00 00
+    0x006d052a  mov eax, dword ptr [esi]         8b 06
+    0x006d052c  push 2                           6a 02
+    0x006d052e  mov ecx, esi                     8b ce
+    0x006d0530  call dword ptr [eax + 0x38]      ff 50 38
+    0x006d0533  mov al, bl                       8a c3
+    0x006d0535  pop esi                          5e
+    0x006d0536  pop ebx                          5b
+    0x006d0537  add esp, 0x1c                    83 c4 1c
+    0x006d053a  ret 4                            c2 04 00
+  constants inside body: NONE
+  padding after body: 8b 16 68 40 cc b0 00 8b
+
+  [real extent] first ret followed by padding -> 0x006d04f0..0x006d067c  n=124  (next byte 90 90 90 90)
+  [real extent] array-related sites inside:
+    0x006d05cc  mov edi, 0xb0c1c0                bf c0 c1 b0 00
+    0x006d05d9  add edi, 0x60                    83 c7 60
+    0x006d05dc  cmp edi, 0xb0cb20                81 ff 20 cb b0 00
+    0x006d05fb  cmp eax, 0x19                    83 f8 19
+    0x006d0606  add eax, 0xb0c1c0                05 c0 c1 b0 00
+  [key] the traversal in this function sits at 0x006d05cc.., i.e. AFTER the first ret 4
+
+[P1.4] verdict inputs:
+  traversal present in every real function extent : True
+  traversal present under card rule (first ret 4)  : False
+  0x6d04f0 card-rule body = 0x006d04f0..0x006d053d n=27 ; real extent = 0x006d04f0..0x006d067c n=124
+
+--------------------------------------------------------------------------------
+P2  vtable 0x7e8088 slots +0x5c / +0x60 and the +0x1c readers
+--------------------------------------------------------------------------------
+[P2.1] vtable words (section .rdata):
+  raw 48 bytes @0x7e8088: f0 57 4b 00 a0 14 4e 00 b0 14 4e 00 a0 66 55 00 00 67 55 00 d0 66 55 00 40 66 55 00 70 66 55 00 f0 65 55 00 80 14 4e 00 40 16 4e 00 70 15 4e 00
+  dw(0x7e8088+0x1c) = dw(0x007e80a4) = 0x00556670
+  dw(0x7e8088+0x2c) = dw(0x007e80b4) = 0x004e1570
+  dw(0x7e8088+0x48) = dw(0x007e80d0) = 0x004e1960
+  dw(0x7e8088+0x54) = dw(0x007e80dc) = 0x004e19d0
+  dw(0x7e8088+0x5c) = dw(0x007e80e4) = 0x004e1a00
+  dw(0x7e8088+0x60) = dw(0x007e80e8) = 0x004886a0
+  check dw(+0x5c)==0x4e1a00 : True
+  check dw(+0x60)==0x4886a0 : True
+
+[P2.2] 0x4e1a00 (= slot +0x5c) body 0x4e1a00..0x004e1a19  n=12
+    0x004e1a00  test ecx, ecx                    85 c9
+    0x004e1a02  je 0x4e1a16                      74 12
+    0x004e1a04  mov al, byte ptr [ecx + 0x1c]    8a 41 1c
+    0x004e1a07  test al, al                      84 c0
+    0x004e1a09  jne 0x4e1a19                     75 0e
+    0x004e1a0b  mov eax, dword ptr [ecx]         8b 01
+    0x004e1a0d  call dword ptr [eax + 4]         ff 50 04
+    0x004e1a10  mov ecx, eax                     8b c8
+    0x004e1a12  test ecx, ecx                    85 c9
+    0x004e1a14  jne 0x4e1a04                     75 ee
+    0x004e1a16  xor eax, eax                     33 c0
+    0x004e1a18  ret                              c3
+  raw 16 bytes: 85 c9 74 12 8a 41 1c 84 c0 75 0e 8b 01 ff 50 04
+  read sites of [ecx+0x1c] : [('0x4e1a04', '8a 41 1c')]
+  call [eax+4] sites      : [('0x4e1a0d', 'ff 50 04', 'dword ptr [eax + 4]')]
+  in-function jump targets : [('0x4e1a02', '0x4e1a16'), ('0x4e1a09', '0x4e1a19'), ('0x4e1a14', '0x4e1a04')]
+
+[P2.3] 0x4886a0 (= slot +0x60) body 0x4886a0..0x004886a4  n=2
+    0x004886a0  mov al, byte ptr [ecx + 0x1c]    8a 41 1c
+    0x004886a3  ret                              c3
+  raw 12 bytes: 8a 41 1c c3 90 90 90 90 90 90 90 90
+  read sites of [ecx+0x1c] : [('0x4886a0', '8a 41 1c')]
+  next function boundary   : prev-pad-end before 0x4886a0 = 0x4886a0
+
+--------------------------------------------------------------------------------
+P3  writers of +0x1c : 0x4e1960 / 0x4e1450 / 0x4e1460 / 0x4e131f
+--------------------------------------------------------------------------------
+[P3] site 0x004e1960   raw16: c6 41 1c 01 c3 90 90 90 90 90 90 90 90 90 90 90
+     containing function starts at 0x004e1960 (prev padding ends there)
+     first 4 instructions:
+       0x004e1960  mov byte ptr [ecx + 0x1c], 1     c6 41 1c 01   <== +0x1c
+       0x004e1964  ret                              c3
+       0x004e1965  nop                              90
+       0x004e1966  nop                              90
+
+[P3] site 0x004e1450   raw16: 8b 01 c6 41 1e 00 c6 41 1c 01 ff 60 54 90 90 90
+     containing function starts at 0x004e1450 (prev padding ends there)
+     first 4 instructions:
+       0x004e1450  mov eax, dword ptr [ecx]         8b 01
+       0x004e1452  mov byte ptr [ecx + 0x1e], 0     c6 41 1e 00
+       0x004e1456  mov byte ptr [ecx + 0x1c], 1     c6 41 1c 01   <== +0x1c
+       0x004e145a  jmp dword ptr [eax + 0x54]       ff 60 54
+
+[P3] site 0x004e1460   raw16: b0 01 88 41 1e 88 41 1c 8b 01 ff 60 54 90 90 90
+     containing function starts at 0x004e1460 (prev padding ends there)
+     first 4 instructions:
+       0x004e1460  mov al, 1                        b0 01
+       0x004e1462  mov byte ptr [ecx + 0x1e], al    88 41 1e
+       0x004e1465  mov byte ptr [ecx + 0x1c], al    88 41 1c   <== +0x1c
+       0x004e1468  mov eax, dword ptr [ecx]         8b 01
+
+[P3] site 0x004e131f   raw16: 88 58 1c 88 58 1e 3a d3 88 50 1d 89 48 20 c7 00
+     containing function starts at 0x004e12f0 (prev padding ends there)
+     first 4 instructions:
+       0x004e131f  mov byte ptr [eax + 0x1c], bl    88 58 1c   <== +0x1c
+       0x004e1322  mov byte ptr [eax + 0x1e], bl    88 58 1e
+       0x004e1325  cmp dl, bl                       3a d3
+       0x004e1327  mov byte ptr [eax + 0x1d], dl    88 50 1d
+
+[P3.a] site 0x4e131f context (mid-function; function head shown):
+    0x004e12f0  mov edx, dword ptr [esp + 8]     8b 54 24 08
+    0x004e12f4  mov eax, ecx                     8b c1
+    0x004e12f6  mov ecx, dword ptr [esp + 4]     8b 4c 24 04
+    0x004e12fa  push ebx                         53
+    0x004e12fb  mov dword ptr [eax + 0x10], edx  89 50 10
+    0x004e12fe  mov edx, dword ptr [esp + 0x14]  8b 54 24 14
+    0x004e1302  mov dword ptr [eax + 0xc], ecx   89 48 0c
+    0x004e1305  mov ecx, dword ptr [esp + 0x10]  8b 4c 24 10
+    0x004e1309  mov dword ptr [eax + 0x18], edx  89 50 18
+    0x004e130c  mov dl, byte ptr [esp + 0x1c]    8a 54 24 1c   (esp-relative local, NOT an object field)
+    0x004e1310  xor ebx, ebx                     33 db
+    0x004e1312  mov dword ptr [eax + 0x14], ecx  89 48 14
+    0x004e1315  mov ecx, dword ptr [esp + 0x18]  8b 4c 24 18
+    0x004e1319  mov dword ptr [eax + 4], ebx     89 58 04
+    0x004e131c  mov dword ptr [eax + 8], ebx     89 58 08
+    0x004e131f  mov byte ptr [eax + 0x1c], bl    88 58 1c   <== +0x1c write
+    0x004e1322  mov byte ptr [eax + 0x1e], bl    88 58 1e
+    0x004e1325  cmp dl, bl                       3a d3
+    0x004e1327  mov byte ptr [eax + 0x1d], dl    88 50 1d
+    0x004e132a  mov dword ptr [eax + 0x20], ecx  89 48 20
+    0x004e132d  mov dword ptr [eax], 0x7e92bc    c7 00 bc 92 7e 00   <== vtable store (identifies class)
+    0x004e1333  pop ebx                          5b
+    0x004e1334  je 0x4e133c                      74 06
+    0x004e1336  or ecx, 5                        83 c9 05
+    0x004e1339  mov dword ptr [eax + 0x20], ecx  89 48 20
+    0x004e133c  ret 0x18                         c2 18 00
+
+[P3.b] the jmp [eax+0x54] tails:
+  A 0x004e1450 : mov eax, dword ptr [ecx] [8b 01] | mov byte ptr [ecx + 0x1e], 0 [c6 41 1e 00] | mov byte ptr [ecx + 0x1c], 1 [c6 41 1c 01] | jmp dword ptr [eax + 0x54] [ff 60 54]
+  B 0x004e1460 : mov al, 1 [b0 01] | mov byte ptr [ecx + 0x1e], al [88 41 1e] | mov byte ptr [ecx + 0x1c], al [88 41 1c] | mov eax, dword ptr [ecx] [8b 01] | jmp dword ptr [eax + 0x54] [ff 60 54]
+
+[P3.c] is 0x4e1460 == 0x4e1450 plus a prefix?
+  0x4e1450 13 bytes: 8b 01 c6 41 1e 00 c6 41 1c 01 ff 60 54
+  0x4e1460 13 bytes: b0 01 88 41 1e 88 41 1c 8b 01 ff 60 54
+  identical 13-byte bodies            : False
+  B starts with A shifted by 2?       : False
+  both are 13 bytes (same total size) : 13 / 13
+  A encoding of the +0x1c store: c6 41 1c 01  (mov r/m8, imm8, 4 bytes)
+  B encoding of the +0x1c store: 88 41 1c     (mov r/m8, r8,  3 bytes)
+  A store order : [ecx] load, +0x1e := 0, +0x1c := 1, jmp [eax+0x54]
+  B store order : al := 1, +0x1e := al(=1), +0x1c := al(=1), [ecx] load, jmp [eax+0x54]
+  => NOT a mere prefix difference: encoding width, instruction order,
+     and the immediate written to +0x1e (0 vs 1) all differ.
+  vtable of the class built at 0x4e131f = 0x7e92bc (different class from 0x7e8088)
+
+--------------------------------------------------------------------------------
+P4  0x4e1570 (= slot +0x2c) must not touch +0x1c / +0x2c / +0x2d
+--------------------------------------------------------------------------------
+[P4.1] body 0x4e1570..0x004e159c  bytes=0x2c  n=20
+       first-ret rule gives the same body: last insn ret 4 at 0x004e1599, extent end 0x004e159c
+    0x004e1570  push esi                         56
+    0x004e1571  mov esi, ecx                     8b f1
+    0x004e1573  test esi, esi                    85 f6
+    0x004e1575  je 0x4e1598                      74 21
+    0x004e1577  push edi                         57
+    0x004e1578  mov edi, dword ptr [esp + 0xc]   8b 7c 24 0c
+    0x004e157c  and edi, 0xff                    81 e7 ff 00 00 00
+    0x004e1582  mov eax, dword ptr [esi]         8b 06
+    0x004e1584  push edi                         57
+    0x004e1585  mov ecx, esi                     8b ce
+    0x004e1587  call dword ptr [eax + 0x6c]      ff 50 6c
+    0x004e158a  mov edx, dword ptr [esi]         8b 16
+    0x004e158c  mov ecx, esi                     8b ce
+    0x004e158e  call dword ptr [edx + 4]         ff 52 04
+    0x004e1591  mov esi, eax                     8b f0
+    0x004e1593  test esi, esi                    85 f6
+    0x004e1595  jne 0x4e1582                     75 eb
+    0x004e1597  pop edi                          5f
+    0x004e1598  pop esi                          5e
+    0x004e1599  ret 4                            c2 04 00
+  raw 0x4e1570..0x004e159c: 56 8b f1 85 f6 74 21 57 8b 7c 24 0c 81 e7 ff 00 00 00 8b 06 57 8b ce ff 50 6c 8b 16 8b ce ff 52 04 8b f0 85 f6 75 eb 5f 5e c2 04 00
+
+[P4.2] access-site census inside the body:
+  field +0x1c : 0 site(s) NONE
+  field +0x2c : 0 site(s) NONE
+  field +0x2d : 0 site(s) NONE
+  all three fields total = 0
+  all memory operands in body: ['dword ptr [eax + 0x6c]', 'dword ptr [edx + 4]', 'eax, dword ptr [esi]', 'edi, dword ptr [esp + 0xc]', 'edx, dword ptr [esi]']
+
+[P4.3] positive controls (proves the scanner can see indirect slot calls):
+  call [reg+0x6c] : [('0x4e1587', 'ff 50 6c')]
+  call [reg+4]    : [('0x4e158e', 'ff 52 04')]
+  all call sites  : [('0x4e1587', 'dword ptr [eax + 0x6c]', 'ff 50 6c'), ('0x4e158e', 'dword ptr [edx + 4]', 'ff 52 04')]
+
+--------------------------------------------------------------------------------
+P5  direct .text call sites for 0x723ea0 / 0x723eb0
+--------------------------------------------------------------------------------
+[P5.1] linear sweep of .text (64 KiB windows, disasm_lite):
+  instructions decoded = 1392527 ; undecodable bytes skipped = 65
+  target 0x00723ea0 : sweep=10  E8-byte-pattern=10  agree=True
+     site 0x0048823d  bytes e8 5e bc 29 00
+     site 0x004b74a7  bytes e8 f4 c9 26 00
+     site 0x006a6543  bytes e8 58 d9 07 00
+     site 0x006a692b  bytes e8 70 d5 07 00
+     site 0x006a74bc  bytes e8 df c9 07 00
+     site 0x006a7614  bytes e8 87 c8 07 00
+     site 0x006a799b  bytes e8 00 c5 07 00
+     site 0x006a7ee9  bytes e8 b2 bf 07 00
+     site 0x006aab91  bytes e8 0a 93 07 00
+     site 0x006d17a7  bytes e8 f4 26 05 00
+     direct jmp (E9) sites: NONE
+  target 0x00723eb0 : sweep=9  E8-byte-pattern=9  agree=True
+     site 0x00488224  bytes e8 87 bc 29 00
+     site 0x006a64e3  bytes e8 c8 d9 07 00
+     site 0x006a68cb  bytes e8 e0 d5 07 00
+     site 0x006a75b4  bytes e8 f7 c8 07 00
+     site 0x006a793a  bytes e8 71 c5 07 00
+     site 0x006a7adc  bytes e8 cf c3 07 00
+     site 0x006a7af9  bytes e8 b2 c3 07 00
+     site 0x006aab58  bytes e8 53 93 07 00
+     site 0x006d17e5  bytes e8 c6 26 05 00
+     direct jmp (E9) sites: NONE
+
+[P5.2] what the two targets are (relevant to P4 field +0x2d):
+  0x00723ea0 : mov eax, dword ptr [ecx] | mov byte ptr [ecx + 0x2d], 1 | jmp dword ptr [eax + 0x48] | nop  | nop  | nop  | nop  | nop  | nop  | nop 
+  0x00723eb0 : mov eax, dword ptr [ecx] | mov byte ptr [ecx + 0x2d], 0 | jmp dword ptr [eax + 0x48] | nop  | nop  | nop  | nop  | nop  | nop  | nop 
+
+================================================================================
+VERDICTS
+================================================================================
+main claims:
+  P1 : CONFIRMED      geometry 0xb0c1c0+25*0x60=0xb0cb20 exact; step 0x60 and bound 0xb0cb20 appear as immediates in all three bodies (0x60 also re-derived as lea eax,[eax+eax*2]/shl eax,5 at 0x6d0600, index guard cmp eax,0x19 at 0x6d05fb); caveat: the loop of 0x6d04f0 lives at 0x6d05cc..0x6d05e2, AFTER the first ret 4 (0x6d053a), so under the card bounding rule that body is only 27 instructions and the traversal is outside it; real function extent is 0x6d04f0..0x6d067c. Slot contents are zero-fill, not file-measurable.
+  P2 : CONFIRMED      dw(+0x5c)=0x004e1a00 and dw(+0x60)=0x004886a0 both exact; 0x4e1a00 reads [ecx+0x1c] at 0x4e1a04 (bytes 8a 41 1c) and loops via call [eax+4] at 0x4e1a0d (ff 50 04) back to 0x4e1a04 while non-zero; 0x4886a0 reads [ecx+0x1c] at 0x4886a0 (8a 41 1c) then ret (c3).
+  P3 : REFUTED        all four sites are first-instruction writers: 0x4e1960 c6 41 1c 01 (whole leaf is c6 41 1c 01 c3); 0x4e1450 head 8b 01 / c6 41 1c 01 / ff 60 54; 0x4e1460 head b0 01 / 88 41 1c / ff 60 54; 0x4e131f 88 58 1c, mid-function inside the ctor at 0x4e12f0 whose class vtable is 0x7e92bc.
+  P4 : CONFIRMED      body 0x4e1570..0x004e159c, 20 instructions, fields +0x1c/+0x2c/+0x2d hit 0 times; positive controls call [eax+0x6c] at 0x4e1587 (ff 50 6c) and call [edx+4] at 0x4e158e (ff 52 04) both detected.
+  P5 : CONFIRMED      direct E8 calls in .text: 0x723ea0 -> 10 sites, 0x723eb0 -> 9 sites, sweep and raw-byte pattern agree exactly; no E9 jmp sites.
+
+embedded sub-claim of P3 (scored separately, NOT part of the TOTAL below):
+  P3.sub : REFUTED        sub-claim "0x4e1450 and 0x4e1460 differ only by a prefix": both bodies are 13 bytes, encoding width differs (c6 41 1c 01 imm8 vs 88 41 1c reg8), instruction order differs, and +0x1e receives 0 in 0x4e1450 but 1 in 0x4e1460 -- so not a prefix difference.
+
+TOTAL CONFIRMED=4 REFUTED=1 NOT_DETERMINED=0
+
+================================================================================
+MINIMAL RECOMPUTABLE COMMANDS (one line each, run from repo root)
+================================================================================
+P1 geometry + 0x6d04a0/0x6d04d0 bodies:
+  python3 -c "import capstone,struct;d=open('ra2bench/gamemd.exe','rb').read();m=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32);print(hex(0xb0c1c0+25*0x60));print(list(m.disasm_lite(d[0x6d04a0-0x400000:0x6d04a0-0x400000+0x2c],0x6d04a0)))"
+P1 0x6d04f0 real extent (look for the 0xb0c1c0 loop after ret 4 at 0x6d053a):
+  python3 -c "import capstone;d=open('ra2bench/gamemd.exe','rb').read();m=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32);[print(hex(a),mne,op) for a,s,mne,op in m.disasm_lite(d[0x6d05c0-0x400000:0x6d0600-0x400000],0x6d05c0)]"
+P2 vtable words:
+  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();o=0x7e8088-0x400000;print([hex(struct.unpack('<I',d[o+k:o+k+4])[0]) for k in (0x2c,0x54,0x5c,0x60)])"
+P2 0x4e1a00 / 0x4886a0 bytes:
+  python3 -c "d=open('ra2bench/gamemd.exe','rb').read();print(d[0x4e1a00-0x400000:0x4e1a00-0x400000+24].hex(' '));print(d[0x4886a0-0x400000:0x4886a0-0x400000+4].hex(' '))"
+P3 four writer byte strings:
+  python3 -c "d=open('ra2bench/gamemd.exe','rb').read();print([d[v-0x400000:v-0x400000+13].hex(' ') for v in (0x4e1960,0x4e1450,0x4e1460,0x4e131f)])"
+P4 0x4e1570 whole body + field census:
+  python3 -c "import capstone;d=open('ra2bench/gamemd.exe','rb').read();m=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32);ins=[(a,mne,op) for a,s,mne,op in m.disasm_lite(d[0x4e1570-0x400000:0x4e1570-0x400000+0x2c],0x4e1570)];print([(hex(a),mne,op) for a,mne,op in ins]);print(sum(1 for a,mne,op in ins if any(t in op for t in ('+ 0x1c]','+ 0x2c]','+ 0x2d]'))))"
+P5 direct call scan -- no disassembler needed, E8 rel32 can be decoded by hand:
+  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();T=(0x723ea0,0x723eb0);B=0x400000;print({hex(t):[hex(B+i) for i in range(0x1000,0x3e0000-4) if d[i]==0xe8 and (B+i+5+struct.unpack('<i',d[i+1:i+5])[0])&0xffffffff==t] for t in T})"
+

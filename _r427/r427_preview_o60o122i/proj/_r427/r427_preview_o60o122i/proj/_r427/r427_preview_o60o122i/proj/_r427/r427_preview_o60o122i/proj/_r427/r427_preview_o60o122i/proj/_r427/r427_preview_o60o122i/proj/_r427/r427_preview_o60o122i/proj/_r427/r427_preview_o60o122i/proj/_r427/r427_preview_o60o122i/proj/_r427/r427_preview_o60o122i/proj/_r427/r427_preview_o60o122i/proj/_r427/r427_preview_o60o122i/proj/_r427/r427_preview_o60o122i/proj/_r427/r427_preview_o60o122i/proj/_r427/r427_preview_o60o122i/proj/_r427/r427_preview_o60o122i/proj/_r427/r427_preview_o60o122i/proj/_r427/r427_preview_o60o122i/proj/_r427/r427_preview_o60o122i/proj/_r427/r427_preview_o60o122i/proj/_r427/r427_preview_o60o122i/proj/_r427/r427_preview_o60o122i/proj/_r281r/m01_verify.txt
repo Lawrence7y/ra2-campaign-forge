@@ -1,0 +1,122 @@
+=== V1 函数 0x52d9a0 身份与调用点 ===
+PASS V1a      0x52d9a0 序言 sub esp,0x110，实测 ('sub', 'esp, 0x110', '81ec10010000')
+PASS V1b      直接 call 0x52d9a0 恰 2 处 = ['0x48cdd3', '0x48cfaa']
+PASS V1c      文件内无 dword 0x52d9a0（未进任何表/虚表），出现次数 0
+PASS V1d      两处均为 call 形态
+PASS V1e      0x48cdd3 前 0x48cdca 装 cl=byte ptr [0x81d4e0]
+PASS V1f      函数体 [0x52d9a0,0x52e900) 内 ret 恰 3 处 = ['0x52e816', '0x52e85e', '0x52e877']
+PASS V1g      0x48cd91 无直接调用点（首次入帧只能经 0x52d9a0 的 call）
+=== V2 五张分发表 ===
+PASS V2a      T1 0x52eb58 十九项与实测一致
+PASS V2b      T2 0x52eba4 六项一致
+PASS V2c      T3 0x52ebbc 五项一致
+PASS V2d      T4 0x52ebd0 五项一致（仅 idx2 有实际工序）
+PASS V2e      T5 0x52ebe4 五项一致
+PASS V2f      四表基址由 jmp 指令实测：0x52e161/0x52e287/0x52e356/0x52e536
+PASS V2g      四处间接跳转指令原文核对
+=== V3 消息号到模式码的赋值链 ===
+PASS V3a      T1 索引 = esi+1，越界阈 0x12
+PASS V3b      esi=2(idx3) 落 0x52dd57 并写模式 4
+PASS V3c      该 case 先置 ecx=2 / esi=0x10
+PASS V3d      esi=3(idx4) 落 0x52dd75 并写模式 3
+PASS V3e      该 case 亦置 esi=0x10（两 case 共用 0x53f1f0 调用）
+PASS V3f      两 case 均调用 0x53f1f0
+PASS V3g      esi=11(idx12) 落 0x52e10f 并写模式 5
+PASS V3h      esi=16(idx17) 与 esi=17(idx18) 共用落点 0x52e119
+PASS V3i      落点首动作 mov ecx,0xa8b238 / call 0x6980c0
+PASS V3j      0x52e123 起遍历 [0xa83ca8] 计数对象
+=== V4 0xa8b238 写入普查 ===
+ 全镜像写入 30 处；函数体内 16 处
+   52dd61 mov  dword ptr [0xa8b238], 4
+   52dd7f mov  dword ptr [0xa8b238], 3
+   52e10f mov  dword ptr [0xa8b238], 5
+   52e175 mov  dword ptr [0xa8b238], ebx
+   52e1fe mov  dword ptr [0xa8b238], ebx
+   52e213 mov  dword ptr [0xa8b238], ebx
+   52e2b3 mov  dword ptr [0xa8b238], edi
+   52e2fa mov  dword ptr [0xa8b238], edi
+   52e337 mov  dword ptr [0xa8b238], edi
+   52e3c6 mov  dword ptr [0xa8b238], 3
+   52e42b mov  dword ptr [0xa8b238], ebx
+   52e553 mov  dword ptr [0xa8b238], ebx
+   52e577 mov  dword ptr [0xa8b238], ebx
+   52e599 mov  dword ptr [0xa8b238], ebx
+   52e5b6 mov  dword ptr [0xa8b238], ebx
+   52e5d4 mov  dword ptr [0xa8b238], ebx
+PASS V4a      函数体内写入 16 处，实测 16
+PASS V4b      全镜像写入 30 处，实测 30
+PASS V4c      立即数写入恰 5 处 = ['0x52dd61', '0x52dd7f', '0x52e10f', '0x52e3c6', '0x5efdc3']
+PASS V4d      五处立即数为 4/3/5/3/0
+PASS V4e      0x48cf94 在解除守卫内清 0（ebx=0）
+PASS V4f      30 处写入的助记符全在写形态集合内，无 cmp/test 被误计
+PASS V4j      引用总数 790 = 写 30 + 读 760（划分完备）
+PASS V4g      正控：0xa8d5f8 写入仍 6 处
+PASS V4h      反控：0xa8b239 写入 0 处
+PASS V4i      反控：0xa8b239 任意形态引用 0 处
+=== V5 模式码决定的分支落点 ===
+PASS V5a      T2 按下标=模式值映射正确（0->dd2f/1,2->e185/3->e344/4->e21e/5->e168）
+PASS V5b      T2 越界检查 cmp eax,5 / ja 0x52e344
+PASS V5c      T4 索引 = 模式-1，越界阈 4
+PASS V5d      T4 仅模式 3 落 0x52e35d，其余落出口 0x52e5e3
+PASS V5e      模式 5 分支先 call 0x6ae2c0，返回 0 则清模式
+PASS V5f      模式 4 分支先清对象表再 call 0x52f3f0
+=== V6 游戏对象字段 +0x610 / +0x60c ===
+ +0x610 mov 写入全镜像 9 处: ['0x52da67', '0x52e53d', '0x52e55e', '0x52e587', '0x52e5a1', '0x52e5be', '0x5bad10', '0x686b95', '0x686bd8']
+ +0x60c mov 写入全镜像 9 处: ['0x52da72', '0x52e54d', '0x52e56d', '0x52e593', '0x52e5ac', '0x52e5ca', '0x5bad1c', '0x686b82', '0x686bc2']
+PASS V6a      函数体内 +0x610 写入 6 处 = ['0x52da67', '0x52e53d', '0x52e55e', '0x52e587', '0x52e5a1', '0x52e5be']
+PASS V6b      函数体内 +0x60c 写入 6 处 = ['0x52da72', '0x52e54d', '0x52e56d', '0x52e593', '0x52e5ac', '0x52e5ca']
+PASS V6c      全镜像 +0x610 写入 9 处、+0x60c 写入 9 处（实测 9 / 9）
+PASS V6d      T5 五项对 +0x610 的写入形态核对
+PASS V6e      T5 对 +0x60c 的写入形态核对
+PASS V6f      T5 索引来源 = [0xa8eb64]，越界阈 4
+PASS V6g      0xa8eb64 共 11 处引用，写入 4 处，均在函数体外
+=== V7 0x887628 对象生命周期 ===
+PASS V7a      0x887628 写入 25 处，实测 25
+PASS V7b      函数体内写入 8 处 = ['0x52dc7c', '0x52e2a8', '0x52e30f', '0x52e331', '0x52e392', '0x52e3fc', '0x52e440', '0x52e84c']
+PASS V7c      0x887628 全部引用 135 处，实测 135
+PASS V7d      idx8 落点 0x52e764 首动作为 push 1 / mov ecx,0xa83d10
+PASS V7e      idx8 内清 0x887628 后置 esi=0x12（退出消息循环）
+PASS V7f      0x52f3f0 是 0x887628 的另一个销毁入口（先读后销毁）
+PASS V7g      call 0x52f3f0 共 9 处
+=== V8 正反控 ===
+PASS V8a      正控：帧循环头 0x52d9c9 在函数体内可定位
+PASS V8b      正控：回到帧头 0x52d9c9 的 jmp 恰 2 处
+PASS V8c      正控：回到 0x52dc40 的 jmp 恰 2 处
+PASS V8d      正控：汇入 0x52e446 的 jmp 恰 15 处
+PASS V8e      正控：0x6ae2c0 与 0x53f1f0 均有调用点
+PASS V8f      正控：五张表基址均在文件内以 dword 出现（被间接跳转引用）
+PASS V8g      正控：T1 落点 dd57/e119/dd39 在文件内以 dword 出现
+PASS V8h      反控：0x52d9a0 与 0x48cd91 均未在文件内以 dword 出现（无 vtable 派发）
+=== V9 函数体外写入的语义归属 ===
+PASS V9a      函数体外写入 14 处，实测 14
+PASS V9b      0x5ef720 写 esi，esi 由 0x5ef70a 置 1 ⇒ 写模式 1
+PASS V9c      0x5ef73a 写 eax，eax 由 0x5ef738 清零 ⇒ 写模式 0
+PASS V9d      0x5efdab 写 esi，esi 由 0x5efd95 置 2 ⇒ 写模式 2（全镜像唯一置 2 处）
+PASS V9e      0x5efde3 写 edi，edi 由 0x5efdd1 置 2 ⇒ 亦写模式 2
+PASS V9f      0x77b532 写 ebp，ebp 由 0x77b51f 清零 ⇒ 写模式 0
+PASS V9g      函数体外 14 处地址清单核对
+PASS V9h      0xa8b238 与 0xa8db30 成对写（0x5ef716/0x5efda1）
+PASS V9i      14 处全部可在 insn.tsv 中定位（无地址越界）
+PASS V9j      反控：两处写入地址均未以 dword 出现在文件内（不入表，非间接派发落点）
+PASS V9k      0x77b532 唯一入口 0x77b3dc jne（寄存器分支，非表派发）
+PASS V9l      0x5efdab 无任何直接分支/call 入口（只能顺序穿过 0x5efd95 落下）
+PASS V9m      0x5efd95 唯一入口 0x5efd45 je
+PASS V9n      0x77b51f 唯一入口 0x77b510 je，且此处 ebp 清零
+
+=== FINAL ===
+PASS V8h      反控：0x52d9a0 与 0x48cd91 均未在文件内以 dword 出现（无 vtable 派发）
+PASS V9a      函数体外写入 14 处，实测 14
+PASS V9b      0x5ef720 写 esi，esi 由 0x5ef70a 置 1 ⇒ 写模式 1
+PASS V9c      0x5ef73a 写 eax，eax 由 0x5ef738 清零 ⇒ 写模式 0
+PASS V9d      0x5efdab 写 esi，esi 由 0x5efd95 置 2 ⇒ 写模式 2（全镜像唯一置 2 处）
+PASS V9e      0x5efde3 写 edi，edi 由 0x5efdd1 置 2 ⇒ 亦写模式 2
+PASS V9f      0x77b532 写 ebp，ebp 由 0x77b51f 清零 ⇒ 写模式 0
+PASS V9g      函数体外 14 处地址清单核对
+PASS V9h      0xa8b238 与 0xa8db30 成对写（0x5ef716/0x5efda1）
+PASS V9i      14 处全部可在 insn.tsv 中定位（无地址越界）
+PASS V9j      反控：两处写入地址均未以 dword 出现在文件内（不入表，非间接派发落点）
+PASS V9k      0x77b532 唯一入口 0x77b3dc jne（寄存器分支，非表派发）
+PASS V9l      0x5efdab 无任何直接分支/call 入口（只能顺序穿过 0x5efd95 落下）
+PASS V9m      0x5efd95 唯一入口 0x5efd45 je
+PASS V9n      0x77b51f 唯一入口 0x77b510 je，且此处 ebp 清零
+TOTAL PASS=76 FAIL=0

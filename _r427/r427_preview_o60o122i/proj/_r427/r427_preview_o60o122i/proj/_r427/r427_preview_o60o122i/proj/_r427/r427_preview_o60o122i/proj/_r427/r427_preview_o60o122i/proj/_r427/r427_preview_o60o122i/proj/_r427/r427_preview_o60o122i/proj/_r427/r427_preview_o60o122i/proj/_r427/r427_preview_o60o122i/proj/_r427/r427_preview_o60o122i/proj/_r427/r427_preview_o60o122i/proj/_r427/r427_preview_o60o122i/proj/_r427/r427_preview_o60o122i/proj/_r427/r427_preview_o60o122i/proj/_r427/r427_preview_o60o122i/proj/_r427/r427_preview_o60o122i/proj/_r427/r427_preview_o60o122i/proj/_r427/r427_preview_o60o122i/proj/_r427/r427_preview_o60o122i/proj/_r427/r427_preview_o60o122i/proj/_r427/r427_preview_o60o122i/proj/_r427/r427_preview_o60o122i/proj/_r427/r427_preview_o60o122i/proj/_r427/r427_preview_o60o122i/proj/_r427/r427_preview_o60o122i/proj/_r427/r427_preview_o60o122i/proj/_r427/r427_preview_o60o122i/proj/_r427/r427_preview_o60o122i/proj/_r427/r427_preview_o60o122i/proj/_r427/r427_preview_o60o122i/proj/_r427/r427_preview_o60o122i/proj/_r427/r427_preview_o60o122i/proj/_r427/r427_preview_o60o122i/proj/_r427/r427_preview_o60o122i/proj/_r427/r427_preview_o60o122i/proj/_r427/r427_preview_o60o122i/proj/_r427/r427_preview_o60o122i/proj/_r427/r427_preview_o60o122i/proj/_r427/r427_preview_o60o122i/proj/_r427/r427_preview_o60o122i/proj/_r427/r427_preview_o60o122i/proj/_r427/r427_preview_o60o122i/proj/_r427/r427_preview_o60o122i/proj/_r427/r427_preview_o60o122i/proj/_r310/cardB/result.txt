@@ -1,0 +1,168 @@
+=== R310 CARD B STATIC EVIDENCE ===
+Question: do the four reserved slot dwords of the 0x87c2a8 array point into
+or identify the second table installed at object field +0x50, or something else?
+Scope: static operand-token, PE byte and ret-bounded body evidence only.
+
+=== 0. TOKEN PREDICATE AND CORPUS ===
+token_predicate=hexadecimal VA token not preceded or followed by [0-9A-Fa-f]
+token_predicate_regex=(?<![0-9A-Fa-f])(?:b78238|87c2ac|b78268|87c2cc|b78280|87c2dc|b78250|87c2ec|87cb20|87cb21|87c2ad)(?![0-9A-Fa-f])
+pe_image_base=0x00400000 sections=5
+PE_SECTION	.text	VA=0x00401000	vsize=0x3df38d	raw_off=0x1000	raw_size=0x3e0000
+PE_SECTION	.rdata	VA=0x007e1000	vsize=0x30074	raw_off=0x3e1000	raw_size=0x31000
+PE_SECTION	.data	VA=0x00812000	vsize=0x367be4	raw_off=0x412000	raw_size=0x6c000
+PE_SECTION	.rsrc	VA=0x00b7a000	vsize=0x18128	raw_off=0x47e000	raw_size=0x19000
+PE_SECTION	.detour	VA=0x00b93000	vsize=0x2718	raw_off=0x497000	raw_size=0x3000
+
+=== 1. RAW SLOT DWORDS AND TARGET BYTES ===
+slot_va	slot_file_offset	section	raw_le_bytes	numeric_value	target_file_offset	target_section	target_first_16_bytes
+0x0087c2ac	0x47c2ac	.data	3882b700	0x00b78238	none	none	not_file_backed
+0x0087c2cc	0x47c2cc	.data	6882b700	0x00b78268	none	none	not_file_backed
+0x0087c2dc	0x47c2dc	.data	8082b700	0x00b78280	none	none	not_file_backed
+0x0087c2ec	0x47c2ec	.data	5082b700	0x00b78250	none	none	not_file_backed
+second_table_base_va=0x0087cb20
+second_table_base_file_offset=0x47cb20 section=.data
+second_table_base_first_32_bytes=050000c00b000000000000001d0000c00400000000000000960000c004000000
+slot_values_equal_base=[false, false, false, false]
+slot_values_in_base_range=[false, false, false, false]
+
+=== 2. ALL TOKEN-BOUNDARY OPERAND ROWS ===
+TOKEN	0x0087cb20	label=base_87cb20	hits=3
+ROW	7d13fc	c7405020cb8700	mov	dword ptr [eax + 0x50], 0x87cb20
+ROW	7d14ed	3d20cb8700	cmp	eax, 0x87cb20
+ROW	7d4888	bf20cb8700	mov	edi, 0x87cb20
+TOKEN	0x00b78238	label=slot_87c2ac	hits=0
+TOKEN	0x00b78268	label=slot_87c2cc	hits=0
+TOKEN	0x00b78280	label=slot_87c2dc	hits=0
+TOKEN	0x00b78250	label=slot_87c2ec	hits=0
+TOKEN	0x0087c2ac	label=slot_address_87c2ac	hits=3
+ROW	7cd97f	ff35acc28700	push	dword ptr [0x87c2ac]
+ROW	7cd9b4	81feacc28700	cmp	esi, 0x87c2ac
+ROW	7cd9ea	ff35acc28700	push	dword ptr [0x87c2ac]
+TOKEN	0x0087c2cc	label=slot_address_87c2cc	hits=3
+ROW	7cd977	ff35ccc28700	push	dword ptr [0x87c2cc]
+ROW	7cd9ac	81feccc28700	cmp	esi, 0x87c2cc
+ROW	7cd9d2	ff35ccc28700	push	dword ptr [0x87c2cc]
+TOKEN	0x0087c2dc	label=slot_address_87c2dc	hits=3
+ROW	7cd96f	ff35dcc28700	push	dword ptr [0x87c2dc]
+ROW	7cd9a4	81fedcc28700	cmp	esi, 0x87c2dc
+ROW	7cd9da	ff35dcc28700	push	dword ptr [0x87c2dc]
+TOKEN	0x0087c2ec	label=slot_address_87c2ec	hits=3
+ROW	7cd967	ff35ecc28700	push	dword ptr [0x87c2ec]
+ROW	7cd99c	81feecc28700	cmp	esi, 0x87c2ec
+ROW	7cd9e2	ff35ecc28700	push	dword ptr [0x87c2ec]
+TOKEN	0x0087cb21	label=fake_87cb21	hits=0
+TOKEN	0x0087c2ad	label=fake_87c2ad	hits=0
+unique_operand_rows_any_token=15
+
+=== 3. STRICT BODY ROWS ===
+BODY1_RANGE	0x007d13f8..0x007d140a	rows=4
+B1	7d13f8	8b442404	mov	eax, dword ptr [esp + 4]
+B1	7d13fc	c7405020cb8700	mov	dword ptr [eax + 0x50], 0x87cb20
+B1	7d1403	c7401401000000	mov	dword ptr [eax + 0x14], 1
+B1	7d140a	c3	ret	
+BODY2_RANGE	0x007d140b..0x007d1471	rows=38
+B2	7d140b	56	push	esi
+B2	7d140c	57	push	edi
+B2	7d140d	ff1500127e00	call	dword ptr [0x7e1200]
+B2	7d1413	ff35a8c78700	push	dword ptr [0x87c7a8]
+B2	7d1419	8bf8	mov	edi, eax
+B2	7d141b	ff15b8127e00	call	dword ptr [0x7e12b8]
+B2	7d1421	8bf0	mov	esi, eax
+B2	7d1423	85f6	test	esi, esi
+B2	7d1425	753f	jne	0x7d1466
+B2	7d1427	6a74	push	0x74
+B2	7d1429	6a01	push	1
+B2	7d142b	e8441f0000	call	0x7d3374
+B2	7d1430	8bf0	mov	esi, eax
+B2	7d1432	59	pop	ecx
+B2	7d1433	85f6	test	esi, esi
+B2	7d1435	59	pop	ecx
+B2	7d1436	7426	je	0x7d145e
+B2	7d1438	56	push	esi
+B2	7d1439	ff35a8c78700	push	dword ptr [0x87c7a8]
+B2	7d143f	ff15ac127e00	call	dword ptr [0x7e12ac]
+B2	7d1445	85c0	test	eax, eax
+B2	7d1447	7415	je	0x7d145e
+B2	7d1449	56	push	esi
+B2	7d144a	e8a9ffffff	call	0x7d13f8
+B2	7d144f	59	pop	ecx
+B2	7d1450	ff15d0117e00	call	dword ptr [0x7e11d0]
+B2	7d1456	834e04ff	or	dword ptr [esi + 4], 0xffffffff
+B2	7d145a	8906	mov	dword ptr [esi], eax
+B2	7d145c	eb08	jmp	0x7d1466
+B2	7d145e	6a10	push	0x10
+B2	7d1460	e8b2c4ffff	call	0x7cd917
+B2	7d1465	59	pop	ecx
+B2	7d1466	57	push	edi
+B2	7d1467	ff15b4127e00	call	dword ptr [0x7e12b4]
+B2	7d146d	8bc6	mov	eax, esi
+B2	7d146f	5f	pop	edi
+B2	7d1470	5e	pop	esi
+B2	7d1471	c3	ret	
+
+=== 4. PE BYTE ANCHORS AND TSV CONSISTENCY ===
+ANCHOR	0x007d13f8	section=.text	offset=0x3d13f8	tsv_bytes=8b442404	pe_bytes=8b442404	match=true	operands=eax, dword ptr [esp + 4]
+ANCHOR	0x007d13fc	section=.text	offset=0x3d13fc	tsv_bytes=c7405020cb8700	pe_bytes=c7405020cb8700	match=true	operands=dword ptr [eax + 0x50], 0x87cb20
+ANCHOR	0x007d1403	section=.text	offset=0x3d1403	tsv_bytes=c7401401000000	pe_bytes=c7401401000000	match=true	operands=dword ptr [eax + 0x14], 1
+ANCHOR	0x007d140a	section=.text	offset=0x3d140a	tsv_bytes=c3	pe_bytes=c3	match=true	operands=
+ANCHOR	0x007d140b	section=.text	offset=0x3d140b	tsv_bytes=56	pe_bytes=56	match=true	operands=esi
+ANCHOR	0x007d140c	section=.text	offset=0x3d140c	tsv_bytes=57	pe_bytes=57	match=true	operands=edi
+ANCHOR	0x007d140d	section=.text	offset=0x3d140d	tsv_bytes=ff1500127e00	pe_bytes=ff1500127e00	match=true	operands=dword ptr [0x7e1200]
+ANCHOR	0x007d1413	section=.text	offset=0x3d1413	tsv_bytes=ff35a8c78700	pe_bytes=ff35a8c78700	match=true	operands=dword ptr [0x87c7a8]
+ANCHOR	0x007d1419	section=.text	offset=0x3d1419	tsv_bytes=8bf8	pe_bytes=8bf8	match=true	operands=edi, eax
+ANCHOR	0x007d141b	section=.text	offset=0x3d141b	tsv_bytes=ff15b8127e00	pe_bytes=ff15b8127e00	match=true	operands=dword ptr [0x7e12b8]
+ANCHOR	0x007d1421	section=.text	offset=0x3d1421	tsv_bytes=8bf0	pe_bytes=8bf0	match=true	operands=esi, eax
+ANCHOR	0x007d1423	section=.text	offset=0x3d1423	tsv_bytes=85f6	pe_bytes=85f6	match=true	operands=esi, esi
+ANCHOR	0x007d1425	section=.text	offset=0x3d1425	tsv_bytes=753f	pe_bytes=753f	match=true	operands=0x7d1466
+ANCHOR	0x007d1427	section=.text	offset=0x3d1427	tsv_bytes=6a74	pe_bytes=6a74	match=true	operands=0x74
+ANCHOR	0x007d1429	section=.text	offset=0x3d1429	tsv_bytes=6a01	pe_bytes=6a01	match=true	operands=1
+ANCHOR	0x007d142b	section=.text	offset=0x3d142b	tsv_bytes=e8441f0000	pe_bytes=e8441f0000	match=true	operands=0x7d3374
+ANCHOR	0x007d1430	section=.text	offset=0x3d1430	tsv_bytes=8bf0	pe_bytes=8bf0	match=true	operands=esi, eax
+ANCHOR	0x007d1432	section=.text	offset=0x3d1432	tsv_bytes=59	pe_bytes=59	match=true	operands=ecx
+ANCHOR	0x007d1433	section=.text	offset=0x3d1433	tsv_bytes=85f6	pe_bytes=85f6	match=true	operands=esi, esi
+ANCHOR	0x007d1435	section=.text	offset=0x3d1435	tsv_bytes=59	pe_bytes=59	match=true	operands=ecx
+ANCHOR	0x007d1436	section=.text	offset=0x3d1436	tsv_bytes=7426	pe_bytes=7426	match=true	operands=0x7d145e
+ANCHOR	0x007d1438	section=.text	offset=0x3d1438	tsv_bytes=56	pe_bytes=56	match=true	operands=esi
+ANCHOR	0x007d1439	section=.text	offset=0x3d1439	tsv_bytes=ff35a8c78700	pe_bytes=ff35a8c78700	match=true	operands=dword ptr [0x87c7a8]
+ANCHOR	0x007d143f	section=.text	offset=0x3d143f	tsv_bytes=ff15ac127e00	pe_bytes=ff15ac127e00	match=true	operands=dword ptr [0x7e12ac]
+ANCHOR	0x007d1445	section=.text	offset=0x3d1445	tsv_bytes=85c0	pe_bytes=85c0	match=true	operands=eax, eax
+ANCHOR	0x007d1447	section=.text	offset=0x3d1447	tsv_bytes=7415	pe_bytes=7415	match=true	operands=0x7d145e
+ANCHOR	0x007d1449	section=.text	offset=0x3d1449	tsv_bytes=56	pe_bytes=56	match=true	operands=esi
+ANCHOR	0x007d144a	section=.text	offset=0x3d144a	tsv_bytes=e8a9ffffff	pe_bytes=e8a9ffffff	match=true	operands=0x7d13f8
+ANCHOR	0x007d144f	section=.text	offset=0x3d144f	tsv_bytes=59	pe_bytes=59	match=true	operands=ecx
+ANCHOR	0x007d1450	section=.text	offset=0x3d1450	tsv_bytes=ff15d0117e00	pe_bytes=ff15d0117e00	match=true	operands=dword ptr [0x7e11d0]
+ANCHOR	0x007d1456	section=.text	offset=0x3d1456	tsv_bytes=834e04ff	pe_bytes=834e04ff	match=true	operands=dword ptr [esi + 4], 0xffffffff
+ANCHOR	0x007d145a	section=.text	offset=0x3d145a	tsv_bytes=8906	pe_bytes=8906	match=true	operands=dword ptr [esi], eax
+ANCHOR	0x007d145c	section=.text	offset=0x3d145c	tsv_bytes=eb08	pe_bytes=eb08	match=true	operands=0x7d1466
+ANCHOR	0x007d145e	section=.text	offset=0x3d145e	tsv_bytes=6a10	pe_bytes=6a10	match=true	operands=0x10
+ANCHOR	0x007d1460	section=.text	offset=0x3d1460	tsv_bytes=e8b2c4ffff	pe_bytes=e8b2c4ffff	match=true	operands=0x7cd917
+ANCHOR	0x007d1465	section=.text	offset=0x3d1465	tsv_bytes=59	pe_bytes=59	match=true	operands=ecx
+ANCHOR	0x007d1466	section=.text	offset=0x3d1466	tsv_bytes=57	pe_bytes=57	match=true	operands=edi
+ANCHOR	0x007d1467	section=.text	offset=0x3d1467	tsv_bytes=ff15b4127e00	pe_bytes=ff15b4127e00	match=true	operands=dword ptr [0x7e12b4]
+ANCHOR	0x007d146d	section=.text	offset=0x3d146d	tsv_bytes=8bc6	pe_bytes=8bc6	match=true	operands=eax, esi
+ANCHOR	0x007d146f	section=.text	offset=0x3d146f	tsv_bytes=5f	pe_bytes=5f	match=true	operands=edi
+ANCHOR	0x007d1470	section=.text	offset=0x3d1470	tsv_bytes=5e	pe_bytes=5e	match=true	operands=esi
+ANCHOR	0x007d1471	section=.text	offset=0x3d1471	tsv_bytes=c3	pe_bytes=c3	match=true	operands=
+
+=== 5. CONTROLS ===
+positive_control_0x7d13fc_mov_eax_plus_50_base=PASS
+POS1	7d13fc	c7405020cb8700	mov	dword ptr [eax + 0x50], 0x87cb20
+positive_control_0x7d1403_mov_eax_plus_14_1=PASS
+POS2	7d1403	c7401401000000	mov	dword ptr [eax + 0x14], 1
+positive_control_pe_bytes_match_tsv_for_all_body_rows=PASS
+negative_control_fake_0x0087cb21_zero_operand_hits=PASS
+negative_control_fake_0x0087c2ad_zero_operand_hits=PASS
+
+=== 6. HASHES AND COUNTS ===
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e expected=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e match=true
+pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 match=true
+symbols_sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 expected=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688 match=true
+tsv_rows=1392706 expected=1392706 match=true
+
+=== VERDICT ===
+VERDICT=H2
+H1 means the four reserved dwords equal or address the second table installed at +0x50.
+H2 means they do not.
+observed_slot_values=0x00b78238,0x00b78268,0x00b78280,0x00b78250
+second_table_base=0x0087cb20
+strict_body_positive_controls=PASS

@@ -1,0 +1,69 @@
+== V1: every instruction mentioning 0xa8e960..0xa8e97f, split read/write ==
+  total=118 store_candidates=34 load=84
+   STORE 410939 mov    dword ptr [0xa8e978], ecx
+   STORE 410a08 mov    dword ptr [0xa8e978], ecx
+   STORE 410c78 mov    dword ptr [0xa8e978], ecx
+   STORE 4c6e59 mov    dword ptr [0xa8e960], edx
+   STORE 4e7b67 mov    dword ptr [0xa8e96c], eax
+   STORE 4e7b6c mov    dword ptr [0xa8e970], eax
+   STORE 4e7b71 mov    byte ptr [0xa8e974], 1
+   STORE 4e7b78 mov    byte ptr [0xa8e975], al
+   STORE 4e7b7d mov    dword ptr [0xa8e968], 0x7ea524
+   STORE 4e7b87 mov    dword ptr [0xa8e97c], 0xa
+   STORE 4e7b91 mov    dword ptr [0xa8e978], eax
+   STORE 4e7ba8 mov    dword ptr [0xa8e968], 0x7ea544
+   STORE 4e7bc7 mov    dword ptr [0xa8e96c], ebx
+   STORE 4e7bcd mov    byte ptr [0xa8e975], bl
+   STORE 4e7bd3 mov    dword ptr [0xa8e970], ebx
+   STORE 52e95c mov    dword ptr [0xa8e960], eax
+   STORE 52e976 mov    dword ptr [0xa8e960], eax
+   STORE 52f790 mov    dword ptr [0xa8e960], eax
+   STORE 599c34 mov    dword ptr [0xa8e978], ecx
+   STORE 599cca mov    dword ptr [0xa8e978], ecx
+   STORE 5b6a38 mov    dword ptr [0xa8e960], ecx
+   STORE 5b6ac4 mov    dword ptr [0xa8e960], eax
+   STORE 5b6b1c mov    dword ptr [0xa8e960], eax
+   STORE 5b733d mov    dword ptr [0xa8e960], edx
+   STORE 5b8b22 mov    dword ptr [0xa8e960], eax
+   STORE 5bb21c mov    dword ptr [0xa8e960], ecx
+   STORE 5e74d4 mov    dword ptr [0xa8e960], eax
+   STORE 685273 mov    dword ptr [0xa8e978], ecx
+   STORE 6852f4 mov    dword ptr [0xa8e978], ecx
+   STORE 686baf mov    dword ptr [0xa8e960], eax
+   STORE 686c0e mov    dword ptr [0xa8e960], edx
+   STORE 687966 mov    dword ptr [0xa8e960], eax
+   STORE 6bdf89 mov    dword ptr [0xa8e960], eax
+   STORE 6bdfda mov    dword ptr [0xa8e960], eax
+  stores whose TARGET is 0xa8e968: 2 [('0x4e7b7d', 'mov', 'dword ptr [0xa8e968], 0x7ea524'), ('0x4e7ba8', 'mov', 'dword ptr [0xa8e968], 0x7ea544')]
+FAIL V1-nostore-vptr n=2
+  => 0xa8e968 is BSS (raw ends 0x87e000) with zero static writers
+  first 8 load sites:
+   LOAD  4108f5 mov    eax, dword ptr [0xa8e970]
+   LOAD  4108fa cmp    dword ptr [0xa8e978], eax
+   LOAD  410902 mov    cl, byte ptr [0xa8e975]
+   LOAD  410910 mov    ecx, dword ptr [0xa8e97c]
+   LOAD  41091c mov    eax, dword ptr [0xa8e968]
+   LOAD  410924 mov    ecx, 0xa8e968
+   LOAD  410930 mov    ecx, dword ptr [0xa8e978]
+   LOAD  41093f mov    ecx, dword ptr [0xa8e96c]
+== V2: AbstractClass vtable family RTTI ==
+  7e1f50 COL=7fb118 off=0 pTD=0x8177c8 name=b'.?AVAbstractClass@@' pCHD=0x7fb108 numBase=8 attr=1
+  7e1f34 COL=7fb008 off=4 pTD=0x8177c8 name=b'.?AVAbstractClass@@' pCHD=0x7fb108 numBase=8 attr=1
+  7e1f2c COL=7faff0 off=8 pTD=0x8177c8 name=b'.?AVAbstractClass@@' pCHD=0x7fb108 numBase=8 attr=1
+  7e1f24 COL=7fafd8 off=12 pTD=0x8177c8 name=b'.?AVAbstractClass@@' pCHD=0x7fb108 numBase=8 attr=1
+  7e1fbc COL=7fafc0 off=0 pTD=0x816b50 name=b'.?AVINoticeSink@@' pCHD=0x7fafb0 numBase=1 attr=0
+  7e1fb4 COL=7fb160 off=0 pTD=0x8177e8 name=b'.?AVINoticeSource@@' pCHD=0x7fb150 numBase=1 attr=0
+PASS W1-AbsClass4 n/a
+  AbstractClass family COL offsets (in 0x7e1f50,0x7e1f34,0x7e1f2c,0x7e1f24 order) = [0, 4, 8, 12]
+PASS W2-offseq [0, 4, 8, 12]
+== V3: adjustor thunk census in 0x410000..0x411000 ==
+FAIL X1-thunks n=0
+== V4: slot0 semantics of the four AbstractTypeClass views ==
+  --- 410260 raw=8b44240c5385c07509b80340
+  --- 410580 raw=32c0c2080090909090909090
+  --- 410590 raw=c20400909090909090909090
+  0x410260 = QueryInterface-like: mov eax,[esp+0xc]; test eax; jne -> ; mov eax,0x80004003 (E_POINTER); ret 0xc
+  0x410580 = xor al,al; ret 8      (always-false predicate, 2 stack args)
+  0x410590 = ret 4                 (no-op)
+
+SELFTEST PASS=2 FAIL=2

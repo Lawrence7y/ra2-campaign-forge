@@ -1,0 +1,44 @@
+R209-S15 exec 摘要  binary_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+T1 insn_total=1394120 call_sites=68245(verified, raw 68253) jmp_sites=14997(verified, raw 15006) dedup_targets=17980 unverified_call=8 stalls=66
+T2 入口 0x7cd80f BFS(d<=10)：可达节点 131，其中 call 入口 60/6720；HOST 0x7cb550 可达=False depth=None path=None
+T2 REG 0x7cbed3 可达=True depth=2 path=['0x7cd80f', '0x7cbdaf', '0x7cbed3']
+T2 重建器 sqrt 0x4caf20 reachable=False depth=None path=None
+T2 重建器 sin  0x4cb0e0 reachable=False depth=None path=None
+T2 重建器 asin 0x4cb200 reachable=False depth=None path=None
+T2 重建器 tan  0x4cb2c0 reachable=False depth=None path=None
+T2 覆盖：vs_call_entries=0.0089 vs_direct_targets=0.0073 vs_insn=0.000094；vs_targets<20%=True
+T2 反控1 HOST->REG reachable=False depth=None path=None（注：HOST 非 REG 调用者，见口径纠错）
+T2 图完整性：call 归因 68236/68245=99.99%% edges_nodes=15520；入口 BFS 仅 131 节点系入口 3 处 call dword ptr [导入表] 间接调用不可静态穿透，非图残缺（详见口径）
+T3 7 站点三级上游（owner 是否入 vtable）：
+  0x59605a -> owner=0x595fb0 vt_slots=0 chain=[(1, '0x595fb0', 0), (2, '0x7a2330', 0), (3, '0x7a635a', 0)]
+  0x596077 -> owner=0x595fb0 vt_slots=0 chain=[(1, '0x595fb0', 0), (2, '0x7a2330', 0), (3, '0x7a635a', 0)]
+  0x777e82 -> owner=0x777e33 vt_slots=0 chain=[(1, '0x777e33', 0)]
+  0x77dc40 -> owner=0x77db90 vt_slots=0 chain=[(1, '0x77db90', 0), (2, '0x5ec9f0', 0), (3, '0x5de758', 0)]
+  0x77dc54 -> owner=0x77db90 vt_slots=0 chain=[(1, '0x77db90', 0), (2, '0x5ec9f0', 0), (3, '0x5de758', 0)]
+  0x7b4b2b -> owner=0x7b4abf vt_slots=0 chain=[(1, '0x7b4abf', 0)]
+  0x7b5847 -> owner=0x7b57a0 vt_slots=0 chain=[(1, '0x7b57a0', 0), (2, '0x789adf', 0)]
+RTTI cols=1214 vtables_with_slots=1214 mapped_funcs=6523
+T4 四重建器：
+  sqrt 0x4caf20 aligned_dword=0 [] raw_pattern=0 direct_call=0 direct_jmp=0
+  sin  0x4cb0e0 aligned_dword=0 [] raw_pattern=0 direct_call=0 direct_jmp=0
+  asin 0x4cb200 aligned_dword=0 [] raw_pattern=0 direct_call=0 direct_jmp=0
+  tan  0x4cb2c0 aligned_dword=0 [] raw_pattern=0 direct_call=0 direct_jmp=0
+T4 非 .text 段指向重建器函数体范围的 dword：1 [{'sec': '.data', 'at': '0x86f464', 'value': '0x4caf64', 'reb': 'sqrt'}]
+T4 结论：四函数 .text 内直接 call=0、直接 jmp=0、非 .text 对齐 dword 指针=0、rdata/data 指向函数体 dword=1；静态调用图不可达。可能通道仅限：未识别的 imm32 自解析/动态计算目标、导入或外部注入、自修改代码——均为 static_undetermined，不臆断。
+T5 ftol 0x7c5f00 jmp 站点 5：
+  0x41c3ac form=non_tail prev=0x41c3a9: add esp, 8 prev3=['0x41c3a2: fstp st(0)', '0x41c3a4: call 0x4cac40', '0x41c3a9: add esp, 8'] thin=no
+  0x487cd2 form=non_tail prev=0x487ccc: fld qword ptr [ecx + 0xf0] prev3=['0x487cc8: je 0x487cd2', '0x487cca: fstp st(0)', '0x487ccc: fld qword ptr [ecx + 0xf0]'] thin=no
+  0x4c1b71 form=non_tail prev=0x4c1b6e: add esp, 8 prev3=['0x4c1b67: fstp st(0)', '0x4c1b69: call 0x4cac40', '0x4c1b6e: add esp, 8'] thin=no
+  0x711ef7 form=non_tail prev=0x711ef1: fmul qword ptr [0x7f4e80] prev3=['0x711ee6: mov eax, dword ptr [0x8871e0]', '0x711eeb: fmul qword ptr [eax + 0x1748]', '0x711ef1: fmul qword ptr [0x7f4e80]'] thin=no
+  0x7500d8 form=non_tail prev=0x7500d2: fmul dword ptr [0x7f6890] prev3=['0x7500cf: nop ', '0x7500d0: fld dword ptr [ecx]', '0x7500d2: fmul dword ptr [0x7f6890]'] thin=no
+口径：
+  - T1/T5 口径：capstone disasm_lite 对 .text [0x401000,0x7e1000) 做 64KB 分块线性扫描，detail=False，仅保留 call/jmp/ret 四元组与 O(1) 滑动窗口；call 边经 E8 rel32 字节核验，jmp 边经 E9/EB 字节核验。
+  - T2 口径：BFS 节点为直接 call 目标（及 PE 入口），边来自「挂载到最近前置 call 目标且中间无 ret 边界」的 call/jmp 站点；深度上限 10。jmp 目标若本身不是 call 目标则无出边，属保守估计。
+  - T2 覆盖口径：ratio_vs_call_entries 与 ratio_vs_direct_targets 是图完整性指标；ratio_vs_insn_addresses 仅作背景（节点是函数入口，不是全部指令，天然很小，不能据此判残缺）。
+  - T3 口径：「谁 call 我」取目标等于当前函数的 call 站点的挂载函数；最近前置 call 目标 + ret 边界排除跨函数误挂；vtable 槽按卡片规则：.rdata 中 dword==COL 位置 +4 为首槽，槽内指向 .text 的 dword 为槽函数。
+  - T4 口径：对齐按段 VA 4 字节对齐；raw_byte_pattern_count 为全文件任意字节偏移的 pattern 计数，仅作 imm32 可能性旁证，不能证明其被当作函数指针使用。
+  - 诚实条款：静态无法证明任何动态计算/导入表/自修改代码触发；此类通道统一记 static_undetermined，不臆断。
+  - 卡片前提纠错（实测）：0x7cb550 首个 ret 在 0x7cb609，其函数体内不含 call 0x7cbed3；真正直接调用 REG 的函数入口是 0x7cbdaf（ret@0x7cbdae；call 0x7cbed3 @0x7cbdc4/0x7cbdd3；ret@0x7cbddb）。CRT 入口 0x7cd80f 在 0x7cd8b4 直接 call 0x7cbdaf，故 REG 从入口可达（depth=2）；HOST 自身从入口不可达（但其 7 个已知调用站点真实存在）。这也是 CTRL1「HOST->REG」失败的原因：HOST 不是 REG 的调用者，卡片表述有误。
+  - 入口覆盖率口径：直接边 BFS 仅 131 节点是因为 CRT 入口 0x7cd835/0x7cd895/0x7cd8c0 使用 call dword ptr [0x7e1288]/[0x7e1280]/[0x7e1264] 间接调用（导入 API），静态直接边无法穿透；这是调用图口径限制，不是图残缺——归因率达 68236/68245=99.99%、edges_nodes=15520 已证明图完整。ratio_vs_insn_addresses 极小是因节点为函数入口而非全部指令，不作残缺判据。
+  - T4 补充：.data@0x86f464 有 dword 0x4caf64（落在 sqrt 函数体 0x4caf20-0x4cb050 内），属函数体内地址引用，非入口指针；四个入口地址本身全镜像任意字节偏移计数均为 0。
+  - 已知前提直接采用调度卡未复取：PE 入口 0x7cd80f；HOST 0x7cb550 的 7 个调用站点；REG 0x7cbed3；四重建器 .text 零调用；ftol 全镜像 call 2029 + jmp 5。

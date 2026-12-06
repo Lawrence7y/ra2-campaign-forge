@@ -1,0 +1,83 @@
+== T1 boundary scan before 0x40296b ==
+   ret+nop boundaries found: ['0x402938', '0x4028ab', '0x402859', '0x402848', '0x4027f2', '0x4025f5']
+   entry=00402938 insn=22 end=00402985 ret
+     00402938 nop      
+     00402939 nop      
+     0040293a nop      
+     0040293b nop      
+     0040293c nop      
+     0040293d nop      
+     0040293e nop      
+     0040293f nop      
+     00402940 mov      ecx, dword ptr [0x815e98]
+     00402946 call     0x4072c0
+     0040294b mov      eax, dword ptr [0x815e98]
+     00402950 lea      ecx, [eax + 0xc]
+     00402953 call     0x4072c0
+     00402958 mov      ecx, dword ptr [0x815e98]
+     0040295e mov      dword ptr [ecx + 0x18], 0
+     00402965 mov      edx, dword ptr [0x815e98]
+     0040296b lea      ecx, [edx + 0x20]
+     0040296e mov      dword ptr [0x87de30], ecx
+     00402974 call     0x401000
+     00402979 mov      dword ptr [0x87de2c], 1
+     00402983 xor      eax, eax
+     00402985 ret      
+
+== T2 object 0x87dd88 field map: absolute refs to base+off ==
+   base+0x18 = 0087dda0 : 0 refs (0 W)
+   base+0x20 = 0087dda8 : 0 refs (0 W)
+   base+0xa0 = 0087de28 : 4 refs (4 W)
+      W 00402ad3 mov      dword ptr [0x87de28], ebp
+      W 00402b72 mov      dword ptr [0x87de28], edi
+      W 00402ba0 mov      dword ptr [0x87de28], 0
+      W 00402bed mov      dword ptr [0x87de28], 0
+   base+0xa4 = 0087de2c : 4 refs (2 W)
+      R 00402900 mov      eax, dword ptr [0x87de2c]
+      W 00402979 mov      dword ptr [0x87de2c], 1
+      R 00402990 mov      eax, dword ptr [0x87de2c]
+      W 00402adf mov      dword ptr [0x87de2c], ebp
+   base+0xa8 = 0087de30 : 4 refs (1 W)
+      R 004020da mov      eax, dword ptr [0x87de30]
+      R 004021eb mov      eax, dword ptr [0x87de30]
+      R 00402516 mov      ecx, dword ptr [0x87de30]
+      W 0040296e mov      dword ptr [0x87de30], ecx
+
+== T3 helper identities 0x4093b0 / 0x4071c0 / 0x407100 tail ==
+   -- 004093b0 --
+     004093b0 mov      eax, dword ptr [0x87e848]
+     004093b5 test     eax, eax
+     004093b7 je       0x4093bb
+     004093b9 jmp      eax
+     004093bb xor      eax, eax
+     004093bd xor      edx, edx
+     004093bf ret      
+   -- 004071c0 --
+     004071c0 sub      esp, 8
+     004071c3 push     ebx
+     004071c4 push     esi
+     004071c5 mov      esi, ecx
+     004071c7 mov      eax, dword ptr [esi + 8]
+     004071ca mov      ecx, dword ptr [esi + 4]
+     004071cd mov      ebx, eax
+     004071cf sub      ebx, ecx
+     004071d1 je       0x40729d
+     004071d7 test     byte ptr [esi], 1
+     004071da je       0x4071f0
+     004071dc mov      dword ptr [esi + 4], eax
+     004071df mov      eax, dword ptr [esi]
+     004071e1 or       al, 2
+     004071e3 mov      dword ptr [esi], eax
+     004071e5 pop      esi
+     004071e6 mov      eax, 1
+     004071eb pop      ebx
+     004071ec add      esp, 8
+     004071ef ret      
+
+== T4 CTRL ==
+PASS P1 parent function contains both 0x40296b and 0x402985
+FAIL P2 base+0x18 has >=4 refs globally  0
+PASS P3 base+0xa4 (0x87de2c) is written by exactly the init+teardown  got=['0x402979', '0x402adf'] exp=['0x402979', '0x402adf']
+PASS N1 0x4093b0 must not be GetTickCount import thunk at .rdata IAT  got=.text exp=.text
+
+TOTAL 4 PASS 3 FAIL 1

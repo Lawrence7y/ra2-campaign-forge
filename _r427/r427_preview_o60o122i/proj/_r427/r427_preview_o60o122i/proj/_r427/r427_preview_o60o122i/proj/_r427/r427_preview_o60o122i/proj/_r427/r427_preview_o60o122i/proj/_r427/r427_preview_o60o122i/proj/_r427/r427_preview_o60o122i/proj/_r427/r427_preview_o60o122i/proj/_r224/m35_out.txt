@@ -1,0 +1,42 @@
+=== 0x7c7371 入口 -> cx==8 分支之间对 eax 的写 ===
+PASS Q1 cx==8 分支前 eax 从未被写（返回值未定义） []
+   （先前 0x7c738f 的 add eax,0x237e9 是非起点误读：0x7c738e 是 7505 jne）
+   0x7c738e = jne 0x7c7395
+
+=== 选择字来源 obj+0x3e / obj+0x3f 的所有写点与所写值 ===
+  --- obj+0x3e ---
+     006a8bef  c6433e00             mov byte ptr [ebx + 0x3e], 0
+     006a8c1d  c6433e01             mov byte ptr [ebx + 0x3e], 1
+     00752ce5  88433e               mov byte ptr [ebx + 0x3e], al
+     007c2a0d  88433e               mov byte ptr [ebx + 0x3e], al
+     007c2a29  88433e               mov byte ptr [ebx + 0x3e], al
+  --- obj+0x3f ---
+     006a8bf3  c6433f01             mov byte ptr [ebx + 0x3f], 1
+     006a8c21  c6433f01             mov byte ptr [ebx + 0x3f], 1
+     006a8c4a  c6433f00             mov byte ptr [ebx + 0x3f], 0
+     006a8c74  c6433f00             mov byte ptr [ebx + 0x3f], 0
+     007c2a32  884b3f               mov byte ptr [ebx + 0x3f], cl
+
+=== 上游 obj+0x102 / obj+0x103 / obj+0x107 的写点（决定取值域）===
+  --- obj+0x102 ---
+     007c2a23  8a8302010000         mov al, byte ptr [ebx + 0x102]
+  --- obj+0x103 ---
+     007c2a2c  8a8b03010000         mov cl, byte ptr [ebx + 0x103]
+  --- obj+0x107 ---
+     007c2a10  8a8b07010000         mov cl, byte ptr [ebx + 0x107]
+
+=== 调用方对返回值的处置 ===
+  -- call site 1 --
+     007c24a2  e8ca4e0000         call 0x7c7371
+     007c24a7  8b83ac070000       mov eax, dword ptr [ebx + 0x7ac]
+     007c24ad  83c418             add esp, 0x18
+     007c24b0  85c0               test eax, eax
+     007c24b2  7425               je 0x7c24d9
+     007c24b4  8b                 .byte 0x8b
+  -- call site 2 --
+     007c2557  e8154e0000         call 0x7c7371
+     007c255c  83c418             add esp, 0x18
+     007c255f  89abb0070000       mov dword ptr [ebx + 0x7b0], ebp
+     007c2565  83                 .byte 0x83
+
+FAIL count: 0 []

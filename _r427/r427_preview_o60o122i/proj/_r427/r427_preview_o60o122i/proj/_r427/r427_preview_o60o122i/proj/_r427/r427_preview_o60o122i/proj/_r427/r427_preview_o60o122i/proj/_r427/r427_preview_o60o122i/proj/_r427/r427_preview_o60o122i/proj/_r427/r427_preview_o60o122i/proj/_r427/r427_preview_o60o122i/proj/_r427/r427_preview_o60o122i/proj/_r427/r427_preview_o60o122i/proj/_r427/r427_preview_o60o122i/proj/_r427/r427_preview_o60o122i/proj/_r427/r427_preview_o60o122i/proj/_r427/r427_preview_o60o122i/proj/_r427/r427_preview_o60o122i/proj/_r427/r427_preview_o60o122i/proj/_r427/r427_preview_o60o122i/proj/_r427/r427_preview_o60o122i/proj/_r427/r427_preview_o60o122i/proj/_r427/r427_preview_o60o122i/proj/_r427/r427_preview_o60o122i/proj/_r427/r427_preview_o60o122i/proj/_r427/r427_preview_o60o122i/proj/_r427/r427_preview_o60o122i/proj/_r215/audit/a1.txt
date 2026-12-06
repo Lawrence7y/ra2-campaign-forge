@@ -1,0 +1,36 @@
+=== R215 audit A: setlocale 三分类回调与类别状态槽数组（只读复核）===
+target=ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sec .text    va=401000..7e038d file-to=7e1000
+sec .rdata   va=7e1000..811074 file-to=812000
+sec .data    va=812000..b79be4 file-to=87e000
+sec .rsrc    va=b7a000..b92128 file-to=b93000
+sec .detour  va=b93000..b95718 file-to=b96000
+C1 TRUE | 0x7d6830 insns=63 bytes=203 rets=['0x7d684f', '0x7d68fa']
+C2 TRUE | 0x7d6624 insns=125 bytes=469 rets=['0x7d67f8']
+C3 TRUE | 0x7d60b5 insns=47 bytes=145 rets=['0x7d60d7', '0x7d6145']
+C4 TRUE | IAT站点数: 0x7d6830=0 0x7d6624=0 0x7d60b5=0 (全体 call [0x7eXXXX] 命中 IAT 名字计数)
+C5 TRUE | 首个槽读: 0x7d6830 @7d6830 -> 0xb782a4 ; 0x7d6624 @7d6627 -> 0xb782a8 ; 0x7d60b5 @7d60b5 -> 0xb782ac
+C6 TRUE | base=0xb78298 段=.data(r2o=None) stride=4 -> a0=2 a4=3 a8=4 ac=5 ; 注: 索引到 LC_* 类别名的映射无独立数据佐证, 仅算术(偏移/4)成立
+C7 TRUE | 分块lite扫描引用= ['0x7c8d2c', '0x7cd697', '0x7cddaf'] ; 索引形态(edi*4)= ['0x7cddaf'] ; 字面出现3处
+C8 TRUE | 0x7cdd5a 内 [ebx] 写点= ['0x7cde03', '0x7cde4a'] 操作数= ['dword ptr [ebx], eax', 'dword ptr [ebx], eax'] ; ebx来源= ['0x7cddaf:ebx, [edi*4 + 0xb78298]']
+C9 TRUE | 精确token存点: [0xb782a0]=0处 [0xb782a4]=0处 ; 同槽读点 a0=29处 a4=1处([('0x7d6830', 'cmp')]) ; 全类槽指令共34条, 全部为读/比较, 无直接写
+C10 TRUE | 87d620=0x87d5f0 87d5f0=0x87d5e8 87d5f4=0xb78594 87d5f8=0xb78594
+C11 TRUE | 87d5e8 byte=0x2e cstr='.' (其前 87d5e4..=6c0100002e000000)
+C12 TRUE | 87c1e0=0x87c1e8 ; 87c1e8 起7个指针=['0x7f9788', '0x7f9784', '0x7f9780', '0x7f977c', '0x7f9778', '0x7f9774', '0x7f9770'] ; 解引用串=['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat..
+C13 TRUE | b78594 r2o=None sec_of=None 虚拟落段='.data' ; .data va=812000 文件字节止于 87e000(BSS 长 3128292 字节)
+C14 TRUE | 入口cmp dword ptr [0xb782a4], 0@7d6830 / dword ptr [0xb782ac], 0@7d60b5 ; 分配 0x30,1,call=['0x7d683e'] / 0xac,1,call=['0x7d60c6'] ; 装载 ['0x7d6851'] / ['0x7d60d9'] ; 释放 ['0x7..
+C15 TRUE | 0x7d6624 内 call 0x7daf28 = ['0x7d6649', '0x7d6659', '0x7d6669'] (共3处) ; call 0x7d3374 = 0 处
+C16 TRUE | 0x7d68fb: call 0x7daf28 共15处 ; 前条 push1 的7处['0x7d691e', '0x7d692e', '0x7d693e', '0x7d694e', '0x7d6961', '0x7d6979', '0x7d6989'] ; push0 的8处['0x7d6999', '0x7d69ac', '0x7d6..
+C17 TRUE | 0x7d6146: 体内 call 0x7daf28 共43处 (头3处 ['0x7d617c', '0x7d618d', '0x7d619e'], 尾处 0x7d6485)
+C18 TRUE | 乘积=arg1*arg2: [E+4]->[esp+0xc], [E+8]->[esp+0x14]; 对齐['esi, 0xf', 'esi, 0xfffffff0']; 比未对齐 ebx vs [87c584]@['0x7d339b']; <=0x7cfb13@['0x7d33ab']; >IAT 0x7e1278 KERNEL32.d..
+C19 TRUE | 0x7c9430 指令数=6 序列=[('0x7c9430', 'push', 'dword ptr [0xb782c4]'), ('0x7c9436', 'push', 'dword ptr [esp + 8]'), ('0x7c943a', 'call', '0x7c9442'), ('0x7c943f', 'pop', 'ecx')..
+C20 TRUE | 0x7d6a54 内 call 0x7c93e8 = 7 处 ; 0x7d6494 内 = 43 处 ; 三者地址各不相同(7d6a54/7d6494/7c93e8)
+TRUE=20 FALSE=0
+与卡面不符: none
+--- 复算最小命令 ---
+C1-C3  python3 -c "import sys;sys.path.insert(0,'_r211/s0');import pe_x as X;..." 有界CFG(本脚本 walk) 于三入口统计 insn/字节和/ret
+C7     python3 -c 全.text 64KB 分块 disasm_lite, 匹配 "0xb78298" 文本 -> 3 条 0x7c8d2c/0x7cd697/0x7cddaf
+C9     python3 -c 同法匹配 "[0xb782a0]" / "[0xb782a4]" 后按目标操作数判存取值 -> 存点各 0 处
+C10-12 python3 -c "struct.unpack_from('<I',X.RAW,X.r2o(a))" 直读 .data 内 dword 及所指数串
+C13    python3 -c "print(X.r2o(0xb78594))" -> None 且 0xb78594 落 .data 虚拟区(va 至 hi_virt)
+C16    python3 -c 线性 disasm_lite 0x7d68fb..0x7d6a24, 对每处 call 0x7daf28 取前一条 push 立即数

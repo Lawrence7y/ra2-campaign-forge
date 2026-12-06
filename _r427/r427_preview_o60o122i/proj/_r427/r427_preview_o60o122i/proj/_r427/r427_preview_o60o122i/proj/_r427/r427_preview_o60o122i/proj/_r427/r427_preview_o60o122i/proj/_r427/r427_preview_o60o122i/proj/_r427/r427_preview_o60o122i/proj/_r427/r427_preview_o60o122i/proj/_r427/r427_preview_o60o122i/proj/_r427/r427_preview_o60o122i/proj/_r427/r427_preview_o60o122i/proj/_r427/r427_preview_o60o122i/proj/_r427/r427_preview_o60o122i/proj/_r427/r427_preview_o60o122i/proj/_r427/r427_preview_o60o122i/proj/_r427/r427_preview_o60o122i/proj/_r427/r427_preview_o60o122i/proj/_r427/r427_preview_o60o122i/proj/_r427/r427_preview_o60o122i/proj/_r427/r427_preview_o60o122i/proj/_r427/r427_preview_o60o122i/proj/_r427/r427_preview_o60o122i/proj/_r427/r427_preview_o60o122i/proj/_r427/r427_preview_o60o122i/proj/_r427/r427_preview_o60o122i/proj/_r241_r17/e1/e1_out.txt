@@ -1,0 +1,71 @@
+
+==============================================================================
+T0  PE / counts (前置门)
+==============================================================================
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476  file_bytes=4825360  ImageBase=0x400000
+  .text    VA=0x00401000 VS=0x3df38d RawSize=0x3e0000 PTR=0x1000
+  .rdata   VA=0x007e1000 VS=0x30074 RawSize=0x31000 PTR=0x3e1000
+  .data    VA=0x00812000 VS=0x367be4 RawSize=0x6c000 PTR=0x412000
+COL=1214  TD=954  BCD_dedup=1002
+  [PASS] T0 COL==1214                 COL=1214
+  [PASS] T0 TD==954                   TD=954
+  [PASS] T0 BCD==1002                 BCD=1002
+  [PASS] T0 primary exists            no_primary=0 multi_primary=0
+  [PASS] T0 pad in {4,8}              bad=0 []
+
+==============================================================================
+T1  记录块物理归属 Lb / La
+==============================================================================
+Lb hist={0: 246, 1: 472, 2: 212, 3: 14, 4: 3, 5: 3, 7: 1, 8: 1, 10: 1, 12: 1}
+La hist={0: 330, 1: 398, 2: 209, 3: 13, 4: 2, 5: 2}
+Lb>0 classes=708  La>0 classes=624
+sum(Lb)=1002 sum(La)=873 sum(Lb)+sum(La)=1875  BCD_dedup=1002  relation=DIFF(+873)
+overlap: distinct_addrs_covered=1002 multiply_covered_addrs=873 overlapping_class_pairs=873
+  [PASS] T1 blocks non-empty          Lb>0=708 La>0=624
+  [PASS] T1 membership sound          all block slots in BCD_SET
+
+==============================================================================
+T2  块内容匹配 (Lb 块内记录 pTD 是否属于本类 BCA 槽 pTD)
+==============================================================================
+matched=1002/1002  unmatched=0
+mismatch samples (class <- record @addr): []
+  [PASS] T2 accounting                matched=1002 total=1002
+
+==============================================================================
+T3  自记录唯一性 (pTD==X.TD, mdisp==0, pdisp==0xffffffff 落在自身块内)
+==============================================================================
+hit=735/954  miss=219
+miss samples: ['V?$VectorClass@PAVTechnoClass', 'V?$VectorClass@PAVBombClass', 'V?$VectorClass@PBVCommandClass', 'V?$VectorClass@PAVLightConvertClass', 'V?$VectorClass@PAVIsometricTileClass', 'V?$VectorClass@PAVObjectClass']
+  [PASS] T3 accounting                hit=735 miss=219 total=954
+
+==============================================================================
+T4  R240 walk 直方图复算
+==============================================================================
+mode=literal  hist={0: 236, 1: 401, 2: 214, 3: 25, 4: 66, 5: 6, 6: 1, 7: 1, 11: 1, 13: 2, 14: 1}  sum=954  match_expect=True
+mode=global   hist={0: 206, 1: 30, 2: 401, 3: 214, 4: 25, 5: 66, 6: 6, 7: 1, 8: 1, 12: 1, 14: 2, 15: 1}  sum=954  match_expect=False
+mode=bcdonly  hist={0: 246, 1: 472, 2: 212, 3: 14, 4: 3, 5: 3, 7: 1, 8: 1, 10: 1, 12: 1}  sum=954  match_expect=False
+expected      ={0: 236, 1: 401, 2: 214, 3: 25, 4: 66, 5: 6, 6: 1, 7: 1, 11: 1, 13: 2, 14: 1}  sum=954
+  [PASS] T4 literal == R240           literal={0: 236, 1: 401, 2: 214, 3: 25, 4: 66, 5: 6, 6: 1, 7: 1, 11: 1, 13: 2, 14: 1}
+  [PASS] T4 sum == 954                sum=954 classes=954
+
+==============================================================================
+T5  正反控 X1/X2
+==============================================================================
+main  Lb(valid, before BCA): T3hit=708  T2full=708  Lb>0=708
+X1    Lb(blind num-grid, no validity): T3hit=708  T2full=261  blocks=954
+X2    block reversed (after BCA): T3hit=0  T2full=0  blocks>0=0
+X1 two numbers (T2full valid vs blind): 708 vs 261
+X2 hit number (T3hit reversed): 0 (main=708)
+  [PASS] X1 significantly different   T2full 708->261  blind_slots=2615 vs valid_slots=1002
+  [PASS] X2 significantly different   T3 708->0  T2 708->0
+
+==============================================================================
+SELFTEST  正/反向自测
+==============================================================================
+  [PASS] SELF sections present        
+  [PASS] SELF rd32/VA mapping         rd32(.text VA)=0x8b575653 direct=0x8b575653  rd32(ImageBase)=None(out-of-section)
+  [PASS] SELF no capstone detail disasm capstone imported=False
+  [PASS] SELF positive: T0 gate       1214/954/1002 measured
+  [PASS] SELF negative: T4 wrong mode diverges global={0: 206, 1: 30, 2: 401, 3: 214, 4: 25, 5: 66, 6: 6, 7: 1, 8: 1, 12: 1, 14: 2, 15: 1} bcdonly={0: 246, 1: 472, 2: 212, 3: 14, 4: 3, 5: 3, 7: 1, 8: 1, 10: 1, 12: 1}
+
+FAILS=0/18

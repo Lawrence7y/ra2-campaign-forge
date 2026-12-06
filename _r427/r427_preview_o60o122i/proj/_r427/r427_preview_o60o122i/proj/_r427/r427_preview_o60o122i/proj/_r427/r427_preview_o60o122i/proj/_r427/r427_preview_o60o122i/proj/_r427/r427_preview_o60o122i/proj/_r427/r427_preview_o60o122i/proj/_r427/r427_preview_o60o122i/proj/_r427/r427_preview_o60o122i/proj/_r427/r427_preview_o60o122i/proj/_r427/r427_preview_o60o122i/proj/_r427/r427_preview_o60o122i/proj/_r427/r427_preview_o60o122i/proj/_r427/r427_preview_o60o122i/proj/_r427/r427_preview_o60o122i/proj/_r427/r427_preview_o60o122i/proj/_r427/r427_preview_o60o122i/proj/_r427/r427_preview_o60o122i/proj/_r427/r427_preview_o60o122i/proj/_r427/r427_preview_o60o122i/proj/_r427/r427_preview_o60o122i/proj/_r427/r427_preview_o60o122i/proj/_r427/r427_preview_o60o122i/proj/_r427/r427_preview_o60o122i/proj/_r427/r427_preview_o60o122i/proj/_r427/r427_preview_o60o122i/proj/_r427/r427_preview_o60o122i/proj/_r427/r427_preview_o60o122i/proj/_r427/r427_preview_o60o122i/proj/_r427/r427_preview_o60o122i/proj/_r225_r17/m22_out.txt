@@ -1,0 +1,39 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 True
+
+=== U1: register-base / push-imm forms naming 0xb782a0..bc ===
+  007cdfc2  push 0xb782b8                (0xb782b8)
+  007ce00c  push 0xb782b8                (0xb782b8)
+  007d6ace  push 0xb782b0                (0xb782b0)
+
+  direct imm32 mentions of a4/a8/ac (any role): []
+  anchor-block imm32 mentions (a0/b0/b4/b8/bc, no bracket): [(8183746, 'push 0xb782b8', '0xb782b8'), (8183820, 'push 0xb782b8', '0xb782b8'), (8219342, 'push 0xb782b0', '0xb782b0')]
+PASS U1a no instruction takes a guard address as imm32 (no lea/mov/push of a4/a8/ac) | []
+PASS U1b the only anchor pushes are 0x7d6ace -> 0xb782b0 (known CP cache) and 2 false hits inside longer insns | [(8183746, 'push 0xb782b8', '0xb782b8'), (8183820, 'push 0xb782b8', '0xb782b8'), (8219342, 'push 0xb782b0', '0xb782b0')]
+
+=== U2: 0xb782b8 area (the two push 0xb782b8 sites) ===
+  007cdfc2 68b882b700             push 0xb782b8
+  007ce00c 68b882b700             push 0xb782b8
+  0xb782b8 static: 0x0  0xb782bc static: 0x0
+
+=== U3: what those two pushes feed ===
+  fn 007cdfa0 insns=62 bytes=166 rets=['0x7ce045']
+  fn 007cdfe0 insns=1 bytes=7 rets=[]
+  --- around 007cdfc2
+     007cdfba ff508d               call dword ptr [eax - 0x73]
+     007cdfbd 8578ff               test dword ptr [eax - 1], edi
+     007cdfc1 ff68b8               jmp ptr [eax - 0x48]
+     007cdfc4 82b70050e85d8d       xor byte ptr [edi + 0x5de85000], 0x8d
+     007cdfcb 0000                 add byte ptr [eax], al
+  --- around 007ce00c
+     007ce004 837d1000             cmp dword ptr [ebp + 0x10], 0
+     007ce008 7412                 je 0x7ce01c
+     007ce00a 6a06                 push 6
+     007ce00c 68b882b700           push 0xb782b8
+     007ce011 ff7510               push dword ptr [ebp + 0x10]
+     007ce014 e8072a0000           call 0x7d0a20
+
+=== CONTROLS ===
+PASS P1 sha256
+PASS N9 the guards' only named refs are cmp (from m17 linear sweep)
+
+FAILS: none

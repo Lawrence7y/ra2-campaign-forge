@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1851,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 22,
+      "elapsed_sec": 148,
+      "elapsed_min": 2.47,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "## R310 Card A 完成\n\n**结论：H1** — `0x7cd960` 与 `0x7cd989` 是同一生命周期 wrapper 链的两个阶段，由共享的 `0x87c7a8` sentinel 严格连接。\n\n### 产物\n\n- `_r310/cardA/evidence.py` — 单次运行的证据脚本（流式扫描 TSV，pefile 有界读取）\n- `_r310/cardA/result.txt` — 134 行完整证据\n- `_r310/cardA/SUMMARY_A.md` — 136 行带标题摘要\n\n三个文件均为 LF，零 CR、零反引号。未触碰四个受保护文件、gates 或 FACT_INDEX。\n\n### 关键证据\n\n| 项目 | 结果 |\n|---|---|\n| 三项 sha256 | 全部 PASS |\n| TSV 行数 | 1,392,706 |\n| 正控调用 `e8073b0000` @ `0x7cd87a` → `0x7d1386` | PASS |\n| 正控 PE 字节两处 | PASS |\n| 负控假目标 `0x7d1387` | 0 个直接调用 xref，PASS |\n| `0x7cd960` / `0x7cd989` 直接 xref | 各 1 个（分别来自 `0x7d1387`、`0x7d13da`） |\n| `0x7d1386` 唯一调用点 | `0x7cd87a`，位于起始于 `0x7cd80f` 的标准帧函数内 |\n| 严格体 `0x7d1386` | 29 行，6 call（3 间接），2 处 sentinel 引用（写于 `0x7d1395`、压栈于 `0x7d13ae`） |\n| 严格体 `0x7d13da` | 8 行，2 call（1 间接），2 处 sentinel 引用（读于 `0x7d13df`、清除于 `0x7d13f0`） |\n\n`0x7d1386` 写 sentinel 并传入后续调用，`0x7d13da` 读同一 sentinel 并在调用后清零 —— 构成 phase-A / phase-B 的生命周期链。完整 xref 列表（含 `0x7d13f8` 的 2 个、`0x7d140b` 的 14 个）和每个 body 行均在 `result.txt` 中。",
+      "error": null
+    },
+    {
+      "task_id": 1852,
+      "status": "succeeded",
+      "source": "subagent:executor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 21,
+      "elapsed_sec": 162,
+      "elapsed_min": 2.7,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R310 Card B 已完成，产物仅写入 `_r310/cardB/`：\n\n| 文件 | 大小 | sha256 |\n|---|---|---|\n| `evidence.py` | 13857 | `ffae1d5614afe70a22842bfcfcf4ee930c9a5dd733268ab5f24aced1380d97e1` |\n| `result.txt` | 10428 | `9857e168299856357729afd6f570bba747abba239b125128881d27a910deb810` |\n| `SUMMARY_B.md` | 2190 | `7045112553e53cd133f756544fcbbcd2788fad0e61135ab7b80fca2e52f1082c` |\n\n## 结论\n\n**VERDICT=H2**：四个保留槽 dword **不等于也不指向** `+0x50` 写入的第二张表。\n\n## 关键证据\n\n- 槽值（小端原始字节 / 数值 / 文件偏移）：\n  - `0x87c2ac` → `3882b700` → `0x00b78238` @ `0x47c2ac`\n  - `0x87c2cc` → `6882b700` → `0x00b78268` @ `0x47c2cc`\n  - `0x87c2dc` → `8082b700` → `0x00b78280` @ `0x47c2dc`\n  - `0x87c2ec` → `5082b700` → `0x00b78250` @ `0x47c2ec`\n  - 四个目标均超出 `.data` 的 raw 范围，非文件映射；第二表基址 `0x87cb20` @ `0x47cb20`。\n- Token-boundary 命中：\n  - `0x87cb20` 3 行（`7d13fc` 写入、`7d14ed` 比较、`7d4888` 装载）\n  - 四个槽地址各 3 行（均在 `7cd967..7cd9ea`，非生命周期 body）\n  - 四个槽**值** `0xb78238/68/80/50` 命中 0 行。\n- 严格 body：`7d13f8..7d140a` 4 行；`7d140b..7d1471` 38 行，全部 PE 字节与 TSV 一致。\n- Controls 全 PASS：正控写入与 PE 匹配、PE anchor 全匹配、假地址 `0x87cb21`/`0x87c2ad` 零命中。\n- 三项哈希与 Card A 一致；TSV 行数 1,392,706。\n- 三个产物均 LF only、零 CR、零反引号；未改动四件套、gate 或 FACT_INDEX。",
+      "error": null
+    },
+    {
+      "task_id": 1853,
+      "status": "succeeded",
+      "source": "subagent:auditor:hy4:magpie-anthropic/work/cn:hy4flash-free",
+      "num_turns": 23,
+      "elapsed_sec": 226,
+      "elapsed_min": 3.77,
+      "budget_min": 8.0,
+      "overtime_note": "",
+      "result": "R310 独立审计完成。\n\n## 产物\n- `_r310/audit/audit.py` — 单次流式 TSV 扫描 + 有界 PE 读取\n- `_r310/audit/audit_out.txt` — 281 行完整原始证据，11 个章节\n- `_r310/audit/AUDIT.md` — 最终审计结论\n\n三份产物均为 LF-only，CR=0、反引号=0。\n\n## 结论\n| 项 | 独立结论 | 卡片 | 一致性 |\n|---|---|---|---|\n| Q1（0x7cd960 / 0x7cd989 生命周期链） | H1 | cardA=H1 | AGREE |\n| Q2（0x87c2a8 四个保留 dword） | H2 | cardB=H2 | AGREE |\n\n## 关键核验\n- 三个语料哈希与 TSV 行数 1,392,706 全部匹配。\n- 直接 call xref：0x7cd960=1、0x7cd989=1、0x7d1386=1、0x7d13da=0、0x7d13f8=2、0x7d140b=18、假目标 0x7d1387=0。\n- 严格 body 与 sentinel 0x87c7a8 序列：wrapper_A 写/压、wrapper_B 读/清，共享同一 sentinel，支持 H1。\n- 槽位 dword = 0x00b78238 / 0x00b78268 / 0x00b78280 / 0x00b78250，均不等于 0x87cb20 也不落在其 +0x00..+0x7f 范围，支持 H2。\n- PE 字节锚点 5/5 匹配；严格 body 逐行字节 79/79 匹配。\n\n## 发现的一处卡片差异\ncardA 的 0x7d140b xref 列表漏了 4 条真实 TSV 行：0x7c9cce、0x7cb49d、0x7cb4aa、0x7cb915（cardA 记 14，实际 18）。已在 AUDIT.md 逐行记录；不影响 Q1 的 H1 判定。\n\n实际使用轮数：9。仅写入 `_r310/audit/` 三份产物，未改动四件套、gate 或 FACT_INDEX。",
+      "error": null
+    }
+  ]
+}

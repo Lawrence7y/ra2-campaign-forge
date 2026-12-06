@@ -1,0 +1,45 @@
+S0 image sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 MATCH_EXPECT = True
+S0 .text = [0x401000,0x7e038d) size=4060045 ; file_size=4825360
+S0 sections: [('.text', '0x401000', 4060045, '0x1000', 4063232), ('.rdata', '0x7e1000', 196724, '0x3e1000', 200704), ('.data', '0x812000', 3570660, '0x412000', 442368), ('.rsrc', '0xb7a000', 98600, '0x47e000', 102400), ('.detour', '0xb93000', 10008, '0x497000', 12288)]
+
+==============================================================================
+[C1] 0x7daf28
+  insns=123 bytes=312 rets=['0x7dafd4'] last=0x7db05b jmp 0x7dafd0
+  span=[0x7daf28,0x7db060) span_len=312
+  C1 insns==123 -> True | bytes==312 -> True | unique ret 0x7dafd4 -> True
+
+[C2] 0x7dc5dc / 0x7dc4c9
+  0x7dc5dc insns=101 bytes=286 rets=['0x7dc6f9'] span=[0x7dc5dc,0x7dc6fa)
+     raw '58 c3' (pop eax;ret) inside span: ['0x7dc69d']
+     linear from SEH handler 0x7dc69f (first 12): [('0x7dc69f', 'mov', 'esp, dword ptr [ebp - 0x18]'), ('0x7dc6a2', 'xor', 'esi, esi'), ('0x7dc6a4', 'xor', 'edi, edi'), ('0x7dc6a6', 'or', 'dword ptr [ebp - 4], 0xffffffff'), ('0x7dc6aa', 'cmp', 'edi, esi'), ('0x7dc6ac', 'je', '0x7dc6e6'), ('0x7dc6ae', 'push', 'dword ptr [ebp - 0x1c]'), ('0x7dc6b1', 'push', 'edi'), ('0x7dc6b2', 'push', 'dword ptr [ebp + 0xc]'), ('0x7dc6b5', 'push', 'dword ptr [ebp + 8]'), ('0x7dc6b8', 'call', 'dword ptr [0x7e1338]'), ('0x7dc6be', 'test', 'eax, eax')]
+     tail-of-handler region rets: ['0x7dc6f9']
+     handler pop insns: [('0x7dc6f5', 'edi'), ('0x7dc6f6', 'esi'), ('0x7dc6f7', 'ebx')]
+  0x7dc4c9 insns=98 bytes=275 rets=['0x7dc5db'] span=[0x7dc4c9,0x7dc5dc)
+     raw '58 c3' (pop eax;ret) inside span: ['0x7dc584']
+     linear from SEH handler 0x7dc586 (first 12): [('0x7dc586', 'mov', 'esp, dword ptr [ebp - 0x18]'), ('0x7dc589', 'xor', 'edi, edi'), ('0x7dc58b', 'xor', 'esi, esi'), ('0x7dc58d', 'or', 'dword ptr [ebp - 4], 0xffffffff'), ('0x7dc591', 'cmp', 'esi, edi'), ('0x7dc593', 'je', '0x7dc5c8'), ('0x7dc595', 'push', 'dword ptr [ebp - 0x1c]'), ('0x7dc598', 'push', 'esi'), ('0x7dc599', 'push', 'dword ptr [ebp + 0xc]'), ('0x7dc59c', 'push', 'dword ptr [ebp + 8]'), ('0x7dc59f', 'call', 'dword ptr [0x7e130c]'), ('0x7dc5a5', 'test', 'eax, eax')]
+     tail-of-handler region rets: ['0x7dc5db']
+     handler pop insns: [('0x7dc5d7', 'edi'), ('0x7dc5d8', 'esi'), ('0x7dc5d9', 'ebx')]
+
+==============================================================================
+[C3] E8 sites
+  naive .text E8-scan -> 0x7daf28 : 62
+  naive .text E8-scan -> 0x7daf29 : 0  []
+  site range: [0x7d617c,0x7d6ada]
+  linear decode [0x7d5f00,0x7d6c00): insns=1117 ; last end=0x7d6c00
+  sites NOT instruction-start-aligned in linear sweep: none
+  all sites' opcode byte == 0xE8: True
+  real 'call 0x7daf28' instructions in linear sweep: 62
+  C3 = 62 / 0 -> True
+
+==============================================================================
+[C4] host functions
+Traceback (most recent call last):
+  File "/home/t628/projects/ra2-campaign-forge/_r224_r17/audit_ds/r224_audit_ds.py", line 107, in <module>
+    ent = sorted(set(lmap[a][0] + lmap[a][1] for a in starts
+                 ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     if lmap[a][1] in ('ret', 'retf', 'int3') and a >= W0))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/t628/projects/ra2-campaign-forge/_r224_r17/audit_ds/r224_audit_ds.py", line 107, in <genexpr>
+    ent = sorted(set(lmap[a][0] + lmap[a][1] for a in starts
+                     ~~~~~~~~~~~^~~~~~~~~~~~
+TypeError: unsupported operand type(s) for +: 'int' and 'str'

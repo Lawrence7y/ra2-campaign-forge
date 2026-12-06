@@ -1,0 +1,53 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 True
+
+=== L1: table at 0x87c480, stride 12 (name / default ptr / init fn) ===
+  [0] 0087c480 name=007f97dc LC_ALL         default=00000000 fn=007ce046
+  [1] 0087c48c name=007f97d0 LC_COLLATE     default=0087c370 fn=007d6ce7
+  [2] 0087c498 name=007f97c4 LC_CTYPE       default=0087c370 fn=007d6aa2
+  [3] 0087c4a4 name=007f97b8 LC_MONETARY    default=0087c370 fn=007d6830
+  [4] 0087c4b0 name=007f97ac LC_NUMERIC     default=0087c370 fn=007d6624
+  [5] 0087c4bc name=007f97a4 LC_TIME        default=0087c370 fn=007d60b5
+  [6] 0087c4c8 name=007f9858 (null)         default=007f9848 fn=007d7ed2
+  [7] 0087c4d4 name=007d7ed2 None           default=007d7ed2 fn=007d7ed2
+
+=== L2: which of the six real fn pointers contain LCType-bridge E8 sites? ===
+  LC_ALL       fn=007ce046 insns=2    bytes=3    rets=['0x7ce048'] bridge_sites=0 []
+  LC_COLLATE   fn=007d6ce7 insns=2    bytes=3    rets=['0x7d6ce9'] bridge_sites=0 []
+  LC_CTYPE     fn=007d6aa2 insns=197  bytes=581  rets=['0x7d6ce6'] bridge_sites=1 ['0x7d6ada']
+  LC_MONETARY  fn=007d6830 insns=63   bytes=203  rets=['0x7d684f', '0x7d68fa'] bridge_sites=0 []
+  LC_NUMERIC   fn=007d6624 insns=125  bytes=469  rets=['0x7d67f8'] bridge_sites=3 ['0x7d6649', '0x7d6659', '0x7d6669']
+  LC_TIME      fn=007d60b5 insns=47   bytes=145  rets=['0x7d60d7', '0x7d6145'] bridge_sites=0 []
+  (null)       fn=007d7ed2 insns=4    bytes=9    rets=['0x7d7eda'] bridge_sites=0 []
+  None         fn=007d7ed2 insns=4    bytes=9    rets=['0x7d7eda'] bridge_sites=0 []
+
+=== L3: containment check of the 4 documented hosts inside those fn bodies ===
+  host 007d6146 inside fn 007d60b5 (LC_TIME)  [007d60b5..007d6146]
+  host 007d6624 inside fn 007d6624 (LC_NUMERIC)  [007d6624..007d67f9]
+  host 007d68fb inside fn 007d6830 (LC_MONETARY)  [007d6830..007d68fb]
+  host 007d6aa2 inside fn 007d6aa2 (LC_CTYPE)  [007d6aa2..007d6ce7]
+
+=== L4: table readers ===
+  0087c480 (LC_ALL) dword refs: 0 []
+  0087c48c (LC_COLLATE) dword refs: 2 ['0x7cdbe8', '0x7cdea5']
+  0087c498 (LC_CTYPE) dword refs: 0 []
+  base 0x87c480 disp hits: 0 []
+  base 0x87c48c disp hits: 2 ['0x7cdbe8', '0x7cdea5']
+     007cdbe8 bb8cc48700         mov ebx, 0x87c48c
+     007cdea5 358cc48700         xor eax, 0x87c48c
+  base 0x87c498 disp hits: 0 []
+
+=== L5: default locale record 0x87c370 ===
+  sec: .data  first 6 dwords: ['0x43', '0x43', '0x0', '0x0', '0x0', '0x0']
+
+=== L6: the CALLER of 0x7d6146 sits inside 0x7d60b5 (LC_TIME entry) ===
+  0x7d60d9 in body of 0x7d60b5? True {'entry': '0x7d60b5', 'insns': 47, 'bytes': 145, 'ret': 2, 'rets': ['0x7d60d7', '0x7d6145'], 'last': '0x7d6145 ret ', 'first': '0x7d60b5 cmp dword ptr [0xb782ac], 0'}
+  0x7d6851 in body of 0x7d6830? True {'entry': '0x7d6830', 'insns': 63, 'bytes': 203, 'ret': 2, 'rets': ['0x7d684f', '0x7d68fa'], 'last': '0x7d68fa ret ', 'first': '0x7d6830 cmp dword ptr [0xb782a4], 0'}
+
+=== CONTROLS ===
+PASS P1 sha256
+PASS P2 six category names all resolve to C locale category strings | ['LC_ALL', 'LC_COLLATE', 'LC_CTYPE', 'LC_MONETARY', 'LC_NUMERIC', 'LC_TIME']
+PASS P3 LC_ALL default ptr is 0 (the only null default) | ['0x0', '0x87c370', '0x87c370', '0x87c370', '0x87c370', '0x87c370']
+PASS N1 stride-12 assumption breaks at index 6 (0x87c4c8 is a different table) | b'(null)'
+PASS N2 all six fn pointers are inside .text | ['0x7ce046', '0x7d6ce7', '0x7d6aa2', '0x7d6830', '0x7d6624', '0x7d60b5']
+
+FAILS: none

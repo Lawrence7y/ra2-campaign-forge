@@ -1,0 +1,81 @@
+R283-D-AUDIT  跨家族只读复核 (role=audit, family=deepseek, model=work/cn:deepseek-v4.1-flash)
+镜像 ra2bench/gamemd.exe  ImageBase 0x400000  sha256(前16)=73201cc021497c95
+读取器 _r279/common.py (B, SECS, sec_of, dw) + capstone CS_MODE_32, disasm_lite 全段 0x401000+0x3df38d
+.text 全段线性解码总指令数 = 1392592 (skipdata=True)
+复算脚本(全部在 _r283r/):
+  python3 _r283r/audit10b.py   # 10 条主判据一次输出
+  python3 _r283r/audit10d.py   # 邻域/重叠写/call 形态
+  python3 _r283r/audit10f.py   # 精确线性解码边界 + 跳转目标落点 + 逐条上下文
+  python3 _r283r/audit10e.py   # 交叉核对: 4 字节字面量/符号表/数据侧
+最小复算(单条命令一次出全部证据): python3 _r283r/audit10b.py _r283r/audit10d.py _r283r/audit10f.py 2>&1 | head -80
+反汇编一律流式(disasm_lite 生成器), 未对任何整段开 detail=True; 峰值内存无压力。
+
+[1] CONFIRMED
+    0x402990..0x402aea 线性解码 = 115 条, .byte desync = 0; 首条 0x402990 mov eax,[0x87de2c];
+    末条 0x402aea(1B) ret; 体内 ret 计数 = 1; 0x402aeb..0x402aef 文件字节 = 90 90 90 90 90。
+
+[2] CONFIRMED
+    全镜像 5 个段逐字节扫 e8 相对位移, 命中 0x402990 的 e8 = 0 处; e9 = 1 处, 位于 0x406dcc
+    (capstone: 0x406dcc size=5 jmp 0x402990, 前一条 0x406dcb pop esi)。
+    另两种入口也排除: 镜像中 4 字节字面量 0x402990 出现 0 次(无指针表入口);
+    全 .text 无任何条件/无条件跳转目标落在 0x402980..0x402990 的 NOP 填充区(落点集合为空,
+    0x402985 是前一个函数的 ret, 0x402986..0x40298f 为 10 个 nop), 故不存在经填充区线性滑入的第二入口。
+
+[3] CONFIRMED(需注明操作数是 ebp, ebp 在该点恒为 0)
+    函数体内绝对地址为目的地的写恰好 2 处: 0x402ad3 mov dword ptr [0x87de28], ebp
+    与 0x402adf mov dword ptr [0x87de2c], ebp; 体内其余 11 处绝对地址引用全是源操作数读
+    (0x87de2c ×2, 0x815e98 ×9)。
+    补充证明 ebp==0: 0x402998 push ebp / 0x402999 xor ebp,ebp 之后, 体内再无写 ebp 的指令
+    (仅 0x402ae6 pop ebp), 故两条写等价于写 0。
+
+[4] CONFIRMED
+    dw(0x815e98) = 0x87dd88; 0x87dd88 在 .data 文件偏移 4709768, 起 0x60 字节集合 == {0}(全零)。
+
+[5] CONFIRMED
+    .text 内 0x815e98 引用 = 36 处, 写 = 0 处; 36 处全部形如 mov reg, dword ptr [0x815e98]
+    (0x815e98 只作为源操作数)。交叉核对: .text 内 4 字节字面量 0x815e98 亦为 36 次
+    (首 0x40290c, 末 0x4033e7), 无 mov reg,imm32 形式取址, 故不存在绕开绝对寻址的写。
+
+[6] CONFIRMED
+    0x87de2c 在 .text 内共 4 处, 逐条: 0x402900 读 / 0x402979 mov dword [0x87de2c],1 写 /
+    0x402990 读 / 0x402adf mov dword [0x87de2c],ebp 写(=0)。写 2 读 2, 与卡面"写1/写0"一一对应。
+    交叉核对: 4 字节字面量 0x87de2c 在 .text 内恰 4 次(disp32 分别位于 0x402901/0x40297b/
+    0x402991/0x402ae1), 无遗漏的第 5 引用。
+
+[7] CONFIRMED
+    0x4029ab size=3 mov ecx, dword ptr [eax + 0x18];
+    0x4029ae size=1 inc ecx;
+    0x4029af size=3 mov dword ptr [eax + 0x18], ecx。
+    三条连续(0x4029ab+3=0x4029ae, +1=0x4029af, +3=0x4029b2), 对象基址同一 eax, 偏移同为 0x18。
+
+[8] CONFIRMED(括号内"各 42"一句须修正)
+    0x532150..0x533d1d 线性解码 = 2208 条, desync = 0; ret 计数 = 1, 唯一 ret 在 0x533d1d(1B);
+    0x533d1e/0x533d1f 为 2 个 nop, 0x533d20 起是下一个函数(sub esp,0xcc)。
+    call 站点 = 235; 其中 imm32 直接 call = 193, 去重目标 = 15 个:
+      0x533d20 0x535c00 0x535fc0 0x5360b0 0x5361a0 0x536290 0x537b40 0x537dd0 0x537e70
+      0x537f10 0x538780 0x5387d0 0x5388a0 0x538980 0x7c8e17
+    间接 call = 42, 形态确为两种: dword ptr [eax + 8] 3 处, dword ptr [edx + 8] 39 处。
+    193 + 42 = 235 闭合。
+    修正项: 42 是两种形态的合计, 不是"各 42"; 实际拆分 3 : 39。其余数字全部复现。
+
+[9] CONFIRMED(限函数体内; 卡面不宜外推为全局)
+    体内目的地址为绝对地址的写全部落在 0x87f668, 计数 42, 形态唯一
+    mov dword ptr [0x87f668], ecx(字节 89 0d 68 f6 87 00, 每处 6 字节), 42 处地址区间
+    0x5321c1..0x533367 等距散布, 与 42 个注册点一一对应。
+    体内 0x87f665 引用 42 处, 全部是 cmp byte ptr [0x87f665], bl(读), 体内无任何写。
+    边界说明(供台账消歧): 全 .text 内 0x87f665 另有 3 处字节写, 全部在函数体外 —
+    0x40bde8 mov byte [0x87f665],al、0x40be3d mov byte [0x87f665],bl、0x6be365 mov byte [0x87f665],bl;
+    0x87f668 另有体外写 0x40be01 mov dword [0x87f668],eax 与 0x6be33e mov dword [0x87f668],ebx。
+    故"只读不被写"仅对 0x532150 体内成立。
+
+[10] CONFIRMED
+    全镜像 e8 扫描: 目标 0x532150 的 e8 调用者恰 1 个 = 0x52cae4(5 字节 e8 67 56 00 00);
+    目标 0x52cd70 的 e8 调用者恰 1 个 = 0x52c95c(5 字节 e8 0f 04 00 00)。
+    无 e9 尾跳、无条件跳转目标命中二者, 镜像内 4 字节字面量 0x532150 / 0x52cd70 均为 0 次,
+    故"唯一 e8 调用者"成立且不存在间接入口。
+    上下文: 0x52cae4 前为 0x52cadc call 0x4068e0 + add esp,4;
+            0x52c95c 前为 0x52c954 call 0x4068e0 + add esp,4(0x52c94d je 0x52c972 跳过块内)。
+
+AUDIT: CONFIRMED=10 REFUTED=0 UNCLEAR=0
+(其中 [3][8][9] 附带限定/修正说明, 判据主体成立; 建议台账按上方限定措辞收录:
+ [3] 写操作数记 ebp 而非立即数 0; [8] 间接 call 拆分 3+39=42; [9] 只读写结论限定在函数体内。)

@@ -1,0 +1,552 @@
+R229 EXEC2 一次运行取证报告 (T1..T4)
+BINARY ra2bench/gamemd.exe
+BIN_SHA256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+capstone Cs(CS_ARCH_X86,CS_MODE_32) detail=False skipdata=True
+.text VA=[0x00401000,0x007e038d) RAW_SCAN=[0x00401000,0x007e038d) size=0x3df38d
+BULK_INSN_COUNT 1392592  COL_COUNT 1214  VT_COUNT 1214  SLOT_KEYS 6692
+
+==================== T1: 0x7c91d0 strncpy 家族确认 ====================
+--- T1.0 0x408080 完整函数体 (已知 11 条) ---
+  0x00408080  56                   push     esi
+  0x00408081  8bf1                 mov      esi, ecx
+  0x00408083  6a50                 push     0x50
+  0x00408085  52                   push     edx
+  0x00408086  8d86a4000000         lea      eax, [esi + 0xa4]
+  0x0040808c  50                   push     eax
+  0x0040808d  e83e113c00           call     0x7c91d0
+  0x00408092  83c40c               add      esp, 0xc
+  0x00408095  c686f300000000       mov      byte ptr [esi + 0xf3], 0
+  0x0040809c  5e                   pop      esi
+  0x0040809d  c3                   ret          <<< RET
+  0x0040809e  90                   nop      
+  0x0040809f  90                   nop      
+T1.0_INSN_COUNT 13
+
+--- T1.1 0x7c91d0 函数体前 25 条指令 (sec=.text, off=0x3c91d0) ---
+  0x007c91d0  8b4c240c             mov      ecx, dword ptr [esp + 0xc]
+  0x007c91d4  57                   push     edi
+  0x007c91d5  85c9                 test     ecx, ecx
+  0x007c91d7  747a                 je       0x7c9253
+  0x007c91d9  56                   push     esi
+  0x007c91da  53                   push     ebx
+  0x007c91db  8bd9                 mov      ebx, ecx
+  0x007c91dd  8b742414             mov      esi, dword ptr [esp + 0x14]
+  0x007c91e1  f7c603000000         test     esi, 3
+  0x007c91e7  8b7c2410             mov      edi, dword ptr [esp + 0x10]
+  0x007c91eb  7507                 jne      0x7c91f4
+  0x007c91ed  c1e902               shr      ecx, 2
+  0x007c91f0  756f                 jne      0x7c9261
+  0x007c91f2  eb21                 jmp      0x7c9215
+  0x007c91f4  8a06                 mov      al, byte ptr [esi]
+  0x007c91f6  46                   inc      esi
+  0x007c91f7  8807                 mov      byte ptr [edi], al
+  0x007c91f9  47                   inc      edi
+  0x007c91fa  49                   dec      ecx
+  0x007c91fb  7425                 je       0x7c9222
+  0x007c91fd  84c0                 test     al, al
+  0x007c91ff  7429                 je       0x7c922a
+  0x007c9201  f7c603000000         test     esi, 3
+  0x007c9207  75eb                 jne      0x7c91f4
+  0x007c9209  8bd9                 mov      ebx, ecx
+T1.1_FIRST25_COUNT 25 LAST_VA 0x007c9209
+
+--- T1.2 栈参引用 [esp+4]/[esp+8]/[esp+0xc] (前 40 条) ---
+  0x007c91d0  mov      ecx, dword ptr [esp + 0xc]   ; ESP+0xc
+  0x007c91e7  mov      edi, dword ptr [esp + 0x10]   ; ESP+0x10
+  0x007c9222  mov      eax, dword ptr [esp + 0x10]   ; ESP+0x10
+T1.2_STACK_ARG_OFFSETS_SEEN ['0xc', '0x10']  (3-arg strncpy expects 4,8,0xc)
+
+--- T1.3 返回什么 (body_end_reason=ret@0x007c92cd+pad(cccc), insns=109) ---
+  ... last 15 before ret:
+  0x007c920e  7551                 jne      0x7c9261
+  0x007c9210  83e303               and      ebx, 3
+  0x007c9213  740d                 je       0x7c9222
+  0x007c9215  8a06                 mov      al, byte ptr [esi]
+  0x007c9217  46                   inc      esi
+  0x007c9218  8807                 mov      byte ptr [edi], al
+  0x007c921a  47                   inc      edi
+  0x007c921b  84c0                 test     al, al
+  0x007c921d  742f                 je       0x7c924e
+  0x007c921f  4b                   dec      ebx
+  0x007c9220  75f3                 jne      0x7c9215
+  0x007c9222  8b442410             mov      eax, dword ptr [esp + 0x10]
+  0x007c9226  5b                   pop      ebx
+  0x007c9227  5e                   pop      esi
+  0x007c9228  5f                   pop      edi
+  0x007c9229  c3                   ret          <<< RET
+
+--- T1.4 0x7c91d0 全部直接 call 目标 ---
+T1.4_DIRECT_CALL_COUNT 0
+T1.4_DIRECT_CALL_TARGETS 
+
+==================== T2: 构造器 0x407860 完整反汇编 + vftable 安装 ====================
+--- T2.1 完整函数体 (insns=109, end_reason=ret@0x004079b8+pad(9090)) ---
+  0x00407860  51                   push     ecx
+  0x00407861  53                   push     ebx
+  0x00407862  55                   push     ebp
+  0x00407863  33ed                 xor      ebp, ebp
+  0x00407865  894c2408             mov      dword ptr [esp + 8], ecx
+  0x00407869  3bcd                 cmp      ecx, ebp
+  0x0040786b  7508                 jne      0x407875
+  0x0040786d  5d                   pop      ebp
+  0x0040786e  33c0                 xor      eax, eax
+  0x00407870  5b                   pop      ebx
+  0x00407871  59                   pop      ecx
+  0x00407872  c20800               ret      8    <<< RET+PAD
+  0x00407875  56                   push     esi
+  0x00407876  8b742418             mov      esi, dword ptr [esp + 0x18]
+  0x0040787a  3bf5                 cmp      esi, ebp
+  0x0040787c  57                   push     edi
+  0x0040787d  b8581b0000           mov      eax, 0x1b58
+  0x00407882  7718                 ja       0x40789c
+  0x00407884  8b4c2418             mov      ecx, dword ptr [esp + 0x18]
+  0x00407888  3bcd                 cmp      ecx, ebp
+  0x0040788a  760a                 jbe      0x407896
+  0x0040788c  3bf5                 cmp      esi, ebp
+  0x0040788e  770c                 ja       0x40789c
+  0x00407890  7204                 jb       0x407896
+  0x00407892  3bc8                 cmp      ecx, eax
+  0x00407894  7306                 jae      0x40789c
+  0x00407896  89442418             mov      dword ptr [esp + 0x18], eax
+  0x0040789a  33f6                 xor      esi, esi
+  0x0040789c  68f8000000           push     0xf8
+  0x004078a1  e871153c00           call     0x7c8e17
+  0x004078a6  8bd8                 mov      ebx, eax
+  0x004078a8  b93e000000           mov      ecx, 0x3e
+  0x004078ad  33c0                 xor      eax, eax
+  0x004078af  8bfb                 mov      edi, ebx
+  0x004078b1  f3ab                 rep stosd dword ptr es:[edi], eax
+  0x004078b3  83c404               add      esp, 4
+  0x004078b6  8bcb                 mov      ecx, ebx
+  0x004078b8  e813faffff           call     0x4072d0
+  0x004078bd  8b4c2410             mov      ecx, dword ptr [esp + 0x10]
+  0x004078c1  ba00100000           mov      edx, 0x1000
+  0x004078c6  894b10               mov      dword ptr [ebx + 0x10], ecx
+  0x004078c9  e8f2bdffff           call     0x4036c0
+  0x004078ce  894314               mov      dword ptr [ebx + 0x14], eax
+  0x004078d1  89a894000000         mov      dword ptr [eax + 0x94], ebp
+  0x004078d7  8b4314               mov      eax, dword ptr [ebx + 0x14]
+  0x004078da  89a890000000         mov      dword ptr [eax + 0x90], ebp
+  0x004078e0  8b4b14               mov      ecx, dword ptr [ebx + 0x14]
+  0x004078e3  8b442418             mov      eax, dword ptr [esp + 0x18]
+  0x004078e7  89a998000000         mov      dword ptr [ecx + 0x98], ebp
+  0x004078ed  8b5314               mov      edx, dword ptr [ebx + 0x14]
+  0x004078f0  8d4b3c               lea      ecx, [ebx + 0x3c]
+  0x004078f3  89aa9c000000         mov      dword ptr [edx + 0x9c], ebp
+  0x004078f9  894318               mov      dword ptr [ebx + 0x18], eax
+  0x004078fc  89731c               mov      dword ptr [ebx + 0x1c], esi
+  0x004078ff  e8dc0b0000           call     0x4084e0
+  0x00407904  8d4b5c               lea      ecx, [ebx + 0x5c]
+  0x00407907  e8940c0000           call     0x4085a0
+  0x0040790c  89ab80000000         mov      dword ptr [ebx + 0x80], ebp
+  0x00407912  89ab88000000         mov      dword ptr [ebx + 0x88], ebp
+  0x00407918  bfc8628100           mov      edi, 0x8162c8
+  0x0040791d  83c9ff               or       ecx, 0xffffffff
+  0x00407920  33c0                 xor      eax, eax
+  0x00407922  8d93a4000000         lea      edx, [ebx + 0xa4]
+  0x00407928  f2ae                 repne scasb al, byte ptr es:[edi]
+  0x0040792a  f7d1                 not      ecx
+  0x0040792c  2bf9                 sub      edi, ecx
+  0x0040792e  8bc1                 mov      eax, ecx
+  0x00407930  8bf7                 mov      esi, edi
+  0x00407932  8bfa                 mov      edi, edx
+  0x00407934  c1e902               shr      ecx, 2
+  0x00407937  f3a5                 rep movsd dword ptr es:[edi], dword ptr [esi]
+  0x00407939  8bc8                 mov      ecx, eax
+  0x0040793b  83e103               and      ecx, 3
+  0x0040793e  f3a4                 rep movsb byte ptr es:[edi], byte ptr [esi]
+  0x00407940  8b4314               mov      eax, dword ptr [ebx + 0x14]
+  0x00407943  5f                   pop      edi
+  0x00407944  3bc5                 cmp      eax, ebp
+  0x00407946  5e                   pop      esi
+  0x00407947  7439                 je       0x407982
+  0x00407949  8998c0000000         mov      dword ptr [eax + 0xc0], ebx
+  0x0040794f  8b4b14               mov      ecx, dword ptr [ebx + 0x14]
+  0x00407952  c781b0000000c0794000 mov      dword ptr [ecx + 0xb0], 0x4079c0
+  0x0040795c  8b5314               mov      edx, dword ptr [ebx + 0x14]
+  0x0040795f  c782b8000000307a4000 mov      dword ptr [edx + 0xb8], 0x407a30
+  0x00407969  8b4314               mov      eax, dword ptr [ebx + 0x14]
+  0x0040796c  c780bc000000607a4000 mov      dword ptr [eax + 0xbc], 0x407a60
+  0x00407976  e8750e0000           call     0x4087f0
+  0x0040797b  3bc5                 cmp      eax, ebp
+  0x0040797d  894330               mov      dword ptr [ebx + 0x30], eax
+  0x00407980  750f                 jne      0x407991
+  0x00407982  8bcb                 mov      ecx, ebx
+  0x00407984  e807010000           call     0x407a90
+  0x00407989  33c0                 xor      eax, eax
+  0x0040798b  5d                   pop      ebp
+  0x0040798c  5b                   pop      ebx
+  0x0040798d  59                   pop      ecx
+  0x0040798e  c20800               ret      8    <<< RET+PAD
+  0x00407991  68f8e78700           push     0x87e7f8
+  0x00407996  ff15e8117e00         call     dword ptr [0x7e11e8]
+  0x0040799c  8bd3                 mov      edx, ebx
+  0x0040799e  b910e88700           mov      ecx, 0x87e810
+  0x004079a3  e898faffff           call     0x407440
+  0x004079a8  68f8e78700           push     0x87e7f8
+  0x004079ad  ff15ec117e00         call     dword ptr [0x7e11ec]
+  0x004079b3  8bc3                 mov      eax, ebx
+  0x004079b5  5d                   pop      ebp
+  0x004079b6  5b                   pop      ebx
+  0x004079b7  59                   pop      ecx
+  0x004079b8  c20800               ret      8    <<< RET+PAD
+T2.1_LAST_VA 0x004079b8
+
+--- T2.2 body 内全部 mov dword ptr [reg], imm32 ---
+  0x00407952  [ecx0xb0] = 0x004079c0  VT=False  SEC=.text
+  0x0040795f  [edx0xb8] = 0x00407a30  VT=False  SEC=.text
+  0x0040796c  [eax0xbc] = 0x00407a60  VT=False  SEC=.text
+T2.2_MOV_IMM_COUNT 3
+
+--- T2.3 vftable 安装项 (地址, vftable, COL, 类名) ---
+
+==================== T3: 0x407860 调用者两口径 + 上追两层 vftable ====================
+T3.1 口径A (aligned call/jmp target): count=4 @ 0x005bc8cd, 0x0072072b, 0x007522fb, 0x00752ae6
+T3.1 口径B (brute E8/E9+rel32): count=4 @ 0x005bc8cd(E8), 0x0072072b(E8), 0x007522fb(E8), 0x00752ae6(E8)
+T3.1 UNION count=4
+  --- call site 0x005bc8cd [口径AB] 前 8 条 ---
+  0x005bc8af  b900d08200           mov      ecx, 0x82d000
+  0x005bc8b4  ebd6                 jmp      0x5bc88c
+  0x005bc8b6  833d28f2ab0005       cmp      dword ptr [0xabf228], 5
+  0x005bc8bd  7d58                 jge      0x5bc917
+  0x005bc8bf  6a00                 push     0
+  0x005bc8c1  6888130000           push     0x1388
+  0x005bc8c6  e845a7e4ff           call     0x407010
+  0x005bc8cb  8bc8                 mov      ecx, eax
+  0x005bc8cd  e88eafe4ff           call     0x407860    <<< CALL SITE
+    ECX_SOURCE: 0x005bc8cb  mov ecx, eax  (距离 1 条)
+  --- call site 0x0072072b [口径AB] 前 8 条 ---
+  0x0072070e  0f8ca9feffff         jl       0x7205bd
+  0x00720714  e8f768ceff           call     0x407010
+  0x00720719  85c0                 test     eax, eax
+  0x0072071b  7442                 je       0x72075f
+  0x0072071d  6a00                 push     0
+  0x0072071f  68204e0000           push     0x4e20
+  0x00720724  e8e768ceff           call     0x407010
+  0x00720729  8bc8                 mov      ecx, eax
+  0x0072072b  e83071ceff           call     0x407860    <<< CALL SITE
+    ECX_SOURCE: 0x00720729  mov ecx, eax  (距离 1 条)
+  --- call site 0x007522fb [口径AB] 前 8 条 ---
+  0x007522df  85c0                 test     eax, eax
+  0x007522e1  c705bcd4b10001000000 mov      dword ptr [0xb1d4bc], 1
+  0x007522eb  5e                   pop      esi
+  0x007522ec  751c                 jne      0x75230a
+  0x007522ee  50                   push     eax
+  0x007522ef  68b80b0000           push     0xbb8
+  0x007522f4  e8174dcbff           call     0x407010
+  0x007522f9  8bc8                 mov      ecx, eax
+  0x007522fb  e86055cbff           call     0x407860    <<< CALL SITE
+    ECX_SOURCE: 0x007522f9  mov ecx, eax  (距离 1 条)
+  --- call site 0x00752ae6 [口径AB] 前 8 条 ---
+  0x00752acf  90                   nop      
+  0x00752ad0  a1d8d4b100           mov      eax, dword ptr [0xb1d4d8]
+  0x00752ad5  85c0                 test     eax, eax
+  0x00752ad7  751c                 jne      0x752af5
+  0x00752ad9  50                   push     eax
+  0x00752ada  68b80b0000           push     0xbb8
+  0x00752adf  e82c45cbff           call     0x407010
+  0x00752ae4  8bc8                 mov      ecx, eax
+  0x00752ae6  e8754dcbff           call     0x407860    <<< CALL SITE
+    ECX_SOURCE: 0x00752ae4  mov ecx, eax  (距离 1 条)
+
+--- T3.2 调用者所在函数 + 上追 1~2 层 + vftable 安装 ---
+  === site 0x005bc8cd: level-1 func=0x005bc6ca
+    site 0x005bc8cd L1 func=0x005bc6ca vftable_installs=10
+    0x005bda4a, 0x007e1964, 0x007e1960 (COL_ptr=0x007fab38), .?AVMouseClass@@
+    0x005bda68, 0x007e195c, 0x007e1958 (COL_ptr=0x007fa9b8), .?AVMouseClass@@
+    0x005be0ad, 0x007e1964, 0x007e1960 (COL_ptr=0x007fab38), .?AVMouseClass@@
+    0x005be0b4, 0x007e195c, 0x007e1958 (COL_ptr=0x007fa9b8), .?AVMouseClass@@
+    0x005be2e7, 0x007ed520, 0x007ed51c (COL_ptr=0x00805710), .?AV?$DynamicVectorClass@U?$HashObject@IUSubzoneConnectionStruct@@@@@@
+    0x005be9bd, 0x007e1fbc, 0x007e1fb8 (COL_ptr=0x007fafc0), .?AVINoticeSink@@
+    0x005be9c7, 0x007edfb4, 0x007edfb0 (COL_ptr=0x00805ea0), .?AVTabClass@@
+    0x005be9cd, 0x007edfac, 0x007edfa8 (COL_ptr=0x00805e48), .?AVTabClass@@
+    0x005bea4c, 0x007ed5c0, 0x007ed5bc (COL_ptr=0x00805828), .?AV?$VectorClass@U?$HashObject@II@@@@
+    0x005bea8a, 0x007ed540, 0x007ed53c (COL_ptr=0x008056a8), .?AV?$DynamicVectorClass@U?$HashObject@II@@@@
+    callers(A=0,B=0,union=0): 
+  === site 0x0072072b: level-1 func=0x00720594
+    site 0x0072072b L1 func=0x00720594 vftable_installs=18
+    0x007208f9, 0x007e16b0, 0x007e16ac (COL_ptr=0x007fa590), .?AVCCFileClass@@
+    0x00720915, 0x007e1668, 0x007e1664 (COL_ptr=0x007fa4d8), .?AVCDFileClass@@
+    0x0072098c, 0x007f568c, 0x007f5688 (COL_ptr=0x0080c688), .?AV?$DynamicVectorClass@PAUThemeControl@@@@
+    0x007213e6, 0x007ea584, 0x007ea580 (COL_ptr=0x00802448), .?AV?$VectorClass@PAUThemeControl@@@@
+    0x0072165d, 0x007f56bc, 0x007f56b8 (COL_ptr=0x0080c6f0), .?AV?$DynamicVectorClass@PAVTiberiumClass@@@@
+    0x00721688, 0x007f56dc, 0x007f56d8 (COL_ptr=0x0080c720), .?AV?$VectorClass@PAVTiberiumClass@@@@
+    0x00721734, 0x007eb6d4, 0x007eb6d0 (COL_ptr=0x008034f8), .?AV?$TypeList@PBVAnimTypeClass@@@@
+    0x007217a6, 0x007f5728, 0x007f5724 (COL_ptr=0x0080c7d8), .?AVTiberiumClass@@
+    0x007217ba, 0x007f56fc, 0x007f56f8 (COL_ptr=0x0080c738), .?AVTiberiumClass@@
+    0x00721888, 0x007f5728, 0x007f5724 (COL_ptr=0x0080c7d8), .?AVTiberiumClass@@
+    0x0072189c, 0x007f56fc, 0x007f56f8 (COL_ptr=0x0080c738), .?AVTiberiumClass@@
+    0x00721a09, 0x007eb6f4, 0x007eb6f0 (COL_ptr=0x00803528), .?AV?$VectorClass@PBVAnimTypeClass@@@@
+    0x00721b7b, 0x007eb6d4, 0x007eb6d0 (COL_ptr=0x008034f8), .?AV?$TypeList@PBVAnimTypeClass@@@@
+    0x00721bd6, 0x007eb6f4, 0x007eb6f0 (COL_ptr=0x00803528), .?AV?$VectorClass@PBVAnimTypeClass@@@@
+    0x00721c21, 0x007eb6f4, 0x007eb6f0 (COL_ptr=0x00803528), .?AV?$VectorClass@PBVAnimTypeClass@@@@
+    0x00721fb0, 0x007eb6d4, 0x007eb6d0 (COL_ptr=0x008034f8), .?AV?$TypeList@PBVAnimTypeClass@@@@
+    0x00721fc7, 0x007f5728, 0x007f5724 (COL_ptr=0x0080c7d8), .?AVTiberiumClass@@
+    0x00721fdb, 0x007f56fc, 0x007f56f8 (COL_ptr=0x0080c738), .?AVTiberiumClass@@
+    callers(A=0,B=0,union=0): 
+  === site 0x007522fb: level-1 func=UNKNOWN
+    site 0x007522fb L1 func=UNKNOWN or SEEN
+  === site 0x00752ae6: level-1 func=0x0075276e
+    site 0x00752ae6 L1 func=0x0075276e vftable_installs=8
+    0x00753916, 0x007f6924, 0x007f6920 (COL_ptr=0x0080d178), .?AV?$VectorClass@PAVVoxClass@@@@
+    0x00753966, 0x007f6924, 0x007f6920 (COL_ptr=0x0080d178), .?AV?$VectorClass@PAVVoxClass@@@@
+    0x007539f8, 0x007e2104, 0x007e2100 (COL_ptr=0x007fb2c8), .?AVXSurface@@
+    0x00753a16, 0x007e2070, 0x007e206c (COL_ptr=0x007fb260), .?AVBSurface@@
+    0x00753a3a, 0x007e2198, 0x007e2194 (COL_ptr=0x007fb2f8), .?AVSurface@@
+    0x00753a78, 0x007e2104, 0x007e2100 (COL_ptr=0x007fb2c8), .?AVXSurface@@
+    0x00753a96, 0x007e2070, 0x007e206c (COL_ptr=0x007fb260), .?AVBSurface@@
+    0x00753aba, 0x007e2198, 0x007e2194 (COL_ptr=0x007fb2f8), .?AVSurface@@
+    callers(A=0,B=0,union=0): 
+
+==================== T4: 三个 0x408080 调用者函数 + 全局变量 + 4 dword ====================
+--- T4.F1 函数 0x00720590 (调用点 0x0072073e, 字符串 0x00844750="Music Stream") ---
+  实测边界: 给定=0x00720590 反查prologue=0x00720594  [DIFF]
+  完整反汇编 (insns=156, end=ret@0x00720766+pad(9090)):
+  0x00720590  83ec28               sub      esp, 0x28
+  0x00720593  53                   push     ebx
+  0x00720594  55                   push     ebp
+  0x00720595  56                   push     esi
+  0x00720596  57                   push     edi
+  0x00720597  8b7c243c             mov      edi, dword ptr [esp + 0x3c]
+  0x0072059b  8bd9                 mov      ebx, ecx
+  0x0072059d  6860478400           push     0x844760
+  0x007205a2  8bcf                 mov      ecx, edi
+  0x007205a4  e8b763e0ff           call     0x526960
+  0x007205a9  8be8                 mov      ebp, eax
+  0x007205ab  33f6                 xor      esi, esi
+  0x007205ad  85ed                 test     ebp, ebp
+  0x007205af  896c2414             mov      dword ptr [esp + 0x14], ebp
+  0x007205b3  89742410             mov      dword ptr [esp + 0x10], esi
+  0x007205b7  0f8e57010000         jle      0x720714
+  0x007205bd  8d442418             lea      eax, [esp + 0x18]
+  0x007205c1  6a20                 push     0x20
+  0x007205c3  50                   push     eax
+  0x007205c4  68649f8800           push     0x889f64
+  0x007205c9  56                   push     esi
+  0x007205ca  6860478400           push     0x844760
+  0x007205cf  8bcf                 mov      ecx, edi
+  0x007205d1  e8ea66e0ff           call     0x526cc0
+  0x007205d6  50                   push     eax
+  0x007205d7  6860478400           push     0x844760
+  0x007205dc  8bcf                 mov      ecx, edi
+  0x007205de  e82d84e0ff           call     0x528a10
+  0x007205e3  85c0                 test     eax, eax
+  0x007205e5  0f841c010000         je       0x720707
+  0x007205eb  8d4c2418             lea      ecx, [esp + 0x18]
+  0x007205ef  85c9                 test     ecx, ecx
+  0x007205f1  7444                 je       0x720637
+  0x007205f3  8d7c2418             lea      edi, [esp + 0x18]
+  0x007205f7  83c9ff               or       ecx, 0xffffffff
+  0x007205fa  33c0                 xor      eax, eax
+  0x007205fc  f2ae                 repne scasb al, byte ptr es:[edi]
+  0x007205fe  f7d1                 not      ecx
+  0x00720600  49                   dec      ecx
+  0x00720601  7434                 je       0x720637
+  0x00720603  8b4324               mov      eax, dword ptr [ebx + 0x24]
+  0x00720606  33f6                 xor      esi, esi
+  0x00720608  85c0                 test     eax, eax
+  0x0072060a  7e2b                 jle      0x720637
+  0x0072060c  8b4318               mov      eax, dword ptr [ebx + 0x18]
+  0x0072060f  8d542418             lea      edx, [esp + 0x18]
+  0x00720613  52                   push     edx
+  0x00720614  8b0cb0               mov      ecx, dword ptr [eax + esi*4]
+  0x00720617  51                   push     ecx
+  0x00720618  e803870a00           call     0x7c8d20
+  0x0072061d  83c408               add      esp, 8
+  0x00720620  85c0                 test     eax, eax
+  0x00720622  740a                 je       0x72062e
+  0x00720624  8b4324               mov      eax, dword ptr [ebx + 0x24]
+  0x00720627  46                   inc      esi
+  0x00720628  3bf0                 cmp      esi, eax
+  0x0072062a  7ce0                 jl       0x72060c
+  0x0072062c  eb09                 jmp      0x720637
+  0x0072062e  83feff               cmp      esi, -1
+  0x00720631  0f85b2000000         jne      0x7206e9
+  0x00720637  6890020000           push     0x290
+  0x0072063c  e8d6870a00           call     0x7c8e17
+  0x00720641  33ed                 xor      ebp, ebp
+  0x00720643  83c404               add      esp, 4
+  0x00720646  3bc5                 cmp      eax, ebp
+  0x00720648  743e                 je       0x720688
+  0x0072064a  89a880020000         mov      dword ptr [eax + 0x280], ebp
+  0x00720650  89a884020000         mov      dword ptr [eax + 0x284], ebp
+  0x00720656  6689a800020000       mov      word ptr [eax + 0x200], bp
+  0x0072065d  c6808802000001       mov      byte ptr [eax + 0x288], 1
+  0x00720664  c6808902000000       mov      byte ptr [eax + 0x289], 0
+  0x0072066b  c6808a02000000       mov      byte ptr [eax + 0x28a], 0
+  0x00720672  c7808c020000ffffffff mov      dword ptr [eax + 0x28c], 0xffffffff
+  0x0072067c  c60000               mov      byte ptr [eax], 0
+  0x0072067f  c6800001000000       mov      byte ptr [eax + 0x100], 0
+  0x00720686  8be8                 mov      ebp, eax
+  0x00720688  8d7c2418             lea      edi, [esp + 0x18]
+  0x0072068c  83c9ff               or       ecx, 0xffffffff
+  0x0072068f  33c0                 xor      eax, eax
+  0x00720691  f2ae                 repne scasb al, byte ptr es:[edi]
+  0x00720693  f7d1                 not      ecx
+  0x00720695  2bf9                 sub      edi, ecx
+  0x00720697  8bd1                 mov      edx, ecx
+  0x00720699  8bf7                 mov      esi, edi
+  0x0072069b  8bfd                 mov      edi, ebp
+  0x0072069d  c1e902               shr      ecx, 2
+  0x007206a0  f3a5                 rep movsd dword ptr es:[edi], dword ptr [esi]
+  0x007206a2  8bca                 mov      ecx, edx
+  0x007206a4  83e103               and      ecx, 3
+  0x007206a7  f3a4                 rep movsb byte ptr es:[edi], byte ptr [esi]
+  0x007206a9  8b431c               mov      eax, dword ptr [ebx + 0x1c]
+  0x007206ac  8b4b24               mov      ecx, dword ptr [ebx + 0x24]
+  0x007206af  8d7314               lea      esi, [ebx + 0x14]
+  0x007206b2  3bc8                 cmp      ecx, eax
+  0x007206b4  7c22                 jl       0x7206d8
+  0x007206b6  8a4e0d               mov      cl, byte ptr [esi + 0xd]
+  0x007206b9  84c9                 test     cl, cl
+  0x007206bb  7504                 jne      0x7206c1
+  0x007206bd  85c0                 test     eax, eax
+  0x007206bf  752e                 jne      0x7206ef
+  0x007206c1  8b4e14               mov      ecx, dword ptr [esi + 0x14]
+  0x007206c4  85c9                 test     ecx, ecx
+  0x007206c6  7e27                 jle      0x7206ef
+  0x007206c8  8b16                 mov      edx, dword ptr [esi]
+  0x007206ca  03c8                 add      ecx, eax
+  0x007206cc  6a00                 push     0
+  0x007206ce  51                   push     ecx
+  0x007206cf  8bce                 mov      ecx, esi
+  0x007206d1  ff5208               call     dword ptr [edx + 8]
+  0x007206d4  84c0                 test     al, al
+  0x007206d6  7417                 je       0x7206ef
+  0x007206d8  8b4610               mov      eax, dword ptr [esi + 0x10]
+  0x007206db  8b5604               mov      edx, dword ptr [esi + 4]
+  0x007206de  8d4801               lea      ecx, [eax + 1]
+  0x007206e1  894e10               mov      dword ptr [esi + 0x10], ecx
+  0x007206e4  892c82               mov      dword ptr [edx + eax*4], ebp
+  0x007206e7  eb06                 jmp      0x7206ef
+  0x007206e9  8b4318               mov      eax, dword ptr [ebx + 0x18]
+  0x007206ec  8b2cb0               mov      ebp, dword ptr [eax + esi*4]
+  0x007206ef  8b4c243c             mov      ecx, dword ptr [esp + 0x3c]
+  0x007206f3  51                   push     ecx
+  0x007206f4  8bcd                 mov      ecx, ebp
+  0x007206f6  e885fdffff           call     0x720480
+  0x007206fb  8b742410             mov      esi, dword ptr [esp + 0x10]
+  0x007206ff  8b6c2414             mov      ebp, dword ptr [esp + 0x14]
+  0x00720703  8b7c243c             mov      edi, dword ptr [esp + 0x3c]
+  0x00720707  46                   inc      esi
+  0x00720708  3bf5                 cmp      esi, ebp
+  0x0072070a  89742410             mov      dword ptr [esp + 0x10], esi
+  0x0072070e  0f8ca9feffff         jl       0x7205bd
+  0x00720714  e8f768ceff           call     0x407010
+  0x00720719  85c0                 test     eax, eax
+  0x0072071b  7442                 je       0x72075f
+  0x0072071d  6a00                 push     0
+  0x0072071f  68204e0000           push     0x4e20
+  0x00720724  e8e768ceff           call     0x407010
+  0x00720729  8bc8                 mov      ecx, eax
+  0x0072072b  e83071ceff           call     0x407860
+  0x00720730  85c0                 test     eax, eax
+  0x00720732  89432c               mov      dword ptr [ebx + 0x2c], eax
+  0x00720735  7428                 je       0x72075f
+  0x00720737  ba50478400           mov      edx, 0x844750
+  0x0072073c  8bc8                 mov      ecx, eax
+  0x0072073e  e83d79ceff           call     0x408080    <<< CALL 0x408080
+  0x00720743  8b1544e78700         mov      edx, dword ptr [0x87e744]
+  0x00720749  8b4b2c               mov      ecx, dword ptr [ebx + 0x2c]
+  0x0072074c  e8ef73ceff           call     0x407b40
+  0x00720751  8b1554e78700         mov      edx, dword ptr [0x87e754]
+  0x00720757  8b4b2c               mov      ecx, dword ptr [ebx + 0x2c]
+  0x0072075a  e8f173ceff           call     0x407b50
+  0x0072075f  5f                   pop      edi
+  0x00720760  5e                   pop      esi
+  0x00720761  5d                   pop      ebp
+  0x00720762  5b                   pop      ebx
+  0x00720763  83c428               add      esp, 0x28
+  0x00720766  c20400               ret      4
+  F1_INSN_COUNT 156 LAST_VA 0x00720766
+  F1_CALLERS A=1 B=1 union=1 @ 0x0052c92a
+  F1_VFTABLE_WRITES 18
+    0x007208f9, 0x007e16b0, 0x007e16ac (COL_ptr=0x007fa590), .?AVCCFileClass@@
+    0x00720915, 0x007e1668, 0x007e1664 (COL_ptr=0x007fa4d8), .?AVCDFileClass@@
+    0x0072098c, 0x007f568c, 0x007f5688 (COL_ptr=0x0080c688), .?AV?$DynamicVectorClass@PAUThemeControl@@@@
+    0x007213e6, 0x007ea584, 0x007ea580 (COL_ptr=0x00802448), .?AV?$VectorClass@PAUThemeControl@@@@
+    0x0072165d, 0x007f56bc, 0x007f56b8 (COL_ptr=0x0080c6f0), .?AV?$DynamicVectorClass@PAVTiberiumClass@@@@
+    0x00721688, 0x007f56dc, 0x007f56d8 (COL_ptr=0x0080c720), .?AV?$VectorClass@PAVTiberiumClass@@@@
+    0x00721734, 0x007eb6d4, 0x007eb6d0 (COL_ptr=0x008034f8), .?AV?$TypeList@PBVAnimTypeClass@@@@
+    0x007217a6, 0x007f5728, 0x007f5724 (COL_ptr=0x0080c7d8), .?AVTiberiumClass@@
+    0x007217ba, 0x007f56fc, 0x007f56f8 (COL_ptr=0x0080c738), .?AVTiberiumClass@@
+    0x00721888, 0x007f5728, 0x007f5724 (COL_ptr=0x0080c7d8), .?AVTiberiumClass@@
+    0x0072189c, 0x007f56fc, 0x007f56f8 (COL_ptr=0x0080c738), .?AVTiberiumClass@@
+    0x00721a09, 0x007eb6f4, 0x007eb6f0 (COL_ptr=0x00803528), .?AV?$VectorClass@PBVAnimTypeClass@@@@
+    0x00721b7b, 0x007eb6d4, 0x007eb6d0 (COL_ptr=0x008034f8), .?AV?$TypeList@PBVAnimTypeClass@@@@
+    0x00721bd6, 0x007eb6f4, 0x007eb6f0 (COL_ptr=0x00803528), .?AV?$VectorClass@PBVAnimTypeClass@@@@
+    0x00721c21, 0x007eb6f4, 0x007eb6f0 (COL_ptr=0x00803528), .?AV?$VectorClass@PBVAnimTypeClass@@@@
+    0x00721fb0, 0x007eb6d4, 0x007eb6d0 (COL_ptr=0x008034f8), .?AV?$TypeList@PBVAnimTypeClass@@@@
+    0x00721fc7, 0x007f5728, 0x007f5724 (COL_ptr=0x0080c7d8), .?AVTiberiumClass@@
+    0x00721fdb, 0x007f56fc, 0x007f56f8 (COL_ptr=0x0080c738), .?AVTiberiumClass@@
+
+--- T4.F2 函数 0x00752301 (调用点 0x00752311, 字符串 0x0084667c="EVA Stream") ---
+  实测边界: 给定=0x00752301 反查prologue=UNKNOWN(无 push ebp 前导)  [DIFF]
+  完整反汇编 (insns=13, end=ret@0x0075233d+pad(9090)):
+  0x00752301  c0a3ccd4b10075       shl      byte ptr [ebx + 0xb1d4cc], 0x75
+  0x00752308  01c3                 add      ebx, eax
+  0x0075230a  ba7c668400           mov      edx, 0x84667c
+  0x0075230f  8bc8                 mov      ecx, eax
+  0x00752311  e86a5dcbff           call     0x408080    <<< CALL 0x408080
+  0x00752316  8b1540e78700         mov      edx, dword ptr [0x87e740]
+  0x0075231c  8b0dccd4b100         mov      ecx, dword ptr [0xb1d4cc]
+  0x00752322  e81958cbff           call     0x407b40
+  0x00752327  8b1550e78700         mov      edx, dword ptr [0x87e750]
+  0x0075232d  8b0dccd4b100         mov      ecx, dword ptr [0xb1d4cc]
+  0x00752333  e81858cbff           call     0x407b50
+  0x00752338  b801000000           mov      eax, 1
+  0x0075233d  c3                   ret      
+  F2_INSN_COUNT 13 LAST_VA 0x0075233d
+  F2_CALLERS A=0 B=0 union=0 @ 
+  F2_VFTABLE_WRITES 8
+    0x00753916, 0x007f6924, 0x007f6920 (COL_ptr=0x0080d178), .?AV?$VectorClass@PAVVoxClass@@@@
+    0x00753966, 0x007f6924, 0x007f6920 (COL_ptr=0x0080d178), .?AV?$VectorClass@PAVVoxClass@@@@
+    0x007539f8, 0x007e2104, 0x007e2100 (COL_ptr=0x007fb2c8), .?AVXSurface@@
+    0x00753a16, 0x007e2070, 0x007e206c (COL_ptr=0x007fb260), .?AVBSurface@@
+    0x00753a3a, 0x007e2198, 0x007e2194 (COL_ptr=0x007fb2f8), .?AVSurface@@
+    0x00753a78, 0x007e2104, 0x007e2100 (COL_ptr=0x007fb2c8), .?AVXSurface@@
+    0x00753a96, 0x007e2070, 0x007e206c (COL_ptr=0x007fb260), .?AVBSurface@@
+    0x00753aba, 0x007e2198, 0x007e2194 (COL_ptr=0x007fb2f8), .?AVSurface@@
+
+--- T4.F3 函数 0x00752aec (调用点 0x00752afc, 字符串 0x00846688="Taunt Stream") ---
+  实测边界: 给定=0x00752aec 反查prologue=0x0075276e  [DIFF]
+  完整反汇编 (insns=14, end=ret@0x00752b32+pad(9090)):
+  0x00752aec  c0a3d8d4b10075       shl      byte ptr [ebx + 0xb1d4d8], 0x75
+  0x00752af3  01c3                 add      ebx, eax
+  0x00752af5  ba88668400           mov      edx, 0x846688
+  0x00752afa  8bc8                 mov      ecx, eax
+  0x00752afc  e87f55cbff           call     0x408080    <<< CALL 0x408080
+  0x00752b01  8b1540e78700         mov      edx, dword ptr [0x87e740]
+  0x00752b07  8b0dccd4b100         mov      ecx, dword ptr [0xb1d4cc]
+  0x00752b0d  e82e50cbff           call     0x407b40
+  0x00752b12  8b1550e78700         mov      edx, dword ptr [0x87e750]
+  0x00752b18  8b0dccd4b100         mov      ecx, dword ptr [0xb1d4cc]
+  0x00752b1e  e82d50cbff           call     0x407b50
+  0x00752b23  c70580d4b10000000000 mov      dword ptr [0xb1d480], 0
+  0x00752b2d  b801000000           mov      eax, 1
+  0x00752b32  c3                   ret      
+  F3_INSN_COUNT 14 LAST_VA 0x00752b32
+  F3_CALLERS A=0 B=0 union=0 @ 
+  F3_VFTABLE_WRITES 8
+    0x00753916, 0x007f6924, 0x007f6920 (COL_ptr=0x0080d178), .?AV?$VectorClass@PAVVoxClass@@@@
+    0x00753966, 0x007f6924, 0x007f6920 (COL_ptr=0x0080d178), .?AV?$VectorClass@PAVVoxClass@@@@
+    0x007539f8, 0x007e2104, 0x007e2100 (COL_ptr=0x007fb2c8), .?AVXSurface@@
+    0x00753a16, 0x007e2070, 0x007e206c (COL_ptr=0x007fb260), .?AVBSurface@@
+    0x00753a3a, 0x007e2198, 0x007e2194 (COL_ptr=0x007fb2f8), .?AVSurface@@
+    0x00753a78, 0x007e2104, 0x007e2100 (COL_ptr=0x007fb2c8), .?AVXSurface@@
+    0x00753a96, 0x007e2070, 0x007e206c (COL_ptr=0x007fb260), .?AVBSurface@@
+    0x00753aba, 0x007e2198, 0x007e2194 (COL_ptr=0x007fb2f8), .?AVSurface@@
+
+--- T4.4 全局变量 0xb1d4cc / 0xb1d480 全部读写站点 ---
+  === 0x00b1d4cc (sec=.data) ===
+  HITS 0
+
+  === 0x00b1d480 (sec=.data) ===
+  HITS 0
+
+--- T4.5 四个 dword 初值 0x87e740/0x87e744/0x87e750/0x87e754 ---
+  0x0087e740 sec=.data = 0x00000000 -> sec=None
+  0x0087e744 sec=.data = 0x00000000 -> sec=None
+  0x0087e750 sec=.data = 0x00000409 -> sec=None
+  0x0087e754 sec=.data = 0x000010d8 -> sec=None
+

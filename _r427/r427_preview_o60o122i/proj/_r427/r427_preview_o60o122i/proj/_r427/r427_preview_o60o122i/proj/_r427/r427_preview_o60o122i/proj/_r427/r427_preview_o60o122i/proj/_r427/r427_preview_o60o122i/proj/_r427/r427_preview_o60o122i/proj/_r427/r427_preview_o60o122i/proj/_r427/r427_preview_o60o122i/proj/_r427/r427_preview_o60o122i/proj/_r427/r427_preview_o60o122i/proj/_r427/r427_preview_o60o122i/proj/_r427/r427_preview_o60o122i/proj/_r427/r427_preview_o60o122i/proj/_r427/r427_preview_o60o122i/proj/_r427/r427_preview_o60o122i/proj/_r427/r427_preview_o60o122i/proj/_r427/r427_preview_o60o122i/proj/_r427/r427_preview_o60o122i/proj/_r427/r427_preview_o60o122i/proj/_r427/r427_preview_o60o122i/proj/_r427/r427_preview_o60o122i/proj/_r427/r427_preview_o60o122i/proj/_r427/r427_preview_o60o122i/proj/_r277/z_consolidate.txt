@@ -1,0 +1,58 @@
+==============================================================================
+[1] 魔数 vs 校验和：内容不同但值相同（决定性判据）
+  ra2bench/gamemd.exe  vsz=10008 sha256=2541322b02e47a04 tag=00727444 hlen=0x40 span=[0x25c0,0x25c0)
+      [+4] 原始 4 字节 = 44747200 ; ASCII = b'Dtr\x00'
+  ra2bench/game.exe    vsz=9928 sha256=e0b237decaafc92f tag=00727444 hlen=0x40 span=[0x2570,0x2570)
+      [+4] 原始 4 字节 = 44747200 ; ASCII = b'Dtr\x00'
+  正控：两宿主 .detour 内容 sha256 不同 = True
+  目标：两宿主 tag 相同 = True 且都等于 0x727444
+  推论：内容不同而 tag 恒定 ⇒ tag 不是内容校验和（除非碰撞）
+
+==============================================================================
+[2] 消费者把 tag 当硬编码立即数比较（两 DLL 各 2 处）
+  ra2bench/XYR.dll : 2 处
+     file 024e80 VA 10025a80  bytes=817904447472  cmp dword ptr [ecx + 4], 0x727444
+     file 0250fa VA 10025cfa  bytes=817904447472  cmp dword ptr [ecx + 4], 0x727444
+  ra2bench/xwis.dll : 2 处
+     file 033030 VA 10033c30  bytes=817904447472  cmp dword ptr [ecx + 4], 0x727444
+     file 0332aa VA 10033eaa  bytes=817904447472  cmp dword ptr [ecx + 4], 0x727444
+
+==============================================================================
+[3] 头部长度门（[rec] >= 0x40 才继续）
+  xyr 0x10025cf2 起 16 字节 = 833840720c8b4de08179044474720074
+     10025cf2: cmp     dword ptr [eax], 0x40   [833840]
+     10025cf5: jb      0x10025d03   [720c]
+     10025cf7: mov     ecx, dword ptr [ebp - 0x20]   [8b4de0]
+     10025cfa: cmp     dword ptr [ecx + 4], 0x727444   [81790444747200]
+     10025d01: je      0x10025d24   [7421]
+     10025d03: push    0xbf   [68bf000000]
+
+==============================================================================
+[4] GUID 模板 + '.detour' 名字串：两 DLL 各一份，字节相同
+  ra2bench/XYR.dll     GUID@['0x3dfc8']  '.detour'@['0x3dfe8']  间距=['0x20']
+     模板 0x28 字节 = ffa3d72e39338d4a805cd498153fc28fb95102eade5cb54198d02af4a26b0fee2e6465746f757200
+     布局: +0x00 GUID16 / +0x10 pad16 / +0x20 name b'.detour\x00'
+  ra2bench/xwis.dll    GUID@['0x56278']  '.detour'@['0x56298']  间距=['0x20']
+     模板 0x28 字节 = ffa3d72e39338d4a805cd498153fc28fb95102eade5cb54198d02af4a26b0fee2e6465746f757200
+     布局: +0x00 GUID16 / +0x10 pad16 / +0x20 name b'.detour\x00'
+  正控：两 DLL 的 GUID 16 字节相同 = True
+  反控：ra2bench/gamemd.exe 内 GUID16 出现 0 次（宿主不用该模板，按节名匹配）
+  反控：ra2bench/game.exe 内 GUID16 出现 0 次（宿主不用该模板，按节名匹配）
+
+==============================================================================
+[5] 消费链入口静态可达性（xyr 0x1000bb90）
+   call/ref 1000bb90 = 0 []
+   call/ref 10025fc0 = 1 [('0x1000bb99', 'call', '0x10025fc0')]
+   call/ref 10025c80 = 1 [('0x10025f9b', 'call', '0x10025c80')]
+   call/ref 10025910 = 1 [('0x10025ccd', 'call', '0x10025910')]
+   call/ref 10025b30 = 1 [('0x10025f81', 'call', '0x10025b30')]
+   call/ref 100253e0 = 1 [('0x1000bb73', 'call', '0x100253e0')]
+   call/ref 10026000 = 1 [('0x10025feb', 'call', '0x10026000')]
+   dword-constant 1000bb90 anywhere in file = 0
+   dword-constant 10025fc0 anywhere in file = 0
+   dword-constant 10025c80 anywhere in file = 0
+   dword-constant 10025910 anywhere in file = 0
+   dword-constant 10025b30 anywhere in file = 0
+   dword-constant 100253e0 anywhere in file = 0
+   dword-constant 10026000 anywhere in file = 0
+  xyr exports / entry: 0x1002aca5 [(1, b'?X@@YAXXZ', '0x100014d0')]

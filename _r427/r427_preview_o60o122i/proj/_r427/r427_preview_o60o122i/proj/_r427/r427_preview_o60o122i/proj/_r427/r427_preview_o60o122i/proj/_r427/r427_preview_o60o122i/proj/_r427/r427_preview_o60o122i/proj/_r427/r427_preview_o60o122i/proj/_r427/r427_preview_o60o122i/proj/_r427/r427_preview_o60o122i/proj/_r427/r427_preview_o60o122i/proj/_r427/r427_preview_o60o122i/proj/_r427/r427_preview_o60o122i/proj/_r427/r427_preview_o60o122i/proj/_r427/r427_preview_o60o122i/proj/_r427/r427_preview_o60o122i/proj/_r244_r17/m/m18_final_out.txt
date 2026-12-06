@@ -1,0 +1,41 @@
+A1 [GENUINE] COLs=1214 ; vtables=1214 ; COLs with exactly 1 vtable=1214
+PASS A1 one vtable per COL and every COL has one | 
+A2 [GENUINE] classes=954 ; classes with offset-0 COL=954 ; total COLs=1214 ; extra COLs=260
+PASS A2 every class owns exactly one offset-0 COL and 260 extra COLs exist | 
+A3 [GENUINE] COL-offset set == BCA-mdisp set for 939 classes ; strict-subset for 15 classes
+A3b BCA offsets without a COL=21 ; COL offsets absent from BCA=0
+FAIL A3 933+21 split: equality for 933 classes, 21 orphan BCA offsets in 15 classes | 939/15/21/0
+A4 [GENUINE] the 21 orphan offsets belong to 5 pTDs:
+     .?AVStageClass@@                                         9
+     .?AVFlasherClass@@                                       6
+     .?AV?$CComObjectRootEx@VCComMultiThreadModel@ATL@@@ATL@@ 5
+     .?AVCComObjectRootBase@ATL@@                             5
+     .?AVBounceClass@@                                        1
+PASS A4 all 21 orphan offsets belong to pTDs that own no COL at all | 
+A5 [GENUINE] no-CHD types=34 ; mixed=0 ; never-realised=5 ; always-realised=29
+A5b never realised: ['.?AVStageClass@@', '.?AVFlasherClass@@', '.?AVBounceClass@@', '.?AVCComObjectRootBase@ATL@@', '.?AV?$CComObjectRootEx@VCComMultiThreadModel@ATL@@@ATL@@']
+A5c position sums: always-realised=676 ; never-realised=26
+PASS A5 34 no-CHD types split 29 always-realised (676 positions) / 5 never (26) | 34/0/5/26
+A6 [GENUINE] gap records=26 over 21 positions ; host-count histogram=Counter({6: 12, 5: 10, 2: 2, 1: 2})
+A6b ncont=Counter({0: 21, 1: 5}) attr=Counter({0: 25, 9: 1})
+PASS A6 gap positions carry 26 records with ncont in {0,1} | 
+A7 [GENUINE] .text instrs=1150117 ; object-base vfptr stores=3211 ; distinct COL keys stored=865 / 1214
+A7b stored keys that are NOT real COL pairs: 0
+A7c displacements used by stores that are NOT any COL offset: 64 [1644, 1668, 6020, 372, 28, 92, 88, 16, 90212, 22272]
+PASS A7 every stored vfptr COL key is a real (class,offset) COL pair | 
+FAIL A7b displacements with vfptr stores are a subset of the union of COL offsets | 64 stray
+A8 [GENUINE] COL pairs keyed at offset 36: 1 -> ['.?AVHouseClass@@']
+A8b stores AT displacement 36 (n=8) store vtables whose COL owner is listed above, i.e. the presence of disp 36 is explained by another class
+A8c gap offsets that are NOT any COL offset at all: [172, 176, 240, 248]
+
+A9 [VACUITY LEDGER]
+   m10 R2 "COL.pTD==host class"      : TAUTOLOGY (both = rd32(col+0xc)); withdrawn as evidence
+   m10 R3 "COL.offset==subobject off": TAUTOLOGY (both = rd32(col+4));  withdrawn as evidence
+   m10 R4 "one vtable per (host,off)": BY-CONSTRUCTION from the same COL scan
+   m7/m8 N0 poly-definition           : WRONG (mdisp==0 only) -> superseded by A5
+   m15 negative control by displacement: WRONG (a displacement is shared by all classes)
+   surviving genuine facts: A1 A2 A3 A4 A5 A6 A7 A8
+PASS A9 vacuity ledger recorded | 
+
+elapsed 7.6s
+9 assertions, 2 FAIL

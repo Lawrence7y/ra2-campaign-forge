@@ -1,0 +1,175 @@
+R281R-C-AUDIT  跨家族只读审计（deepseek-v4.1-flash / audit）
+只读复核主会话 R281 的七条主结果 + 子代理两卡产物。未修改 lead/、_r281r/ 既有脚本与输出，未运行 gamemd.exe。
+
+复核基线（复算前先核对，全部实算）
+  insn.tsv      1392706 行  sha256 3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+  gamemd.exe    4825360 字节  sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  ImageBase 0x400000；.text VA 0x401000 起；TSV 内 skipdata(.byte/bad) 行仅 138 行(0.010%)
+  本审计对 0x52d9a0..0x52e864 做独立线性扫（Capstone 流式，skipdata=True），
+  与 TSV 地址集差集为 0（only-in-sweep=0 / only-in-TSV=0），故 TSV 在本区间可直接作为判据底本。
+  函数实际代码区间：0x52d9a0..0x52eb57（四个 epilogue：add esp,0x110 @ 0x52e810/0x52e858/0x52e871/0x52eb51，
+  ret @ 0x52e816/0x52e85e/0x52e877/0x52eb57），表区随即从 0x52eb58 开始。
+  注：m01 采用窗口 0x52d9a0..0x52e900；本审计对全部命题同时在 0x52e864 与 0x52eb58 两个上界复算，
+  十六条写入计数（16 / 8 / 6 / 6）在两窗口下一致，故结论对窗口选择不敏感。
+
+P1  CONFIRMED
+  0x52d9a0 首 6 字节 81ec10010000 = sub esp,0x110；TSV 中 op_str 命中 0x52d9a0 恰 2 行，
+  且均为 call：0x48cdd3 e8c80b0a00、0x48cfaa e8f1090a00，无第三处（含 jcc/jmp 目标扫描）。
+  文件内 dword 0x52d9a0 出现 0 次（bytes.find(struct.pack("<I",0x52d9a0)) = -1）。
+  复算：rg -n "call\t0x52d9a0$" _r281_lead/insn.tsv
+        python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(d.find(struct.pack('<I',0x52d9a0)))"
+        # 输出 -1
+
+P2  CONFIRMED
+  0x52dcd5 lea eax,[esi+1] / 0x52dcd8 cmp eax,0x12 / 0x52dcdb ja 0x52e446 / 0x52dce1 jmp [eax*4+0x52eb58]。
+  0x52eb58 起 19 项与卡面逐项一致（第 19 项止于 0x52eba0，表尾 0x52eba4 恰为 T2[0]=0x52dd2f），
+  即 19 项长度由表邻接关系独立佐证，非仅由 ja 阈值推断。
+  复算：python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(' '.join('%08x'%struct.unpack('<I',d[0x12eb58+4*i:0x12eb58+4*i+4])[0] for i in range(19)))"
+        # 12eb58 = 0x52eb58 - 0x400000
+
+P3  CONFIRMED（索引来源与项数全部实算一致；项值引用出处有误）
+  0x52eba4 六项 52dd2f/52e185/52e185/52e344/52e21e/52e168，索引 mov eax,[0xa8b238] @0x52e14d，
+    cmp eax,5 @0x52e158 / ja 0x52e344 / jmp [eax*4+0x52eba4] @0x52e161；表长六项由 0x52eba4..0x52ebbc 邻接佐证。
+  0x52ebbc 五项 52e28e/52e817/52e28e/52e2cb/52e321，索引 call 0x77b2a0 @0x52e26a → add eax,2 @0x52e26f，
+    cmp eax,4 @0x52e277 / ja 0x52e342 / jmp [eax*4+0x52ebbc] @0x52e287。
+  0x52ebd0 五项 52e5e3/52e5e3/52e35d/52e5e3/52e5e3，索引 mov ecx,[0xa8b238] @0x52e344 → lea eax,[ecx-1] @0x52e34a，
+    cmp eax,4 @0x52e34d / ja 0x52e446 / jmp [eax*4+0x52ebd0] @0x52e356。
+  0x52ebe4 五项 52e53d/52e55e/52e582/52e5a1/52e5be，索引 mov ecx,[0xa8eb64] @0x52e527，
+    cmp ecx,4 @0x52e52d / ja 0x52e5d4 / jmp [ecx*4+0x52ebe4] @0x52e536；表尾 0x52ebf8 = 90909090 填充。
+  纠：卡面「四表全部项值见 m01_verify.txt 的 V2b..V2e」不成立——m01_verify.txt 只有
+    PASS V2b..V2e 的结论行（文字为「六项一致」等），不含项值；项值实际写在 m01_verify.py 的
+    tab() 期望字面量（m01_verify.py:58-67）。此处为引用出处错误，不影响数值本身。
+  复算：python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();b=lambda a:' '.join('%08x'%struct.unpack('<I',d[a-0x400000+4*i:a-0x400000+4*i+4])[0] for i in range(6));print(b(0x52eba4))"
+
+P4  CONFIRMED（数字全部实算一致；1 处寄存器写入的取值断言无据）
+  0xa8b238 绝对引用 790 行 = 写 30（全 mov）+ cmp 180 + mov reg,[addr] 360 + 取地址形态 220，
+  另 1 行为位移形态 cmp dword ptr [ecx + 0xa8b238],eax @0x69ba63（非本全局，不计数）。
+  30 处写入中体内 16（0x52dd61/52dd7f/52e10f/52e175/52e1fe/52e213/52e2b3/52e2fa/52e337/52e3c6/
+  52e42b/52e553/52e577/52e599/52e5b6/52e5d4），体外 14（0x48cf94、0x5ef720/5ef73a/5ef842/5ef85a/
+  5efdab/5efdc3/5efde3/5efdf6、0x67e4e8、0x77b532/77b562/77b585/77b5d2），16+14 = 30，两窗口下均为 16。
+  立即数写入恰 5 处：0x52dd61=4、0x52dd7f=3、0x52e10f=5、0x52e3c6=3、0x5efdc3=0。
+  可定值寄存器写入：0x5ef720(esi←0x5ef70a mov esi,1)=1；0x5efdab(esi←0x5efd95)=2；
+  0x5efde3(edi←0x5efdd1)=2；0x5ef73a(eax←0x5ef738 xor eax,eax)=0；0x5ef842(esi←0x5ef802 mov esi,1)=1；
+  0x5efdf6(esi←0x5efdcf xor esi,esi)=0；0x77b532(ebp←0x77b51f/0x77b39b xor ebp,ebp)=0。
+  纠：m01 V4e 断「0x48cf94 在解除守卫内清 0（ebx=0）」无据——0x48cd91..0x48cf94 区间内无任何 ebx 定义，
+  线性前置最近写是 0x48cd8c pop ebx（即入帧前调用方的 ebx），值不可定为 0。另 0x5ef85a 写 edi 的取值
+  在 0x5ef000..0x5ef85a 内无 edi 定义（最近为 0x5ef6f0 dec edi 的串扫描尾部），亦不可定值。
+  复算：rg -c "mov\tdword ptr \[0xa8b238\], " _r281_lead/insn.tsv   # 30
+        rg -c "cmp\tdword ptr \[0xa8b238\], " _r281_lead/insn.tsv   # 180
+        rg -n "mov\tdword ptr \[0xa8b238\], [0-9]+$" _r281_lead/insn.tsv  # 5 行
+
+P5  CONFIRMED（附限定：两处置 2 成立，但「只有两处」对 2 个未定值写入未排除）
+  全镜像 mov 立即数清单无 2；寄存器形态中能证到 2 的仅 0x5efdab（esi←0x5efd95 mov esi,2）与
+  0x5efde3（edi←0x5efdd1 mov edi,2）。函数体 0x52d9a0..0x52eb57 内 ebx 全部由 0x52d9c4/0x52e0fe/0x52e342
+  xor ebx,ebx 归零，edi 在 0x52e2b3/52e2fa/52e337 三处的前置最近定义为 0x52e254 xor edi,edi，
+  故体内 16 处写入无任何值为 2 者，结论成立。
+  限定：0x67e4e8 写 eax（= 0x6812d0 返回值，该函数首条 mov eax,dword ptr [ecx+0x3f0] / ret，
+  ecx = lea [esp+0x124]）与 0x52f461 写 ecx（= 0x7b2db0 返回值，0x52f45b mov ecx,eax）两处取值静态不可定，
+  因此「全镜像只有两处」严格说是「只有两处可证」，不是已排除第三处。建议改为「可证置 2 仅两处」。
+  复算：rg -n "5efd95\t|5efdd1\t|5efdab\t|5efde3\t" _r281_lead/insn.tsv
+
+P6  CONFIRMED
+  T1 索引 = esi+1，故 eax=3 ↔ esi=2 ↔ idx3 → 0x52dd57 → 0x52dd61 c70538b2a80004000000（=4）。
+  eax=0xc ↔ esi=0xb ↔ idx12 → 0x52e10f c70538b2a80005000000（=5）。
+  卡 A 原命题「值 4 由 esi=1 置入」REFUTED：esi=1 → eax=2 → idx2 → 0x52dd39（push 1 / edx=0x52d640 /
+  ecx=0x100 / call 0x60d380 / mov esi,eax），该块无任何 0xa8b238 写入。
+  复算：rg -n "mov\tdword ptr \[0xa8b238\], [45]$" _r281_lead/insn.tsv   # 只有 52dd61 / 52e10f
+
+P7  REFUTED（25/8/销毁形态/忙等四条成立；两条分派归属均错）
+  成立：0x887628 全镜像 25 写 + 106 读 + 4 cmp = 135 引用；体内 8 写
+  （0x52dc7c/52e2a8/52e30f/52e331/52e392/52e3fc/52e440/52e84c，两窗口一致）；
+  销毁形态确为 判空(cmp/test) → mov edx,[ecx] → call dword ptr [edx]（push 1）→ mov [0x887628],0，
+  例 0x52e83c..0x52e84c、0x5605d6..0x5605e6、0x685baa..0x685bba、0x6861f5..0x686205；
+  0x52e764 段为忙等：回边 0x52e7e4 jne 0x52e7a5，条件链 0x52e79c call 0x720fd0 / test al,al、
+  0x52e7a5 call 0x7529e0、0x52e7cf cmp edi,esi / 0x52e7d1 jle 退出（edi = esi+0xbb8 时限，esi = 时间累加），
+  内循环无 Sleep/输入泵，段内无 0x887628 写入，成立。
+  不成立(1)：文件内 dword 0x52e817 只出现 1 次，位于 0x52ebc0 = 0x52ebbc + 4，即 T3(0x52ebbc) idx1；
+    表 0x52eba4 仅六项且 0x52e161 有 cmp eax,5 / ja，idx7 不可能存在，故「T2 idx7=0x52e817」为错。
+  不成立(2)：esi=0x11 → eax=0x12=18 → T1 idx18 → 0x52e119（不是 0x52e817）。卡面同时写「索引=esi+1」，
+    则「esi=0x11 的两个落点」与自身 P2 映射矛盾。
+  不成立(3)：同类 off-by-one：0x52e764 是 T1 idx8，对应入口 esi=7；「esi=8 落点 0x52e764」应为
+    「esi=8 → idx9 → 0x52df05」。
+  复算：rg -c "mov\tdword ptr \[0x887628\], " _r281_lead/insn.tsv   # 25
+        python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();p=struct.pack('<I',0x52e817);print([hex(i) for i in range(len(d)) if d[i:i+4]==p])"
+        # ['0x12ebc0'] -> VA 0x52ebc0 = 0x52ebbc+4，仅 1 处
+
+P8  CONFIRMED
+  b_debugtb.txt B8 明写 UNRESOLVED（对象身份「debug/toolbox window」静态不可证），主会话采纳。
+  本审计在静态证据上同样未取得该身份，且有一条反向线索：唯一建立点是 0x52e3de push 0x3f310 /
+  call 0x7c8e17 / call 0x7b0d90(ctor)，即对象分配体量 0x3f310 = 258832 字节，且该路径 push
+  D:\ra2mdpost\Init.CPP 与 INTRO 字符串（0x8263a8 / 0x825fb8），语义指向 Init.cpp 初始化而非调试窗口；
+  0x5605d6 销毁点附近字符串为 Address is %s\n / 0x82a390。故「调试/工具箱窗口」标签在静态证据下无支撑，
+  UNRESOLVED 是正确结论，不应升级为 CONFIRMED。
+  复算：rg -n "UNRESOLVED" _r281r/b_debugtb.txt
+        python3 -c "import pefile,struct;d=open('ra2bench/gamemd.exe','rb').read();print(d[0x52e3de-0x400000:0x52e3de-0x400000+5].hex(), d[0x82a390-0x400000:0x82a390-0x400000+16])"
+
+P9  REFUTED（9/9 是滤后数；T5 五对与 0xa8eb64 四项成立）
+  +0x610 的内存写指令形态共 14 处、+0x60c 共 13 处（不限基址寄存器）；
+  仅当限定基址 ∈ {eax,ecx,edx} 时才得 9 / 9。被该隐含滤掉的 5 处 +0x610：
+  0x43b7dd(esi)、0x665eae(esi)、0x683643(ebp)、0x711044(esi)、0x7146b3(ebp)；
+  被滤掉的 4 处 +0x60c：0x43b7d1(esi)、0x68363d(ebp)、0x71103a(esi)、0x71435d(ebp)。
+  故「全镜像 mov 写入各 9 处」按字面不成立；若语义为「[0xa8b230] 对象上的这两字段」，则 9/9 可作
+  启发式结论，但仍需基址等价于 [0xa8b230] 的数据流证明（如 T5 idx0 的 eax 来自 0x52e09e
+  mov eax,[0xa8b230]，跨 0x52e0a9→0x52e527 的分支流）。
+  成立部分：体内各 6 处（0x52da67/52e53d/52e55e/52e587/52e5a1/52e5be；
+  0x52da72/52e54d/52e56d/52e593/52e5ac/52e5ca）；T5 五分支 (0x610,0x60c) =
+  idx0 0x52e53d (2, ebx=0)、(2,0)；idx1 0x52e55e (2,1)；idx2 0x52e582/52e587/52e593 ecx=1 → (1,1)；
+  idx3 0x52e5a1 (ebx=0,1)；idx4 0x52e5be (ebx=0,2)，与卡面五对完全一致，且五对基址均为 [0xa8b230]。
+  0xa8eb64 引用 11、写入 4（0x4e1fd2、0x52ed51、0x52f2c3、0x55fb02），均在 0x52d9a0..0x52eb57 之外，
+  函数体内唯一引用是 0x52e527 的读，成立。
+  复算：rg -c "mov\tdword ptr \[[a-z0-9]+ \+ 0x610\], " _r281_lead/insn.tsv   # 14
+        rg -c "mov\tdword ptr \[(eax|ecx|edx) \+ 0x610\], " _r281_lead/insn.tsv  # 9
+        rg -c "mov\tdword ptr \[[a-z0-9]+ \+ 0x60c\], " _r281_lead/insn.tsv   # 13
+        rg -n "mov\tdword ptr \[0xa8eb64\], " _r281_lead/insn.tsv               # 4 行
+
+P10 REFUTED（两条自报均属实；但同类未自报缺陷仍有 5 条）
+  (a) 如实且数值正确：按「操作数含该地址」判据得 210 条，其中 cmp 180、mov 30、other 0；
+      另 mov reg,[addr] 读形态 360、取地址形态 220，合计 790，与 m01 V4j 的 30+760=790 相符。
+      本审计独立复算同值。
+  (b) 叙述如实，但替换值本身仍带同类缺陷：(b) 把 13/18 的预估改成「实测 9/9」，而 9/9 同样是
+      带隐含基址寄存器的滤后数（见 P9），并没有把判据写清；另外 13/18 的首版数据未保留，
+      本审计无法核对「预估」一说，只能核对现态。
+  未自报的同类缺陷（均属「判据含未声明的限制条件」或「窗口选择迎合期望」）：
+    U1 9/9 的隐含滤子（P9），且被 P9、m01 V6c、b_debugtb B6 共同继承。
+    U2 m01 V1f「函数体 [0x52d9a0,0x52e900) 内 ret 恰 3 处」：窗口右端 0x52e900 截断了第 4 个 epilogue；
+       真实代码区止于 0x52eb58，ret 共 4 处（0x52e816/52e85e/52e877/52eb57），
+       且 0x52e878..0x52e900 属另一段帧（内部 add esp,0x10 @0x52e9af）被误纳入。
+       该窗口对 16/8/6 三个计数无影响，但对「恰 3 处 ret」是决定性错误。
+    U3 P7 的两条分派归属（T2 idx7 不存在；esi=0x11 应落 0x52e119）与 esi/index off-by-one
+       （0x52e764 对应 esi=7 而非 8）。源头是 b_debugtb B4 把表 0x52ebbc 的项误写成 0x52eba4。
+    U4 m01_verify.txt 重复输出 PASS 块：91 行 PASS、去重后 76 个 id（重复 15 个：V8h、V9a..V9n），
+       TOTAL 行写 PASS=76 正确，但按行数是 91；引用该文件时易被误读为 91 项。
+    U5 m01 V4e 的「0x48cf94 清 0（ebx=0）」与 B7「十九处虚调用」均属未声明的限制：
+       前者 ebx 不可定为 0；后者窗口止于 0x52e816，而 0x52e878..0x52eb57 区间另有 11 处间接调用
+       （[+0x30]×7 @0x52e8c3/52e8d7/52e8f4/52e912/52e926/52e93b/52e952，[+0xc] @0x52eaa9、
+       [+0x18] @0x52ead2、[+0x10] @0x52eaeb、[+0xc] @0x52eb3c），实际总数为 30 而非 19。
+  复算：rg -c "^PASS " _r281r/m01_verify.txt                       # 91
+        rg -o "^PASS [A-Za-z0-9]+" _r281r/m01_verify.txt | sort -u | wc -l   # 76
+
+汇总：CONFIRMED = 7（P1 P2 P3 P4 P5 P6 P8）/ REFUTED = 3（P7 P9 P10）
+  逐条：P1 C / P2 C / P3 C / P4 C / P5 C / P6 C / P7 R / P8 C / P9 R / P10 R
+  需回改的数字（按优先级）：0x887628 的两条分派归属（P7）、+0x610/+0x60c 的 9/9 措辞（P9）、
+  V1f 的 ret=3（U2）、PASS 行数 91 vs 76（U4）。
+
+建议主会话下一轮补证（最需要的一条）
+  证明 0x67e4e8 写入值的取值域：0x67e4e3 call 0x6812d0，该函数首条为
+  mov eax, dword ptr [ecx + 0x3f0] / ret，而调用点 ecx = lea [esp + 0x124]（0x67e4dc），
+  即返回的是某个栈上结构的 +0x3f0 字段。这是 P5「模式 2 全镜像仅两处」唯一剩余的漏洞：
+  若该字段可等于 2，则「模式 2 只能由录像载入路径（0x5efdab/0x5efde3）产生」即塌陷，
+  连带影响卡 A 的取值域结论与主结果 3。次优先：0x52f461 的 0x7b2db0 返回值域。
+  最小复算命令：
+    python3 -c "import pefile,struct;d=open('ra2bench/gamemd.exe','rb').read();
+    print(d[0x6812d0-0x400000:0x6812d0-0x400000+8].hex(), d[0x67e4dc-0x400000:0x67e4dc-0x400000+10].hex())"
+    rg -n "^6812d0\t|^67e4dc\t|^67e4e3\t|^67e4e8\t" _r281_lead/insn.tsv
+
+各命题最小复算命令（单行可跑，均已在 t628 实跑通过）
+  P1  rg -n "call\t0x52d9a0$" _r281_lead/insn.tsv ; rg -n "^52d9a0\t" _r281_lead/insn.tsv
+  P2  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();print(' '.join('%08x'%struct.unpack('<I',d[0x12eb58+4*i:0x12eb58+4*i+4])[0] for i in range(19)))"
+  P3  python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();f=lambda a,n:' '.join('%08x'%struct.unpack('<I',d[a-0x400000+4*i:a-0x400000+4*i+4])[0] for i in range(n));print(f(0x52eba4,6));print(f(0x52ebbc,5));print(f(0x52ebd0,5));print(f(0x52ebe4,5))"
+  P4  rg -c "mov\tdword ptr \[0xa8b238\], " _r281_lead/insn.tsv ; rg -c "cmp\tdword ptr \[0xa8b238\], " _r281_lead/insn.tsv ; rg -n "mov\tdword ptr \[0xa8b238\], [0-9]+$" _r281_lead/insn.tsv
+  P5  rg -n "5efd95\t|5efdd1\t|5efdab\t|5efde3\t" _r281_lead/insn.tsv
+  P6  rg -n "mov\tdword ptr \[0xa8b238\], [45]$" _r281_lead/insn.tsv
+  P7  rg -c "mov\tdword ptr \[0x887628\], " _r281_lead/insn.tsv ; python3 -c "import struct;d=open('ra2bench/gamemd.exe','rb').read();p=struct.pack('<I',0x52e817);print([hex(i) for i in range(len(d)) if d[i:i+4]==p])"
+  P8  rg -n "UNRESOLVED" _r281r/b_debugtb.txt
+  P9  rg -c "mov\tdword ptr \[[a-z0-9]+ \+ 0x610\], " _r281_lead/insn.tsv ; rg -c "mov\tdword ptr \[(eax|ecx|edx) \+ 0x610\], " _r281_lead/insn.tsv ; rg -c "mov\tdword ptr \[[a-z0-9]+ \+ 0x60c\], " _r281_lead/insn.tsv ; rg -n "mov\tdword ptr \[0xa8eb64\], " _r281_lead/insn.tsv
+  P10 rg -c "^PASS " _r281r/m01_verify.txt ; rg -o "^PASS [A-Za-z0-9]+" _r281r/m01_verify.txt | sort -u | wc -l

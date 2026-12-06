@@ -1,0 +1,55 @@
+R286 证据表：槽 8（Execute）调用链全链
+镜像 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+
+[1] 热键表 0x87f680（8 字节记录 [key, cmdobj]）装载：0x533d20
+  00533d2b  e8 70 1d 00 00            call 0x535aa0   # 构造栈 INI 0x535aa0
+  00533d36  68 88 7b 82 00            push 0x827b88   # push KEYBOARDMD.INI 0x827b88
+  00533d47  e8 a4 fc f3 ff            call 0x4739f0   # 载入 0x4739f0
+  00533d57  e8 94 04 f4 ff            call 0x4741f0   # 枚举 0x4741f0
+  00533d5c  85 c0                     test eax, eax   # test eax,eax
+  00533d5e  0f 84 95 01 00 00         je 0x533ef9   # je 失败 (不区分返回值 2)
+  00533da1  e8 ba 2b ff ff            call 0x526960   # 取节计数 0x526960
+  00533dba  e8 01 2f ff ff            call 0x526cc0   # 取第 i 个键名 0x526cc0
+  00533dcc  e8 ff 38 ff ff            call 0x5276d0   # 取键值 0x5276d0
+  00533df1  ff 50 04                  call dword ptr [eax + 4]   # call [eax+4] 槽1 比键串
+  00533e60  e8 1b 4d 00 00            call 0x538b80   # 扩容 0x538b80
+  00533e74  89 3c c2                  mov dword ptr [edx + eax*8], edi   # 写记录+0 键值
+  00533e83  89 74 ca 04               mov dword ptr [edx + ecx*8 + 4], esi   # 写记录+4 命令对象
+  00533e8d  88 1d 8c f6 87 00         mov byte ptr [0x87f68c], bl   # 清 sortedflag
+  00533e93  a3 84 f6 87 00            mov dword ptr [0x87f684], eax   # count++
+
+[2] 按键 -> 槽8 执行：0x55dee0（4 个直调者：0x55d8b4 0x55e25c 0x6485c0 0x649833）
+  0055dee8  e8 33 05 00 00            call 0x55e420   # 前置 0x55e420
+  0055def8  80 e4 f7                  and ah, 0xf7   # 取扫描码
+  0055defe  a1 84 f6 87 00            mov eax, dword ptr [0x87f684]   # 读热键表 count
+  0055df10  a1 90 f6 87 00            mov eax, dword ptr [0x87f690]   # 读 step 缓存 0x87f690
+  0055dfa0  e8 1b 17 00 00            call 0x55f6c0   # 0x55f6c0 缓存命中校验
+  0055dfb3  e8 28 17 00 00            call 0x55f6e0   # 0x55f6e0 二分查找(记录步长 8)
+  0055dfc1  8b 15 90 f6 87 00         mov edx, dword ptr [0x87f690]   # 取 step 记录
+  0055dfc7  8d 42 04                  lea eax, [edx + 4]   # 记录+4 即命令对象
+  0055dfcc  b8 3c 88 b7 00            mov eax, 0xb7883c   # 无命中回退静态记录 0xb7883c
+  0055dfd1  8b 30                     mov esi, dword ptr [eax]   # esi=[eax] 命令对象
+  0055e006  ff 52 18                  call dword ptr [edx + 0x18]   # 槽6 可用性判定
+  0055e00b  74 0b                     je 0x55e018   # al==0 跳过错槽8
+  0055e015  ff 52 20                  call dword ptr [edx + 0x20]   # 槽8 Execute
+  0055e020  ff 52 1c                  call dword ptr [edx + 0x1c]   # 槽7 后续
+
+[3] 按名 -> 槽8：0x533f50（唯一调用者 0x7779aa）
+  00533f50  a1 68 f6 87 00            mov eax, dword ptr [0x87f668]   # 读命令数组 count
+  00533f61  a1 5c f6 87 00            mov eax, dword ptr [0x87f65c]   # 读数组基址 0x87f65c
+  00533f68  8b 0c b8                  mov ecx, dword ptr [eax + edi*4]   # 取第 i 个对象
+  00533f6d  ff 52 04                  call dword ptr [edx + 4]   # 槽1 键串
+  00533fb0  a1 5c f6 87 00            mov eax, dword ptr [0x87f65c]   # 命中分支
+  00533fb5  6a 00                     push 0   # 实参 push 0
+  00533fbc  ff 52 20                  call dword ptr [edx + 0x20]   # 槽8 Execute
+
+[4] 命令对象注册表：0x87f658 容器 this / 0x87f65c 元素数组 / 0x87f668 count
+  0040bded  c7 05 58 f6 87 00 2c 18 7e 00  mov dword ptr [0x87f658], 0x7e182c   # ctor 写 vtable 0x7e182c
+  0040bdf7  c7 05 6c f6 87 00 0a 00 00 00  mov dword ptr [0x87f66c], 0xa   # 默认步长 0xa -> 0x87f66c
+  0040be18  c7 05 58 f6 87 00 4c 18 7e 00  mov dword ptr [0x87f658], 0x7e184c   # dtor 改 vtable 0x7e184c
+  00532150  a0 b4 b8 a8 00            mov al, byte ptr [0xa8b8b4]   # 第 1 块首 读开关 0xa8b8b4
+  005321ac  b9 58 f6 87 00            mov ecx, 0x87f658   # mov ecx,0x87f658 容器 this
+  005321b1  ff 50 08                  call dword ptr [eax + 8]   # call [eax+8] 扩容
+  005321c1  89 0d 68 f6 87 00         mov dword ptr [0x87f668], ecx   # count++ 第 1 块
+  005321cd  89 34 81                  mov dword ptr [ecx + eax*4], esi   # 写元素 [ecx+eax*4]
+  005321de  c7 00 ec bd 7e 00         mov dword ptr [eax], 0x7ebdec   # 写 vtable 0x7ebdec

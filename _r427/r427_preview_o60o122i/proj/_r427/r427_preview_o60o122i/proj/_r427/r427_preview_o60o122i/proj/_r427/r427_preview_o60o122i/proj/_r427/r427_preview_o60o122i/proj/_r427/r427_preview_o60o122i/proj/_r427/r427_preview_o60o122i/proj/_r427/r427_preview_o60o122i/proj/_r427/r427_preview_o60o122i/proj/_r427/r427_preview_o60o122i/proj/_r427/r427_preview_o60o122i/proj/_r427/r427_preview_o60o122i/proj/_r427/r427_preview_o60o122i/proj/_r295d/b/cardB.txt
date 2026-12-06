@@ -1,0 +1,134 @@
+R295D-B 工厂上层注册链与全局容器指针 — 证据报告
+生成脚本: _r295d/b/cardB.py
+insn.tsv sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+gamemd.exe sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+symbols.json sha256=4446f4f6917a33dfd82b06f40f1548c203e75b910c3c764662094ea4fff73688
+image_base=0x400000 sections=5
+
+== T1 工厂 0x5d82b0 完整指令窗（20 条，入口到首个 ret 含 ret）==
+0x5d82b0	6844030000	push	0x344
+0x5d82b5	e85d0b1f00	call	0x7c8e17
+0x5d82ba	83c404	add	esp, 4
+0x5d82bd	85c0	test	eax, eax
+0x5d82bf	7428	je	0x5d82e9
+0x5d82c1	8b4c2418	mov	ecx, dword ptr [esp + 0x18]
+0x5d82c5	8b542414	mov	edx, dword ptr [esp + 0x14]
+0x5d82c9	51	push	ecx
+0x5d82ca	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+0x5d82ce	52	push	edx
+0x5d82cf	8b542414	mov	edx, dword ptr [esp + 0x14]
+0x5d82d3	51	push	ecx
+0x5d82d4	8b4c2414	mov	ecx, dword ptr [esp + 0x14]
+0x5d82d8	52	push	edx
+0x5d82d9	8b542414	mov	edx, dword ptr [esp + 0x14]
+0x5d82dd	51	push	ecx
+0x5d82de	52	push	edx
+0x5d82df	8bc8	mov	ecx, eax
+0x5d82e1	e88a91feff	call	0x5c1470
+0x5d82e6	c21800	ret	0x18
+-- T1 eax 去向观察 --
+0x5d82df mov ecx, eax 将 0x7c8e17 返回的分配指针交给 ecx；0x5d82e1 call 0x5c1470 以 ecx=分配指针，无 [全局] 静态写。
+-- T1 绝对地址写指令 --
+(无 mov [0x...],reg 形式的绝对写)
+
+== T2 全局反向引用扫描 ==
+
+== T3 注册器 0x5d7ce0..0x5d8200 绝对全局引用 ==
+窗内指令数 456
+引用到的不同全局地址数 15
+0x5d5b20	计数={'push': 3}	abf范围=no
+0x830bcc	计数={'push': 1}	abf范围=no
+0x830bd8	计数={'push': 1}	abf范围=no
+0x830be4	计数={'push': 1}	abf范围=no
+0x830bec	计数={'push': 1}	abf范围=no
+0x830bf4	计数={'push': 1}	abf范围=no
+0x830c00	计数={'push': 1}	abf范围=no
+0xabfd70	计数={'read': 3, 'write': 3}	abf范围=YES
+0xabfda0	计数={'write': 2}	abf范围=YES
+0xabfda4	计数={'write': 2, 'read': 1}	abf范围=YES
+0xabfda8	计数={'write': 2}	abf范围=YES
+0xabfdac	计数={'write': 2}	abf范围=YES
+0xabfdad	计数={'write': 2}	abf范围=YES
+0xabfdb0	计数={'cmp_read': 2, 'write': 2}	abf范围=YES
+0xabfdb4	计数={'write': 2}	abf范围=YES
+-- 窗内逐条 --
+0x5d7cec	a070fdab00	mov	al, byte ptr [0xabfd70]	类别=read	全局=0xabfd70
+0x5d7cfd	880d70fdab00	mov	byte ptr [0xabfd70], cl	类别=write	全局=0xabfd70
+0x5d7d0d	68205b5d00	push	0x5d5b20	类别=push	全局=0x5d5b20
+0x5d7d1a	3b35b0fdab00	cmp	esi, dword ptr [0xabfdb0]	类别=cmp_read	全局=0xabfdb0
+0x5d7d3c	68000c8300	push	0x830c00	类别=push	全局=0x830c00
+0x5d7d74	68f40b8300	push	0x830bf4	类别=push	全局=0x830bf4
+0x5d7da0	68ec0b8300	push	0x830bec	类别=push	全局=0x830bec
+0x5d7dcc	68e40b8300	push	0x830be4	类别=push	全局=0x830be4
+0x5d7df8	68d80b8300	push	0x830bd8	类别=push	全局=0x830bd8
+0x5d7e24	68cc0b8300	push	0x830bcc	类别=push	全局=0x830bcc
+0x5d7e62	a070fdab00	mov	al, byte ptr [0xabfd70]	类别=read	全局=0xabfd70
+0x5d7e6d	68205b5d00	push	0x5d5b20	类别=push	全局=0x5d5b20
+0x5d7e75	891da4fdab00	mov	dword ptr [0xabfda4], ebx	类别=write	全局=0xabfda4
+0x5d7e7b	881570fdab00	mov	byte ptr [0xabfd70], dl	类别=write	全局=0xabfd70
+0x5d7e81	891da8fdab00	mov	dword ptr [0xabfda8], ebx	类别=write	全局=0xabfda8
+0x5d7e87	c605acfdab0001	mov	byte ptr [0xabfdac], 1	类别=write	全局=0xabfdac
+0x5d7e8e	881dadfdab00	mov	byte ptr [0xabfdad], bl	类别=write	全局=0xabfdad
+0x5d7e94	893da0fdab00	mov	dword ptr [0xabfda0], edi	类别=write	全局=0xabfda0
+0x5d7e9a	8935b4fdab00	mov	dword ptr [0xabfdb4], esi	类别=write	全局=0xabfdb4
+0x5d7ea0	891db0fdab00	mov	dword ptr [0xabfdb0], ebx	类别=write	全局=0xabfdb0
+0x5d7eae	3b2db0fdab00	cmp	ebp, dword ptr [0xabfdb0]	类别=cmp_read	全局=0xabfdb0
+0x5d7eb6	a070fdab00	mov	al, byte ptr [0xabfd70]	类别=read	全局=0xabfd70
+0x5d7ec1	68205b5d00	push	0x5d5b20	类别=push	全局=0x5d5b20
+0x5d7ec9	891da4fdab00	mov	dword ptr [0xabfda4], ebx	类别=write	全局=0xabfda4
+0x5d7ecf	881570fdab00	mov	byte ptr [0xabfd70], dl	类别=write	全局=0xabfd70
+0x5d7ed5	891da8fdab00	mov	dword ptr [0xabfda8], ebx	类别=write	全局=0xabfda8
+0x5d7edb	c605acfdab0001	mov	byte ptr [0xabfdac], 1	类别=write	全局=0xabfdac
+0x5d7ee2	881dadfdab00	mov	byte ptr [0xabfdad], bl	类别=write	全局=0xabfdad
+0x5d7ee8	893da0fdab00	mov	dword ptr [0xabfda0], edi	类别=write	全局=0xabfda0
+0x5d7eee	8935b4fdab00	mov	dword ptr [0xabfdb4], esi	类别=write	全局=0xabfdb4
+0x5d7ef4	891db0fdab00	mov	dword ptr [0xabfdb0], ebx	类别=write	全局=0xabfdb0
+0x5d7f02	a1a4fdab00	mov	eax, dword ptr [0xabfda4]	类别=read	全局=0xabfda4
+-- 重点地址核对 --
+0xabfda0	计数={'write': 2}
+0xabfda4	计数={'write': 2, 'read': 1}
+0xabfdb0	计数={'cmp_read': 2, 'write': 2}
+0xabfdb4	计数={'write': 2}
+
+== T4 PE 数据段映射核对 ==
+说明: 0xabfdxx 组 VA 超出 .data VirtualSize(0x412000+0x367be4=0x779be4)，无对应文件字节，故标 UNMAPPABLE；它们仅落在 .data RawSize 延伸区间内，不代表可映射。
+节表: name VA(VirtualAddress) VirtualSize RawSize RawPtr
+.text	VA=0x1000	VirtualSize=0x3df38d	RawSize=0x3e0000	RawPtr=0x1000
+.rdata	VA=0x3e1000	VirtualSize=0x30074	RawSize=0x31000	RawPtr=0x3e1000
+.data	VA=0x412000	VirtualSize=0x367be4	RawSize=0x6c000	RawPtr=0x412000
+.rsrc	VA=0x77a000	VirtualSize=0x18128	RawSize=0x19000	RawPtr=0x47e000
+.detour	VA=0x793000	VirtualSize=0x2718	RawSize=0x3000	RawPtr=0x497000
+0x5d5b20	section=.text	VA=0x1000	VirtualSize=0x3df38d	FileOffset=0x1d5b20	raw16=a1a4fdab005333dbc705a0fdab0040ed	virtual_only=False
+0x830bcc	section=.data	VA=0x412000	VirtualSize=0x367be4	FileOffset=0x430bcc	raw16=436f6f70657261746976650046726565	virtual_only=False
+0x830bd8	section=.data	VA=0x412000	VirtualSize=0x367be4	FileOffset=0x430bd8	raw16=46726565466f72416c6c0000556e686f	virtual_only=False
+0x830be4	section=.data	VA=0x412000	VirtualSize=0x367be4	FileOffset=0x430be4	raw16=556e686f6c7900005369656765000000	virtual_only=False
+0x830bec	section=.data	VA=0x412000	VirtualSize=0x367be4	FileOffset=0x430bec	raw16=53696567650000004d616e426174746c	virtual_only=False
+0x830bf4	section=.data	VA=0x412000	VirtualSize=0x367be4	FileOffset=0x430bf4	raw16=4d616e426174746c6500000042617474	virtual_only=False
+0x830c00	section=.data	VA=0x412000	VirtualSize=0x367be4	FileOffset=0x430c00	raw16=426174746c6500006d616e676c657231	virtual_only=False
+0xabfd70	UNMAPPABLE
+0xabfda0	UNMAPPABLE
+0xabfda4	UNMAPPABLE
+0xabfda8	UNMAPPABLE
+0xabfdac	UNMAPPABLE
+0xabfdad	UNMAPPABLE
+0xabfdb0	UNMAPPABLE
+0xabfdb4	UNMAPPABLE
+
+== T5 直接 E8/E9 入边扫描 ==
+-- 目标 0x52c9c4 命中 0 条 --
+-- 目标 0x5d7ce0 命中 1 条 --
+源 0x52caf6	字节 e8e5b10a00	call	[与已知 0x52caf6 e8e5b10a00 一致]
+-- 目标 0x5d82b0 命中 0 条 --
+
+== T6 正反控自测 ==
+P1 call 0x52caf6 e8e5b10a00 -> 0x5d7ce0	PASS
+P2 factory push 0x344	PASS
+P3 0x5c14a0 call 0x5c5a30	PASS
+N1 factory 0x5d82b0 first	PASS
+N2 0x5c1470 first	PASS
+N3 0x5c5a30 first	PASS
+SELFTEST PASS (6/6)
+
+== 结论约束 ==
+本报告只给静态取证事实；不声称运行期对象身份或容器运行期值。
+脚本输出文件: _r295d/b/cardB.txt

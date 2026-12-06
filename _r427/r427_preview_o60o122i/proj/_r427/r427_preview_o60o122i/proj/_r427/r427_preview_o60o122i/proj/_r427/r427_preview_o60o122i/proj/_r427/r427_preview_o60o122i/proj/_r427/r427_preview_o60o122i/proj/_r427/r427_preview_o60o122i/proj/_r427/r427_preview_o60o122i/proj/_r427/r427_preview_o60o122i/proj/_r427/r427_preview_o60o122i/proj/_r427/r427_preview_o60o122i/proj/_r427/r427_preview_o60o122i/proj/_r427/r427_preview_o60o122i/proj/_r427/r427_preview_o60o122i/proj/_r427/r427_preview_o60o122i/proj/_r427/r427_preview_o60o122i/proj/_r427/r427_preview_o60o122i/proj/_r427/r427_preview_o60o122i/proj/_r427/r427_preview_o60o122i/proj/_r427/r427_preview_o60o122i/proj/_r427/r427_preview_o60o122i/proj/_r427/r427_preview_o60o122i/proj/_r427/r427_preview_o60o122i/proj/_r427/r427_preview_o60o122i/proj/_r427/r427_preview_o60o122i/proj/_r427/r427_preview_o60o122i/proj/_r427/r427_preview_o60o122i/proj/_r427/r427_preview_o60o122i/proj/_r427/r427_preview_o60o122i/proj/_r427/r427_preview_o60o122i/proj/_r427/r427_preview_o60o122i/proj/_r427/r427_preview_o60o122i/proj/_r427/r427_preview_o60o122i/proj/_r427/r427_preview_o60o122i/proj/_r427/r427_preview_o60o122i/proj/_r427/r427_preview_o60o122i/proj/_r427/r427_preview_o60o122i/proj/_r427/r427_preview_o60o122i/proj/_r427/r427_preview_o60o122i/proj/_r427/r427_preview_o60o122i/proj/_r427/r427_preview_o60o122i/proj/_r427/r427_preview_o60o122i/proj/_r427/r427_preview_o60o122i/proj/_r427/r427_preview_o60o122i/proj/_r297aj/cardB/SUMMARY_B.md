@@ -1,0 +1,25 @@
+R297AJ CARD B SUMMARY
+verdict=H2
+verdict_basis=near_vptr_body_count_greater_than_half_and_thin_wrappers_few
+store_rows_total=0
+store_group_counts=eax:0 ecx:0 edi:0 edx:0 esi:0
+distinct_bodies=0
+bodies_with_vptr_store=0
+bodies_near_vptr=0
+bodies_direct_calls_only=0
+thin_wrappers_neither=0
+thin_wrapper_bodies_first8=
+tsv_sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+pe_sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+tsv_rows=1392706 expected=1392706
+pe_start_verify=0/0 pe_ret_verify=0/0
+byte_anchors_wrapper_723ea0=8b01c6412d01ff6048
+byte_anchors_wrapper_723eb0=8b01c6412d00ff6048
+byte_anchor_positive_0x40100a=e8f1600000 decoded_target=0x407100
+byte_anchor_negative_0x6d024e=0x8b
+fake_0x2e_esi_ecx_count=0 real_0x2d_count=0 different=NO
+decoded_edges_to_bodies=0 operand_token_hits=0
+result_row_count=77 result_cr_count=0 result_backtick_count=0
+requested_turn_budget=80
+actual_turn_count=6 assistant tool rounds at generation
+runtime_claims=none

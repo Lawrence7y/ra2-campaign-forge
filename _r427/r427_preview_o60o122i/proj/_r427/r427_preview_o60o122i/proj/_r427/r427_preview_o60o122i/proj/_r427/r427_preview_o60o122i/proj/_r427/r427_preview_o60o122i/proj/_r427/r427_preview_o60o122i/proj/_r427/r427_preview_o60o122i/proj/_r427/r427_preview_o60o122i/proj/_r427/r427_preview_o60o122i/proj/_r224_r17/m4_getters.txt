@@ -1,0 +1,37 @@
+=== state slots ===
+0xb78598 static=00000000 refs= ['0x7dc4f0', '0x7dc524']
+0xb7859c static=00000000 refs= ['0x7dc603', '0x7dc637']
+
+0x7dc4c9 body: state slot [0xb78598]; first probe GetLocaleInfoW -> state 1 => A-only machine? verify branch order
+  at 0x7dc4ff call [0x7e1338] (W) ; if nonzero -> push 1 (state=1); 0x7dc512 call [0x7e130c] (A) -> if nonzero push 2
+  dispatch: state==1 -> call [0x7e1338] (W) at 0x7dc539 ; state==2 -> call [0x7e130c] (A) path at 0x7dc55e + convert via [0x7e11c4] MultiByteToWideChar
+
+0x7dc5dc body: state slot [0xb7859c]; 0x7dc612 call [0x7e1338] W -> state 1 ; 0x7dc625 call [0x7e130c] A -> state 2
+  dispatch: state==2 -> call [0x7e130c] (A) at 0x7dc64c ; state==1 -> call [0x7e1338] (W) at 0x7dc675 + convert via [0x7e124c] WideCharToMultiByte at 0x7dc6de
+
+=== convert-call arg dump ===
+  007dc6b0 e457                 in al, 0x57
+  007dc6b2 ff750c               push dword ptr [ebp + 0xc]
+  007dc6b5 ff7508               push dword ptr [ebp + 8]
+  007dc6b8 ff1538137e00         call dword ptr [0x7e1338]
+  007dc6be 85c0                 test eax, eax
+  007dc6c0 7424                 je 0x7dc6e6
+  007dc6c2 397514               cmp dword ptr [ebp + 0x14], esi
+  007dc6c5 56                   push esi
+  007dc6c6 56                   push esi
+  007dc6c7 7504                 jne 0x7dc6cd
+  007dc6c9 56                   push esi
+  007dc6ca 56                   push esi
+
+  007dc595 ff75e4               push dword ptr [ebp - 0x1c]
+  007dc598 56                   push esi
+  007dc599 ff750c               push dword ptr [ebp + 0xc]
+  007dc59c ff7508               push dword ptr [ebp + 8]
+  007dc59f ff150c137e00         call dword ptr [0x7e130c]
+  007dc5a5 85c0                 test eax, eax
+  007dc5a7 741f                 je 0x7dc5c8
+  007dc5a9 397d14               cmp dword ptr [ebp + 0x14], edi
+  007dc5ac 7504                 jne 0x7dc5b2
+  007dc5ae 57                   push edi
+  007dc5af 57                   push edi
+  007dc5b0 eb06                 jmp 0x7dc5b8

@@ -1,0 +1,27 @@
+  007dabb1  33c9               xor ecx, ecx
+  007dabbb  833f00             cmp dword ptr [edi], 0
+  007dabbe  8d4704             lea eax, [edi + 4]
+  007dabc1  740a               je 0x7dabcd
+  007dabc3  8b10               mov edx, dword ptr [eax]
+  007dabc5  41                 inc ecx
+  007dabc6  83c004             add eax, 4
+  007dabc9  85d2               test edx, edx
+  007dabcb  75f6               jne 0x7dabc3
+  007dabcd  53                 push ebx
+  007dabcf  8d048d04000000     lea eax, [ecx*4 + 4]
+PASS A1 decoded order: 0x7dabc3 mov edx,[eax] -> 0x7dabc5 inc ecx -> 0x7dabc9 test edx,edx -> 0x7dabcb jne
+PASS A2 inc ecx precedes the zero test, so the NULL read is counted
+PASS A3 allocation is ecx*4+4 (8d 04 8d 04 00 00 00) taken right after the loop
+
+  N=1  [A,0]       N= 1 ecx= 1 alloc=  8 need=  8 slack=0
+  N=2  [A,B,0]     N= 2 ecx= 2 alloc= 12 need= 12 slack=0
+  N=3  [A,B,C,0]   N= 3 ecx= 3 alloc= 16 need= 16 slack=0
+  N=10 [A..J,0]    N=10 ecx=10 alloc= 44 need= 44 slack=0
+PASS B1 for every case ecx == N (loop skips edi[0] but counts the terminating NULL)  | {'N=1  [A,0]': (1, 1), 'N=2  [A,B,0]': (2, 2), 'N=3  [A,B,C,0]': (3, 3), 'N=10 [A..J,0]': (10, 10)}
+PASS B2 for every case alloc == need exactly (zero slack): N pointers + 1 sentinel  | {'N=1  [A,0]': (8, 8), 'N=2  [A,B,0]': (12, 12), 'N=3  [A,B,C,0]': (16, 16), 'N=10 [A..J,0]': (44, 44)}
+PASS B3 audit C13 ('ecx == n, alloc == (n+1) dwords, 刚好放下') CONFIRMED; our first reading ('one dword slack') was a self-error caused by treating edi[0] as a non-entry  | N=3: ecx=3 alloc=16 need=16 slack=0
+PASS C1 copy loop writes n entries (0x7dabff mov [esi],eax) + 1 sentinel (0x7dac09 and dword [esi],0)
+PASS C2 the sentinel write is the (N+1)-th dword, exactly the last allocated dword
+PASS D1 control: test-before-inc variant counts 2 (not 3) and would allocate 12 < need 16  | (2, 3)
+
+=== SUMMARY v5: PASS=9 FAIL=0 ===

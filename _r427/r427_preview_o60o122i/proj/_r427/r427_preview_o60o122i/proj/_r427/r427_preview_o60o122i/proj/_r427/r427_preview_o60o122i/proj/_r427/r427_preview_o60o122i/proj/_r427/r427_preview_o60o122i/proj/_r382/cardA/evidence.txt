@@ -1,0 +1,114 @@
+S382 R382 Card A evidence - static raw-file pass
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 status=PASS
+image_base=0x400000 file_size=4825360 actual_harness_turn_count=15
+
+SECTION MAPPING
+formula=file_offset = VA - ImageBase for .text and .data raw-mapped portions; general form file_offset = section.PointerToRawData + (VA - section.ImageBase-VirtualAddress)
+  .text    va=0x401000..0x7e038d raw=0x1000 size=0x3e0000 raw_end_va=0x7e1000 chars=0x60000020
+  .rdata   va=0x7e1000..0x811074 raw=0x3e1000 size=0x31000 raw_end_va=0x812000 chars=0x40000040
+  .data    va=0x812000..0xb79be4 raw=0x412000 size=0x6c000 raw_end_va=0x87e000 chars=0xc0000040
+  .rsrc    va=0xb7a000..0xb92128 raw=0x47e000 size=0x19000 raw_end_va=0xb93000 chars=0x40000040
+  .detour  va=0xb93000..0xb95718 raw=0x497000 size=0x3000 raw_end_va=0xb96000 chars=0xc0000040
+proof text_0x7cbdaf_minus_base=0x3cbdaf bytes=a1b8be870085c07402ffd068bc5d8100
+proof text_0x7cbed3_minus_base=0x3cbed3 bytes=568b7424083b74240c730d8b0685c074
+proof data_0x87beb8_minus_base=0x47beb8 bytes=468f7c005d8f7c005d8f7c0000000000
+
+POSITIVE CONTROLS
+  0x7cbdaf expected=a1b8be870085c07402ffd068bc5d8100 actual=a1b8be870085c07402ffd068bc5d8100 status=PASS
+  0x7cbed3 expected=568b7424083b74240c730d8b0685c074 actual=568b7424083b74240c730d8b0685c074 status=PASS
+  0x87beb8 expected=468f7c005d8f7c005d8f7c0000000000 actual=468f7c005d8f7c005d8f7c0000000000 status=PASS
+  0x7c8f46 expected=None actual=e813000000e8af5b0000a3a081b700e8 status=PASS
+  0x7c8f5d expected=None actual=c3b8d8ee7c00c705d4c4870082eb7c00 status=PASS
+
+BOUNDED DETAIL DECODE 0x7cbdaf -> first walker call
+  0x7cbdaf mov    eax, dword ptr [0x87beb8] bytes=a1b8be8700
+  0x7cbdb4 test   eax, eax                 bytes=85c0
+  0x7cbdb6 je     0x7cbdba                 bytes=7402
+  0x7cbdb8 call   eax                      bytes=ffd0
+  0x7cbdba push   0x815dbc                 bytes=68bc5d8100
+  0x7cbdbf push   0x815da8                 bytes=68a85d8100
+  0x7cbdc4 call   0x7cbed3                 bytes=e80a010000
+walker_reached=True call_end=0x7cbdc9 status=PASS
+
+EIGHT DWORDS AT 0x87beb8
+  idx=0 va=0x87beb8 off=0x47beb8 bytes=468f7c00 dword=0x7c8f46 section=.text status=RAW_MAPPED
+  idx=1 va=0x87bebc off=0x47bebc bytes=5d8f7c00 dword=0x7c8f5d section=.text status=RAW_MAPPED
+  idx=2 va=0x87bec0 off=0x47bec0 bytes=5d8f7c00 dword=0x7c8f5d section=.text status=RAW_MAPPED
+  idx=3 va=0x87bec4 off=0x47bec4 bytes=00000000 dword=0x0 section=None status=UNMAPPED
+  idx=4 va=0x87bec8 off=0x47bec8 bytes=00000000 dword=0x0 section=None status=UNMAPPED
+  idx=5 va=0x87becc off=0x47becc bytes=00000000 dword=0x0 section=None status=UNMAPPED
+  idx=6 va=0x87bed0 off=0x47bed0 bytes=00000000 dword=0x0 section=None status=UNMAPPED
+  idx=7 va=0x87bed4 off=0x47bed4 bytes=0000e03f dword=0x3fe00000 section=None status=UNMAPPED
+
+32-BYTE DETAIL DECODE AT ENTRIES
+  entry=0x7c8f46 bytes16=e813000000e8af5b0000a3a081b700e8 decode_ok=True code_like=True count=8 consumed=29
+    0x7c8f46 call   0x7c8f5e
+    0x7c8f4b call   0x7ceaff
+    0x7c8f50 mov    dword ptr [0xb781a0], eax
+    0x7c8f55 call   0x7ceaaf
+    0x7c8f5a fnclex 
+    0x7c8f5c ret    
+    0x7c8f5d ret    
+    0x7c8f5e mov    eax, 0x7ceed8
+  entry=0x7c8f5d bytes16=c3b8d8ee7c00c705d4c4870082eb7c00 decode_ok=True code_like=True count=5 consumed=31
+    0x7c8f5d ret    
+    0x7c8f5e mov    eax, 0x7ceed8
+    0x7c8f63 mov    dword ptr [0x87c4d4], 0x7ceb82
+    0x7c8f6d mov    dword ptr [0x87c4d0], eax
+    0x7c8f72 mov    dword ptr [0x87c4d8], 0x7cebe8
+
+DIRECT E8/E9 XREFS (raw scan + detail verification)
+  (none)
+counted_total=0
+
+RAW DWORD OCCURRENCES IN .text/.data/.rdata (exact + detail context)
+  target=0x7c8f46 va=0x87beb8 section=.data off=0x47beb8 bytes=468f7c00 exact=True detail_checked=True code_op=False ctx=0
+  target=0x7c8f5d va=0x87bebc section=.data off=0x47bebc bytes=5d8f7c00 exact=True detail_checked=True code_op=False ctx=0
+  target=0x7c8f5d va=0x87bec0 section=.data off=0x47bec0 bytes=5d8f7c00 exact=True detail_checked=True code_op=False ctx=0
+counted_total=3
+
+0x812000 OPERAND (comparison claim reclassified by raw decode)
+  va=0x7cbdce mnemonic=push op_str=0x812000 operand_kind=imm status=PASS
+
+SYMBOL HITS
+  exact_address_hits=0
+  fabricated_symbol=__S382_R382_FABRICATED_SYMBOL_NEVER_PRESENT__ hits=0
+
+NEGATIVE CONTROLS
+  plus_0x10000_text_va_rejected status=PASS
+  0xdeadbeef_unmapped status=PASS
+  fabricated_symbol_zero_hits status=PASS
+  every_e8e9_raw_hit_detail_verified_before_count status=PASS
+  every_raw_dword_hit_exact_bytes_verified_before_count status=PASS
+  bss_has_no_raw_bytes status=PASS
+  no_runtime_claims status=PASS
+
+VERDICT
+  selected=H1
+  The raw file itself contains a static .data dword table whose first entries are exact .text addresses, and 0x7cbdaf detail-decodes as mov eax,[0x87beb8] / test eax,eax / call eax with those addresses decoding as code, so it is a static callback table rather than data-only or undecidable bytes.
+
+INVARIANTS
+  sha256_matches_expected=PASS
+  image_base_0x400000=PASS
+  text_section_target=PASS
+  data_section_target=PASS
+  positive_control_0x7cbdaf=PASS
+  positive_control_0x7cbed3=PASS
+  positive_control_0x87beb8=PASS
+  bytes16_0x7c8f46_present=PASS
+  bytes16_0x7c8f5d_present=PASS
+  detail_decode_mov_test_call_eax=PASS
+  first_walker_call_reached_0x7cbed3=PASS
+  eight_dwords_dumped=PASS
+  first_two_dwords_are_text_code=PASS
+  code_decode_0x7c8f46=PASS
+  code_decode_0x7c8f5d=PASS
+  e8e9_hits_detail_verified=PASS
+  raw_dword_hits_exact_verified=PASS
+  cmp_0x812000_detail_verified=PASS
+  plus_0x10000_rejected=PASS
+  0xdeadbeef_unmapped=PASS
+  fabricated_symbol_zero_hits=PASS
+  bss_no_raw_bytes=PASS
+  no_runtime_claims=PASS
+  all_invariants_pass=PASS

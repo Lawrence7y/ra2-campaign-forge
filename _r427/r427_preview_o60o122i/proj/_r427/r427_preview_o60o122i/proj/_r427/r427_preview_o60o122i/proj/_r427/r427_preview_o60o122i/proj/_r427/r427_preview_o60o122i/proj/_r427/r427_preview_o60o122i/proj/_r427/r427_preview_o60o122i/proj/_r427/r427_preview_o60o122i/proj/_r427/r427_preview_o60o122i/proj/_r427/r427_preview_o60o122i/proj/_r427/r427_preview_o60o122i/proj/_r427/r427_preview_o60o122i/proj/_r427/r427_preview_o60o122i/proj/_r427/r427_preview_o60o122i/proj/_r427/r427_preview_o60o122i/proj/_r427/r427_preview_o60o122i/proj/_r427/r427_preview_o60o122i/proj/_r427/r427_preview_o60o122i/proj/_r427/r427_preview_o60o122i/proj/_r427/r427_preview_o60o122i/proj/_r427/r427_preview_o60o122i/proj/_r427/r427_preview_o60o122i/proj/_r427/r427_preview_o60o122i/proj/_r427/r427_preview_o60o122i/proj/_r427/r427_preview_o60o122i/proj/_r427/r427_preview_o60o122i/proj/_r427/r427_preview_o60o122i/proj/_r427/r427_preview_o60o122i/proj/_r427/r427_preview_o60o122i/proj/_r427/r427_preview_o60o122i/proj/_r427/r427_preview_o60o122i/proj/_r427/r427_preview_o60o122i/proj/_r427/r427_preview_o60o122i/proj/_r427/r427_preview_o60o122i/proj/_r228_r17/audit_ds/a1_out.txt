@@ -1,0 +1,253 @@
+== C1: 0x7d7020 phantom, real entry 0x7d6f86, 165 insns, [..,0x7d718a), 1 ret 0x7d7187
+  starts in window: 372
+  [PASS] C1.1   0x7d6f86 is an instruction start
+  [PASS] C1.2   0x7d7020 is NOT an instruction start (phantom)
+  [PASS] C1.3   0x7d7021 is NOT an instruction start (phantom)
+  bytes 0x7d701d: 66810d5c85b7000403  insn: (8220701, 9, 'or', 'word ptr [0xb7855c], 0x304')
+  [PASS] C1.4   9 bytes at 0x7d701d = 66810d5c85b7000403 (or word [0xb7855c],0x304)
+  [PASS] C1.5   swallow ends exactly at 0x7d7026
+  cfg=165 extent=[7d6f86,7d718a) rets=[(8221063, 3, 'ret', '4', 'c20400')]
+  [PASS] C1.6   CFG reachable insn count = 165
+  [PASS] C1.7   extent = [0x7d6f86,0x7d718a)
+  [PASS] C1.8   unique ret 0x7d7187 = c20400 (ret 4)
+  NOTE cfg(0x7d7020) still decodes 82 insns from "pop esp" -> 0x7d7187; that is why the phantom looks plausible.
+  first insn of phantom: 007d7020  5c                       pop esp
+== C2: 0x7d6f86 is the EnumSystemLocalesA callback
+  007d6f5c  b700                     mov bh, 0
+  007d6f5e  6a01                     push 1
+  007d6f60  68866f7d00               push 0x7d6f86
+  007d6f65  ff1510137e00             call dword ptr [0x7e1310]
+  [PASS] C2.1   0x7d6f60 = 68 866f7d00 (push 0x7d6f86) ; 0x7d6f65 = ff151013 7e00 (call [0x7e1310])
+  0x7e1310: pefile=('KERNEL32.dll', 'EnumSystemLocalesA', 119) manual=('EnumSystemLocalesA', 119, 4263712)
+  [PASS] C2.2   pefile: [0x7e1310] = EnumSystemLocalesA hint 119
+  [PASS] C2.3   manual RVA-口径 read of the IAT slot dword agrees
+  [PASS] C2.4   push 1 precedes the callback push (EnumSystemLocalesA(proc, dwFlags=1), stdcall)
+  [PASS] C2.5   whole-file occurrences of imm 0x007d6f86 = 1 at ['0x3d6f61']
+== C3: LCType polarity mapping (and ax,0xf005 / add 0x1002 ; and ax,0xf002 / add 0x1001)
+  0x7d6fa0: mov eax,[0xb78548]; neg eax; sbb eax,eax -> eax = 0 / 0xffffffff
+  0x7d6fa9 bytes 662505f0 ; 0x7d6fad bytes 0502100000
+  0x7d71fd/0x7d7201 bytes f7d81bc0 662502
+  branch1: src=0 -> 0x1002 ; src=0xffffffff -> 0x7
+  branch2: src=0 -> 0x1001 ; src=0xffffffff -> 0x3
+  [PASS] C3.1   and ax,0xf005 ; add eax,0x1002 at 0x7d6fa9/0x7d6fad
+  [PASS] C3.2   and ax,0xf002 ; add eax,0x1001 at 0x7d7201/0x7d7205
+  [PASS] C3.3   src=0xffffffff -> LCType 7 (branch1) / 3 (branch2)
+  [PASS] C3.4   src=0 -> 0x1002 (branch1) / 0x1001 (branch2)  <-- claim C3 wording implies 0 -> 7, so C3 is imprecise
+  [PASS] C3.5   the and is ax-only (high 16 bits of eax survive -> 0xffff00xx + addend wraps)
+== C4: four-way dispatch in 0x7d6d2a
+  call 007d6d37 -> 0x7d745b
+  call 007d6d78 -> 0x7d6ea7
+  call 007d6d9c -> 0x7d6ea7
+  call 007d6dc5 -> 0x7d6eff
+  call 007d6dcc -> 0x7d718a
+  call 007d6ddb -> 0x7d729d
+  call 007d6de2 -> 0x7d735a
+  call 007d6dfa -> 0x7d7374
+  call 007d6e0e -> dword ptr [0x7e1308]
+  call 007d6e24 -> dword ptr [0x7e1304]
+  call 007d6e65 -> dword ptr [0xb78564]
+  call 007d6e80 -> dword ptr [0xb78564]
+  call 007d6e94 -> 0x7d468c
+  [PASS] C4.1   both non-empty -> call 0x7d6eff
+  [PASS] C4.2   language only -> call 0x7d718a
+  [PASS] C4.3   territory only -> call 0x7d729d
+  [PASS] C4.4   both empty -> call 0x7d735a
+  [PASS] C4.5   language pointer stored to 0xb78554
+  [PASS] C4.6   territory = language + 0x40 (packed 2-string buffer), stored to 0xb78558
+  [PASS] C4.7   emptiness tested by a NUL byte compare, not by NULL only
+== C5: 0x7d735a
+  n=5 extent=[7d735a,7d7374)  bytes 0x7d735a = 66810d5c85b7000401
+  [PASS] C5.1   5 insns, extent [0x7d735a,0x7d7374)
+  [PASS] C5.2   or word [0xb7855c],0x104 = 66810d5c85b7000401
+  [PASS] C5.3   call dword [0x7e1314]
+  [PASS] C5.4   [0x7e1314] = GetUserDefaultLCID hint 369
+  [PASS] C5.5   eax -> 0xb78560 (0x7d7369) and -> 0xb78544 (0x7d736e)
+== C6: 0x7d7491 static table binary search + GetLocaleInfoA fallback
+  n=87 extent=[7d7491,7d7577) rets=[(8221916, '0x10', 'c21000')]
+  [PASS] C6.1   CFG = 87 insns
+  [PASS] C6.2   unique ret 0x7d74dc = c21000 (ret 0x10, 4 args)
+  [PASS] C6.3   0x7d7497 = 6a1a 33f6 (push 0x1a ; xor esi,esi -> edi=0x1a, esi=0)
+  [PASS] C6.4   0x7d74a9 imul ecx,0x2c (stride 0x2c)
+  [PASS] C6.5   0x7d74ac mov ecx,[ecx+0x87cc40] (base 0x87cc40)
+  [PASS] C6.6   record count 27 -> table end 0x87d0e4
+  dispatch insns:
+    007d7502  6bc02c                   imul eax, eax, 0x2c
+    007d7505  0564cc8700               add eax, 0x87cc64
+    007d750c  6bc02c                   imul eax, eax, 0x2c
+    007d750f  8b8054cc8700             mov eax, dword ptr [eax + 0x87cc54]
+    007d7517  6bc02c                   imul eax, eax, 0x2c
+    007d751a  8b804ccc8700             mov eax, dword ptr [eax + 0x87cc4c]
+    007d7522  6bc02c                   imul eax, eax, 0x2c
+    007d7525  055ccc8700               add eax, 0x87cc5c
+    007d752c  6bc02c                   imul eax, eax, 0x2c
+    007d752f  0558cc8700               add eax, 0x87cc58
+    007d7536  6bc02c                   imul eax, eax, 0x2c
+    007d7539  0550cc8700               add eax, 0x87cc50
+    007d7540  6bc02c                   imul eax, eax, 0x2c
+    007d7543  0544cc8700               add eax, 0x87cc44
+  targets seen: ['0x87cc44', '0x87cc4c', '0x87cc50', '0x87cc54', '0x87cc58', '0x87cc5c', '0x87cc64']
+  [PASS] C6.7   dispatch offset set = {0x87cc44,0x87cc4c,0x87cc50,0x87cc54,0x87cc58,0x87cc5c,0x87cc64} = LCType 1/+4, 3/+0x10, 7/+0x18, 0xb/+0x1c, 0x1001/+0xc, 0x1002/[+0x14], 0x1004/+0x24
+  [PASS] C6.7b  chain literal: 6 x dec(49) + 2 x sub 4 + 1 x sub 0xff6, fed by mov ecx,[ebp+0xc]
+  [PASS] C6.7b2 increments 1/2/4/4/0xff6/1/2 accumulate to exactly 1 3 7 b 1001 1002 1004
+  [PASS] C6.7c  the six je targets in address order
+    LCType 0x00001 -> blk 0x7d7540  imul eax, eax, 0x2c  add eax, 0x87cc44  OK
+    LCType 0x00003 -> blk 0x7d7536  imul eax, eax, 0x2c  add eax, 0x87cc50  OK
+    LCType 0x00007 -> blk 0x7d752c  imul eax, eax, 0x2c  add eax, 0x87cc58  OK
+    LCType 0x0000b -> blk 0x7d7522  imul eax, eax, 0x2c  add eax, 0x87cc5c  OK
+    LCType 0x01001 -> blk 0x7d7517  imul eax, eax, 0x2c  mov eax, dword ptr [eax + 0x87cc4c]  OK
+    LCType 0x01002 -> blk 0x7d750c  imul eax, eax, 0x2c  mov eax, dword ptr [eax + 0x87cc54]  OK
+    LCType 0x01004 -> blk 0x7d7502  imul eax, eax, 0x2c  add eax, 0x87cc64  OK
+  [PASS] C6.7d  LCType -> record-offset BINDING verified per branch (not just the offset set): 1->+4, 3->+0x10, 7->+0x18, 0xb->+0x1c, 0x1001->+0xc(deref), 0x1002->+0x14(deref), 0x1004->+0x24
+  [PASS] C6.7e  ONLY 0x1001/0x1002 dereference the field; the other five hand back the field ADDRESS
+  [PASS] C6.7f  any LCType not in that set falls through 0x7d7500 jne 0x7d74c8 -> GetLocaleInfoA
+  [PASS] C6.8   fallback 0x7d74c8 -> call [0x7e130c]
+  [PASS] C6.9   [0x7e130c] = GetLocaleInfoA hint 284
+  deref (field pointer read) sites: {'0x87cc4c': '0x7d751a', '0x87cc54': '0x7d750f'}
+  [PASS] C6.10  only LCType 0x1001 (+0xc) and 0x1002 (+0x14) are FIELD POINTERS read through memory; 1/3/7/0xb/0x1004 hand back an inline field ADDRESS (add eax,imm)
+  [PASS] C6.11  inline-address fields: +4=040a (LCType 1), +0x10=ESP (LCType 3), +0x24=1252 (LCType 0x1004)
+  [PASS] C6.12  fallback 0x7d74c8 is ALSO taken when the record field is NULL (0x7d754a) or dwSize<1 (0x7d7553)
+== C7: the 27 records at 0x87cc40
+  lcids=40a 40b 40c 40f 41d 42d 80a 80c c07 c09 c0a c0c 100a 100c 140a 140c 180a 1c09 1c0a 200a 240a 280a 2c0a 300a 340a 380a 3c0a
+  [PASS] C7.1   27 LCIDs match the claimed list in order
+  [PASS] C7.2   strictly increasing
+  rec#0 +4=b'040a' +8=0x0 +c=0x7f9db8 +10=b'ESP\x00' +14=0x7f9db0 +18=b'ESP\x00' +1c=b'850\x00' +24=b'1252'
+  [PASS] C7.3   +4 inline 4-byte lowercase hex string of the LCID in every record
+  [PASS] C7.4   +8 == 0 in every record
+  [PASS] C7.5   +0xc is a pointer to a language full-name string
+  [PASS] C7.6   +0x14 is a pointer to a country full-name string
+  [PASS] C7.7   +0x10 is an inline 3-letter language code
+  [PASS] C7.8   +0x1c is an inline OEM codepage string (850/437)
+  [PASS] C7.9   +0x24 is an inline ANSI codepage string (1252)
+== C8: 0x7d745b GetVersionExA probe
+  n=18 rets=[(8221836, 'c3'), (8221840, 'c3')]
+  007d745b  55                       push ebp
+  007d745c  8bec                     mov ebp, esp
+  007d745e  81ec94000000             sub esp, 0x94
+  007d7464  8d856cffffff             lea eax, [ebp - 0x94]
+  007d746a  c7856cffffff94000000     mov dword ptr [ebp - 0x94], 0x94
+  007d7474  50                       push eax
+  007d7475  ff1584117e00             call dword ptr [0x7e1184]
+  007d747b  85c0                     test eax, eax
+  007d747d  740e                     je 0x7d748d
+  007d747f  83bd7cffffff02           cmp dword ptr [ebp - 0x84], 2
+  007d7486  7505                     jne 0x7d748d
+  007d7488  6a01                     push 1
+  007d748a  58                       pop eax
+  007d748b  c9                       leave 
+  007d748c  c3                       ret 
+  007d748d  33c0                     xor eax, eax
+  007d748f  c9                       leave 
+  007d7490  c3                       ret 
+  [PASS] C8.1   18 insns
+  [PASS] C8.2   two rets 0x7d748c / 0x7d7490
+  [PASS] C8.3   0x7d7488 push 1 ; pop eax -> ret 1 on the NT path
+  [PASS] C8.4   0x7d748d xor eax,eax -> ret 0
+  [PASS] C8.5   0x7d746a dwOSVersionInfoSize = 0x94 at [ebp-0x94]
+  [PASS] C8.6   0x7d7475 call [0x7e1184]
+  [PASS] C8.7   [0x7e1184] = GetVersionExA hint 373
+  [PASS] C8.8   0x7d747f cmp dword [ebp-0x84],2 ([ebp-0x94+0x10] = dwPlatformId, VER_PLATFORM_WIN32_NT)
+  [PASS] C8.9   lazy init: call 0x7d745b; ok -> [0xb78564]=GetLocaleInfoA ; else -> [0xb78564]=0x7d7491
+  [PASS] C8.10  0x7d6d2d guards on [0xb78564] == 0 before the probe
+== C9: 0x7d7577 hex atoi
+  n=23 extent=[7d7577,7d75b0) rets=[(8222127, '')]
+  [PASS] C9.1   23 insns, unique ret 0x7d75af
+  [PASS] C9.2   0x7d75a0 add eax,0x0ffffffd (-3)
+  [PASS] C9.3   0x7d75a8 shl eax,4
+  [PASS] C9.4   0x7d75ab add eax,ecx
+  [PASS] C9.5   lowercase a-f: 0x7d758e add cl,0xd9
+  [PASS] C9.6   uppercase A-F: 0x7d759d add cl,0xf9
+  hexatoi: 040a->0x040a, 1252->0x1252, 3c0a->0x3c0a, 0c0a->0x0c0a, 3C0A->0x3c0a
+  [PASS] C9.7   040a -> 0x040a, 1252 -> 0x1252, 3c0a -> 0x3c0a
+  [PASS] C9.8   uppercase path agrees (A-F via +0xf9)
+== C10: 0x7d6cf0 256-bit bitmap strpbrk scanner
+  n=32 extent=[7d6cf0,7d6d2a) rets=[('0x7d6d29', 'c3')]
+  [PASS] C10.1  32 insns, extent [0x7d6cf0,0x7d6d2a)
+  [PASS] C10.2  8 x push eax clears the 32-byte (256-bit) bitmap
+  [PASS] C10.3  0x7d6d0b bts [esp],eax sets bits from edx=[ebp+0xc] (the charset)
+  [PASS] C10.4  0x7d6d1b bt [esp],eax tests esi=[ebp+8] (the scanned string)
+  [PASS] C10.5  0x7d6d21 lea eax,[esi-1] returns a pointer to the first hit
+  [PASS] C10.6  no-hit exits via 0x7d6d18 je -> add esp,0x20 with eax already 0
+  [PASS] C10.7  no absolute global reference in the body (not a list splitter)
+  [PASS] C10.8  no string/list-building instruction anywhere in the body
+  [PASS] C10.9  semantics: returns index/pointer of first char from the set
+== C11: 0x7cd790 same shape, returns an index
+  n=35 extent=[7cd790,7cd7ce) rets=[('0x7cd7cd', 'c3')]
+  007cd7b1  8b7508                   mov esi, dword ptr [ebp + 8]
+  007cd7b4  83c9ff                   or ecx, 0xffffffff
+  007cd7b7  90                       nop 
+  007cd7b8  41                       inc ecx
+  007cd7b9  8a06                     mov al, byte ptr [esi]
+  007cd7bb  0ac0                     or al, al
+  007cd7bd  7407                     je 0x7cd7c6
+  007cd7bf  46                       inc esi
+  007cd7c0  0fa30424                 bt dword ptr [esp], eax
+  007cd7c4  73f2                     jae 0x7cd7b8
+  007cd7c6  8bc1                     mov eax, ecx
+  007cd7c8  83c420                   add esp, 0x20
+  007cd7cb  5e                       pop esi
+  007cd7cc  c9                       leave 
+  007cd7cd  c3                       ret 
+  [PASS] C11.1  35 insns, extent [0x7cd790,0x7cd7ce)
+  [PASS] C11.2  unique ret 0x7cd7cd
+  [PASS] C11.3  0x7cd7b4 or ecx,-1 (index seed)
+  [PASS] C11.4  0x7cd7c6 mov eax,ecx
+  [PASS] C11.5  0x7cd7b8 inc ecx BEFORE loading the char -> on NUL, ecx = strlen
+  [PASS] C11.6  both the hit path and the NUL path converge on 0x7cd7c6 mov eax,ecx
+  [PASS] C11.7  no absolute global reference in the body
+  idx_scan("ab,cd", ",") = 2 ; idx_scan("abcd", ",") = 4
+  [PASS] C11.8  NO-HIT RETURNS strlen (=4), not -1  <-- C11 branch wrong here; -1 is only the pre-loop seed
+  [PASS] C11.9  hit returns the 0-based index
+== C12: 0x7d73da membership test over 0x87d0e4..0x87d0f8
+  n=13 extent=[7d73da,7d73f9) rets=[('0x7d73f5', 'c3'), ('0x7d73f8', 'c3')]
+  words = c0c c1a 1007 436 80c 42d 403 100c 810 81d
+  [PASS] C12.1  13 insns, extent [0x7d73da,0x7d73f9)
+  [PASS] C12.2  two rets 0x7d73f5 / 0x7d73f8
+  [PASS] C12.3  0x7d73e4 cmp cx,[eax] (word compare)
+  [PASS] C12.4  0x7d73e9/0x7d73ea two inc eax (word stride)
+  [PASS] C12.5  0x7d73eb cmp eax,0x87d0f8
+  [PASS] C12.6  0x7d73f0 jl back to 0x7d73df
+  [PASS] C12.7  the 10 words match the claim exactly
+  [PASS] C12.8  not ascending (so it is a plain linear scan, not a binary search)
+  [PASS] C12.9  hit -> eax=0 ; miss -> push 1/pop eax -> 1
+  [PASS] C12.10 hit returns 0, miss returns 1
+== C13: 0x7d7374 ACP/OCP -> numeric
+  n=44 extent=[7d7374,7d73da) rets=[('0x7d73d9', 'c3')]
+  [PASS] C13.1  44 insns, extent [0x7d7374,0x7d73da)
+  [PASS] C13.2  unique ret 0x7d73d9
+  [PASS] C13.3  push 0x7fa2d8 then push 0x7fa2d4 for the two strcmp probes
+  [PASS] C13.4  0x7fa2d8 = "ACP", 0x7fa2d4 = "OCP"
+  [PASS] C13.5  ACP path pushes 0x1004 (LCType) at 0x7d73b8
+  [PASS] C13.6  OCP path pushes 0xb (LCType) at 0x7d73ae
+  [PASS] C13.7  neither -> 0x7d73d1 call 0x7c9b72
+  [PASS] C13.8  0x7d738c call 0x7cda90 (strcmp)
+  -- 0x7c9b72 --
+  n=59 extent=[7c9b72,7c9bfd) rets=[('0x7c9bfc', 'c3')]
+  [PASS] C13.9  59 insns, unique ret 0x7c9bfc
+  [PASS] C13.10 two ctype gates cmp dword [0x87c79c],1 at 0x7c9b7a / 0x7c9bbe
+  [PASS] C13.11 both gates call 0x7d1311 when [0x87c79c] > 1
+  [PASS] C13.12 0x7c9b9e and eax,8 (blank bit) ; 0x7c9bdb and eax,4 (digit bit)
+  [PASS] C13.13 the '-' compare is at 0x7c9bac (83fe2d), the '+' compare at 0x7c9bb3 (83fe2b)
+  [PASS] C13.14 0x7c9bc1 is NOT an instruction start (it sits inside 0x7c9bbe 833d9cc7870001), so the claim address for the -/+ tests is off by 0x15
+  [PASS] C13.15 0x7c9be5 lea ebx,[esi+eax*2-0x30] accumulate
+  [PASS] C13.16 0x7c9bf6 neg eax
+== NEGATIVE CONTROLS
+  [PASS] N1     0x7d7020 is not an instruction start
+  [PASS] N2     0x7e1184 is NOT GetLocaleInfoA (it is GetVersionExA)
+  [PASS] N3     dword [0x87c590] = 0x87c59a is a .data pointer, not a heap address
+  [PASS] N4     global refs of 0x7d6cf0 and 0x7cd790 are both 0
+  [PASS] N5     0x87d0e4 is the tail word array (dword 0x0c1a0c0c = two words c0c|c1a), NOT a 28th record; the next dword 0x7f9ea8 is a .rdata string pointer, so the 27-record reading
+  [PASS] N6     0x7c9bc1 is not an instruction start
+  [PASS] N7     imm 0x7d718a never appears as a dword (only as an E8 rel32), imm 0x7d6f86 appears once
+  [PASS] N8     0x7e1314 is GetUserDefaultLCID, not GetLocaleInfoA
+  [PASS] N9     hex atoi is non-validating: 040g -> 0x437, zz -> 0x4ea
+  [PASS] N10    0x7d7491 ret is ret 0x10, not ret 4
+  [PASS] N11    the ACP literal is exactly at 0x7fa2d8, not 0x7fa2d0
+  [PASS] N12    the GetUserDefaultLCID slot and the GetLocaleInfoA slot hold different dwords
+  [PASS] N13    0x7d745b touches no global at all -> it is a pure probe, it does not cache into 0xb78564 itself
+  [PASS] N14    0x7d7491 has zero global refs -> it never touches 0xb78564 either; the caching lives only in 0x7d6d2a
+  [PASS] N15    the swallow is exactly 9 bytes: 0x7d7026 is a start, 0x7d7025 is not
+  [PASS] N16    hit/miss polarity is 0=hit, so a caller testing the result as a boolean gets the inverted meaning
+  [PASS] N17    neither 0x7d6cf0 nor 0x7cd790 mentions the ctype table 0x87c590/0x87c79c
+
+== SUMMARY: 136 assertions, 0 FAIL
+FINAL: ALL PASS

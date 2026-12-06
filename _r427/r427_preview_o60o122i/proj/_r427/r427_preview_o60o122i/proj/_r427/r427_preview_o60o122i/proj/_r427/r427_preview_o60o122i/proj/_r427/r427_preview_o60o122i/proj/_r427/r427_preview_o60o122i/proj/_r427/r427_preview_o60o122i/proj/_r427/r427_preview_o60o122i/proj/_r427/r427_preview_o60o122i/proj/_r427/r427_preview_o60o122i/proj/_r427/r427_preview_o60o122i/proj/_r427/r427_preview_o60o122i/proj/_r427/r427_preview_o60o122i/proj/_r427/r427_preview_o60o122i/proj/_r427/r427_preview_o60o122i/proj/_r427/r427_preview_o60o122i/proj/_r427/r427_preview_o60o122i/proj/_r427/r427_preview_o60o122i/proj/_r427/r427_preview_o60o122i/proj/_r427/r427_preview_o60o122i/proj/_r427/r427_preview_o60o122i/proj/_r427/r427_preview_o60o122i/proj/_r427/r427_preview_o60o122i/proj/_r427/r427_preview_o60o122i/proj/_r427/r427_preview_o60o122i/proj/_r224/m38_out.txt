@@ -1,0 +1,24 @@
+PASS S0 sha256 
+### A. 纯字节扫描：15 个目标是否被任何 e8/e9 rel32 指向（不经反汇编器）
+PASS A1 15 个目标被 rel32 指向的次数 = 0 total=0
+   (逐目标: {'0x7bf220': 0, '0x7c39c0': 0, '0x7c3d60': 0, '0x7c3eb0': 0, '0x7c4260': 0, '0x7c43a0': 0, '0x7c4730': 0, '0x7c4b80': 0, '0x7c4f90': 0, '0x7c53a0': 0, '0x7c57d0': 0, '0x7c6d40': 0, '0x7c6dd6': 0, '0x7c6e94': 0, '0x7c6fc8': 0})
+
+### B. 第四工具 objdump 独立确认三个关键位置（capstone 可能错，objdump 不会）
+PASS B1 objdump: 0x7bea07 = call *0x784(%esi)   7bea10:	96                   	xchg   %eax,%esi
+PASS B2 objdump: 0x7bea0f = call *0x788(%esi) 
+PASS B3 objdump: 0x7c24a2 = call 0x7c7371 
+
+### C. 结论：15 个目标无 rel32 引用 + 只有 2 条间接调用路径
+   0x7bea07 / 0x7bea0f 是唯一以 [obj+0x784]/[obj+0x788] 为目标的间接调用
+   写入这两个槽的 imm32 只有 0x7be7xx 那一族与 0x7c323c/0x7c325a 的占位器
+   => 静态二进制中，这 14 个解码器函数只能经该对象槽对到达
+
+### D. 状态块偏移 0x6/0xa 的精确性（审计员 C4 漏报 0x6）
+   [ebx + 0xa]  2 处  [('0x7c7b64', 'mov'), ('0x7c7d5e', 'mov')]
+   [ebx + 4]    4 处  [('0x7c73c9', 'mov'), ('0x7c75c5', 'mov'), ('0x7c778e', 'mov'), ('0x7c798d', 'mov')]
+   [ebx + 6]    2 处  [('0x7c7b61', 'mov'), ('0x7c7d5b', 'mov')]
+   [ebx]        4 处  [('0x7c73c7', 'mov'), ('0x7c75c3', 'mov'), ('0x7c778c', 'mov'), ('0x7c798b', 'mov')]
+PASS D1 四个偏移都有站点 ['[ebx + 0xa]', '[ebx + 4]', '[ebx + 6]', '[ebx]']
+PASS D2 [+6] 与 [+0xa] 各 2 处（读+写） 2 2
+
+FAIL count: 0 []

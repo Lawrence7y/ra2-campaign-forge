@@ -1,0 +1,597 @@
+R278-C-MIXLOAD evidence (exec/hy4)
+EXE=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe ImageBase=00400000
+SECTIONS=[('.text', 4198400, 4060045, 4096, 4063232), ('.rdata', 8261632, 196724, 4067328, 200704), ('.data', 8462336, 3570660, 4268032, 442368), ('.rsrc', 12034048, 98600, 4710400, 102400), ('.detour', 12136448, 10008, 4812800, 12288)]
+
+TSV lines=1392706
+=== OPENING ANSWER ===
+H1. 0x530000 is the scanner that REGISTERS ECACHE*.MIX/ELOCAL*.MIX MIX files
+     into the global DynamicVectorClass<MixFileClass*> at 0x884d90.
+Decisive addresses:
+  (i)   Ctor 0x5b3c20 opens/parses each MIX header via a FileStraw (vptr 0x7e4d90)
+        and virtual reads 0x633050/0x473c50/call [edx+8]; it then links the
+        MixFileClass into a global doubly-linked list rooted at 0xabeff0.
+  (ii)  RTTI: 0x7e1a44 = .?AV?$DynamicVectorClass@PAVMixFileClass@@@@;
+        0x884d90 holds that vptr; [0x884d94]=Items, [0x884da0]=ActiveCount.
+  (iii) 0x530000 contains NO CreateFileA/ReadFile/WriteFile call after insertion;
+        after inserting the pointer it just calls 0x5b43f0 (returns al=1) and
+        continues FindNextFileA. Nothing is written to a cache directory.
+H2 rejected: no extract/write-to-cache call anywhere in 0x530000; the ECACHE*.MIX
+  files are themselves MIX archives that get registered, not expanded.
+
+=== C1: 0x530000 full function (to ret) ===
+00530000  81ec40010000       sub      esp, 0x140
+00530006  8d442400           lea      eax, [esp]
+0053000a  53                 push     ebx
+0053000b  8b1d08127e00       mov      ebx, dword ptr [0x7e1208]
+00530011  55                 push     ebp
+00530012  56                 push     esi
+00530013  57                 push     edi
+00530014  50                 push     eax
+00530015  6820668200         push     0x826620
+0053001a  ffd3               call     ebx
+0053001c  8b2d0c127e00       mov      ebp, dword ptr [0x7e120c]
+00530022  8bf8               mov      edi, eax
+00530024  83ffff             cmp      edi, -1
+00530027  0f84a9000000       je       0x5300d6
+0053002d  f744241016010000   test     dword ptr [esp + 0x10], 0x116
+00530035  0f8584000000       jne      0x5300bf
+0053003b  6a28               push     0x28
+0053003d  e8d58d2900         call     0x7c8e17
+00530042  83c404             add      esp, 4
+00530045  85c0               test     eax, eax
+00530047  7476               je       0x5300bf
+00530049  8d4c243c           lea      ecx, [esp + 0x3c]
+0053004d  6880698800         push     0x886980
+00530052  51                 push     ecx
+00530053  8bc8               mov      ecx, eax
+00530055  e8c63b0800         call     0x5b3c20
+0053005a  8bf0               mov      esi, eax
+0053005c  85f6               test     esi, esi
+0053005e  745f               je       0x5300bf
+00530060  a1984d8800         mov      eax, dword ptr [0x884d98]
+00530065  8b0da04d8800       mov      ecx, dword ptr [0x884da0]
+0053006b  3bc8               cmp      ecx, eax
+0053006d  7c2f               jl       0x53009e
+0053006f  8a0d9d4d8800       mov      cl, byte ptr [0x884d9d]
+00530075  84c9               test     cl, cl
+00530077  7504               jne      0x53007d
+00530079  85c0               test     eax, eax
+0053007b  7539               jne      0x5300b6
+0053007d  8b0da44d8800       mov      ecx, dword ptr [0x884da4]
+00530083  85c9               test     ecx, ecx
+00530085  7e2f               jle      0x5300b6
+00530087  8b15904d8800       mov      edx, dword ptr [0x884d90]
+0053008d  03c8               add      ecx, eax
+0053008f  6a00               push     0
+00530091  51                 push     ecx
+00530092  b9904d8800         mov      ecx, 0x884d90
+00530097  ff5208             call     dword ptr [edx + 8]
+0053009a  84c0               test     al, al
+0053009c  7418               je       0x5300b6
+0053009e  8b0da04d8800       mov      ecx, dword ptr [0x884da0]
+005300a4  8bc1               mov      eax, ecx
+005300a6  41                 inc      ecx
+005300a7  890da04d8800       mov      dword ptr [0x884da0], ecx
+005300ad  8b0d944d8800       mov      ecx, dword ptr [0x884d94]
+005300b3  893481             mov      dword ptr [ecx + eax*4], esi
+005300b6  6a00               push     0
+005300b8  8bce               mov      ecx, esi
+005300ba  e831430800         call     0x5b43f0
+005300bf  8d542410           lea      edx, [esp + 0x10]
+005300c3  52                 push     edx
+005300c4  57                 push     edi
+005300c5  ffd5               call     ebp
+005300c7  85c0               test     eax, eax
+005300c9  0f855effffff       jne      0x53002d
+005300cf  57                 push     edi
+005300d0  ff1500137e00       call     dword ptr [0x7e1300]
+005300d6  8d442410           lea      eax, [esp + 0x10]
+005300da  50                 push     eax
+005300db  6814668200         push     0x826614
+005300e0  ffd3               call     ebx
+005300e2  8bf8               mov      edi, eax
+005300e4  83ffff             cmp      edi, -1
+005300e7  0f849c000000       je       0x530189
+005300ed  f744241016010000   test     dword ptr [esp + 0x10], 0x116
+005300f5  757b               jne      0x530172
+005300f7  6a28               push     0x28
+005300f9  e8198d2900         call     0x7c8e17
+005300fe  83c404             add      esp, 4
+00530101  85c0               test     eax, eax
+00530103  746d               je       0x530172
+00530105  8d4c243c           lea      ecx, [esp + 0x3c]
+00530109  6880698800         push     0x886980
+0053010e  51                 push     ecx
+0053010f  8bc8               mov      ecx, eax
+00530111  e80a3b0800         call     0x5b3c20
+00530116  8bf0               mov      esi, eax
+00530118  85f6               test     esi, esi
+0053011a  7456               je       0x530172
+0053011c  a1984d8800         mov      eax, dword ptr [0x884d98]
+00530121  8b0da04d8800       mov      ecx, dword ptr [0x884da0]
+00530127  3bc8               cmp      ecx, eax
+00530129  7c2f               jl       0x53015a
+0053012b  8a0d9d4d8800       mov      cl, byte ptr [0x884d9d]
+00530131  84c9               test     cl, cl
+00530133  7504               jne      0x530139
+00530135  85c0               test     eax, eax
+00530137  7539               jne      0x530172
+00530139  8b0da44d8800       mov      ecx, dword ptr [0x884da4]
+0053013f  85c9               test     ecx, ecx
+00530141  7e2f               jle      0x530172
+00530143  8b15904d8800       mov      edx, dword ptr [0x884d90]
+00530149  03c8               add      ecx, eax
+0053014b  6a00               push     0
+0053014d  51                 push     ecx
+0053014e  b9904d8800         mov      ecx, 0x884d90
+00530153  ff5208             call     dword ptr [edx + 8]
+00530156  84c0               test     al, al
+00530158  7418               je       0x530172
+0053015a  8b0da04d8800       mov      ecx, dword ptr [0x884da0]
+00530160  8bc1               mov      eax, ecx
+00530162  41                 inc      ecx
+00530163  890da04d8800       mov      dword ptr [0x884da0], ecx
+00530169  8b0d944d8800       mov      ecx, dword ptr [0x884d94]
+0053016f  893481             mov      dword ptr [ecx + eax*4], esi
+00530172  8d542410           lea      edx, [esp + 0x10]
+00530176  52                 push     edx
+00530177  57                 push     edi
+00530178  ffd5               call     ebp
+0053017a  85c0               test     eax, eax
+0053017c  0f856bffffff       jne      0x5300ed
+00530182  57                 push     edi
+00530183  ff1500137e00       call     dword ptr [0x7e1300]
+00530189  5f                 pop      edi
+0053018a  5e                 pop      esi
+0053018b  5d                 pop      ebp
+0053018c  b001               mov      al, 1
+0053018e  5b                 pop      ebx
+0053018f  81c440010000       add      esp, 0x140
+00530195  c3                 ret      
+insn_count=129, ret at 00530195
+Basic blocks:
+  530000-530027 : prologue + FindFirstFileA(ECACHE*.MIX) via IAT [0x7e1208]; hFile in edi
+  53002d-530035 : attribute filter: test [WIN32_FIND_DATA.dwFileAttributes+0x10],0x116 ; reject dir/device
+  53003b-53005a : allocate 0x28 bytes via 0x7c8e17 ; construct MixFileClass 0x5b3c20(this=eax, path=0x886980)
+  530060-53009c : capacity check + Resize: call [edx+8] where edx=[0x884d90] (vtable slot2 = 0x40d720)
+  53009e-5300b3 : append: Items[ActiveCount++] = new MixFileClass pointer
+  5300b6-5300d6 : call 0x5b43f0 (dummy dtor, al=1); FindNextFileA via [0x7e120c]; loop or FindClose [0x7e1300]
+  5300d6-530172 : second identical loop for ELOCAL*.MIX at 0x826614
+  530172-530195 : FindNextFileA/FindClose; epilogue returns al=1
+Pattern strings (measured bytes):
+  00826620 = 'ECACHE*.MIX' ; bytes=4543414348452a2e4d495800204c4f43
+  00826614 = 'ELOCAL*.MIX' ; bytes=454c4f43414c2a2e4d49580045434143
+IAT slots (from pefile import table, verified against call sites):
+  FindFirstFileA  = 0x7e1208  (call ebx at 53001a/5300e0)
+  FindNextFileA   = 0x7e120c  (call ebp at 5300c5/530178)
+  FindClose       = 0x7e1300  (call dword at 5300d0/530183)
+Attribute filter 0x116 sites: 53002d (ECACHE loop), 5300ed (ELOCAL loop)
+  test dword ptr [esp+0x10],0x116  -> reject FILE_ATTRIBUTE_DIRECTORY(0x10),
+  HIDDEN(0x2), SYSTEM(0x4), TEMPORARY(0x100), and 0x100 reserved bit.
+Target operand reads of 0x884d90 in C1: 530087, 530143, 530249 (all mov edx,[0x884d90]).
+
+=== C2: 0x884d90 global object layout ===
+Init block 0x40d340 (positive anchor):
+  0040d340  33c0               xor      eax, eax
+  0040d342  6880d34000         push     0x40d380
+  0040d347  a3944d8800         mov      dword ptr [0x884d94], eax
+  0040d34c  a3984d8800         mov      dword ptr [0x884d98], eax
+  0040d351  c6059c4d880001     mov      byte ptr [0x884d9c], 1
+  0040d358  a29d4d8800         mov      byte ptr [0x884d9d], al
+  0040d35d  c705904d8800441a7e00 mov      dword ptr [0x884d90], 0x7e1a44
+  0040d367  c705a44d88000a000000 mov      dword ptr [0x884da4], 0xa
+  0040d371  a3a04d8800         mov      dword ptr [0x884da0], eax
+  0040d376  e80fc43b00         call     0x7c978a
+  0040d37b  59                 pop      ecx
+  0040d37c  c3                 ret      
+atexit 0x40d380:
+  0040d380  a1944d8800         mov      eax, dword ptr [0x884d94]
+  0040d385  53                 push     ebx
+  0040d386  33db               xor      ebx, ebx
+  0040d388  c705904d8800641a7e00 mov      dword ptr [0x884d90], 0x7e1a64
+  0040d392  3bc3               cmp      eax, ebx
+  0040d394  7417               je       0x40d3ad
+  0040d396  381d9d4d8800       cmp      byte ptr [0x884d9d], bl
+  0040d39c  740f               je       0x40d3ad
+  0040d39e  50                 push     eax
+  0040d39f  e899b73b00         call     0x7c8b3d
+  0040d3a4  83c404             add      esp, 4
+  0040d3a7  891d944d8800       mov      dword ptr [0x884d94], ebx
+  0040d3ad  881d9d4d8800       mov      byte ptr [0x884d9d], bl
+  0040d3b3  891d984d8800       mov      dword ptr [0x884d98], ebx
+  0040d3b9  5b                 pop      ebx
+  0040d3ba  c3                 ret      
+RTTI of the two vtables:
+  vt=007e1a44 cp=007faba0 sig=00000000 off=0 cd=0 pTD=00816ea8 name='.?AV?$DynamicVectorClass@PAVMixFileClass@@@@' pCHD=007fab90
+  vt=007e1a64 cp=007fabd0 sig=00000000 off=0 cd=0 pTD=00816e78 name='.?AV?$VectorClass@PAVMixFileClass@@@@' pCHD=007fabc0
+Object total size = 0x18 bytes (fields +0x00..+0x14 inclusive, next object at +0x18).
+Field layout of 0x884d90 (DynamicVectorClass<MixFileClass*>):
+  +0x00 0x884d90 vptr          = 0x7e1a44 (init), 0x7e1a64 at atexit (base VectorClass)
+  +0x04 0x884d94 Items         = pointer to MixFileClass* array (alloc via 0x7c8e17)
+  +0x08 0x884d98 Capacity      = current allocated slot count
+  +0x0c 0x884d9c IsInitialized = byte, init 1 (set in 0x40d351)
+  +0x0d 0x884d9d IsAllocated   = byte, init 0 (set in 0x40d358, cleared at 0x40d3ad)
+  +0x10 0x884da0 ActiveCount   = number of valid Items entries (appended at 5300a7)
+  +0x14 0x884da4 GrowthStep    = 0xa (10), used as capacity increment at 53008d
+Evidence: 0x40d720 (slot2 Resize) writes [esi+4]=Items, [esi+8]=Capacity,
+  [esi+0xc]=IsInitialized, [esi+0xd]=IsAllocated, clamps [esi+0x10].
+0x884da8 comparison (0x40d440 init): same RTTI 0x7e1a44 -> 0x7e1a64,
+  same field offsets (+4=0x884dac Items, +8=0x884db0 Capacity,
+  +0xc=0x884db4 IsInitialized, +0xd=0x884db5 IsAllocated,
+  +0x10=0x884db8 ActiveCount, +0x14=0x884dbc GrowthStep).
+Conclusion: 0x884da8 IS a second DynamicVectorClass<MixFileClass*> of the same type.
+
+=== C3: full-file target-operand R/W census ===
+  0x884d90  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=3 W=2
+     R 530087 mov edx, dword ptr [0x884d90]
+     R 530143 mov edx, dword ptr [0x884d90]
+     R 530249 mov edx, dword ptr [0x884d90]
+     W 40d35d mov dword ptr [0x884d90], 0x7e1a44
+     W 40d388 mov dword ptr [0x884d90], 0x7e1a64
+  0x884da8  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=2 W=2
+     R 5308a3 mov edx, dword ptr [0x884da8]
+     R 5309e2 mov edx, dword ptr [0x884da8]
+     W 40d45d mov dword ptr [0x884da8], 0x7e1a44
+     W 40d488 mov dword ptr [0x884da8], 0x7e1a64
+  0x884e14  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=2 W=2
+     R 53053f mov ecx, dword ptr [0x884e14]
+     R 6be607 mov ecx, dword ptr [0x884e14]
+     W 530575 mov dword ptr [0x884e14], eax
+     W 6be617 mov dword ptr [0x884e14], ebx
+  0x884e18  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=2 W=2
+     R 5304ff mov ecx, dword ptr [0x884e18]
+     R 6be61d mov ecx, dword ptr [0x884e18]
+     W 530535 mov dword ptr [0x884e18], eax
+     W 6be62d mov dword ptr [0x884e18], ebx
+  0x884e24  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=2 W=3
+     R 5305bb mov ecx, dword ptr [0x884e24]
+     R 6be65f mov ecx, dword ptr [0x884e24]
+     W 5305ea mov dword ptr [0x884e24], eax
+     W 5305f1 mov dword ptr [0x884e24], ebp
+     W 6be66f mov dword ptr [0x884e24], ebx
+  0x884e28  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=2 W=3
+     R 53057f mov ecx, dword ptr [0x884e28]
+     R 6be675 mov ecx, dword ptr [0x884e28]
+     W 5305ae mov dword ptr [0x884e28], eax
+     W 5305b5 mov dword ptr [0x884e28], ebp
+     W 6be685 mov dword ptr [0x884e28], ebx
+  0x884e38  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=3 W=3
+     R 5304e6 mov eax, dword ptr [0x884e38]
+     R 531680 mov ecx, dword ptr [0x884e38]
+     R 6be771 mov ecx, dword ptr [0x884e38]
+     W 5304cf mov dword ptr [0x884e38], eax
+     W 5304d6 mov dword ptr [0x884e38], ebp
+     W 6be781 mov dword ptr [0x884e38], ebx
+  0x884e3c  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=3 W=3
+     R 530667 mov eax, dword ptr [0x884e3c]
+     R 5316a5 mov ecx, dword ptr [0x884e3c]
+     R 6be75b mov ecx, dword ptr [0x884e3c]
+     W 530650 mov dword ptr [0x884e3c], eax
+     W 530657 mov dword ptr [0x884e3c], ebp
+     W 6be76b mov dword ptr [0x884e3c], ebx
+  0x884e40  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=3 W=3
+     R 5306f0 mov eax, dword ptr [0x884e40]
+     R 5316c1 mov ecx, dword ptr [0x884e40]
+     R 6be79d mov ecx, dword ptr [0x884e40]
+     W 5306d9 mov dword ptr [0x884e40], eax
+     W 5306e0 mov dword ptr [0x884e40], ebp
+     W 6be7ad mov dword ptr [0x884e40], ebx
+  0x884e48  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=1 W=3
+     R 6be81e mov ecx, dword ptr [0x884e48]
+     W 53032d mov dword ptr [0x884e48], eax
+     W 530375 mov dword ptr [0x884e48], ebp
+     W 6be82e mov dword ptr [0x884e48], ebx
+  0x884df8  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=1 W=3
+     R 6be9bd mov ecx, dword ptr [0x884df8]
+     W 5302b1 mov dword ptr [0x884df8], eax
+     W 5302de mov dword ptr [0x884df8], ebp
+     W 6be9cd mov dword ptr [0x884df8], ebx
+  0x884dfc  sec=.data  BSS (NOT_STATICALLY_READABLE)  R=1 W=3
+     R 6be9a7 mov ecx, dword ptr [0x884dfc]
+     W 5302d7 mov dword ptr [0x884dfc], eax
+     W 5302ef mov dword ptr [0x884dfc], ebp
+     W 6be9b7 mov dword ptr [0x884dfc], ebx
+Note: 0x884d90 reads are 3 (530087/530143/530249); writes are 2 (40d35d/40d388).
+The card-listed 0x884eXX globals are per-module MixFileClass* singletons written by
+  0x5302xx-0x5307xx loaders and read/freed by the 0x6be6xx/0x6be9xx cleanup cluster.
+
+=== C4: element class ctor 0x5b3c20 (stack frame 0x1dc) ===
+005b3c20  81ecdc010000       sub      esp, 0x1dc
+005b3c26  53                 push     ebx
+005b3c27  56                 push     esi
+005b3c28  8bf1               mov      esi, ecx
+005b3c2a  33db               xor      ebx, ebx
+005b3c2c  57                 push     edi
+005b3c2d  8d4c2430           lea      ecx, [esp + 0x30]
+005b3c31  895e04             mov      dword ptr [esi + 4], ebx
+005b3c34  895e08             mov      dword ptr [esi + 8], ebx
+005b3c37  895e0c             mov      dword ptr [esi + 0xc], ebx
+005b3c3a  885e10             mov      byte ptr [esi + 0x10], bl
+005b3c3d  885e11             mov      byte ptr [esi + 0x11], bl
+005b3c40  885e12             mov      byte ptr [esi + 0x12], bl
+005b3c43  895e14             mov      dword ptr [esi + 0x14], ebx
+005b3c46  895e18             mov      dword ptr [esi + 0x18], ebx
+005b3c49  895e1c             mov      dword ptr [esi + 0x1c], ebx
+005b3c4c  895e20             mov      dword ptr [esi + 0x20], ebx
+005b3c4f  895e24             mov      dword ptr [esi + 0x24], ebx
+005b3c52  c70650df7e00       mov      dword ptr [esi], 0x7edf50
+005b3c58  a1d0c18100         mov      eax, dword ptr [0x81c1d0]
+005b3c5d  c7442430304c7e00   mov      dword ptr [esp + 0x30], 0x7e4c30
+005b3c65  50                 push     eax
+005b3c66  ff15304c7e00       call     dword ptr [0x7e4c30]
+005b3c6c  84c0               test     al, al
+005b3c6e  750f               jne      0x5b3c7f
+005b3c70  e8ebaf1000         call     0x6bec60
+005b3c75  b901000000         mov      ecx, 1
+005b3c7a  e8d1af1000         call     0x6bec50
+005b3c7f  8b8c24ec010000     mov      ecx, dword ptr [esp + 0x1ec]
+005b3c86  51                 push     ecx
+005b3c87  8d4c243c           lea      ecx, [esp + 0x3c]
+005b3c8b  e860fdebff         call     0x4739f0
+005b3c90  8b542450           mov      edx, dword ptr [esp + 0x50]
+005b3c94  52                 push     edx
+005b3c95  e86e172200         call     0x7d5408
+005b3c9a  83c404             add      esp, 4
+005b3c9d  89460c             mov      dword ptr [esi + 0xc], eax
+005b3ca0  8d442438           lea      eax, [esp + 0x38]
+005b3ca4  8d8c24a4000000     lea      ecx, [esp + 0xa4]
+005b3cab  68b0e7a800         push     0xa8e7b0
+005b3cb0  6a01               push     1
+005b3cb2  895c2420           mov      dword ptr [esp + 0x20], ebx
+005b3cb6  895c2424           mov      dword ptr [esp + 0x24], ebx
+005b3cba  89442428           mov      dword ptr [esp + 0x28], eax
+005b3cbe  885c242c           mov      byte ptr [esp + 0x2c], bl
+005b3cc2  c744241c904d7e00   mov      dword ptr [esp + 0x1c], 0x7e4d90
+005b3cca  e881f30700         call     0x633050
+005b3ccf  53                 push     ebx
+005b3cd0  8d4c243c           lea      ecx, [esp + 0x3c]
+005b3cd4  8d7c2418           lea      edi, [esp + 0x18]
+005b3cd8  e873ffebff         call     0x473c50
+005b3cdd  84c0               test     al, al
+005b3cdf  0f84b5000000       je       0x5b3d9a
+005b3ce5  8b542414           mov      edx, dword ptr [esp + 0x14]
+005b3ce9  8d4c2428           lea      ecx, [esp + 0x28]
+005b3ced  6a04               push     4
+005b3cef  51                 push     ecx
+005b3cf0  8d4c241c           lea      ecx, [esp + 0x1c]
+005b3cf4  ff5208             call     dword ptr [edx + 8]
+005b3cf7  66395c2428         cmp      word ptr [esp + 0x28], bx
+005b3cfc  7551               jne      0x5b3d4f
+005b3cfe  8b44242a           mov      eax, dword ptr [esp + 0x2a]
+005b3d02  8ac8               mov      cl, al
+005b3d04  d1e8               shr      eax, 1
+005b3d06  80e101             and      cl, 1
+005b3d09  2401               and      al, 1
+005b3d0b  884e10             mov      byte ptr [esi + 0x10], cl
+005b3d0e  884611             mov      byte ptr [esi + 0x11], al
+005b3d11  742c               je       0x5b3d3f
+005b3d13  8b9424f0010000     mov      edx, dword ptr [esp + 0x1f0]
+005b3d1a  8d8c24a4000000     lea      ecx, [esp + 0xa4]
+005b3d21  52                 push     edx
+005b3d22  e8e9f30700         call     0x633110
+005b3d27  8d442414           lea      eax, [esp + 0x14]
+005b3d2b  8d8c24a4000000     lea      ecx, [esp + 0xa4]
+005b3d32  50                 push     eax
+005b3d33  e888f30700         call     0x6330c0
+005b3d38  8dbc24a4000000     lea      edi, [esp + 0xa4]
+005b3d3f  8b17               mov      edx, dword ptr [edi]
+005b3d41  8d44240c           lea      eax, [esp + 0xc]
+005b3d45  6a06               push     6
+005b3d47  50                 push     eax
+005b3d48  8bcf               mov      ecx, edi
+005b3d4a  ff5208             call     dword ptr [edx + 8]
+005b3d4d  eb26               jmp      0x5b3d75
+005b3d4f  8d4c2428           lea      ecx, [esp + 0x28]
+005b3d53  6a04               push     4
+005b3d55  8d542410           lea      edx, [esp + 0x10]
+005b3d59  51                 push     ecx
+005b3d5a  52                 push     edx
+005b3d5b  e830632100         call     0x7ca090
+005b3d60  8b542420           mov      edx, dword ptr [esp + 0x20]
+005b3d64  83c40c             add      esp, 0xc
+005b3d67  8d442410           lea      eax, [esp + 0x10]
+005b3d6b  8d4c2414           lea      ecx, [esp + 0x14]
+005b3d6f  6a02               push     2
+005b3d71  50                 push     eax
+005b3d72  ff5208             call     dword ptr [edx + 8]
+005b3d75  0fbf44240c         movsx    eax, word ptr [esp + 0xc]
+005b3d7a  8b4c240e           mov      ecx, dword ptr [esp + 0xe]
+005b3d7e  894614             mov      dword ptr [esi + 0x14], eax
+005b3d81  8d1440             lea      edx, [eax + eax*2]
+005b3d84  894e18             mov      dword ptr [esi + 0x18], ecx
+005b3d87  c1e202             shl      edx, 2
+005b3d8a  52                 push     edx
+005b3d8b  e887502100         call     0x7c8e17
+005b3d90  83c404             add      esp, 4
+005b3d93  3bc3               cmp      eax, ebx
+005b3d95  894620             mov      dword ptr [esi + 0x20], eax
+005b3d98  751f               jne      0x5b3db9
+005b3d9a  8b8c24c4000000     mov      ecx, dword ptr [esp + 0xc4]
+005b3da1  c78424b800000040df7e00 mov      dword ptr [esp + 0xb8], 0x7edf40
+005b3dac  3bcb               cmp      ecx, ebx
+005b3dae  7479               je       0x5b3e29
+005b3db0  6a01               push     1
+005b3db2  e859080000         call     0x5b4610
+005b3db7  eb70               jmp      0x5b3e29
+005b3db9  8b4e14             mov      ecx, dword ptr [esi + 0x14]
+005b3dbc  8b17               mov      edx, dword ptr [edi]
+005b3dbe  8d0c49             lea      ecx, [ecx + ecx*2]
+005b3dc1  c1e102             shl      ecx, 2
+005b3dc4  51                 push     ecx
+005b3dc5  50                 push     eax
+005b3dc6  8bcf               mov      ecx, edi
+005b3dc8  ff5208             call     dword ptr [edx + 8]
+005b3dcb  6a01               push     1
+005b3dcd  53                 push     ebx
+005b3dce  8d4c2440           lea      ecx, [esp + 0x40]
+005b3dd2  e8c9fdebff         call     0x473ba0
+005b3dd7  8b542444           mov      edx, dword ptr [esp + 0x44]
+005b3ddb  8bce               mov      ecx, esi
+005b3ddd  03c2               add      eax, edx
+005b3ddf  89461c             mov      dword ptr [esi + 0x1c], eax
+005b3de2  8b3df0efab00       mov      edi, dword ptr [0xabeff0]
+005b3de8  e8a3070000         call     0x5b4590
+005b3ded  8b5704             mov      edx, dword ptr [edi + 4]
+005b3df0  897e08             mov      dword ptr [esi + 8], edi
+005b3df3  895604             mov      dword ptr [esi + 4], edx
+005b3df6  8b4704             mov      eax, dword ptr [edi + 4]
+005b3df9  3bc3               cmp      eax, ebx
+005b3dfb  7403               je       0x5b3e00
+005b3dfd  897008             mov      dword ptr [eax + 8], esi
+005b3e00  897704             mov      dword ptr [edi + 4], esi
+005b3e03  8b8c24c4000000     mov      ecx, dword ptr [esp + 0xc4]
+005b3e0a  3bcb               cmp      ecx, ebx
+005b3e0c  c78424b800000040df7e00 mov      dword ptr [esp + 0xb8], 0x7edf40
+005b3e17  8bf9               mov      edi, ecx
+005b3e19  740e               je       0x5b3e29
+005b3e1b  e8a041e8ff         call     0x437fc0
+005b3e20  57                 push     edi
+005b3e21  e8174d2100         call     0x7c8b3d
+005b3e26  83c404             add      esp, 4
+005b3e29  8d8c24b8000000     lea      ecx, [esp + 0xb8]
+005b3e30  899c24c4000000     mov      dword ptr [esp + 0xc4], ebx
+005b3e37  e8145a1100         call     0x6c9850
+005b3e3c  8d8c24a4000000     lea      ecx, [esp + 0xa4]
+005b3e43  e8085a1100         call     0x6c9850
+005b3e48  8d4c2414           lea      ecx, [esp + 0x14]
+005b3e4c  e83f672000         call     0x7ba590
+005b3e51  8d8c2490000000     lea      ecx, [esp + 0x90]
+005b3e58  c7442438b0167e00   mov      dword ptr [esp + 0x38], 0x7e16b0
+005b3e60  899c249c000000     mov      dword ptr [esp + 0x9c], ebx
+005b3e67  e8e46fe8ff         call     0x43ae50
+005b3e6c  8d4c2438           lea      ecx, [esp + 0x38]
+005b3e70  c744243868167e00   mov      dword ptr [esp + 0x38], 0x7e1668
+005b3e78  e803dde7ff         call     0x431b80
+005b3e7d  8bc6               mov      eax, esi
+005b3e7f  5f                 pop      edi
+005b3e80  5e                 pop      esi
+005b3e81  5b                 pop      ebx
+005b3e82  81c4dc010000       add      esp, 0x1dc
+005b3e88  c20800             ret      8
+insn_count=172, ret 8 at 005b3e88
+[this+K] writes (esi=this):
+  5b3c31 [this+4]=0   5b3c34 [this+8]=0   5b3c37 [this+0xc]=0
+  5b3c3a [this+0x10]=0(byte)  5b3c3d [this+0x11]=0  5b3c40 [this+0x12]=0
+  5b3c43 [this+0x14]=0  5b3c46 [this+0x18]=0  5b3c49 [this+0x1c]=0
+  5b3c4c [this+0x20]=0  5b3c4f [this+0x24]=0
+  5b3c52 [this]=0x7edf50  (MixFileClass vptr)
+  5b3c9d [this+0xc]=eax = return of call 0x7d5408
+  5b3d0b [this+0x10]=cl, 5b3d0e [this+0x11]=al (flags parsed from MIX header)
+  5b3d7e [this+0x14]=eax (word from header), 5b3d84 [this+0x18]=ecx (dword from header)
+  5b3d95 [this+0x20]=eax = allocation of (count*3)*4 bytes for entry table
+  5b3ddf [this+0x1c]=eax = data pointer into entry table (NOT 0x7e4d90)
+  5b3df0 [this+8]=edi, 5b3df3 [this+4]=edx (doubly-linked list links)
+CORRECTION to card anchor: 0x7e4d90 is written at 5b3cc2 to a STACK local
+  [esp+0x1c] as the FileStraw vptr for a temporary straw; it is NOT [this+0x1c].
+RTTI of element vtables:
+  vt=007edf50 cp=00805de0 name='.?AVMixFileClass@@' pCHD=00805dd0
+  vt=007e4d90 cp=007fcd30 name='.?AVFileStraw@@' pCHD=007fcd20
+0x7d5408 body (20 insns):
+  007d5408  56                 push     esi
+  007d5409  8b742408           mov      esi, dword ptr [esp + 8]
+  007d540d  85f6               test     esi, esi
+  007d540f  741e               je       0x7d542f
+  007d5411  56                 push     esi
+  007d5412  e889c1ffff         call     0x7d15a0
+  007d5417  40                 inc      eax
+  007d5418  50                 push     eax
+  007d5419  e81240ffff         call     0x7c9430
+  007d541e  59                 pop      ecx
+  007d541f  85c0               test     eax, eax
+  007d5421  59                 pop      ecx
+  007d5422  740b               je       0x7d542f
+  007d5424  56                 push     esi
+  007d5425  50                 push     eax
+  007d5426  e8c5f7ffff         call     0x7d4bf0
+  007d542b  59                 pop      ecx
+  007d542c  59                 pop      ecx
+  007d542d  5e                 pop      esi
+  007d542e  c3                 ret      
+  0x7d5408 calls: 0x7d15a0 (strlen), 0x7c9430 (operator new),
+  0x7d4bf0 (custom strcpy). NO CreateFileA/ReadFile/WriteFile.
+DECISION: 0x7d5408 is a strdup-like string duplicator, NOT a MIX header parser.
+  The actual MIX header parsing is done later in 0x5b3c20 via:
+    0x4739f0 (construct file object from path), 0x633050 (build FileStraw),
+    0x473c50 (check straw state), and virtual call [edx+8] (read header bytes).
+  It reads 4-byte magic/flags, 6-byte sub-structure, then allocates the table.
+
+=== C5: consumers of 0x884d90 ===
+All indirect virtual call sites based on 0x884d90 (mov edx,[0x884d90] ; call [edx+K]):
+  site 530097 : mov edx,[0x884d90] at 530087 ; call [edx+8]
+  site 530153 : mov edx,[0x884d90] at 530143 ; call [edx+8]
+  site 530258 : mov edx,[0x884d90] at 530249 ; call [edx+8]
+Distinct K values: [8]
+Vtable 0x7e1a44 slot map (slot i = [0x7e1a44 + 4*i]):
+  slot0  (+0x00) = 0040d850
+  slot1  (+0x04) = 0040d5a0
+  slot2  (+0x08) = 0040d720
+  slot3  (+0x0c) = 0040d540
+  slot4  (+0x10) = 0040d7d0
+  slot5  (+0x14) = 0040d570
+  slot6  (+0x18) = 0040d590
+  slot7  (+0x1c) = 007fabd0
+  slot8  (+0x20) = 0040d800
+  slot9  (+0x24) = 0040d5a0
+  slot10 (+0x28) = 0040d5e0
+call [edx+8] => slot2 = 0x40d720. Semantics of 0x40d720:
+  VectorClass<MixFileClass*>::Resize(newCapacity, buffer=0):
+  allocates new Items array of newCapacity*4 bytes via 0x7c8e17, copies old
+  entries, frees old array if IsAllocated, writes Items/Capacity/flags,
+  clamps ActiveCount to Capacity, returns al=1 on success.
+No consumer performs a name lookup on 0x884d90 within the scanned TSV:
+  the only virtual calls are vector Resize at 530097/530153/530258.
+  Element-level name lookup is via MixFileClass virtuals through the global
+  linked list at 0xabeff0 (set up by 0x5b3c20/0x5b4590), not through the vector.
+This is consistent with H1: the vector is an ownership/index container, not a
+  pending work queue that is drained by an extractor.
+
+=== C6: MIX-name functions and globals ===
+  0x826620 ('ECACHE*.MIX') refs=1 sites=[('530015', 'push')]
+  0x826614 ('ELOCAL*.MIX') refs=1 sites=[('5300db', 'push')]
+  0x82668c ('EXPANDMD%02d.MIX') refs=1 sites=[('5301c4', 'push')]
+  0x82665c ('CACHEMD.MIX') refs=2 sites=[('53031f', 'push'), ('530336', 'mov')]
+  0x82667c ('RA2MD.MIX') refs=1 sites=[('5302a3', 'push')]
+  0x826674 ('RA2.MIX') refs=1 sites=[('5302cb', 'push')]
+  0x826668 (' CACHE.MIX') refs=3 sites=[('530302', 'push'), ('530344', 'push'), ('5303b0', 'push')]
+  0x82682c (' CONQMD.MIX') refs=1 sites=[('5304dc', 'push')]
+  0x826838 ('CONQMD.MIX') refs=2 sites=[('53046a', 'push'), ('5304c3', 'push')]
+Function boundaries in 0x530000..0x530b00 (ret addresses from TSV):
+  530195 (0x530000), 5302ed (0x5301a0), 5302fd, 530383, 530393,
+  53041b, 53042b, 530453, 5304fe (0x5304a0), 53067f, 530708, 530791.
+0x530000 (530000-530195): ECACHE*.MIX + ELOCAL*.MIX scanner, inserts
+  MixFileClass* into 0x884d90 vector. One-sentence: register cache MIX files.
+0x5301a0 (5301a0-5302ed): loops EXPANDMD00.MIX..EXPANDMD99.MIX via
+  0x82668c format; for each existing file constructs MixFileClass and appends
+  to 0x884d90; then constructs RA2MD.MIX (0x82667c) -> 0x884df8 and
+  RA2.MIX (0x826674) -> 0x884dfc. Also references CACHEMD.MIX (0x82665c)
+  and " CACHE.MIX" (0x826668) via 0x4a4ac0. One-sentence: register
+  expansion MIX files and the two base RA2 MIX files.
+0x5302xx-0x5304xx helpers: write singleton MixFileClass* pointers to
+  0x884e48 (CACHEMD.MIX path), 0x884e38/0x884e3c/0x884e40 (other MIX names),
+  0x884e14/0x884e18/0x884e24/0x884e28 (paired globals).
+0x5304a0 (5304a0-5304fe): constructs MixFileClass for CONQMD.MIX (0x826838)
+  -> 0x884e38, then calls 0x4a4ac0 with " CONQMD.MIX" (0x82682c).
+Answer to "ECACHE/EXPAND/CACHE consumed by whom, written to which global":
+  ECACHE  : 0x530000 ECACHE*.MIX -> appended to vector 0x884d90
+  ELOCAL  : 0x530000 ELOCAL*.MIX -> appended to vector 0x884d90
+  EXPAND  : 0x5301a0 EXPANDMD%02d.MIX -> appended to vector 0x884d90
+  CACHE   : 0x5301a0 CACHEMD.MIX / " CACHE.MIX" -> singleton 0x884e48
+  RA2MD/RA2 : 0x5301a0 -> singletons 0x884df8 / 0x884dfc
+  CONQMD  : 0x5304a0 -> singleton 0x884e38
+
+=== SELFTEST / CONTROLS ===
+SELFTEST-OK  POSCTL1 TSV line count | lines=1392706
+SELFTEST-OK  POSCTL2 ECACHE wildcard bytes | 
+SELFTEST-OK  POSCTL3 ELOCAL wildcard bytes | 
+SELFTEST-OK  POSCTL4 RTTI 7e1a44 is DynamicVectorClass<MixFileClass*> | .?AV?$DynamicVectorClass@PAVMixFileClass@@@@
+SELFTEST-OK  POSCTL5 RTTI 7edf50 is MixFileClass | 
+SELFTEST-OK  POSCTL6 RTTI 7e4d90 is FileStraw | 
+SELFTEST-OK  POSCTL7 ctor writes vptr 7edf50 | 
+SELFTEST-OK  POSCTL8 0x7d5408 calls strlen/new/strcpy, no disk IAT | 
+SELFTEST-OK  NEGCTL1 0x530000 has no CreateFileA/ReadFile/WriteFile IAT call | 
+SELFTEST-OK  NEGCTL2 0x7d5408 body has no call [reg] indirect | 
+SELFTEST-OK  NEGCTL3 0x884d90 read count is exactly 3 | 
+SELFTEST-OK  NEGCTL4 init writes 0x7e1a44, atexit writes 0x7e1a64 (distinct) | 40d35d=7e1a44 40d388=7e1a64
+SELFTEST-OK  NEGCTL5 0x7e4d90 is NOT written to [this+0x1c] | 5b3cc2 -> [esp+0x1c], 5b3ddf -> [this+0x1c]=eax
+SELFTEST-OK  NEGCTL6 BSS read returns None not 0 | 
+SELFTEST PASS=14 FAIL=0 POSCTL=8 NEGCTL=6

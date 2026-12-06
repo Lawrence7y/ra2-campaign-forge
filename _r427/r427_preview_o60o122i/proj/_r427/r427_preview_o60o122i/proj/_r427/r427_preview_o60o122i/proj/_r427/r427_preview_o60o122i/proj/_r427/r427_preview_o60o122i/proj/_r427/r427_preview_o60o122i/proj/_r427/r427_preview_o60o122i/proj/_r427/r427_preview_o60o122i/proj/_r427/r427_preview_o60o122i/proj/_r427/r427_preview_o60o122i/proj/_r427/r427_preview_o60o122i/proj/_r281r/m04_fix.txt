@@ -1,0 +1,67 @@
+=== FIX1 · 0x52e817 的唯一派发来源 ===
+PASS X1    dword 0x52e817 全文件唯一出现处 = 0x52ebc0（T3 idx1）
+PASS X2    T3 0x52ebbc idx1 = 0x52e817
+PASS X3    T2 六项不含 0x52e817 ⇒ 上一轮「T2 idx7」为笔误（T2 仅 6 项、idx 上限 5）
+PASS X4    dword 0x52e119 全文件两处 = 0x52eb9c / 0x52eba0（T1 idx17/idx18）
+PASS X5    T1 idx17 与 idx18 同落 0x52e119 ⇒ esi=0x10 与 esi=0x11 共用该落点
+PASS X6    0x52e764 = T1 idx8 ⇒ 入口 esi=7（不是 8）
+PASS X7    索引律 eax=esi+1，故 idx8 ⇔ esi=7
+
+=== FIX2 · 0x52e21e 到 T3 的链（谁会把 esi=0x11 送到 0x52e817） ===
+  52e21e mov      eax, 0x825c28
+  52e25d call     0x52f3f0
+  52e262 cmp      esi, 0x11
+  52e26a call     0x77b2a0
+  52e26f add      eax, 2
+  52e277 cmp      eax, 4
+  52e281 ja       0x52e342
+  52e287 jmp      dword ptr [eax*4 + 0x52ebbc]
+PASS X8    0x52e21e = T2 idx4（模式 4）
+PASS X9    该块首动作 mov eax,0x825c28（清对象表）
+PASS X10   0x52e25d call 0x52f3f0（销毁入口）
+PASS X11   0x52e262 cmp esi,0x11 把 esi==0x11 记录进 cl
+PASS X12   0x52e267 sete cl
+PASS X13   T3 索引 = 返回值+2，阈 4
+PASS X14   0x52e26a call 0x77b2a0
+PASS X15   T3 idx1 落点 0x52e817 首动作 push 1
+PASS X16   0x52e84c 置 0（edi=0）
+PASS X17   0x52e817 也不在 T1 ⇒ 唯一入口是 T3 idx1
+
+=== FIX3 · 0x48cf94 的 ebx 溯源 ===
+  区间内 ebx 定义: []
+  区间内 ebx 使用 10 处（push/mov 到内存/cmp）: ['0x48cde5', '0x48cdf0', '0x48ce21', '0x48ce27', '0x48ce40', '0x48ce52', '0x48ce6d', '0x48cec5', '0x48cef7', '0x48cf94']
+PASS Y1    [0x48cd91,0x48cf94] 内 ebx 无任何定义（0 处）⇒ 不能声称「此处 ebx=0」
+PASS Y2    0x48ccd4 xor ebx,ebx 在 0x48ccd8 分支前
+PASS Y3    0x48cd8c pop ebx（另一分支出口，恢复调用者 ebx）
+PASS Y4    0x48cd91 不入任何表 ⇒ 只由 0x48ccd8 je 到达，ebx 值为调用者值
+PASS Y5    0x6be041 / 0x6be061 调用 0x48ccc0 帧
+
+=== FIX4 · 虚调用计数口径 ===
+  [52d9a0,52e864) = 19
+  [52d9a0,52e878) = 19
+  [52d9a0,52eb58) = 30
+  [52e878,52eb58) = 11
+PASS Z1    窗口止于 0x52e864 时 19 处（上一轮卡 B 的窗口）
+PASS Z2    完整代码区 [0x52d9a0,0x52eb58) 共 30 处（上一轮写「全表 19 处」为口径缺失）
+PASS Z3    被漏段 0x52e878..0x52eb57 有 11 处
+PASS Z4    19 + 11 = 30 口径自洽
+
+=== FIX5 · +0x610 / +0x60c 计数口径订正 ===
+PASS W1    不限基址 14 / 13 处（上一轮 9 / 9 隐含基址滤子）
+PASS W2    限基址 {eax,ecx,edx} 时 9 / 9
+PASS W3    函数体内 +0x610 六处（基址滤子不影响体内计数）
+PASS W4    函数体内 +0x60c 六处
+
+=== FIX6 · ret 总数与代码区上界 ===
+PASS V1    代码区 [0x52d9a0,0x52eb58) 内 ret 共 4 处 = ['0x52e816', '0x52e85e', '0x52e877', '0x52eb57']
+PASS V2    0x52eb57 前为 add esp,0x110 ⇒ 这是同函数第三出口，上一轮以 0x52e900 为界漏计
+PASS V3    0x52eb58 是 T1 表首项 ⇒ 代码区确实止于 0x52eb57
+
+=== FIX7 · 模式 2 口径与剩余漏洞 ===
+PASS U1    0x67e4e8 的 eax 来自 0x67e4e3 call 0x6812d0
+PASS U2    0x6812d0 = mov eax,[ecx+0x3f0] 取字段
+PASS U3    0x67e4dc lea ecx,[esp+0x124] 提供 ecx
+PASS U4    0x6812d6 即 ret（0x6812d0 是单指令取值函数：mov eax,[ecx+0x3f0] / ret）
+PASS U5    故 0x67e4e8 写入的是 [栈对象+0x3f0] 的运行期字段值，静态不可定 ⇒ 模式 2「仅两处」改为「可证两处 + 1 处运行期未知」
+
+TOTAL PASS=38 FAIL=0

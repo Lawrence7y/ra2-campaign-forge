@@ -1,0 +1,33 @@
+=== U1 .data 段几何：0xa8d58c 是否越出 raw（=> 被加载器零填充）===
+   .data VA=00812000 vsize=367be4 raw_va=00812000 rawsize=6c000
+   raw 覆盖末端=0087e000  virt 末端=00b79be4
+   0xa8d58c 在 raw 末端之外? True ; 在 virt 之内? True
+  [PASS] 0xa8d58c 越出 .data raw 覆盖                                   00a8d58c >= 0087e000
+  [PASS] 0xa8d58c 仍在 .data 虚拟区内                                     
+  [PASS] rd(0xa8d58c,4) 返回 None（不可从文件读取初始值）                         None
+  [PASS] rd(0x87dffc,4) 可读（raw 内正控）                                 
+  [PASS] rd(0x87e000,4) 不可读（越界反控）                                   
+
+=== U2 槽5 读的是 [0xa8d58c+0x68]=0xa8d5f4，亦在零填充区 ===
+  [PASS] 0xa8d5f4 不可从文件读                                            
+  [PASS] 0xa8d58c+0x68 == 0xa8d5f4                                  
+
+=== U3 0xa8d58c 的调用点全枚举（谁把它传给槽5/槽7/槽13）===
+   mov ecx,0xa8d58c 站点 n=43
+  [PASS] mov ecx,0xa8d58c 恰 43 处（R278 报 43）                         n=43
+   紧邻槽调用: [('0048cf17', '0x473ce0'), ('0052db41', '0x473c50'), ('0052db54', '0x473d10'), ('0052dcf2', '0x473c50'), ('0052dd0b', '0x473d10'), ('0052e887', '0x473d10'), ('0055d940', '0x473ae0'), ('0055d95b', '0x473ae0'), ('0055d9c0', '0x473ae0'), ('0055da0f', '0x473ae0'), ('0055da27', '0x473ae0'), ('0055da31', '0x473ae0'), ('0055da64', '0x473b10'), ('0055da8a', '0x473b10'), ('0055daf8', '0x473b10'), ('0055db2b', '0x473b10'), ('0055db93', '0x473b10'), ('0055db9d', '0x473b10'), ('006473c3', '0x473b10'), ('006473f0', '0x473b10'), ('0064da45', '0x473ae0'), ('0064da91', '0x473ae0')]
+  [PASS] 至少 1 处紧邻槽5 调用                                              [('0048cf17', '0x473ce0'), ('0052db41', '0x473c50'), ('0052db54', '0x473d10'), ('0052dcf2', '0x473c50')]
+
+=== U4 槽5 零对象崩溃链再确认（字节直证）===
+  [PASS] 0x00473c59 == dword ptr [esi + 0x68], ebx                  dword ptr [esi + 0x68], ebx
+  [PASS] 0x00473c5c == 0x473c65                                     0x473c65
+  [PASS] 0x00473c65 == eax, dword ptr [esi]                         eax, dword ptr [esi]
+  [PASS] 0x00473c69 == dword ptr [eax + 0x18]                       dword ptr [eax + 0x18]
+
+=== U5 bit2 置位点唯一性与调用者（决定 case-1 是否可达）===
+   0x52f9f0 or al,4 所在函数 = 0x52f60b
+  [PASS] 0x52f9f0 是 or al,4                                         
+   0x52f60b 直接调用点 n=0: []
+  [PASS] 0x52f60b 无直接调用点 ⇒ bit2 只能经间接派发置位                           n=0
+
+=== 15/15 PASS ===

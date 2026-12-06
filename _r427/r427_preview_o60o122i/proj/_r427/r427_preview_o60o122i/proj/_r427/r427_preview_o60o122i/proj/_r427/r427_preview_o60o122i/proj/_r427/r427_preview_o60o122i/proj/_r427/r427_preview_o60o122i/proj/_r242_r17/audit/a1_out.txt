@@ -1,0 +1,98 @@
+SETUP COLS=1214  TD=954  TD-with->1-mdisp0-COL=0 []
+SETUP classes=954  sum(num)=2615  distinct CHD=954
+SETUP pool(records)=1002  slots(total BCA entries)=2615
+A1a pool records                     = 1002   (card 1002)
+A1b vdisp(+0x10)!=0 records          = 0   -> all-zero: YES
+A1c vdisp value census               = {0: 1002}
+A1 VERDICT = PASS
+A2a BCD attributes(+0x14) census     = {0: 991, 2: 7, 9: 4}  (card {0:991,2:7,9:4})
+A2 VERDICT = PASS
+A3a (record,class) pairs             = 2615   (card 2615)
+A3b viol of  bit1(v) == (same pTD at >=2 mdisp)                 = 0  []
+A3c viol of  bit1(v) == (CHD bit0 AND same pTD at >=2 mdisp)     = 0  []
+A3d predicate is record-level: records whose md>=2 flag differs across referrers = 0/1002 (refs>=2: 304)
+A3e CONSEQUENCE: with A4 (bit1 record-constant) both sides are record-level, so A3 is equivalent to "these exact 7 records carry bit1" -> A3 does not by itself explain why;
+    it only shows the md>=2 condition picks out the same 7 records. Informative, not causal.
+A3 VERDICT = PASS
+A4a records with constant attrs across referrers = 1002/1002
+A4b records with >=2 referencing classes          = 304 ; of those constant = 304
+A4c referrer-count histogram (top) = {1: 698, 2: 216, 3: 29, 4: 10, 5: 7, 6: 8, 7: 3, 8: 3}
+A4d NOTE the literal claim is a tautology (same address read twice). The substantive
+    measurement is pool dedup: 6-dword distinct = 1002/1002 ; 5-dword distinct = 999 -> 3 collision groups
+      pTD=.?AUIUnknown@@                             ncont=0 mdisp=0 pdisp=0xffffffff vdisp=0 -> [('0x7fa9e8', 'attr=0', 'refs=98'), ('0x7fb080', 'attr=2', 'refs=91')]
+      pTD=.?AVINoticeSource@@                        ncont=0 mdisp=0 pdisp=0xffffffff vdisp=0 -> [('0x7fb130', 'attr=0', 'refs=1'), ('0x808130', 'attr=9', 'refs=1')]
+      pTD=.?AV?$VectorClass@H@@                      ncont=0 mdisp=0 pdisp=0xffffffff vdisp=0 -> [('0x7fcdc8', 'attr=0', 'refs=3'), ('0x7ff640', 'attr=9', 'refs=1')]
+A4 VERDICT = PASS
+A5a CHD attributes value set         = [0, 1, 5]  (card {0,1,5})
+A5b attr=0 n=855  with>=1 nonzero mdisp = 0  -> expect 0
+A5b attr=1 n=66  with>=1 nonzero mdisp = 66  -> expect 66
+A5b attr=5 n=33  with>=1 nonzero mdisp = 33  -> expect 33
+A5c class counts attr0=855 attr1=66 attr5=33
+A5 VERDICT = PASS
+A6a pdisp(+0xc)!=0xffffffff = 0 ; mdisp==0xffffffff = 0
+A6b CHD-bit1(0x2) classes = 0 ; attr set subset of {0,1,4,5} = True
+A6 VERDICT = PASS
+A7a |attr&4|=33 |attr==1|=66 ; feature count=11 ['maxcolmd', 'maxmd', 'nbase', 'ncol', 'ncolnz', 'ndist', 'nrec', 'nslotunk', 'num', 'nunk', 'nunz'] (card says 10)
+A7b atom space actually enumerated = 534 (sum_k |values(k)| * 6 ops over 954 classes); restricted to the 99 MI classes it is 450. m16 printed "tried=1200" from a hardcoded 10*6*20 expression, which is NOT the real count.
+A7c hits                              = 0  []
+A7d best single predicate             = 72/99  ('nslotunk', '>', 2)  (need 99/99)
+A7e atoms covering all 33 = 108 ; 2-feature conjunctions tried = 5133 ; perfect = 0
+A7f strength of the negative: survives single + pairwise conjunctions. This is a bounded
+    search, NOT a proof of "not statically decidable" - the card overstates it.
+A7 VERDICT = PASS
+A8a UUnknown records = 8
+     rec          mdisp    ncnt   attr   #class #slot
+     0x7fa9e8     0        0      0      98     98
+     0x7fb080     0        0      2      91     91
+     0x7fb050     4        0      2      91     91
+     0x7ffe00     24       0      2      6      6
+     0x802990     36       0      2      1      1
+     0x802960     40       0      2      1      1
+     0x802930     44       0      2      1      1
+     0x7fb370     1728     0      2      1      1
+A8b mdisp multiset = [0, 0, 4, 24, 36, 40, 44, 1728] (card {0,0,4,24,36,40,44,1728})
+A8c bit1 count = 7 / 8
+A8d without bit1 = [('0x7fa9e8', 'mdisp=0', 'nclass=98', 'attr=0')]
+A8 VERDICT = PASS
+A9a bit3 records = 4
+     0x7fa9d0     attr=9 ncont=0 mdisp=21784 name=.?AVINoticeSink@@ #class=3
+     0x7ff640     attr=9 ncont=0 mdisp=0 name=.?AV?$VectorClass@H@@ #class=1
+     0x8005a0     attr=9 ncont=0 mdisp=36 name=.?AVStageClass@@ #class=1
+     0x808130     attr=9 ncont=0 mdisp=0 name=.?AVINoticeSource@@ #class=1
+A9b all ncont==0 : True
+A9 VERDICT = PASS
+A10a B(X) distinct=1002 / pool=1002 ; multiplicity set=[1] ; sum|B|=1002
+A10b strict-criterion exceptions = 9
+      .?AV?$CComObject@VCDownloadEventSink@@@ATL@@   bca=0x80e978 num= 6 |B|= 3 slot_idx=(4, 1, 0)
+      .?AV?$CComObject@VCNetUtilEventSink@@@ATL@@    bca=0x80e660 num= 6 |B|= 3 slot_idx=(4, 1, 0)
+      .?AVAircraftClass@@                            bca=0x7fb460 num=18 |B|=10 slot_idx=(17, 16, 15, 14, 5, 4, 3, 2, 1, 0)
+      .?AVAnimClass@@                                bca=0x7fba20 num=11 |B|= 2 slot_idx=(10, 0)
+      .?AVCStreamClass@@                             bca=0x7ff988 num= 6 |B|= 4 slot_idx=(4, 2, 1, 0)
+      .?AVDriveLocomotionClass@@                     bca=0x7ffe78 num= 9 |B|= 5 slot_idx=(8, 7, 5, 1, 0)
+      .?AVFactoryClass@@                             bca=0x8005d0 num=10 |B|= 2 slot_idx=(9, 0)
+      .?AVHouseClass@@                               bca=0x8029d8 num=15 |B|= 7 slot_idx=(14, 13, 12, 11, 10, 9, 0)
+      .?AVVoxelAnimClass@@                           bca=0x80cdb8 num=11 |B|= 2 slot_idx=(10, 0)
+A10c |B| histogram = {0: 246, 1: 472, 2: 212, 3: 14, 4: 3, 5: 3, 7: 1, 8: 1, 10: 1, 12: 1}
+A10 VERDICT = PASS
+A11a slots=2615  own-block=1002  foreign-block=1613 (card 1002 / 1613)
+A11b IDENTITY WARNING: own-block=1002 equals sum|B|=1002, which A10 already forces (block members are always slots of their owning class); so only 1613 = 2615-1002 carries new information.
+A11c distinct records owned per class sum = 1002 ; classes with |B|==0 = 246
+A11 VERDICT = PASS
+A12a pure A3 criterion is CHD-independent -> permuting CHD attributes cannot change it:
+     real (identity map) agreement = 2615/2615
+A12b gated variant  bit1 == (bit0' AND md>=2), 32 seeds:
+     agreement values = [2433, 2435, 2437, 2438, 2439, 2440, 2441, 2442, 2443, 2444, 2445, 2446, 2447, 2451, 2452, 2454, 2463]
+     #classes with bit0' set per seed (should be 66) = [99]
+     2438 hits at seeds = [0, 11, 31]
+     seed=11 (m16 script) -> 2438 ; seed=7 (m10 script) -> 2440
+A12c note: the m16/m10 control predicates differ; numbers above disambiguate them.
+A12d 2438 is not canonical: it appears at 3 of 32 seeds; the seed spread is 2433..2463
+A12e trivial always-False baseline on A3 pairs = 2423/2615 = 92.66% ; the gated control value 2438/2615 = 93.23% is only +15 above that baseline
+A12f real A3 law:              tp=192 fp=0 fn=0 tn=2423 TPR=1.00 TNR=1.00 BA=1.000
+A12g CORRECT control (permute BCD attributes over the 1002 records, 16 seeds):
+     agreement = [(0, 2380), (1, 2415), (2, 2418), (3, 2404), (4, 2414), (5, 2412), (6, 2407), (7, 2413), (8, 2414), (9, 2409), (10, 2413), (11, 2361), (12, 2415), (13, 2412), (14, 2414), (15, 2414)]
+     balanced accuracy range = 0.487 .. 0.501
+     seed=11 -> tp=0 fp=62 fn=192 tn=2361 TPR=0.00 TNR=0.97 BA=0.487
+A12 VERDICT = REFUTED as worded (pure A3 criterion is CHD-free -> 2615/2615 after any permutation); gated surrogate 2438 is reproducible at seed 11 but is not A3 and sits 0.6 pp above the always-False baseline with BA=0.487
+
+ROLLUP {'A1': 'PASS', 'A2': 'PASS', 'A3': 'PASS', 'A4': 'PASS(tautological as worded)', 'A5': 'PASS', 'A6': 'PASS', 'A7': 'PASS(11 features, not 10)', 'A8': 'PASS', 'A9': 'PASS', 'A10': 'PASS', 'A11': 'PASS(1002 is an identity)', 'A12': 'REFUTED as worded / PARTIAL'}

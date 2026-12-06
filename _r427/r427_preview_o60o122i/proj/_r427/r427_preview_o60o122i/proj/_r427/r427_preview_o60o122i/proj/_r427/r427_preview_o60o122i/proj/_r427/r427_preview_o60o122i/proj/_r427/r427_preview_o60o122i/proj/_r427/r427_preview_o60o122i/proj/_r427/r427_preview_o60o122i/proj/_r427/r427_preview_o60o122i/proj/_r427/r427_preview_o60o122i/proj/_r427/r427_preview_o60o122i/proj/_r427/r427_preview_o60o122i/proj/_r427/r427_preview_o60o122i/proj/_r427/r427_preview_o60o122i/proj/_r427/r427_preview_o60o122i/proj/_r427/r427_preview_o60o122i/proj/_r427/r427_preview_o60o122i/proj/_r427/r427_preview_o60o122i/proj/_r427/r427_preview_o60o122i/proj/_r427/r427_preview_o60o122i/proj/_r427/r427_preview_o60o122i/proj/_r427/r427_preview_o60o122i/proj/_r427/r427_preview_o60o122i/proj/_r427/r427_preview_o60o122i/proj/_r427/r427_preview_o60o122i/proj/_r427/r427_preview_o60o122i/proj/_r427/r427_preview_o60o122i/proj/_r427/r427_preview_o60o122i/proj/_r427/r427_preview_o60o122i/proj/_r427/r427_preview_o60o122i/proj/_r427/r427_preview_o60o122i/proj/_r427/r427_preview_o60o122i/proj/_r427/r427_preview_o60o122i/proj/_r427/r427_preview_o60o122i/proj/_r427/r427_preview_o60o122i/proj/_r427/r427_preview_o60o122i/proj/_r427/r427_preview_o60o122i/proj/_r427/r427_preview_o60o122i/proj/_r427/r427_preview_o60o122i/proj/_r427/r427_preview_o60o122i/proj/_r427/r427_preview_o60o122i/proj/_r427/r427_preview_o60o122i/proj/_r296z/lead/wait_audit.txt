@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "rule_reminder": "按 §2.12 规则 D，审计员结论不可直接采信，主会话必须亲自写脚本复算。",
+  "subagents": [
+    {
+      "task_id": 1615,
+      "status": "succeeded",
+      "source": "subagent:audit:deepseek:magpie-anthropic/work/cn:deepseek-v4.1-flash",
+      "num_turns": 19,
+      "elapsed_sec": 518,
+      "elapsed_min": 8.63,
+      "budget_min": 8.0,
+      "overtime_note": "[OVERTIME: 实测 8.63' vs 预算 8.0']",
+      "result": "审计已完成，写入 `_r296z/audit/audit_out.txt`（153 行、19606 字节，CR=0、反引号=0）。全程只读，未启动 gamemd.exe，未做全量 detail 反汇编，无运行时断言。\n\n## P1–P10\n\n| 项 | 结论 | 关键数字 |\n|---|---|---|\n| P1 | **PASS** | 四个产物 CR=0 反引号=0 LF-only；cardA/result.txt 274 行 sha `1de85adf…`，SUMMARY_A.md 734B sha `619a8751…`，cardB/result.txt 189 行 sha `80e89aae…`，SUMMARY_B.md 603B sha `baaa90d8…`。两个 evidence.py 各含 2 个字面反引号（在其自身卫生 assert 里），非产物缺陷 |\n| P2 | **PASS** | insn.tsv `3677ef4c…` / 1392706 行；gamemd.exe `73201cc0…`；ImageBase 0x400000 |\n| P3 | **PASS** | 58 52 0 0 3 5 0 0 54 4498 全部逐项复现（含 call 首操作数精确计数 54/4498） |\n| P4 | **PASS** | 写入行 58/52，去重体 58/52，交集 0，任一 c706→[esi] 体 1598；cardA 的 110 条 W 地址集与本次独立集完全一致，字节字段全部可回解为 0x7e5b88/0x7e5ba0 |\n| P5 | **PASS（聚合）/ INSUFFICIENT（逐体前缀）** | PH/AH 四张直方图与\"前 10 体前缀直方图\"全部精确相等；但 38/110 个目标的 c706 位于体首 10 行之后，cardA 只打印 first10 且 W/BODY 行无行内索引 → 缺的正好两项：**每写点的体内行号（BIX）** 与 **第 10 行之后的体行** |\n| P6 | **PASS** | 0xb782c4：3 行（1 push + 2 cmp，写 0）；0xb782d8：5 行（1 cmp 读、1 `and [0xb782d8],0` 清零、3 mov 置 1，写 4）。8 行的类别与助记符与 cardB 逐行一致 |\n| P7 | **PASS** | 六个 VA 的节名/可写位/delta/16 字节全复现。0xb782c4 delta 3564228、0xb782d8 delta 3564248 均超 .data SizeOfRawData 442368 → 属零填充尾部，无文件字节；code 地址十六进制与六指令/四指令 thunk 一致 |\n| P8 | **PASS** | cardA：A 58/58 B 52/52 覆盖 1.000，非目标 1732 次中 82 次命中同签名，可用负控族（≥20 体）仅 0x7ebe3c:47、0x7ee8e8:20，两者均出现该签名 → negative_ok=False → **H3 正确**。cardB：写 0 / 初始 dword 不可测按 0 处理 → **H2 与其决策表一致**（该前提是加载器零填充约定，非实测字节，仅记为建模保留意见） |\n| P9 | **OBS** | 两者均记 requested=80、actual=unavailable（cardA 另印 harness_task_id=1613，非轮次）；本卡要 50 轮，属调度备注，不算测量失败 |\n| P10 | **OBS** | 两份 result.txt 均未记录自身 sha256，仅记语料与 PE 哈希；记账缺口，非测量失败。审计时已把六个文件 sha256+mtime 钉进审计文件 |\n\n## 需要上游注意的两件事\n\n1. **cardB 产物在审计窗口内被重写**：`cardB/evidence.py` mtime 07:03:41、`cardB/result.txt` 与 `SUMMARY_B.md` 07:04:24（我 06:57 读到的是 15385B/`1054de9d…`，现为 15508B/`80e89aae…`）。旧版 `HELPER_BODIES_FROM_TSV` 打印 `rows=1 done=False`（真值 6/20/4/16），新版已修正为 6/4/16/20 且 done=True。**本审计所有 P1–P10 数值均对 07:04 版本复算**。若按\"审计先行、执行后写\"的互斥纪律，应视为并发写冲突，建议上游确认以哪一版入账。\n2. **cardA 的 P5 可复算性缺口**是唯一实质交付缺陷：加一个每写点体内行号（BIX）即可让 110/110 逐体前缀从 result.txt 独立重算，无需回到 TSV。\n\n复算最小命令已写入审计文件末节（sha256sum / rg 逐 token / 一趟流式扫描 / pefile 节表 + VA→offset 推导）。",
+      "error": null
+    }
+  ]
+}

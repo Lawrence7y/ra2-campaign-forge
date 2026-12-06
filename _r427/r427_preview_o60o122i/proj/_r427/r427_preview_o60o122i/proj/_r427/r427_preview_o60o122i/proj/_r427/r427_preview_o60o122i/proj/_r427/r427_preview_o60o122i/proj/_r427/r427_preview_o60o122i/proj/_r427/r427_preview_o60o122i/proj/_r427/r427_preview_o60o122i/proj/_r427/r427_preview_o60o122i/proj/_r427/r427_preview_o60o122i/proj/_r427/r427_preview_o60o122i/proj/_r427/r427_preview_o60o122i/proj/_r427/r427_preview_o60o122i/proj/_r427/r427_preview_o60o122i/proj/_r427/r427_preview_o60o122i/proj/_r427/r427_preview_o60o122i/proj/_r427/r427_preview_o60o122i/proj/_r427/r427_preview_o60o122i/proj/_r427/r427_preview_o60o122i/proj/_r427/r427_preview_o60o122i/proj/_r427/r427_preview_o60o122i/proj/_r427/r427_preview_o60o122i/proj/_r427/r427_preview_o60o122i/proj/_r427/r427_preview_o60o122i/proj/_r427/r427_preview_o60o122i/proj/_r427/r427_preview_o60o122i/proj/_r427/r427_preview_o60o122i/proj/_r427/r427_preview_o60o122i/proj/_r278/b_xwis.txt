@@ -1,0 +1,127 @@
+节 0 结论段
+Q1: 未找到 xwis.dll 中 0x10033ce0 到用户 DllMain 的纯 E8 静态调用路径
+Q2: ra2bench 内非空条目数组记录 0 个
+支撑数字: PE=29; 含 .detour* 节文件=3; .detour* 节=4; 其中 magic=0x727444 的记录=2; dword2!=dword3 的记录=0; xwis E8 总数=5780; reader 直接调用者=1; reader+1/+0x10/bogus 反控命中=0/0/0; magic cmp 命中=2
+
+节 1 PE 枚举与节表
+PE files detected by MZ+PE parse: 29
+ddraw.dll  section .detourc VA=10060000 vsize=00003658 raw=0005b600 rawsize=00003800
+  dword[0..15] @10060000 = 000122f6 100031e0 000122c5 100031e0 0004668f 100031e0 000122c4 100031e0 00004478 100031e0 00000000 100034f0 00012201 100031e0 00012202 100031e0
+ddraw.dll  section .detourd VA=10064000 vsize=00000024 raw=0005ee00 rawsize=00000200
+  dword[0..15] @10064000 = ffffffff 00000000 00000000 00000000 ffffffff 00000000 00000000 ffffffff 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+game.exe  section .detour VA=00b43000 vsize=000026c8 raw=00447000 rawsize=00003000
+  dword[0..15] @00b43000 = 00000040 00727444 00002570 00002570 003c6cf0 00000140 00000000 00000000 0039a000 000005fc 00743000 00000108 00000000 00000000 00000000 00000000
+gamemd.exe  section .detour VA=00b93000 vsize=00002718 raw=00497000 rawsize=00003000
+  dword[0..15] @00b93000 = 00000040 00727444 000025c0 000025c0 0040f0e0 00000140 00000000 00000000 003e1000 00000608 00793000 00000108 00000000 00000000 00000000 00000000
+
+节 2 xwis 调用链（逐级地址 + 字节）
+xwis ImageBase=10000000 PE entry RVA=0003b07e VA=1003b07e
+PE entry == user DllMain by criterion (cmp dword ptr [ebp+0xc],1 at entry+3): True
+  1003b07e  55                       push ebp
+  1003b07f  8b ec                    mov ebp, esp
+  1003b081  83 7d 0c 01              cmp dword ptr [ebp + 0xc], 1
+  1003b085  75 05                    jne 0x1003b08c
+  1003b087  e8 4d e6 00 00           call 0x100496d9
+  1003b08c  ff 75 10                 push dword ptr [ebp + 0x10]
+  1003b08f  ff 75 0c                 push dword ptr [ebp + 0xc]
+  1003b092  ff 75 08                 push dword ptr [ebp + 8]
+  1003b095  e8 07 00 00 00           call 0x1003b0a1
+  1003b09a  83 c4 0c                 add esp, 0xc
+  1003b09d  5d                       pop ebp
+  1003b09e  c2 0c 00                 ret 0xc
+  1003b0a1  6a 0c                    push 0xc
+  1003b0a3  68 a0 84 06 10           push 0x100684a0
+  1003b0a8  e8 d3 86 00 00           call 0x10043780
+  1003b0ad  33 c0                    xor eax, eax
+  1003b0af  40                       inc eax
+  1003b0b0  8b 75 0c                 mov esi, dword ptr [ebp + 0xc]
+  1003b0b3  85 f6                    test esi, esi
+  1003b0b5  75 0c                    jne 0x1003b0c3
+  1003b0b7  39 35 74 e6 06 10        cmp dword ptr [0x1006e674], esi
+  1003b0bd  0f 84 e4 00 00 00        je 0x1003b1a7
+  1003b0c3  83 65 fc 00              and dword ptr [ebp - 4], 0
+  1003b0c7  83 fe 01                 cmp esi, 1
+  1003b0ca  74 05                    je 0x1003b0d1
+  1003b0cc  83 fe 02                 cmp esi, 2
+  1003b0cf  75 35                    jne 0x1003b106
+  1003b0d1  8b 0d 30 99 05 10        mov ecx, dword ptr [0x10059930]
+  1003b0d7  85 c9                    test ecx, ecx
+  1003b0d9  74 0c                    je 0x1003b0e7
+  1003b0db  ff 75 10                 push dword ptr [ebp + 0x10]
+  1003b0de  56                       push esi
+  1003b0df  ff 75 08                 push dword ptr [ebp + 8]
+  1003b0e2  ff d1                    call ecx
+  1003b0e4  89 45 e4                 mov dword ptr [ebp - 0x1c], eax
+  1003b0e7  85 c0                    test eax, eax
+  1003b0e9  0f 84 b1 00 00 00        je 0x1003b1a0
+  1003b0ef  ff 75 10                 push dword ptr [ebp + 0x10]
+  1003b0f2  56                       push esi
+  1003b0f3  ff 75 08                 push dword ptr [ebp + 8]
+  1003b0f6  e8 11 fe ff ff           call 0x1003af0c
+  1003b0fb  89 45 e4                 mov dword ptr [ebp - 0x1c], eax
+  1003b0fe  85 c0                    test eax, eax
+  1003b100  0f 84 9a 00 00 00        je 0x1003b1a0
+  1003b106  8b 5d 10                 mov ebx, dword ptr [ebp + 0x10]
+  1003b109  53                       push ebx
+  1003b10a  56                       push esi
+  1003b10b  ff 75 08                 push dword ptr [ebp + 8]
+  1003b10e  e8 1d 98 fd ff           call 0x10014930
+  1003b113  8b f8                    mov edi, eax
+  1003b115  89 7d e4                 mov dword ptr [ebp - 0x1c], edi
+  1003b118  83 fe 01                 cmp esi, 1
+  1003b11b  75 28                    jne 0x1003b145
+  1003b11d  85 ff                    test edi, edi
+  1003b11f  75 24                    jne 0x1003b145
+  1003b121  53                       push ebx
+  1003b122  50                       push eax
+  1003b123  ff 75 08                 push dword ptr [ebp + 8]
+  1003b126  e8 05 98 fd ff           call 0x10014930
+  1003b12b  53                       push ebx
+CRT startup inferred RVA=UNKNOWN VA=UNKNOWN (no jmp thunk at PE entry)
+user DllMain(s) accepted: 1
+  VA 1003b07e signature bytes=55 8b ec 83 7d 0c 01 75 05 e8 4d e6 00 00 ff 75
+BFS from user DllMain VA 1003b07e: visited 1 states, paths to reader=0
+shortest chain length (functions): 0
+NO STATIC PATH FOUND from any user DllMain to reader via E8 call graph
+direct callers of reader: 10034131
+reachable set from user DllMain VA 1003b07e size=1
+reader function range VA 10033ce0 .. 10033d12 (next func start)
+reader internal E8 calls: 0
+calls to 0x10034131 inside reader: 0
+
+节 3 E8 字节法调用者集合与三个反控
+scan method: raw byte scan for E8 over entire xwis.dll file (463872 bytes), rel32 converted to RVA via section table
+total E8 occurrences: 5780 ; distinct call sites: 5780
+callers of reader RVA 00033ce0 (VA 10033ce0): 1
+  call site VA 10034131 fileoff=00033531 ctx8b+5+8a = 00 00 00 00 8b 45 fc 50 e8 aa fb ff ff 89 45 fc 83 7d fc 00 74
+control target reader+1   RVA 00033ce1 : 0 hits
+control target reader+0x10 RVA 00033cf0 : 0 hits
+control bogus RVA 6fffffff : 0 hits
+
+节 4 两处 cmp 字节
+exhaustive pattern scan for 81 /7 [reg+4] imm32 0x00727444 (little-endian bytes 44 74 72 00): 2 hits
+  cmp VA 10033030 bytes=81 7f 04 44 74 72 00 func=[10032ffd,1003307a)
+  cmp VA 100332aa bytes=81 7f 04 44 74 72 00 func=[1003319b,100332d2)
+
+节 5 记录头对照表（逐文件 dword2 / dword3）
+file | section | record VA | dword0 | magic(dword1) | dword2 | dword3 | nonempty
+ddraw.dll | .detourc | 10060000 | 000122f6 | 100031e0 | 000122c5 | 100031e0 | None
+ddraw.dll | .detourd | 10064000 | ffffffff | 00000000 | 00000000 | 00000000 | None
+game.exe | .detour | 00b43000 | 00000040 | 00727444 | 00002570 | 00002570 | False
+gamemd.exe | .detour | 00b93000 | 00000040 | 00727444 | 000025c0 | 000025c0 | False
+
+节 6 ddraw 陷阱核实
+ddraw.dll .detourc VA=10060000 vsize=00003658 raw=0005b600 size=00003800
+  first16 dwords = 000122f6 100031e0 000122c5 100031e0 0004668f 100031e0 000122c4 100031e0 00004478 100031e0 00000000 100034f0 00012201 100031e0 00012202 100031e0
+  magic 0x727444 occurrences in section raw bytes: 0
+ddraw.dll .detourd VA=10064000 vsize=00000024 raw=0005ee00 size=00000200
+  first16 dwords = ffffffff 00000000 00000000 00000000 ffffffff 00000000 00000000 ffffffff 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+  magic 0x727444 occurrences in section raw bytes: 0
+
+节 7 无法判定与仍缺证据
+7.1 仅统计 E8 rel32 直接调用；FF /2 间接调用、虚表跳转未在字节法覆盖内。
+7.2 记录头 dword2/dword3 按卡面定义为条目数组起止偏移；若其基准非节起始 VA，则条目样本解释需复核。
+7.3 若 Q1 未闭合，可能因为用户 DllMain 经函数指针或跨节 thunk 调用读取器，静态字节法无法覆盖。
+
+SHA256(xwis.dll)=09552487cffa83b9f52e829d32610679d5da4a90d8657f588b436c31078f1224
+SHA256(ddraw.dll)=85e0f7d530dfda134793a57cb3e76b0287dcc96892ee57162dd68f47283b03a9

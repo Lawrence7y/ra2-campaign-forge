@@ -1,0 +1,87 @@
+R227-EXEC-BRANCH FINAL VERDICT (exec=hy4, read-only)
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 (MATCH)
+Binary: ra2bench/gamemd.exe  .text VA=0x401000 fileoff=0x1000
+Tools: capstone 5.0.7 / pefile 2024.8.26  (no network, no ghidra)
+
+=== A 分叉定位 ===
+A0 全 .text 字节级 e8 rel32 锚点扫描: 目标 0x7be940 的调用点共 2 个:
+   0x7bf112 bytes=e829f8ffff ; 0x7bf15f bytes=e8dcf7ffff
+   (线性反汇编受变长漂移影响，字节锚点为权威计数)
+
+A1 0x7bf0b0 起 160 字节与 0x7bf190 起 160 字节逐条反汇编见 x_branch_forensics2.out 第 3..155 行。
+   首字节差异: +0x5f (0xd7 vs 0x46), 前 95 字节逐字节相同 (与背景一致)。
+
+A2 首个不同指令:
+   F1 @ 0x7bf10e: 8bd7  mov edx, edi
+   F2 @ 0x7bf1ee: 8b464c  mov eax, dword ptr [esi+0x4c]
+   类型: 不是无条件分支目标不同; 是"一侧多出指令/另一侧跳过"。
+   F1 在收敛点插入 9 字节序列 mov edx,edi / mov ecx,esi / call 0x7be940 (0x7bf10e..0x7bf116)，
+   F2 从 0x7bf1ee 直接 mov eax,[esi+0x4c]，整段跳过该调用序列。
+
+A3 调用点所属块:
+   - 0x7bf112 属于 F1 (start 0x7bf0b0)，块起点 0x7bf10e (全函数 4 条 jcc 汇聚于此)。
+     该块全部 jcc 入口条件:
+       jc 0x7bf0c9 je 0x7bf10e <- test byte [esi+0x1a4],1 @0x7bf0c2 (mask=0x1)
+       jc 0x7bf0d4 je 0x7bf10e <- test eax,eax @0x7bf0d2 (eax=[edi+0x14]&4)
+       jc 0x7bf0e7 je 0x7bf10e <- test al,1 @0x7bf0e5 (mask=0x1)
+       jc 0x7bf0f6 je 0x7bf10e <- test eax,eax @0x7bf0f4
+     块内序列: 0x7bf10e mov edx,edi | 0x7bf110 mov ecx,esi | 0x7bf112 call 0x7be940 | 0x7bf117 mov eax,[esi+0x4c]
+   - 0x7bf15f 属于第三个函数 F3 (start 0x7bf140, 非 0x7bf190!)，块起点 0x7bf14d。
+     这是 DISAGREE: 背景声称 0x7bf190 是包装函数之一且调用点在 0x7bf15f，实测 0x7bf15f 落在 0x7bf140 函数中。
+     F3 块: 0x7bf14d push edi | 0x7bf14e mov ecx,esi | 0x7bf150 call 0x7befe0 |
+            0x7bf155 mov edi,[esi+0x1a0] | 0x7bf15b mov ecx,esi | 0x7bf15d mov edx,edi |
+            0x7bf15f call 0x7be940 | 0x7bf164 mov [esi+0x6dc],edi | 0x7bf16a mov al,[esi+0x1a4] |
+            0x7bf170 test al,8 | 0x7bf172 jne 0x7bf17d
+     该块 jcc 入口: 0 个 (来自 0x7bf14b jne 0x7bf181 的 fallthrough 路径)。
+     唯一 bypass jcc: 0x7bf14b jne 0x7bf181 <- cmp eax,-1 @0x7bf148 (bytes=83f8ff, mask=-1), eax 来自 call 0x7bea80 @0x7bf143。
+
+=== B 条件求值 ===
+B1 0x7bf112 (F1): 到达路径上所有 jcc 均汇聚到 0x7bf10e，调用点 0x7bf112 无条件执行 (BYPASS_GUARDS=0)。
+   相关标志测试: test byte [esi+0x1a4],1 @0x7bf0c2 bytes=f686a401000001 mask=0x1;
+                 test al,1 @0x7bf0e5 bytes=a801 mask=0x1; test eax,eax @0x7bf0d2/0x7bf0f4。
+   但这些只决定是否走 [edi+0x48]/[esi+0x48] 间接调用分支，不影响是否调用 0x7be940。
+
+B2 0x7bf15f (F3): bypass 条件来自 0x7bf148 cmp eax,-1 bytes=83f8ff (mask=-1)，jcc 0x7bf14b jne 0x7bf181。
+   eax = call 0x7bea80 @0x7bf143 的返回值。无内存位测试决定是否调用。
+
+B3 两侧不是同一个位的正反两面 (B3_VERDICT=NOT_SAME_BIT)。
+   依据: F1 用 [esi+0x1a4] bit0 / eax&4，F3 用 eax==-1 (来自 call 0x7bea80)；
+   无共同偏移+共同掩码+相反 jcc。F2 (0x7bf190) 根本没有 0x7be940 调用点，是整段跳过。
+
+=== C 两个包装的返回路径 ===
+C1 F1 (0x7bf0b0..0x7bf13f) 全部 ret: 0x7bf133, 0x7bf139
+   F3 (0x7bf140..0x7bf18f) 全部 ret: 0x7bf182
+   F2 (0x7bf190..0x7bf22f) 全部 ret: 0x7bf20a, 0x7bf210, 0x7bf220 (末者 nop 填充后的孤立 ret)
+
+C2 返回值:
+   F1 @0x7bf133 <- mov eax,0xfffffffe @0x7bf12d (eax=-2)
+   F1 @0x7bf139 <- mov eax,0xfffffffe @0x7bf12d + or eax,0xffffffff @0x7bf135 (eax=-1)
+   F3 @0x7bf182 <- or eax,0xffffffff @0x7bf17d (eax=-1); 条件分支上 mov eax,[edi+0xc] @0x7bf174 后写回 [esi+0x1a0]
+   F2 @0x7bf20a <- mov eax,0xfffffffe @0x7bf204 (eax=-2)
+   F2 @0x7bf210 <- mov eax,0xfffffffe @0x7bf204 + or eax,0xffffffff @0x7bf20c (eax=-1)
+   F2 @0x7bf220 <- 前面全 nop，eax 未在本函数改写 (继承入口值)
+
+=== D 正控 ===
+D1 0x7be940 起 60 字节首指令: 83ec10 sub esp,0x10 (可复现)。
+   0x7be9f5 bytes=f6401420 test byte ptr [eax+0x14],0x20 -- MATCH (capstone 规范化 op_str = byteptr[eax+0x14],0x20)。
+D2 0x7bf0b0 前 16 字节原始 hex: c40c24ef8946145f5e5dc39090909090
+   按对齐边界 0x7bf0a7 反汇编: pop edi(0x7bf0a7) | pop esi(0x7bf0a8) | pop ebp(0x7bf0a9) |
+   ret(0x7bf0aa) | nop x5 (0x7bf0ab..0x7bf0af)。
+   紧邻前一条指令 (0x7bf0ae nop) 属 0x90 填充，满足"ret 或 0x90 填充"。
+
+=== SUMMARY ===
+1. 背景中"两者前 95 字节逐字节相同, 首差异 +0x5f" -- AGREE (实测 first byte diff +0x5f)。
+2. 背景中"0x7be940 全 .text 只有 2 个调用点 0x7bf112 和 0x7bf15f" -- AGREE (字节锚点扫描确认)。
+3. 背景中"0x7bf0b0 与 0x7bf190 是 bit0=0 侧包装函数对" -- AGREE (两者共享 95 字节相同前缀, bit0/0x1a4 测试一致)。
+4. 背景中"0x7bf15f 落在 0x7bf190 侧" -- DISAGREE: 0x7bf15f 实际落在第三个函数 0x7bf140 (F3) 中, 0x7bf190 (F2) 不含任何 0x7be940 调用点。
+5. 0x7bf0b0 对 0x7be940 的调用是无条件 (所有 jcc 汇聚, 无 bypass)。
+6. 0x7bf140 对 0x7be940 的调用受 cmp eax,-1 / jne 控制 (eax 来自 call 0x7bea80)。
+7. 两侧条件不是同一位正反 (不同偏移/掩码/jcc)。
+8. 典型返回 eax=-1 或 -2 (F2 末 ret 例外)。
+
+产出文件 (均在 _r227/ 且以 x_ 开头):
+   x_branch_forensics.py / x_branch_forensics.out (v1, A1 完整逐条)
+   x_branch_forensics2.py / x_branch_forensics2.out (v2, A/B/C/D 主体)
+   x_branch_verdict.py / x_branch_verdict.out (v3, 修正判定)
+   x_branch_callscan.out (字节锚点全段调用点扫描)
+   x_branch_report.txt (本文件)

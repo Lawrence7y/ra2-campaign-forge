@@ -1,0 +1,33 @@
+PASS A1 0x7da725 stats 221/637/1ret@0x7da9a1（含 SEH 展开 prolog: push -1/push 0x7fa320/push 0x7cc1d4）
+PASS A2 线性扫描含两条额外 ret（0x7da8df / 0x7da94e，SEH __try 内 fast-exit 返回 1）
+PASS A3 API 选择：0xb78578 为 0 时探测 CompareStringW 再 CompareStringA，得 1 或 2
+PASS A4 长串走 0x7da9a2 归一到 2^31-1 以内（两次调用点 0x7da7a3 / 0x7da7ba）
+PASS A5 A 路径直接调用 CompareStringA 传 6 参数（0x7da7de）
+PASS A6 返回值即 API 原生（1/2/3），相等 2；0x7da990 为统一 epilog
+PASS A7 W 路径：GetCPInfo 判双字节头 + MultiByteToWideChar 两次转换后 CompareStringW
+PASS A8 失败统一 0：0x7da98e xor eax,eax
+PASS A9 0x7da725 E8 调用者 1: 0x7d4606（0x7d45df 内）
+PASS B1 0x7d45df stats 24/63/3 ret（0x7d45eb 早退 / 0x7d4618 / 0x7d461d）
+PASS B2 早退：arg3([ebp+0x10])==0 ⇒ 返回 0
+0x7d45df pushes: [('0x7d45ec', 'dword ptr [0xb78840]'), ('0x7d45f2', 'dword ptr [ebp + 0x10]'), ('0x7d45f5', 'dword ptr [ebp + 0xc]'), ('0x7d45f8', 'dword ptr [ebp + 0x10]'), ('0x7d45fb', 'dword ptr [ebp + 8]'), ('0x7d45fe', '1'), ('0x7d4600', 'dword ptr [0xb78a64]')]
+PASS B3 7 个 push 实参（cdecl 逆序 => a1..a7）：a1=[0xb78a64] a2=1 a3=[ebp+8] a4=[ebp+0x10] a5=[ebp+0xc] a6=[ebp+0x10] a7=[0xb78840]
+PASS B4 add esp,0x1c = 7*4
+PASS B5 返回映射：0 => 0x7fffffff (无序)；非 0 => eax-2 (2 相等=>0, 1 小于=>-1, 3 大于=>1)
+PASS B6 0x7d45df E8 调用者 2: 0x7cbc90 / 0x7dab6c
+PASS C1 0x7c9b72 stats 59/139/1ret@0x7c9bfc
+PASS C2 空白跳过双路径：locale 标志 0x87c79c>1 走 0x7d1311(mask 8)，否则查表 0x87c590 位 8
+PASS C3 符号：cmp 0x2d / 0x2b，保存到 ebp；末尾 cmp ebp,0x2d / neg eax
+PASS C4 数字判据 mask 4（非 0x30..0x39 比较）：0x7c9bdb and eax,4
+PASS C5 乘 10 = lea eax,[ebx+ebx*4] / lea ebx,[esi+eax*2-0x30]
+PASS C6 无溢出检查魔数（0xccccccd/0x7fffffff/0x51eb851f 在 0x7c9b72..0x7c9bfd 全 0 命中）
+PASS C7 0x7d1311 是 ctype 取值器：ch+1<=0x100 直接查表；否则双字节判定 call 0x7d9729
+PASS C8 0x7d1311 两 ret：0x7d137c 直接返回查表值 / 0x7d1385 返回 and eax,[ebp+0xc]
+PASS C9 pctype 表 0x87c590 静态值 = 0x87c59a 且 256 word 最大 0x84、bit15 全 0
+PASS C10 位定义：bit0 A-Z 26 / bit1 a-z 26 / bit2 0-9 10 / bit3 空白 6 / bit6 仅 0x20 / bit7 hex 22
+PASS C11 atoi 的空白位 8 == isspace 集合 {09,0A,0B,0C,0D,20}（表自证一致）
+PASS D1 反控：0x87c79c 静态 =1 ⇒ 默认走表路径（非 0x7d1311）
+PASS D2 反控：0x7c9b72 的 ret 恰 1 条
+PASS D3 反控：0x7d1311 ch=0x41 时 ch+1=0x42<=0x100 走快路（表值 0x81，bit0&bit7）
+PASS D4 反控：0x7d1311 ch=0x1FF 时 ch+1 超界 ⇒ 走慢路（0x1FF+1=0x200>0x100）
+
+TOTAL PASS=30 FAIL=0

@@ -1,0 +1,78 @@
+# R223-E1 · 执行员（hy4）CRT terminate/exit 链静态实测报告
+
+二进制：`/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe`
+SHA256：`73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`
+`.text`：0x401000–0x7e038d。证据脚本：`run.py`；全量 stdout：`stdout.txt`（399 行）。
+所有数值均为本次实测；未运行 gamemd.exe，未修改仓库文件，未派发子代理。
+工具纪律：仅使用 `lib_r220` 的逐地址 `_insn` / 有界 `cfg` / 流式扫描，未对整段 .text 开启 detail 反汇编。
+
+## 任务 A：terminate/exit 链六函数 + 包装/核心
+
+stats 来自有界 CFG（入口 + jcc 目标 + jcc/jmp 顺序后继，cap 30000）；逐条指令（地址/字节/mnemonic/操作数）见 stdout.txt 的 `INS` 行。
+
+| 入口 | insns | bytes | ret 数 | rets | IAT 反查要点 |
+|---|---:|---:|---:|---|---|
+| 0x7cd917 | 10 | 37 | 1 | 0x7cd93b | 0x7cd933 `call [0x87c2a0]` → 静态值 0x7cbded；只有 0x7cd959 走 IAT 0x7e1214 |
+| 0x7cd93c | 9 | 36 | 1 | 0x7cd95f | 0x7e1214 = KERNEL32.dll!ExitProcess |
+| 0x7cd960 | 12 | 41 | 1 | 0x7cd988 | 0x7e11f4 = KERNEL32.dll!InitializeCriticalSection；4 次调用入口 0x87c2ec/dc/cc/ac |
+| 0x7cd989 | 34 | 108 | 1 | 0x7cd9f4 | 0x7e11e4 = KERNEL32.dll!DeleteCriticalSection；循环扫 0x87c2a8..0x87c364 |
+| 0x7d5ef8 | 18 | 57 | 1 | 0x7d5f30 | 依全局 0xb78230 分支，调 0x7d5f31(0xfc) 与 0x7d5f31(0xff)，再 `call [0xb78500]` |
+| 0x7d5f31 | 100 | 339 | 1 | 0x7d6083 | 0x7e11a8 GetModuleFileNameA / 0x7e12cc GetStdHandle / 0x7e11a0 WriteFile；0x7d6050 `call 0x7dae9f` |
+| 0x7cbded | 6 | 17 | 1 | 0x7cbdfd | 3 参包装：`push 0` / `push 1` / `push [esp+0xc]` / `call 0x7cbe1c`（0x7cbdf5） |
+| 0x7cbe1c | 53 | 165 | 2 | 0x7cbeae, 0x7cbec0 | 0x7e11a4 GetCurrentProcess / 0x7e11b0 TerminateProcess / 0x7e1214 ExitProcess |
+
+说明：0x7cd917 与 0x7cd93c 是同构“abort”对，区别在末端：0x7cd917 经静态槽 0x87c2a0（值 0x7cbded）间接调用，0x7cd93c 直接 IAT ExitProcess。0x7cbe1c 有两个 ret：0x7cbeae 是普通返回（ebx=0 分支），0x7cbec0 在 ExitProcess 之后（理论上不返回）。静态 `dword(0xb78204)=0`，因此按静态初值，0x7cbe2b 的 `jne 0x7cbe3e` 跳转、TerminateProcess 臂在静态初值下不执行（运行期若被改写则执行）。
+
+## 任务 B：0x87cba8 表（stride 8，18 项，上界 0x87cc38）
+
+逐项序号/表地址/首 dword/字符串指针/cstr 见 stdout.txt 的 `TBL idx=` 行。摘要（按实测顺序）：
+
+- idx 0–12（R6002/R6008/R6009/abnormal termination/R6016/R6017/R6018/R6019/R6024/R6025/R6026/R6027/R6028）：码值依次 0x2,0x8,0x9,0xa,0x10,0x11,0x12,0x13,0x18,0x19,0x1a,0x1b,0x1c。
+- idx 13–15：DOMAIN/SING/TLOSS，码 0x78/0x79/0x7a。
+- idx 16：码 0xfc，指针 0x822050，字符串仅 `\r\n`（与“R6xxx 错误串”模式不同）。
+- idx 17：码 0xff，指针 0x7f998c，字符串 `runtime error `（无 CRLF、无编号）。
+- 0x7d5f31 的查表循环（0x7d5f3f–0x7d5f51）逐项比较首 dword，0x7d5f59 命中后取 `[esi+0x87cbac]` 即该项的第二个 dword（字符串指针）。
+
+## 任务 C：静态数据与死臂观察
+
+C1：`dword(0x87c2a0)=0x7cbded`。`find_e8_calls_all_text(0x7cbded)` = 3 处：0x7cd912 / 0x7d4ad8 / 0x7dc70c，每条都是 `E8 call 0x7cbded`。`refs_dword(0x87c2a0)` = 1 处：0x7cd935，属于 0x7cd933 `ff15a0c28700 call dword ptr [0x87c2a0]`，READ。
+
+C2：
+- `dword(0xb78230)=0x0`；`refs_dword` = 4 处（0x7cd919 / 0x7cd93e / 0x7d5ef9 / 0x7d5f66），全部 READ（cmp/mov），无写入站点。
+- `dword(0x87c2a4)=0x2`；`refs_dword` = 4 处（0x7d5f08 / 0x7d5f79 / 0x7d94f3 / 0x7d9576），全部为 `cmp dword ptr [0x87c2a4], 1`（READ），无写入站点。
+- 注意：静态值 0xb78230=0 且 0x87c2a4=2，因此 0x7d5ef8 中 `test eax,eax / jne` 不跳、`cmp [0x87c2a4],1 / jne` 跳到 ret（0x7d5f30），静态初值不会触发 0xfc/0xff 两个 call。
+
+C3：0x7d5f31 体内 0x7d6050 字节 `e84a4e0000` = `call 0x7dae9f`。0x7dae9f stats：insns=50，bytes=137，ret=1，rets=[0x7daf23]（另有无条件 `jmp 0x7daf20` 汇入公共尾声）。前 40 条指令见 stdout.txt `C3 x` 行。IAT：`0x7e1220 = KERNEL32.dll!LoadLibraryA`（0x7daeb1 调用），`0x7e1250 = KERNEL32.dll!GetProcAddress`（0x7daebd 取值，0x7daec9/0x7daeda/0x7daee7 调用）。该函数从 0x7fa368 载入 DLL，解析 0x7fa35c/0x7fa34c/0x7fa338 三个函数指针存入 0xb78580/84/88，最后经 `[0xb78580]` 动态调用并传入 4 个参数。
+
+## 异常
+
+- `cfg(0x7dae9f)` 的 `last` 为 0x7daf26 `jmp 0x7daf20`（非尾块 ret）；ret=1 且落在 0x7daf23，属于 CFG 线性排序造成的末尾呈现，不是缺失 ret。已全列 50 条指令核对。
+- `cfg(0x7cbe1c)` 有 2 个 ret（0x7cbeae / 0x7cbec0），0x7cbec0 在 IAT ExitProcess 调用后，静态上不可达返回。
+- `stats(...).bytes` 是 CFG 覆盖区内 `最后一条指令地址+长度-入口` 的跨度；对含分支的函数不是单纯的连续基本块长度。
+
+## 断言清单（20 条：PASS 18 / FAIL 2）
+
+| # | 断言 | 结果 | 实测值 | 证据地址 |
+|---|---|---|---|---|
+| 1 | 0x7cd917 函数体 insns=10/bytes=37/ret=1，末端 ret 在 0x7cd93b | PASS | 10/37/1，rets=[0x7cd93b] | STAT 0x7cd917 |
+| 2 | 0x7cd917 通过静态槽 0x87c2a0 间接调用，而非直接 IAT ExitProcess | PASS | `call [0x87c2a0]`，槽值 0x7cbded；未调用 0x7e1214 | 0x7cd933 / 0x87c2a0 |
+| 3 | 0x7cd93c 与 0x7cd917 同构但末端为 IAT ExitProcess | PASS | `call [0x7e1214]`，IAT=KERNEL32.dll!ExitProcess | 0x7cd959 / 0x7e1214 |
+| 4 | 0x7cd960 用 InitializeCriticalSection 初始化 4 个临界区 | PASS | 4 次 `call esi`，esi=[0x7e11f4]=InitializeCriticalSection | 0x7cd961–0x7cd985 / 0x7e11f4 |
+| 5 | 0x7cd989 用 DeleteCriticalSection 循环释放临界区 | PASS | 0x7e11e4=DeleteCriticalSection；扫描 0x87c2a8..0x87c364 | 0x7cd98b / 0x7cd9ca |
+| 6 | 0x7d5ef8 含两个 0x7d5f31 调用点（0xfc 与 0xff） | PASS | `push 0xfc; call 0x7d5f31` 与 `push 0xff; call 0x7d5f31` | 0x7d5f0f / 0x7d5f25 |
+| 7 | 0x7d5f31 查表用 0x87cba8 首 dword，命中后读该行第二 dword | PASS | `cmp edx,[eax]` 循环；`push [esi+0x87cbac]` | 0x7d5f44 / 0x7d602d |
+| 8 | 0x7d5f31 在输出臂使用 GetStdHandle + WriteFile | PASS | 0x7e12cc / 0x7e11a0，均 KERNEL32.dll | 0x7d6074 / 0x7d607b |
+| 9 | 0x7cbded 是 3 参包装并调用 0x7cbe1c | PASS | `push 0`、`push 1`、`push [esp+0xc]`、`call 0x7cbe1c` | 0x7cbded–0x7cbdf5 |
+| 10 | 0x7cbe1c 有 2 个 ret 且静态全局 0xb78204=0 使 TerminateProcess 臂静态不执行 | PASS | rets=[0x7cbeae,0x7cbec0]；`cmp [0xb78204],edi`+`jne 0x7cbe3e` | 0x7cbe25 / 0xb78204 |
+| 11 | 0x7cbe1c 使用 TerminateProcess 与 ExitProcess 两个 IAT | PASS | 0x7e11b0=TerminateProcess，0x7e1214=ExitProcess | 0x7cbe38 / 0x7cbeb9 |
+| 12 | 0xb78230 静态值为 0x0，refs 全部为 READ | PASS | 0；4 处 READ（0x7cd919/0x7cd93e/0x7d5ef9/0x7d5f66） | C2 0xb78230 |
+| 13 | 0x87c2a4 静态值为 0x2，refs 全部为 READ | PASS | 2；4 处 `cmp [0x87c2a4],1` | C2 0x87c2a4 |
+| 14 | 静态初值下 0x7d5ef8 的 0xfc/0xff 路径不会触发 | PASS | 0xb78230=0 → `jne 0x7d5f30` 不跳；0x87c2a4=2 → `jne 0x7d5f30` 跳 | 0x7d5f04 / 0x7d5f0d |
+| 15 | IAT 0x7e1214 解析为 ExitProcess，0x7e1220 为 LoadLibraryA，0x7e1250 为 GetProcAddress | PASS | pefile DIRECTORY_ENTRY_IMPORT 实测 | 0x7e1214/0x7e1220/0x7e1250 |
+| 16 | 0x87cba8 表按 stride 8 恰为 18 项 | PASS | (0x87cc38-0x87cba8)/8=18，实测输出 18 行 TBL | 0x87cba8–0x87cc38 |
+| 17 | 表内存在码 0xfc 与 0xff 两项 | PASS | idx16 code=0xfc ptr=0x822050；idx17 code=0xff ptr=0x7f998c | 0x87cc28 / 0x87cc30 |
+| 18 | 0x87c2a0 的 3 个 E8 前向调用者均为 call 0x7cbded | PASS | 0x7cd912/0x7d4ad8/0x7dc70c 的 E8 rel 均解析到 0x7cbded | find_e8_calls_all_text |
+| 19 | `cfg(0x7dae9f)` 最后一个静态 CFG 元素是 ret | FAIL | `last=0x7daf26 jmp 0x7daf20`；ret=1 在 0x7daf23 | STAT 0x7dae9f |
+| 20 | 0x7cbe1c 的 0x7cbec0 ret 在静态初值下可达 | FAIL | 静态 `dword(0xb78204)=0`，0x7cbe2b `jne 0x7cbe3e` 跳转；0x7cbec0 仅从 0x7cbebf（ExitProcess 后）落入 | 0x7cbe2b / 0x7cbec0 |
+
+说明：#19/#20 是按调度卡要求“凡是与预期不符如实写出”而保留的 FAIL（均属 CFG 呈现/静态初值语义差异，非证据缺失）；原始反汇编与字节已全量落盘，可逐行复核。

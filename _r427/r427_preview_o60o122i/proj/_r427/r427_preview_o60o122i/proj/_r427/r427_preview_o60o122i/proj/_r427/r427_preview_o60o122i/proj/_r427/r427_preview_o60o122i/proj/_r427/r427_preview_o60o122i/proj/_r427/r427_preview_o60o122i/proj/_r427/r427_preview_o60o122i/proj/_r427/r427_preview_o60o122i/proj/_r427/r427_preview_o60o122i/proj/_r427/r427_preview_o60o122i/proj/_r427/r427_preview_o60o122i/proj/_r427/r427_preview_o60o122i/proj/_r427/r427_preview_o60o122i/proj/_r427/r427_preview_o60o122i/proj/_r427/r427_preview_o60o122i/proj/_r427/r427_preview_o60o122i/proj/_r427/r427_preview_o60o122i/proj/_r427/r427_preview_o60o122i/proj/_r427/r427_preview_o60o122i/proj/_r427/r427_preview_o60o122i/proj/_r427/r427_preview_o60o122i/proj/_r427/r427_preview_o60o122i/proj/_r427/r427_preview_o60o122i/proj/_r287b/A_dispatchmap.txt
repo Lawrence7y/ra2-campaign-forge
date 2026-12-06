@@ -1,0 +1,281 @@
+========================================================================================================
+R284-A-DISPATCHMAP  TabClass 命令分发器 0x6d0680 id -> 处理函数映射
+========================================================================================================
+镜像=ra2bench/gamemd.exe  sha256[:16]=73201cc021497c95  ImageBase=0x400000
+分发器体 0x6d0680..0x6d09b3  公共尾起始 0x6d0995
+入口前6字节=04 00 90 90 90 90  入口后6字节=08 00 90 90 90 90
+说明: 卡片前提称前置6字节为 90*6；实测入口前仅 0x6d067c..0x6d067f 四个 90，其后紧跟入口；入口末条 ret 8 之后 0x6d09b6.. 才是 90*6 填充。如实报告。
+反汇编指令数=228  末条=006d09b2  5b                   pop     ebx
+
+【表一】立即数 id 分支（按出现顺序）
+  判定地址       判定形态                                                   立即数       命中后首个 call 目标 @站点        jmp尾   备注
+  0x6d0708   cmp eax,0x80d6 / jl 0x6d083d (区间下界 gate)               0x80d6    无直接 call                 否 (jcc 转 0x6d083d) OK
+  0x6d0713   cmp eax,0x80ef / jge 0x6d083d (区间上界 gate)              0x80ef    无直接 call                 否 (jcc 转 0x6d083d) OK
+  0x6d0797   cmp eax,0x19 (全局槽 0xb0cc1c 的二级索引上界)                    0x19      无直接 call                 否 (二级索引判定，非 id) OK
+  0x6d083d   cmp eax,0x80f0 / jne 0x6d08ee                          0x80f0    0x750920 @0x6d0860       是 (0x6d08e9) OK
+  0x6d08ee   cmp eax,0x80f1 / jne 0x6d0963                          0x80f1    0x750920 @0x6d091a       是 (0x6d0961) OK
+  0x6d0963   cmp eax,0xc0d6 / jl tail (Team 区间下界 gate)              0xc0d6    无直接 call                 是 (jcc 直达 tail) OK
+  0x6d096a   cmp eax,0xc0ef / jge tail (Team 区间上界 gate)             0xc0ef    0x7310d0 @0x6d0990       否 (自然落入 tail) OK
+  注: 0x80f0/0x80f1 的命中体是复合副作用流程(0x750920/0x724730/间接虚调用等)，不落入 23 个已知处理函数；Team 区间命中调用 0x7310d0。
+
+【表二】全局变量 id 分支（含 mov ecx,[glob] 后 cmp eax,ecx）
+  站点         全局地址         形式                                       全镜像次数      .text对齐处数    命中后首个 call
+  0x6d071e   0xb0cd24     mov ecx,[glob] 后 cmp eax,ecx             3          2            0x731af0 @0x6d0730
+  0x6d073a   0xb0cb3c     cmp eax,dword ptr [glob]                 3          1            0x731a30 @0x6d0742
+  0x6d074c   0xb0c1b8     cmp eax,dword ptr [glob]                 3          0            0x730f30 @0x6d0754
+  0x6d075e   0xb0cb20     cmp eax,dword ptr [glob]                 11         4            0x730af0 @0x6d0766
+  0x6d0770   0xb0cb68     cmp eax,dword ptr [glob]                 3          0            0x730d60 @0x6d0778
+  0x6d0782   0xb0cc1c     mov ecx,[glob] 后 cmp eax,ecx             6          3            0x731a50 @0x6d07b4
+  0x6d07c8   0xb0cb6c     cmp eax,dword ptr [glob]                 3          1            0x730ea0 @0x6d07d0
+  0x6d07da   0xb0cc20     mov ecx,[glob] 后 jl/jg 区间                7          3            0x730a10 @0x6d07f3
+  0x6d07e4   0xb0cd28     cmp eax,dword ptr [glob] (区间上界)          7          1            0x730a10 @0x6d07f3
+  0x6d0827   0xb0cb38     cmp eax,dword ptr [glob]                 3          1            0x732950 @0x6d0833
+  0x6d0983   0xb0cd28     cmp eax,dword ptr [glob] (Team 区间上界)     7          1            0x7310d0 @0x6d0990
+  注: 4 字节小端模式次数不区分读/写（mov [glob],reg 同样命中）；仅报引用统计，不判定全局内容。
+
+【表三】23 个处理函数入口约定（前 6 条指令 / ecx 用法 / 入口到首个 ret 指令数）
+
+  === 0x730af0  ecx=两者(mov reg,ecx 保存 + ecx 参与算术/比较) (save=esi @0x730b14, int=test @0x730b10, reads=5)  首个ret@0x730d5c 指令数=203 ===
+      00730af0  83ec08               sub     esp, 8
+      00730af3  a1c8eca800           mov     eax, dword ptr [0xa8ecc8]
+      00730af8  53                   push    ebx
+      00730af9  55                   push    ebp
+      00730afa  56                   push    esi
+      00730afb  85c0                 test    eax, eax
+
+  === 0x730d60  ecx=ecx 仅被 push/其他读取 (save=-, int=-, reads=1)  首个ret@0x730d78 指令数=15 ===
+      00730d60  51                   push    ecx
+      00730d61  53                   push    ebx
+      00730d62  55                   push    ebp
+      00730d63  56                   push    esi
+      00730d64  57                   push    edi
+      00730d65  e8366df0ff           call    0x637aa0
+
+  === 0x730ea0  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x730f20 指令数=51 ===
+      00730ea0  a1c8eca800           mov     eax, dword ptr [0xa8ecc8]
+      00730ea5  53                   push    ebx
+      00730ea6  55                   push    ebp
+      00730ea7  56                   push    esi
+      00730ea8  85c0                 test    eax, eax
+      00730eaa  57                   push    edi
+
+  === 0x730f30  ecx=整数: ecx 直接参与比较/算术 (save=-, int=add @0x730f56, reads=2)  首个ret@0x730fdb 指令数=46 ===
+      00730f30  a138b5a800           mov     eax, dword ptr [0xa8b538]
+      00730f35  83ec70               sub     esp, 0x70
+      00730f38  85c0                 test    eax, eax
+      00730f3a  0f8598000000         jne     0x730fd8
+      00730f40  a1e0718800           mov     eax, dword ptr [0x8871e0]
+      00730f45  8b155c558400         mov     edx, dword ptr [0x84555c]
+
+  === 0x730fe0  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x731053 指令数=46 ===
+      00730fe0  a1c8eca800           mov     eax, dword ptr [0xa8ecc8]
+      00730fe5  53                   push    ebx
+      00730fe6  55                   push    ebp
+      00730fe7  56                   push    esi
+      00730fe8  85c0                 test    eax, eax
+      00730fea  57                   push    edi
+
+  === 0x731060  ecx=两者(mov reg,ecx 保存 + ecx 参与算术/比较) (save=ebp @0x73106b, int=cmp @0x7310a7, reads=2)  首个ret@0x7310ce 指令数=39 ===
+      00731060  53                   push    ebx
+      00731061  8b1d88eca800         mov     ebx, dword ptr [0xa8ec88]
+      00731067  55                   push    ebp
+      00731068  57                   push    edi
+      00731069  33ff                 xor     edi, edi
+      0073106b  8be9                 mov     ebp, ecx
+
+  === 0x7311c0  ecx=this: mov reg,ecx 保存 (save=esi @0x7311c5, int=-, reads=1)  首个ret@0x7312b3 指令数=73 ===
+      007311c0  83ec10               sub     esp, 0x10
+      007311c3  55                   push    ebp
+      007311c4  56                   push    esi
+      007311c5  8bf1                 mov     esi, ecx
+      007311c7  57                   push    edi
+      007311c8  6a00                 push    0
+
+  === 0x7313a0  ecx=this: mov reg,ecx 保存 (save=ebp @0x7313a2, int=-, reads=2)  首个ret@0x7314b9 指令数=86 ===
+      007313a0  51                   push    ecx
+      007313a1  55                   push    ebp
+      007313a2  8be9                 mov     ebp, ecx
+      007313a4  57                   push    edi
+      007313a5  6a00                 push    0
+      007313a7  b9e8f78700           mov     ecx, 0x87f7e8
+
+  === 0x7314c0  ecx=两者(mov reg,ecx 保存 + ecx 参与算术/比较) (save=ebp @0x7314c1, int=cmp @0x731534, reads=2)  首个ret@0x73158d 指令数=62 ===
+      007314c0  55                   push    ebp
+      007314c1  8be9                 mov     ebp, ecx
+      007314c3  57                   push    edi
+      007314c4  6a00                 push    0
+      007314c6  b9e8f78700           mov     ecx, 0x87f7e8
+      007314cb  e850b3d7ff           call    0x4ac820
+
+  === 0x7315a0  ecx=this: mov reg,ecx 保存 (save=mem @0x7315c1, int=-, reads=4)  首个ret@0x73183a 指令数=194 ===
+      007315a0  83ec34               sub     esp, 0x34
+      007315a3  a110feb000           mov     eax, dword ptr [0xb0fe10]
+      007315a8  8b0d14feb000         mov     ecx, dword ptr [0xb0fe14]
+      007315ae  8b1518feb000         mov     edx, dword ptr [0xb0fe18]
+      007315b4  53                   push    ebx
+      007315b5  56                   push    esi
+
+  === 0x7318f0  ecx=整数: ecx 直接参与比较/算术 (save=-, int=test @0x731958, reads=2)  首个ret@0x731a01 指令数=73 ===
+      007318f0  a1c8eca800           mov     eax, dword ptr [0xa8ecc8]
+      007318f5  83ec70               sub     esp, 0x70
+      007318f8  85c0                 test    eax, eax
+      007318fa  0f84fe000000         je      0x7319fe
+      00731900  a14c3da800           mov     eax, dword ptr [0xa83d4c]
+      00731905  8a88f5010000         mov     cl, byte ptr [eax + 0x1f5]
+
+  === 0x731a10  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x731a2e 指令数=10 ===
+      00731a10  e84b92f0ff           call    0x63ac60
+      00731a15  85c0                 test    eax, eax
+      00731a17  7407                 je      0x731a20
+      00731a19  8bc8                 mov     ecx, eax
+      00731a1b  e9e062f0ff           jmp     0x637d00
+      00731a20  6aff                 push    -1
+
+  === 0x731a30  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x731a45 指令数=7 ===
+      00731a30  a138b5a800           mov     eax, dword ptr [0xa8b538]
+      00731a35  85c0                 test    eax, eax
+      00731a37  750c                 jne     0x731a45
+      00731a39  6aff                 push    -1
+      00731a3b  b9e8f78700           mov     ecx, 0x87f7e8
+      00731a40  e81bafd7ff           call    0x4ac960
+
+  === 0x731a70  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x731a8b 指令数=11 ===
+      00731a70  53                   push    ebx
+      00731a71  8ad9                 mov     bl, cl
+      00731a73  e8985ff0ff           call    0x637a10
+      00731a78  a138b5a800           mov     eax, dword ptr [0xa8b538]
+      00731a7d  85c0                 test    eax, eax
+      00731a7f  7509                 jne     0x731a8a
+
+  === 0x732280  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x73257d 指令数=252 ===
+      00732280  81ec08020000         sub     esp, 0x208
+      00732286  a138b5a800           mov     eax, dword ptr [0xa8b538]
+      0073228b  57                   push    edi
+      0073228c  33ff                 xor     edi, edi
+      0073228e  884c240b             mov     byte ptr [esp + 0xb], cl
+      00732292  3bc7                 cmp     eax, edi
+
+  === 0x732cc0  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x732cf9 指令数=16 ===
+      00732cc0  a065feb000           mov     al, byte ptr [0xb0fe65]
+      00732cc5  84c0                 test    al, al
+      00732cc7  7430                 je      0x732cf9
+      00732cc9  c60565feb00000       mov     byte ptr [0xb0fe65], 0
+      00732cd0  ff1530157e00         call    dword ptr [0x7e1530]
+      00732cd6  2b0568feb000         sub     eax, dword ptr [0xb0fe68]
+
+  === 0x733380  ecx=整数: ecx 直接参与比较/算术 (save=-, int=cmp @0x7333a5, reads=2)  首个ret@0x7335e5 指令数=193 ===
+      00733380  a138b5a800           mov     eax, dword ptr [0xa8b538]
+      00733385  81ec0c020000         sub     esp, 0x20c
+      0073338b  56                   push    esi
+      0073338c  33f6                 xor     esi, esi
+      0073338e  3bc6                 cmp     eax, esi
+      00733390  0f8548020000         jne     0x7335de
+
+  === 0x7336c0  ecx=整数: ecx 直接参与比较/算术 (save=-, int=cmp @0x7336e5, reads=2)  首个ret@0x73392f 指令数=194 ===
+      007336c0  a138b5a800           mov     eax, dword ptr [0xa8b538]
+      007336c5  81ec0c020000         sub     esp, 0x20c
+      007336cb  56                   push    esi
+      007336cc  33f6                 xor     esi, esi
+      007336ce  3bc6                 cmp     eax, esi
+      007336d0  0f8552020000         jne     0x733928
+
+  === 0x734120  ecx=两者(mov reg,ecx 保存 + ecx 参与算术/比较) (save=mem @0x73418c, int=add @0x73417f, reads=3)  首个ret@0x73420a 指令数=64 ===
+      00734120  83ec10               sub     esp, 0x10
+      00734123  56                   push    esi
+      00734124  57                   push    edi
+      00734125  8b3d30157e00         mov     edi, dword ptr [0x7e1530]
+      0073412b  ffd7                 call    edi
+      0073412d  2b0558558400         sub     eax, dword ptr [0x845558]
+
+  === 0x7342a0  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x7342a5 指令数=2 ===
+      007342a0  a15cfeb000           mov     eax, dword ptr [0xb0fe5c]
+      007342a5  c3                   ret     
+      007342a6  90                   nop     
+      007342a7  90                   nop     
+      007342a8  90                   nop     
+      007342a9  90                   nop     
+
+  === 0x7342b0  ecx=入口后不读 ecx (save=-, int=-, reads=0)  首个ret@0x7342b5 指令数=2 ===
+      007342b0  a160feb000           mov     eax, dword ptr [0xb0fe60]
+      007342b5  c3                   ret     
+      007342b6  90                   nop     
+      007342b7  90                   nop     
+      007342b8  90                   nop     
+      007342b9  90                   nop     
+
+  === 0x7350c0  ecx=整数: ecx 直接参与比较/算术 (save=-, int=test @0x7350c0, reads=2)  首个ret@0x7350c6 指令数=4 ===
+      007350c0  85c9                 test    ecx, ecx
+      007350c2  7503                 jne     0x7350c7
+      007350c4  33c0                 xor     eax, eax
+      007350c6  c3                   ret     
+      007350c7  a190cfb100           mov     eax, dword ptr [0xb1cf90]
+      007350cc  56                   push    esi
+
+  === 0x735120  ecx=整数: ecx 直接参与比较/算术 (save=-, int=test @0x735120, reads=2)  首个ret@0x735126 指令数=4 ===
+      00735120  85c9                 test    ecx, ecx
+      00735122  7503                 jne     0x735127
+      00735124  33c0                 xor     eax, eax
+      00735126  c3                   ret     
+      00735127  a194cfb100           mov     eax, dword ptr [0xb1cf94]
+      0073512c  53                   push    ebx
+
+【第5条】23 个处理函数在分发器体内的直接 call 站点
+  0x730af0   0x6d0766
+  0x730d60   0x6d0778
+  0x730ea0   0x6d07d0
+  0x730f30   0x6d0754
+  0x730fe0   分发器体内无直接 call 站点
+  0x731060   0x6d07fe
+  0x7311c0   0x6d081d
+  0x7313a0   0x6d0813
+  0x7314c0   分发器体内无直接 call 站点
+  0x7315a0   分发器体内无直接 call 站点
+  0x7318f0   分发器体内无直接 call 站点
+  0x731a10   分发器体内无直接 call 站点
+  0x731a30   0x6d0742
+  0x731a70   0x6d07be
+  0x732280   分发器体内无直接 call 站点
+  0x732cc0   分发器体内无直接 call 站点
+  0x733380   分发器体内无直接 call 站点
+  0x7336c0   分发器体内无直接 call 站点
+  0x734120   分发器体内无直接 call 站点
+  0x7342a0   分发器体内无直接 call 站点
+  0x7342b0   分发器体内无直接 call 站点
+  0x7350c0   分发器体内无直接 call 站点
+  0x735120   分发器体内无直接 call 站点
+
+【反控 A】分发器体内 call dword ptr [reg+0xNN] 间接调用
+  0x6d06ba  call dword ptr [eax + 0x38]       无id判定邻近(非 id 分支)
+  0x6d0883  call dword ptr [edx + 0x34]       无id判定邻近(非 id 分支)
+  0x6d08c8  call dword ptr [edx + 0x30]       无id判定邻近(非 id 分支)
+  0x6d08e6  call dword ptr [eax + 0x38]       无id判定邻近(非 id 分支)
+  0x6d0932  call dword ptr [edx + 0x34]       无id判定邻近(非 id 分支)
+  0x6d095e  call dword ptr [eax + 0x38]       无id判定邻近(非 id 分支)
+  => 6 处均为虚表/回调调用（虚调用前有 mov ecx,esi 或 mov ecx,edi），不在任何 cmp eax,id 命中路径上，不计入 id->处理函数映射。
+【反控 B】mov ecx,reg 寄存器传递（非 cmp eax,id 判定，单列标注）
+  0x6d06b2  ecx, esi               this(esi)
+  0x6d07f1  ecx, edi               整数/索引(edi)
+  0x6d07fa  ecx, edi               整数/索引(edi)
+  0x6d080f  ecx, edi               整数/索引(edi)
+  0x6d0873  ecx, esi               this(esi)
+  0x6d0881  ecx, esi               this(esi)
+  0x6d0888  ecx, edi               整数/索引(edi)
+  0x6d08bf  ecx, esi               this(esi)
+  0x6d08de  ecx, esi               this(esi)
+  0x6d0930  ecx, esi               this(esi)
+  0x6d0945  ecx, esi               this(esi)
+  0x6d0956  ecx, esi               this(esi)
+  0x6d098b  ecx, eax               整数/索引(eax)
+  0x6d09a8  ecx, esi               this(esi)
+
+【正反控】
+  正控1 0x6d073a cmp [0xb0cb3c] -> call 0x731a30 @0x6d0742 : PASS
+  正控2 0x6d075e cmp [0xb0cb20] -> call 0x730af0 @0x6d0766 : PASS
+  正控3 0x6d0995 为公共尾起始 : PASS
+  反控1 分发器体内无 call [reg+0xNN] 落在 id 判定命中路径 : PASS
+  反控2 mov ecx,esi/edi/eax 寄存器传递已单列，未计入 id 分支 : PASS
+  反控3 0x731a50 (0x6d07b4) 为标志驱动，非 cmp eax,id : PASS
+  正控4 23 个处理函数入口/首 ret 均已解析 : PASS
+  正控5 镜像 sha256[:16] 与 ImageBase : PASS
+
+SUMMARY: PASS  表一=7行 表二=11行 表三=23函数 分发器内直接call函数=9个 间接call=6处

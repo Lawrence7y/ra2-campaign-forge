@@ -1,0 +1,181 @@
+R279-B · 0xa8d5f8 位语义与「录像装载是否可选分支」判定
+================================================================
+角色=exec 家族=hy4 provider=magpie-anthropic model=work/cn:hy4flash-free
+取证基线: _r281_lead/insn.tsv lines=1392706
+          sha256=3677ef4c1fca87923c6cc41ad94124f76beb024eb5f655ee629ba05b3555bd6e
+产物脚本: b_collect.py / b_round2.py / b_round3.py / b_round4.py / b_round5.py
+产物证据: b_collect.txt / b_round2.txt / b_round3.txt / b_round4.txt / b_round5.txt
+全部正反控: PASS (详见各证据文件末行)
+
+----------------------------------------------------------------
+Q1. 0xa8d5f8 全部写者 / 置位与清位站点（穷举，实测）
+----------------------------------------------------------------
+全 .text 写者仅 6 处（b_round5.txt flag_write n=6），与卡面一致：
+  48cf9a  mov [0xa8d5f8],eax   ; 前序 48cf92 and al,0xfd  -> 清 bit1
+  52dc3b  mov [0xa8d5f8],eax   ; 前序 52dc39 and al,0xfd  -> 清 bit1
+  52dd10  mov [0xa8d5f8],edi   ; 前序 52dd08 or edi,2     -> 置 bit1 (唯一)
+  52dd2a  mov [0xa8d5f8],eax   ; 前序 52dd28 and al,0xfd  -> 清 bit1
+  52e96a  mov [0xa8d5f8],eax   ; 前序 52e968 and al,0xfe  -> 清 bit0
+  52f9f2  mov [0xa8d5f8],eax   ; 前序 52f9f0 or al,4      -> 置 bit2 (唯一)
+
+逐位结论：
+- bit0: 置位站点 **不存在**。穷举 6 个写者及其前序 ALU 指令，无任何
+  `or al,1` / `bts` / `inc` / `add` 落地到 0xa8d5f8；唯一涉及 bit0 的
+  写操作是 52e968 and al,0xfe（清 bit0）。读侧存在 52e878 / 647586 /
+  64820e 的 `test byte [0xa8d5f8],1`，但只读不写。
+  => bit0 恒为 0（在静态可执行路径上无任何置位手段）。
+- bit1: 置位站点 = 52dd08 (`or edi,2`, 写回 52dd10)，唯一；
+  清位站点 = 48cf9a, 52dc3b, 52dd2a（三处 `and al,0xfd` 后写回）。
+- bit2: 置位站点 = 52f9f0 (`or al,4`, 写回 52f9f2)，唯一；
+  清位站点 = 无（6 个写者中无 and al,0xfb 落地到 0xa8d5f8；
+  52e95a/52e974 的 and al,0xfb 作用于 0xa8e960，非本标志）。
+
+判定：bit0 恒 0；bit1 与 bit2 各只有一个置位源，其余均为清位。
+
+----------------------------------------------------------------
+Q2. 置 bit1 的 0x52dd08 所属函数、入口条件、调用者
+----------------------------------------------------------------
+**重要修正**：0x52dd08 **不属于独立函数**，它是装载器 0x52d9a0 内部
+的一段跳转表 case 分支。机械依据：
+- 0x52d9a0 是函数入口（48cdd3 与 48cfaa 两处 `call 0x52d9a0`，b_round3.txt
+  "DIRECT CALL -> 0x52d9a0 n=2"）。
+- 0x52dce1 `jmp dword ptr [eax*4 + 0x52eb58]`，eax=esi+1（52dcd5）。
+- 跳转表 0x52eb58（PE 实测，b_round3.txt）idx0 (esi=-1) -> 0x52dce8，
+  正是包含 52dd08 的分支起始；0x52dce8 到 52dd2f 之间没有 ret，末尾
+  52dd34 `jmp 0x52e446` 回到装载器公共尾部，52e446 之后走 52e5e3/52eb50
+  的 epilogue（52eb50 pop ebx; 52eb51 add esp,0x110; 52eb57 ret）。
+=> 0x52dd08 所在"函数"就是 0x52d9a0 本身（装载器），不是新函数。
+
+完整入口条件链（case -1 分支 0x52dce8）：
+  52dce8  test byte [0xa8d5f8], 4       ; 要求 bit2 == 1
+  52dcef  je 0x52dd2f                   ; bit2=0 则不置 bit1
+  52dcf1  push ebx (0)
+  52dcf2  mov ecx, 0xa8d58c             ; CCFileClass 实例
+  52dcf7  call 0x473c50                 ; 槽5 打开检测
+  52dcfc  test al, al
+  52dcfe  je 0x52dd2f                   ; 未打开则不置 bit1
+  52dd00  mov edi, [0xa8d5f8]
+  52dd08  or edi, 2                     ; 置 bit1
+  52dd10  mov [0xa8d5f8], edi
+  52dd16  call 0x473d10                 ; 槽6 读取（失败则 jne 52e45a 再读）
+  52dd23..52dd2a                        ; 若 eax==0 清 bit1
+
+0x473c50 回溯（b_round3.txt SLOT5_FULL，返回 al）：
+  473c50 push ebx; 473c52 mov esi,ecx; 473c54 mov ebx,1
+  473c59 cmp dword [esi+0x68],1; je 473c5e -> al=1 (已打开缓存)
+  473c65 call [esi+0] 槽0; test al; jne 473c70 -> 置 [esi+0x68]=1, al=1
+  473c7a call [edx+4] 槽1; call 0x5b4430; test al; jne 473c94 -> al=1
+  473c9e..473ca2 call 0x431f10; test al; jne 473cab -> al=1
+  473cb5 否则 mov [esi+0x68],2; xor al,al; ret 4 (返回 0)
+  => 槽5 = "尝试打开文件并返回是否成功"；参数 ecx=0xa8d58c (CCFileClass)，
+     栈上 push ebx(0) 作为 ret4 的形参。判定结果 al∈{0,1} 直接使用。
+
+调用者（call 指令站点，b_round5.txt call_to_473c50 n=75）：
+  置 bit1 的那一次调用站点是 0x52dcf7（在装载器 0x52d9a0 内）；
+  0x473c50 全库共有 75 个直接 call 站点（多为 CCFileClass::Open 封装），
+  但置 bit1 的调用只有 0x52dcf7 一处（0x52db46 是录像读块内的另一次
+  槽5 调用，不置位）。case -1 分支 0x52dce8 本身无 call 调用者
+  （call_to_52dce8 n=0），它是通过 0x52dce1 跳转表间接进入。
+
+----------------------------------------------------------------
+Q3. 0x52db33 test bit1 时，bit1 是否可能已被置位？
+----------------------------------------------------------------
+**结论：不可能（常规启动路径上不可能由本装载器置位）。**
+
+机械依据链：
+1. 装载器 0x52d9a0 唯一入口来自 0x48cdd3 / 0x48cfaa（外层函数 0x48ccc0，
+   b_round3.txt LOADER_CALLER）。
+2. 0x52d9a0 内第一次读 flag 的写相关动作在 0x52db33（test bit1）。
+   在此之前，函数内的 flag 清位站点 0x52dc3b 位于 0x52db3a `je 0x52dc40`
+   之后才可能到达（0x52db3a 是 bit1==0 的出口），因此到 0x52db33 时
+   flag 尚未被本装载器写过。
+3. 唯一的 bit1 置位站点 0x52dd08 位于 case -1 分支（跳转表 idx0），
+   其入口 0x52dce8 只从 0x52dce1 `jmp [eax*4+0x52eb58]` 到达。
+   0x52dce1 位于 0x52dc40 路径之后（0x52db3a je 0x52dc40 -> 0x52dc87
+   -> 0x52dce1），即：必须先经过 0x52db33 且 bit1==0，才可能到达
+   0x52dd08 去置 bit1。
+4. 因此，针对"第一次执行到 0x52db33"这一时刻，bit1 置位分支在控制流上
+   **尚未执行**，不可能已经被置位。外层次数：
+   - 若外层 0x48cfaa 是第二次调用（0x48cf87 清 bit1 之后），则进入时
+     bit1 已被 0x48cf9a 清 0，同样不可能为 1。
+   - 跳转表 case -1 的入口还需 bit2==1（52dce8 test bit2）且槽5 打开成功；
+     即使后续循环再次进入装载器并置 bit1，那也是发生在 0x52db33 之后
+     的另一次实例，不改变本次判定。
+
+=> 在 0x52db33 处，bit1 恒为 0（除非外部写入，但全库唯一置位源就在
+   本函数更晚的分支），故该 test 恒不跳转（je 0x52dc40 恒成立）。
+
+----------------------------------------------------------------
+Q4. 0xa8ed6b（0x52db26 读取的第二道门控）的写者与取值来源
+----------------------------------------------------------------
+全 .text 对 0xa8ed6b 的写者仅 3 处（b_round5.txt g2_write n=3）：
+  52f63e  mov byte [0xa8ed6b], bl      ; bl=0 (52f639 xor ebx,ebx)
+          函数 0x52f620：ecx=0xa8e960 清结构 -> 52f639 xor ebx,ebx
+          52f63b cmp edi,1; 52f63e 写 0；edi 是传入计数
+          唯一直接调用者：6bc08c call 0x52f620（b_round5.txt n=1），
+          在 0x6bc065 レ dc 路径（重建/初始化场景，非启动引导）。
+  5a922f  mov byte [0xa8ed6b], 1       ; 函数 0x5a91e0 入口
+          5a91e0 push ebp; ...; 5a91fb call 0x45e7b0 (取场景/任务句柄)
+          5a9200 cmp eax,-1; je 5a95a6 (跳过写入，保留原值)
+          5a922a mov al,[0xa8ed6b] (保存旧值); 5a922f 写 1
+          5a95a1 mov [0xa8ed6b],al (按条件恢复旧值)
+          全库对 0x5a91e0 的直接 call n=0（b_round4/5），功能上由
+          间接调用（虚函数/函数指针）触发，属"任务/场景加载"路径。
+  5a95a1  mov byte [0xa8ed6b], al      ; 同一个 0x5a91e0 函数的恢复出口
+
+取值来源判定：
+- BSS 全局，PE 默认零初始化；启动引导阶段（0x48ccc0 -> 0x52ba60 ->
+  0x48cdd3 -> 0x52d9a0）不经过任何写者：
+  * 0x52f620 的唯一调用站点在 0x6bc08c（初始化/重建），不在 0x52d9a0
+    调用链上；
+  * 0x5a91e0 无直接 call，属任务加载，也不在启动链上。
+- 因此，在"常规启动"（从 0x48ccc0 首次进入 0x52d9a0）时，
+  [0xa8ed6b] == 0（BSS 零值，未被写者触碰）。
+
+----------------------------------------------------------------
+Q5. 综合判定：录像读块路径（覆盖 0xa8eb60 的 0xb8 字节）是必经还是可选？
+----------------------------------------------------------------
+**核心结论：在常规启动下，录像读块路径是「可选」（实际不执行）。**
+
+录像读块路径定义（0x52d9a0 内）：
+  52db40 push ebx; 52db41 mov ecx,0xa8d58c; 52db46 call 0x473c50 (槽5)
+  52db59 call 0x473d10 (槽6); ... 多次 CCFileClass 读 ...
+  52dbfd push 0xb8 ; 52dc02 push 0xa8eb60 ; 52dc07 call [eax+0x24]
+  => 把 0xb8 字节读入 0xa8eb60（0x52e943/52e952 处也可见相同 0xb8 读）
+
+进入该路径需同时通过三道门（实测分支）：
+  门 A: 52db2b test al,al (al=[0xa8ed6b]); 52db2d jne 0x52e5e3
+        -> gate2 非0 则跳过录像读块。常规启动 gate2=0（Q4），通过。
+  门 B: 52db33 test byte [0xa8d5f8],2; 52db3a je 0x52dc40
+        -> bit1=0 则跳过录像读块。常规启动 bit1=0（Q3），**不通过**。
+  门 C: 即便 A、B 通过，52db46 槽5 打开失败也会 52db4d je 0x52dc40 跳过。
+
+可复算判据（无需运行，静态可验）：
+  1) gate2 写者集合 = {52f63e, 5a922f, 5a95a1}（b_round5 g2_write），
+     均不在 0x48ccc0 -> 0x52d9a0 启动调用链上 => 常规启动 gate2=0。
+  2) bit1 唯一置位站点 52dd08 位于 0x52dce8 分支，该分支从
+     0x52dce1 跳转表进入，而 0x52dce1 只在 0x52db33 之后可达
+     （0x52db3a je 0x52dc40 -> 0x52dc87 -> 0x52dce1）
+     => 第一次到 0x52db33 时 bit1=0。
+  3) 0x52db3a `je 0x52dc40` 在常规启动恒成立 => 0x52db40..0x52dc07
+     的录像读块（含 0xb8->0xa8eb60）恒被跳过。
+
+=> 录像读块是可选分支（录像文件存在且显式加载时才走），不是启动必经路径；
+   常规启动下 0xa8eb60 的 0xb8 字节不会被该路径覆盖。
+
+----------------------------------------------------------------
+附：各证据文件关键行索引
+----------------------------------------------------------------
+b_collect.txt:6-58 (52 refs), 60-63 (control), 65-154 (88 g2 refs),
+              155-162 (targets), 289-503 (loader window)
+b_round2.txt:4-42 (slot5), 73-127 (gate2 writer bodies), 394-425 (branch),
+             429-445 (jump table raw bytes), 447-451 (0xb8 read tail),
+             531-606 (75 call sites to slot5), 625-627 (loader callers)
+b_round3.txt:4-23 (decoded jump table), 26-77 (slot5 full),
+             258-527 (outer caller 48ccc0 chain), 549-568 (g2 clear func),
+             570-598 (g2 set-one func), 616-625 (bit2 setter)
+b_round4.txt:3-55 (0x52ba60 init), 57-105 (0x52dc40 path + esi select),
+             120-147 (g2 clear caller), 149-169 (g2 set-one entry),
+             198-207 (outer entry), 209-214 (calls/controls)
+b_round5.txt:3-9 (6 flag writers), 11-14 (3 g2 writers),
+             16-22 (no direct calls to case -1 / 5a91e0), 100-101 (controls)

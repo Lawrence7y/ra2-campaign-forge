@@ -1,0 +1,152 @@
+BIN sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 len 4825360 ImageBase 0x400000
+SECTIONS [('.text', '0x401000', '0x3e0000', '0x1000'), ('.rdata', '0x7e1000', '0x31000', '0x3e1000'), ('.data', '0x812000', '0x6c000', '0x412000'), ('.rsrc', '0xb7a000', '0x19000', '0x47e000'), ('.detour', '0xb93000', '0x3000', '0x497000')]
+
+=== T1 IAT name/type ===
+T1 007E1144 iatn=KERNEL32.dll.SetUnhandledExceptionFilter raw_dword=0040FDFE delayed_8000xxxx=False
+T1 007E11B4 iatn=KERNEL32.dll.IsBadCodePtr raw_dword=0040FB40 delayed_8000xxxx=False
+T1 007E1278 iatn=KERNEL32.dll.HeapAlloc raw_dword=00410C70 delayed_8000xxxx=False
+T1 007E12D4 iatn=KERNEL32.dll.GetCPInfo raw_dword=00410E04 delayed_8000xxxx=False
+T1 007E12D8 iatn=KERNEL32.dll.GetACP raw_dword=00410E10 delayed_8000xxxx=False
+T1 007E12DC iatn=KERNEL32.dll.GetOEMCP raw_dword=00410E1A delayed_8000xxxx=False
+T1 007E1384 iatn=OLEAUT32.dll.#34 raw_dword=80000022 delayed_8000xxxx=True
+T1 007E14AC iatn=USER32.dll.PostMessageA raw_dword=0040FFFC delayed_8000xxxx=False
+T1 007E15D0 iatn=ole32.dll.OleUninitialize raw_dword=00410924 delayed_8000xxxx=False
+T1 007E15D8 iatn=ole32.dll.CoRegisterClassObject raw_dword=004108FC delayed_8000xxxx=False
+T1 007E15DC iatn=ole32.dll.CoDisconnectObject raw_dword=004108E6 delayed_8000xxxx=False
+
+=== T2 table 0x87c958 ===
+T2 item 0 @0087C958 dwords=000003A4 82798260 00000021 00000000 0000DFA6 00000000 0000A5A1 00000000 FCE09F81 00000000 FC807E40 00000000 cp=000003A4
+T2 item 1 @0087C988 dwords=000003A8 A3DAA3C1 00000020 00000000 00000000 00000000 00000000 00000000 0000FE81 00000000 0000FE40 00000000 cp=000003A8
+T2 item 2 @0087C9B8 dwords=000003B5 A3DAA3C1 00000020 00000000 00000000 00000000 00000000 00000000 0000FE81 00000000 0000FE41 00000000 cp=000003B5
+T2 item 3 @0087C9E8 dwords=000003B6 A2E4A2CF A2E5001A 005BA2E8 00000000 00000000 00000000 00000000 0000FE81 00000000 FEA17E40 00000000 cp=000003B6
+T2 item 4 @0087CA18 dwords=00000551 DA5EDA51 DA5F0020 0032DA6A 00000000 00000000 00000000 00000000 DED8D381 0000F9E0 FE817E31 00000000 cp=00000551
+T2 upper @0087CA48 bytes=20 00 09 00 2D 00 0D 00 5D 00 00 00 5D 00 00 00
+T2 upper check 0x87CA48-(0x87C958+5*0x30)=0
+
+=== T3 func 0x7d3679 ===
+T3 cfg size=51 count=19 range=007D3679..007D36AC
+  T3 007D3679 mov      eax, dword ptr [esp + 4]
+  T3 007D367D sub      eax, 0x3a4
+  T3 007D3682 je       0x7d36a6
+  T3 007D3684 sub      eax, 4
+  T3 007D3687 je       0x7d36a0
+  T3 007D3689 sub      eax, 0xd
+  T3 007D368C je       0x7d369a
+  T3 007D368E dec      eax
+  T3 007D368F je       0x7d3694
+  T3 007D3691 xor      eax, eax
+  T3 007D3693 ret      
+  T3 007D3694 mov      eax, 0x404
+  T3 007D3699 ret      
+  T3 007D369A mov      eax, 0x412
+  T3 007D369F ret      
+  T3 007D36A0 mov      eax, 0x804
+  T3 007D36A5 ret      
+  T3 007D36A6 mov      eax, 0x411
+  T3 007D36AB ret      
+T3 constant -> return pairs (sub/dec chain, from CFG):
+  T3 sub 0x3A4 -> mov eax,0x411 @007D36A6
+  T3 sub 0x3A4 then sub 0x4 -> mov eax,0x804 @007D36A0
+  T3 sub 0x3A4 then sub 0x4 then sub 0xD -> mov eax,0x412 @007D369A
+  T3 sub 0x3A4 then sub 0x4 then sub 0xD then dec -> mov eax,0x404 @007D3694
+  T3 fallthrough (input-0x3A4-0x4-0xD-1 != 0) -> xor eax,eax -> 0 @007D3691
+  T3 note: function uses sub/dec, not cmp; no cmp instruction present
+T3 objdump instruction lines (0x7d3679..0x7d36ab, stop exclusive)=19
+  OBJ 7d3679:	8b 44 24 04          	mov    0x4(%esp),%eax
+  OBJ 7d367d:	2d a4 03 00 00       	sub    $0x3a4,%eax
+  OBJ 7d3682:	74 22                	je     0x7d36a6
+  OBJ 7d3684:	83 e8 04             	sub    $0x4,%eax
+  OBJ 7d3687:	74 17                	je     0x7d36a0
+  OBJ 7d3689:	83 e8 0d             	sub    $0xd,%eax
+  OBJ 7d368c:	74 0c                	je     0x7d369a
+  OBJ 7d368e:	48                   	dec    %eax
+  OBJ 7d368f:	74 03                	je     0x7d3694
+  OBJ 7d3691:	33 c0                	xor    %eax,%eax
+  OBJ 7d3693:	c3                   	ret
+  OBJ 7d3694:	b8 04 04 00 00       	mov    $0x404,%eax
+  OBJ 7d3699:	c3                   	ret
+  OBJ 7d369a:	b8 12 04 00 00       	mov    $0x412,%eax
+  OBJ 7d369f:	c3                   	ret
+  OBJ 7d36a0:	b8 04 08 00 00       	mov    $0x804,%eax
+  OBJ 7d36a5:	c3                   	ret
+  OBJ 7d36a6:	b8 11 04 00 00       	mov    $0x411,%eax
+  OBJ 7d36ab:	c3                   	ret
+
+=== T4 func 0x7d3482 ===
+T4 cfg size=429 count=143 rets=1 range=007D3482..007D362F
+T4 calls:
+  T4 call@007D348D -> 007CD9F5 iat=-
+  T4 call@007D3495 -> 007D362F iat=-
+  T4 indirect call@007D34D3 dword ptr [0x7e12d4] slot=0x7e12d4 iat=KERNEL32.dll.GetCPInfo
+  T4 call@007D35A6 -> 007D3679 iat=-
+  T4 call@007D35DF -> 007D3679 iat=-
+  T4 call@007D360E -> 007D36AC iat=-
+  T4 call@007D3613 -> 007D36D5 iat=-
+  T4 call@007D3622 -> 007CDA56 iat=-
+T4 immediate constants of interest:
+  T4 007D34BA mov    eax, 0x87c958
+  T4 007D34C7 cmp    eax, 0x87ca48
+  T4 007D354E lea    ebx, [esi + 0x87c968]
+  T4 007D356F mov    dl, byte ptr [edx + 0x87c950]
+  T4 007D35AB lea    esi, [esi + 0x87c95c]
+
+=== T5 linear disasm_lite whole .text 64KB chunks ===
+T5 total decoded=1394300 .text VA=00401000 rawsize=003E0000
+T5 target 007D3482 call_count=1 call_sites=007D3875 jmp_count=0 jmp_sites=
+T5 target 007D386A call_count=3 call_sites=007D5A71 007D5ACD 007D5B8B jmp_count=0 jmp_sites=
+T5 target 007D36AC call_count=1 call_sites=007D360E jmp_count=0 jmp_sites=
+T5 target 007D36D5 call_count=1 call_sites=007D3613 jmp_count=0 jmp_sites=
+T5 target 007D3679 call_count=2 call_sites=007D35A6 007D35DF jmp_count=0 jmp_sites=
+T5 target 007D5F31 call_count=5 call_sites=007CD929 007CD94E 007D5F14 007D5F2A 007DC6FC jmp_count=0 jmp_sites=
+T5 target 007DC1AA call_count=1 call_sites=007D9F93 jmp_count=0 jmp_sites=
+T5 target 007D9FAC call_count=0 call_sites= jmp_count=0 jmp_sites=
+T5 target 007D9FBD call_count=0 call_sites= jmp_count=0 jmp_sites=
+T5 target 006BE0CB call_count=0 call_sites= jmp_count=0 jmp_sites=
+
+=== T6 CRT pointer table in .data ===
+T6 strict (funcVA,0) runs >=2 in .data count=0
+T6 dump around 0x815DA0..0x815DD0 (dwords):
+  T6 00815DA0 007BC950
+  T6 00815DA4 00000000
+  T6 00815DA8 00000000
+  T6 00815DAC 007C979C
+  T6 00815DB0 007CB33D
+  T6 00815DB4 007D386A
+  T6 00815DB8 007D9FAC
+  T6 00815DBC 00000000
+  T6 00815DC0 00000000
+  T6 00815DC4 007CB3E5
+  T6 00815DC8 007D5791
+  T6 00815DCC 007DE12F
+T6 probe 007D36AC abs_dword_hits=0 offs= rva(003D36AC)_hits=0 offs=
+T6 probe 007D36D5 abs_dword_hits=0 offs= rva(003D36D5)_hits=0 offs=
+T6 probe 007D3374 abs_dword_hits=0 offs= rva(003D3374)_hits=0 offs=
+T6 probe 007D9FAC abs_dword_hits=1 offs=415DB8 rva(003D9FAC)_hits=0 offs=
+T6 probe 006BE0CB abs_dword_hits=0 offs= rva(002BE0CB)_hits=0 offs=
+T6 probe 007D386A abs_dword_hits=1 offs=415DB4 rva(003D386A)_hits=0 offs=
+T6 RESULT no table containing 0x7d36ac and 0x7d36d5 exists in .data (both have zero dword occurrences file-wide)
+
+=== T7 0x6be0cb reachability ===
+T7 E8 callers from linear .text scan count=0 sites=
+T7 E9 jmp from linear .text scan count=0 sites=
+T7 raw E8 rel32 hits count=0 sites=
+T7 raw E9 rel32 hits count=0 sites=
+T7 dword 006BE0CB literal occurrences (any alignment) count=0 offs=
+T7 disasm at 006BE0CB:
+  T7 006BE0CB push     ebx
+  T7 006BE0CC push     ebx
+  T7 006BE0CD push     2
+  T7 006BE0CF mov      ecx, dword ptr [0xb73550]
+  T7 006BE0D5 push     ecx
+  T7 006BE0D6 call     dword ptr [0x7e14ac]
+  T7 006BE0DC call     0x5d4d50
+  T7 006BE0E1 cmp      dword ptr [0xa8edd8], edi
+  T7 006BE0E7 je       0x6be0dc
+  T7 006BE0E9 xor      esi, esi
+  T7 006BE0EB call     0x5d7e50
+  T7 006BE0F0 call     0x65fd50
+  T7 006BE0F5 mov      ecx, 0x87f7e8
+  T7 006BE0FA call     0x6d0270
+  T7 006BE0FF call     0x626ff0
+  T7 006BE104 call     0x5bc300
+T7 conclusion: no E8/E9 dword or literal table entry for 0x6BE0CB found; pointer-table-only claim UNPROVEN (no table evidence in this binary)

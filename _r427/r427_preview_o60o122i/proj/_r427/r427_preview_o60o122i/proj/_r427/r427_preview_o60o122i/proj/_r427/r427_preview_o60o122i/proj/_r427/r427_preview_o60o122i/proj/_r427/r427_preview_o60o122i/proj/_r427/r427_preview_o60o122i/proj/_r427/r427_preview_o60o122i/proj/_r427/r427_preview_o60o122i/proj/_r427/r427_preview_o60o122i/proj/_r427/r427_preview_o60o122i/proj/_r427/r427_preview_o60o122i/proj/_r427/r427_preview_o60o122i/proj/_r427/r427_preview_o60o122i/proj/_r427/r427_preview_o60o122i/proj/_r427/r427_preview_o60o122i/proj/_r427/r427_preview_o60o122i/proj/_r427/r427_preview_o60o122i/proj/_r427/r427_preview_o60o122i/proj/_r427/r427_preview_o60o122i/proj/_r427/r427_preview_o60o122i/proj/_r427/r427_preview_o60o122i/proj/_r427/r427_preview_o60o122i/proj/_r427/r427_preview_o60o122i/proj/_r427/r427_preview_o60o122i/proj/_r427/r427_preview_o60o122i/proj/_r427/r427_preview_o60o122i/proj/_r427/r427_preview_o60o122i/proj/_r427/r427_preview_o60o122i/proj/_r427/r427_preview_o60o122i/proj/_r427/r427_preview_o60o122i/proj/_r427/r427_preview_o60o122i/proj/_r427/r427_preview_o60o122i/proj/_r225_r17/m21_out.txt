@@ -1,0 +1,41 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 True
+
+=== T1: writer census per guard (whole image) ===
+  LC_MONETARY  00b782a4 raw=1  c705=0 a3=0 a1=0 push=0 movreg=0 lea05=0
+PASS T1 LC_MONETARY guard has no writer form | (1, 0, 0, 0, 0, 0)
+  LC_NUMERIC   00b782a8 raw=1  c705=0 a3=0 a1=0 push=0 movreg=0 lea05=0
+PASS T1 LC_NUMERIC guard has no writer form | (1, 0, 0, 0, 0, 0)
+  LC_TIME      00b782ac raw=1  c705=0 a3=0 a1=0 push=0 movreg=0 lea05=0
+PASS T1 LC_TIME guard has no writer form | (1, 0, 0, 0, 0, 0)
+
+=== T2: branch polarity of the guard test ===
+  LC_MONETARY  007d6830 cmp dword ptr [0xb782a4], 0 ; 007d6837 push esi ; 007d6838 je 0x7d68b0
+PASS T2 LC_MONETARY: guard==0 falls into/je to the (re)init arm | ('je', '0x7d68b0')
+  LC_NUMERIC   007d6624 push ebx ; 007d6625 xor ebx, ebx ; 007d6627 cmp dword ptr [0xb782a8], ebx ; 007d662d push ebp ; 007d662e push edi ; 007d662f movzx edi, word ptr [0xb7853a] ; 007d6636 je 0x7d6734
+PASS T2 LC_NUMERIC: guard==0 falls into/je to the (re)init arm | ('je', '0x7d6734')
+  LC_TIME      007d60b5 cmp dword ptr [0xb782ac], 0 ; 007d60bc push esi ; 007d60bd je 0x7d6119
+PASS T2 LC_TIME: guard==0 falls into/je to the (re)init arm | ('je', '0x7d6119')
+
+=== T3: the dead fall-through arm (runs only when guard != 0) ===
+  LC_MONETARY  live_arm=007d68b0  fallthrough(dead)=007d683a
+     fallthrough addr present in cfg: True
+     bridge sites: []
+  LC_NUMERIC   live_arm=007d6734  fallthrough(dead)=007d663c
+     fallthrough addr present in cfg: True
+     bridge sites: ['0x7d6649', '0x7d6659', '0x7d6669']
+  LC_TIME      live_arm=007d6119  fallthrough(dead)=007d60bf
+     fallthrough addr present in cfg: True
+     bridge sites: []
+
+=== T4: LC_NUMERIC dead arm content (0x7d663c..0x7d66bc) ===
+  007d663c push esi
+  007d663d push 0xb78508
+  007d66c1 mov eax, dword ptr [0x87d620]
+  0x7d66c1 reachable only from 0x7d6681 je (success of the live arm): je 0x7d66c1
+
+=== CONTROLS ===
+PASS P1 sha256
+PASS P8 0xb782b0 (NOT a guard) does have a writer at 0x7cde1c/0x7cde4f | 2
+PASS N8 0xb782a0 also has no writer form (it is a read-only CP global)
+
+FAILS: none

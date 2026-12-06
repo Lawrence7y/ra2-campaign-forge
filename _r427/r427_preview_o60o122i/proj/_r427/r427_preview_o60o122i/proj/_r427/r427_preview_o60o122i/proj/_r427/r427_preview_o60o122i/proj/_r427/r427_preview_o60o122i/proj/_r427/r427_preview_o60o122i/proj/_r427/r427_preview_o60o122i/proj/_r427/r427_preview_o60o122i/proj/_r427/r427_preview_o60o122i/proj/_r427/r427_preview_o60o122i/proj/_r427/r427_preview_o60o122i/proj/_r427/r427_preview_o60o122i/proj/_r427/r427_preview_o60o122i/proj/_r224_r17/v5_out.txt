@@ -1,0 +1,21 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+PASS  AU1 0x7dc4c9 first probe = [0x7e1338] GetLocaleInfoW at 0x7dc4ff ff1538137e00
+PASS  AU2 0x7dc5dc first probe = [0x7e1338] GetLocaleInfoW at 0x7dc612 ff1538137e00
+PASS  AU3 second probe in both is [0x7e130c] GetLocaleInfoA (0x7dc625 / 0x7dc512) ff150c137e00/ff150c137e00
+PASS  AU4 both bodies store 1 or 2 into their state slot (tri-state, not bool) 0x7dc5dc: 6a01/6a02 ; 0x7dc4c9: 6a01/6a02
+PASS  AU5 0x7dc5dc state==2 arm goes GetLocaleInfoA then jmp straight to epilogue (no convert) e991000000
+PASS  AU6 0x7dc4c9 state==1 arm goes GetLocaleInfoW then jmp straight to epilogue (no convert) e986000000
+PASS  AU7 0x7dc69b (pop eax;ret) is in 0x7dc5dc span but NOT in its CFG 
+PASS  AU8 0x7dc582 is in 0x7dc4c9 span but NOT in its CFG        
+PASS  AU9 the 4 tail entries end at 4 DISTINCT ret sites (independent copies) ['0x7d0b7e', '0x7d0b8a', '0x7d0b9c', '0x7d0bb6']
+PASS  AU10 0x7daf28 incoming-frame offsets == {8,0xc,0x10,0x14} (4 args) ['0x10', '0x14', '0x8', '0xc']
+PASS  AU10b 0x7dc5dc incoming-frame offsets == {8,0xc,0x10,0x14,0x18} (5 args) ['0x10', '0x14', '0x18', '0x8', '0xc']
+PASS  AU10c 0x7daf28 pushes exactly 5 args to 0x7dc5dc (5 pushes before the E8 at 0x7daf56) 536880000000508d7d80ff7510895d08ff750ce8
+PASS  AU11 callers of 0x7daf28 clean 0x10 per site (4 args x 4 B) 83c440 after 4 calls
+PASS  AU12 the inner 5-arg wrapper 0x7dc5dc is cleaned with add esp,0x14 83c414
+PASS  AU13 0x7d6624 uses push 1 / pop ebp then push ebp as arg1, and has 0 [ebp-] accesses neg-ebp insns=0
+PASS  AU14 E8 -> 0x7d461e exactly 2 (0x7cbc50, 0x7daa28), no overlap with 0x7daf28 callers ['0x7cbc50', '0x7daa28']
+PASS  AU15 0x7daf28 never calls 0x7d461e and 0x7d461e never calls 0x7daf28 
+  (informational) bare dword-byte hits for the bookkeeping window inside 0x7d6aa2..0x7d6ce7 = 0
+
+=== 17 PASS / 0 FAIL ===

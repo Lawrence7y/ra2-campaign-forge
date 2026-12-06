@@ -1,0 +1,51 @@
+sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 True
+
+=== S1: any instruction that takes the ADDRESS of the guard block ===
+  0x7cdfc2  push 0xb782b8
+  0x7ce00c  push 0xb782b8
+  0x7d6ace  push 0xb782b0
+FAIL S1 no address-taken form exists for the guard block | [(8183746, 'push 0xb782b8'), (8183820, 'push 0xb782b8'), (8219342, 'push 0xb782b0')]
+
+=== S2: stores anywhere that could land on 0xb782a4/a8/ac via [reg+off] ===
+  stores referencing 0xb782xx: 22
+     0x7cbe48  mov dword ptr [0xb78200], edi
+     0x7cbeb3  mov dword ptr [0xb78204], edi
+     0x7cd8a5  mov dword ptr [0xb78228], eax
+     0x7cde1c  mov dword ptr [0xb782b0], eax
+     0x7cde26  mov dword ptr [0xb782b4], eax
+     0x7cde4f  mov dword ptr [0xb782b0], eax
+     0x7cdfdf  mov dword ptr [0xb782c0], eax
+     0x7d06d2  mov dword ptr [0xb782c8], eax
+     0x7d110e  mov dword ptr [0xb782cc], ebx
+     0x7d112e  mov dword ptr [0xb782cc], 2
+     0x7d3633  and dword ptr [0xb782d8], 0
+     0x7d363f  mov dword ptr [0xb782d8], 1
+     0x7d3654  mov dword ptr [0xb782d8], 1
+     0x7d366e  mov dword ptr [0xb782d8], 1
+     0x7d4927  mov dword ptr [0xb782ec], edi
+     0x7d4944  mov dword ptr [0xb782e4], esi
+     0x7d497b  mov dword ptr [0xb782e0], esi
+     0x7d4989  mov dword ptr [0xb782e8], esi
+     0x7d4997  mov dword ptr [0xb782dc], esi
+     0x7d4d48  mov dword ptr [0xb782f0], ebx
+     0x7d4d9e  mov dword ptr [0xb782f0], edx
+     0x7d5b63  mov dword ptr [0xb78228], ebx
+
+=== S3: the two writes to 0xb782b0 (who sets the code page cache) ===
+  007cde1c a3b082b700               mov dword ptr [0xb782b0], eax
+  007cde4f a3b082b700               mov dword ptr [0xb782b0], eax
+  enclosing fn head 0x7cdde0:
+    insns=47 rets=['0x7cde74']
+    007cdde0 a1b082b700         mov eax, dword ptr [0xb782b0]
+    007cdde5 8945fc             mov dword ptr [ebp - 4], eax
+    007cdde8 8d855cffffff       lea eax, [ebp - 0xa4]
+    007cddee 50                 push eax
+    007cddef ff750c             push dword ptr [ebp + 0xc]
+    007cddf2 e8f96d0000         call 0x7d4bf0
+  E8 callers of 0x7cdde0: []
+
+=== CONTROLS ===
+PASS P1 sha256
+PASS N7 0xb782a0 does have address-taken off (control that S1 logic works)
+
+FAILS: ['S1 no address-taken form exists for the guard block']

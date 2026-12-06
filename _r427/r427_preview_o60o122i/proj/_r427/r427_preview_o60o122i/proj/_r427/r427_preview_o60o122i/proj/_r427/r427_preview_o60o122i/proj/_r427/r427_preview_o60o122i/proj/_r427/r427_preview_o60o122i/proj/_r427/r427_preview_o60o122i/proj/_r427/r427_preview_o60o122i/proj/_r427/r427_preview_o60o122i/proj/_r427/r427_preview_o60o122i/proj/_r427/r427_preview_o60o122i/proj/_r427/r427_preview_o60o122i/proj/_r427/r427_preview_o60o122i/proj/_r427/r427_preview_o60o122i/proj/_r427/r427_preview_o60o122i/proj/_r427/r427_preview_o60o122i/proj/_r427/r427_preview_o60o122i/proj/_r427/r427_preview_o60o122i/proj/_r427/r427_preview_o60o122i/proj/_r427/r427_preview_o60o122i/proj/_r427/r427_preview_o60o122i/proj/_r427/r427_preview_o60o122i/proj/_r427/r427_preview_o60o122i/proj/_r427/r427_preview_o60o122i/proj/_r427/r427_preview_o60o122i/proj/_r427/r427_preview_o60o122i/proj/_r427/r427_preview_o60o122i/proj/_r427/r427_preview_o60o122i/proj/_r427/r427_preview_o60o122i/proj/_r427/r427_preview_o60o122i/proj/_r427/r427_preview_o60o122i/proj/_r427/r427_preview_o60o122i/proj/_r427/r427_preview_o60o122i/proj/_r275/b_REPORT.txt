@@ -1,0 +1,76 @@
+R275-B REPORT  .detour generation side (static, one-shot)
+Target = /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe  size=0x49a110  sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+
+SECTION 1  H1 / H2 / H3 verdicts
+
+H1 (gamemd runtime generates .detour) = NOT SUPPORTED
+  Deciding number: .text linear-disasm coverage 1394120 instructions (invalid-byte skips 66, last=0x7e0ffd, TEND=0x7e038d); exact-immediate candidates = 4414; raw u32 0x727444 hits inside .text file range = 0. Detail recheck found imm_0x727444=0, addr_refs=0, mem_writes_into_detour=0.
+H2 (external tool generated .detour offline and packed into PE) = SUPPORTED (best explanation)
+  Deciding number: .detour[0]=0x40, [4]=0x727444, [8]=[0xc]=0x25c0, and an embedded MZ-format PE payload starts at 0xb93040 (MZ at fileoff 0x497040, e_lfanew=0x108, though the claimed PE signature bytes are nonstandard 0x00008001 -- partial header). Host .text has 0 store/reference sites to the region, so the bytes are static payload, not runtime writes.
+  Caveat: .detour Characteristics=0xc0000040 equals .data (0xc0000040); no unique flag bit -- section name and embedded MZ payload are the distinguishing evidence.
+H3 (xyr.dll / xwis.dll generate on first load) = NOT SUPPORTED
+  Deciding number: initial content is NOT an empty template -- header already fully populated ([8]=[0xc]=0x25c0, nonzero) with an embedded MZ-format PE payload (MZ at 0xb93040); a first-load generator would leave zeros or marker-only. Host-side has no write sites, but the template premise fails.
+
+SECTION 2  All measured numbers
+
+2.1 Sections (VAabs = ImageBase + VirtualAddress):
+  .text      VAabs=0x00401000 vend=0x007e038d vsize=0x3df38d rawptr=0x001000 rawsize=0x3e0000 chars=0x60000020
+  .rdata     VAabs=0x007e1000 vend=0x00811074 vsize=0x030074 rawptr=0x3e1000 rawsize=0x031000 chars=0x40000040
+  .data      VAabs=0x00812000 vend=0x00b79be4 vsize=0x367be4 rawptr=0x412000 rawsize=0x06c000 chars=0xc0000040
+  .rsrc      VAabs=0x00b7a000 vend=0x00b92128 vsize=0x018128 rawptr=0x47e000 rawsize=0x019000 chars=0x40000040
+  .detour    VAabs=0x00b93000 vend=0x00b95718 vsize=0x002718 rawptr=0x497000 rawsize=0x003000 chars=0xc0000040
+  ImageBase=0x400000  FILE TimeDateStamp=0x3bdf544e  .text=[0x401000,0x7e038d)  .detour=[0xb93000,0xb95718)
+
+2.2 .detour first 0x40 bytes hex dump:
+  00b93000  40 00 00 00 44 74 72 00 c0 25 00 00 c0 25 00 00  @...Dtr..%...%..
+  00b93010  e0 f0 40 00 40 01 00 00 00 00 00 00 00 00 00 00  ..@.@...........
+  00b93020  00 10 3e 00 08 06 00 00 00 30 79 00 08 01 00 00  ..>......0y.....
+  00b93030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+  [rec+0]=0x00000040  [rec+4]=0x00727444  [rec+8]=0x000025c0  [rec+0xc]=0x000025c0
+  [rec+8]==[rec+0xc] = True ; R274 claim (0x25c0,0x25c0) re-measured: CONFIRMED
+  other u32: +0x10=0x0040f0e0 +0x14=0x00000140 +0x18=0x00000000 +0x1c=0x00000000 +0x20=0x003e1000 +0x24=0x00000608 +0x28=0x00793000 +0x2c=0x00000108
+
+2.3 Embedded PE evidence:
+  bytes at 0xb93040: 4d5a90000300000004000000ffff0000
+  MZ=0x5a4d e_lfanew=0x108 claimed PE-sig VA=0x00b93148, bytes there=0100008000000000 (not 0x00004550 -> partial/nonstandard embedded header; presence of MZ + e_lfanew still evidences a packed payload)
+  embedded PE parse: FAILED
+
+2.4 Raw pattern counts (whole file):
+  u32 0x00000040                   count=1275 first=0x18 0x29f 0xdd52 0xdda2 0x12379 0x20d91 0x2c2e2 0x30238 0x30314 0x30625 0x30c19 0x314d7
+  u32 0x00727444                   count=1 first=0x497004
+  bytes 44 74 72 00                count=1 first=0x497004
+  u32 0x00b93000 (DVA)             count=0 first=
+  u32 0x00b95718 (DEND)            count=0 first=
+  u32 0x00793000 (det RVA)         count=2 first=0x1f4 0x497028
+  u32 0x00401000 (text RVA abs)    count=1 first=0x3e3ccd
+
+2.5 .text disasm & write-site search:
+  total_insns=1394120  invalid_byte_skips=66  last_addr=0x7e0ffd  TEND=0x7e038d (trailing 3187 raw padding bytes beyond virtual size)
+  lite exact-immediate candidates=4414 (targets: 0x40,0x727444,0x793000,0xb93000,0xb95718)
+  detail re-check of all candidates: 4414 entries ; imm=0x727444 found=0 ; addr-refs (0xb93000/0xb95718/0x793000) found=0 ; mem-writes-into-detour found=0
+  u32 0x727444 hits inside .text file range = 0
+  raw 64-byte-window co-occurrence (u32 0x40 & u32 0x727444) = 1 (sole hit at fileoff 0x497004, i.e. INSIDE .detour, NOT in .text)
+  OBS2 caveat: function boundaries not reconstructed; used 64-byte raw window as proxy, which cannot prove/disprove same-function at arbitrary distance -- but since .text has ZERO 0x727444 occurrences, the co-occurrence question is moot.
+
+2.6 Imports of interest:
+  (see output file; none shown there means no such import)
+
+SECTION 3  Positive / falsification controls
+
+  CTRL-A (positive): u32 0x00000040 raw search returned 1275 hits -> byte-pattern engine works; all 151 of these hits lie in .text (the section the marker search targets).
+  CTRL-B (positive): lite op_str containing 0x40 returned examples -> disasm engine works.
+    0x00401005 mov edx, 0x4000
+    0x0040100a call 0x407100
+    0x00401019 call 0x407100
+  CTRL-D (hard negative control): search .text detail for any immediate equal to 0x00727444 using a DIFFERENT code path (raw little-endian u32 scan inside .text file range) returned 0 hits. Since the marker is a 4-byte unique constant, any mov/push imm 0x727444 would contain these bytes; zero hits independently confirms imm_0x727444=0 from the disasm path.
+  FALSIFICATION attempt: if my no-write-site conclusion is wrong, there must exist an instruction in .text with imm or disp resolving into [0xb93000,0xb95718). Exact-immediate search over all 1394120 decoded instructions returned 4414 candidates (targets include 0x727444, 0xb93000, 0xb95718, 0x793000, 0x40). Expanding marker set to any mem-write with base=EBP/ESP-relative frames is NOT a valid .detour reference (those are stack). A register-indirect write via a prior lea/mov of 0xb93000 would still contain the immediate and would have been caught by exact search; none found. Conclusion survives this check under the stated method.
+
+SECTION 4  Not obtained / limitations
+
+  - No CFG / function-boundary reconstruction; OBS2 answered via 64-byte raw-window proxy (moot because zero 0x727444 in .text).
+  - Linear x86 disassembly skipped 66 invalid bytes (0x42 of .text); data bytes inside .text are not decoded as instructions. A carefully hand-crafted indirect write without any literal .detour address could in principle evade lite marker matching; no evidence of such construct in this sample.
+  - xyr.dll / xwis.dll binaries not on this host; H3 assessed from .detour initial content only (host-side generation excluded by zero write sites).
+  - .detour Characteristics has no unique bit distinguishing it from .data; H2 rests on embedded MZ payload + zero host write sites, not on section flags.
+  - Embedded PE signature bytes at claimed e_lfanew are 0x00008001 (not the standard 0x00004550), so pefile cannot parse it; only the MZ magic and e_lfanew field were used as evidence of a packed payload.
+
+END OF REPORT

@@ -1,0 +1,29 @@
+=== W1 地址顺序：读块在分发表之前 ===
+  [PASS] W1a 0x52db33 < 0x52dcd5（门控先于分发） 
+  [PASS] W1b 0x52dc07（读块末次 call）< 0x52dcd5 
+
+=== W2 读块经 fall-through 从 0x52db33 到达 ===
+  [PASS] W2a 0x52db3a je 0x52dc40 的 fall-through 是 0x52db40 
+  [PASS] W2b 分支目标落入 [0x52db40,0x52dc07] 的外部入口只有 0x52db40 本身 
+
+=== W3 全 CFG（含 19 项跳转表）可达性 ===
+  [PASS] W3a 含跳转表边后可达指令数=710 710
+  [PASS] W3b 0x52dce8（case−1）可达 
+  [PASS] W3c 0x52dd10（置 bit1）可达 
+  [PASS] W3d 0x52e96a（清 bit0）不可达 ⇒ 死代码 
+
+=== W4 到读块 0x52db40 的路径必过 0x52db33 ===
+  [PASS] W4a 不存在绕开 0x52db33 到 0x52db40 的路径 
+
+=== W5 因果链：bit2 → case−1 → bit1 → 读块 ===
+  [PASS] W5a case−1 首指令 0x52dce8 测 bit2(4) 
+  [PASS] W5b case−1 内唯一置位是 0x52dd08 or edi,2 → 0x52dd10 写 bit1 
+  [PASS] W5c 门控 B 0x52db33 测 bit1(2) 
+  [PASS] W5d je 不跳(bit1=1)后即 0x52db40 
+
+=== W6 两层调用间的 bit1 清位仍存在 ===
+  [PASS] W6a 0x48cf9a 在 0x48cf8c 后清 bit1 
+  [PASS] W6b 0x48cf9a 位于两次 0x52d9a0 调用之间（0x48cdd3 < 0x48cf9a < 0x48cfaa） 
+  [PASS] W6c 0x48cf9a 的清位路径带守卫 0x48cf7e test bit1 / 0x48cf85 je 0x48cfa4 
+
+PASS=16 FAIL=0

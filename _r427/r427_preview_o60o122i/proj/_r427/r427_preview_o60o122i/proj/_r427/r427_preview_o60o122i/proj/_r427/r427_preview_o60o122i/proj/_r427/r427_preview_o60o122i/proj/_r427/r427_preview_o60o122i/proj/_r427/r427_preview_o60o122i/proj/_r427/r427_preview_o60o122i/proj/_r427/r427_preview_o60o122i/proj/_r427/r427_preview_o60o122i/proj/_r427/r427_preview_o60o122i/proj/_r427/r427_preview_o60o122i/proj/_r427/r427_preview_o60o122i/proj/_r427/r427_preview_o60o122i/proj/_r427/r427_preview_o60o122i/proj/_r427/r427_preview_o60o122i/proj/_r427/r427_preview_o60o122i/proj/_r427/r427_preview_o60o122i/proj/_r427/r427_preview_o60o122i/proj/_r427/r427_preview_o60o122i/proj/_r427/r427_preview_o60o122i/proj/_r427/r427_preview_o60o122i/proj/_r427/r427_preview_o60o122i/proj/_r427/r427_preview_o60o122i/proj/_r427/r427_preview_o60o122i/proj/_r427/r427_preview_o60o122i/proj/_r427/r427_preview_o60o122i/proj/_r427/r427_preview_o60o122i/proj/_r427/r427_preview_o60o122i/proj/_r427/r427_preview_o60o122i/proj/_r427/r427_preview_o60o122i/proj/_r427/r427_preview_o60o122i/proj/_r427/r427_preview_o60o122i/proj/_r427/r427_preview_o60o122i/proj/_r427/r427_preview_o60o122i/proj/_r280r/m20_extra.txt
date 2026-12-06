@@ -1,0 +1,28 @@
+=== E1 0x52d9a0 头 3 条指令证明 esi 无入参 ===
+   0x52d9a0 81ec10010000 sub     esp, 0x110
+   0x52d9a6 b9103da800   mov     ecx, 0xa83d10
+   0x52d9ab 53           push    ebx
+   0x52d9ac 55           push    ebp
+   0x52d9ad 56           push    esi
+   0x52d9ae 57           push    edi
+   0x52d9af 68a8638200   push    0x8263a8
+   0x52d9a0 是否 call 目标:True ; 0x52d9c9 是否分支目标:True
+
+=== E2 0x52d9c9 的回边与 esi 在回边处的值 ===
+   backedge 0x52e732 jmp 0x52d9c9
+   backedge 0x52e75f jmp 0x52d9c9
+   回边来源若在 esi=0x12 之后，则读块仍不执行（因下一轮 0x52db09 重算 esi）
+   0x52db09 前是否有跳过重算的入口？分支目标落入 [0x52db26,0x52db3a] 的： ['0x52db26']
+
+=== E3 0x52db09 的 eax=[0xa8b238] 与 0x52e446 分支关系 ===
+   esi=0x12 时 eax=0x13 > 0x12 -> ja 0x52e446 -> 0x52e44c je 0x52e5e3 或 0x52e455 jmp 0x52dc40
+   0x52e446..0x52e456 实测:
+      0x52e446 8a442412     mov    al, byte ptr [esp + 0x12]
+      0x52e44a 84c0         test   al, al
+      0x52e44c 0f8491010000 je     0x52e5e3
+      0x52e452 83cdff       or     ebp, 0xffffffff
+      0x52e455 e9e6f7ffff   jmp    0x52dc40
+
+=== E4 7 次读块调用的目标槽 ===
+   call 站点数=9 [('0x52db46', '0x473c50'), ('0x52db59', '0x473d10'), ('0x52db78', 'dword ptr [edx + 0x24]'), ('0x52db8c', 'dword ptr [eax + 0x24]'), ('0x52dba9', 'dword ptr [edx + 0x24]'), ('0x52dbc7', 'dword ptr [edx + 0x24]'), ('0x52dbdb', 'dword ptr [eax + 0x24]'), ('0x52dbf0', 'dword ptr [edx + 0x24]'), ('0x52dc07', 'dword ptr [eax + 0x24]')]
+   其中 [reg+0x24] 形态=7

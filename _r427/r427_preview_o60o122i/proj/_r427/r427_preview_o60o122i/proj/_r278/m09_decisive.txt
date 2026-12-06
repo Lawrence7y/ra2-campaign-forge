@@ -1,0 +1,66 @@
+== D1: unconditional vptr writes in 0x410800 ==
+  410822 mov    dword ptr [ebp], 0x7e2000
+  410829 mov    dword ptr [ebp + 4], 0x7e1fe4
+  410830 mov    dword ptr [ebp + 8], 0x7e1fdc
+  410837 mov    dword ptr [ebp + 0xc], 0x7e1fd4
+PASS D1-four :: 4 immediates
+== D2: 4 views: COL offset / class / CHD ==
+  7e2000 off=0  b'.?AVAbstractTypeClass@@'   pCHD=7fb200
+  7e1fe4 off=4  b'.?AVAbstractTypeClass@@'   pCHD=7fb200
+  7e1fdc off=8  b'.?AVAbstractTypeClass@@'   pCHD=7fb200
+  7e1fd4 off=12 b'.?AVAbstractTypeClass@@'   pCHD=7fb200
+PASS D2-offsets :: 0/4/8/12
+PASS D2-one-chd :: single CHD 0x7fb200
+  base array (name, mdisp):
+   .?AVAbstractTypeClass@@        mdisp=0
+   .?AVAbstractClass@@            mdisp=0
+   .?AUIPersistStream@@           mdisp=0
+   .?AUIPersist@@                 mdisp=0
+   .?AUIUnknown@@                 mdisp=0
+   .?AUIRTTITypeInfo@@            mdisp=4
+   .?AUIUnknown@@                 mdisp=4
+   .?AVINoticeSink@@              mdisp=8
+   .?AVINoticeSource@@            mdisp=12
+PASS D2-mdisp :: [0, 4, 8, 12]
+PASS D2-notice :: Notice at 8/12
+== D3: adjustor thunks adjust the PV argument (stdcall), not this ==
+  4105e0 dword ptr [esp + 4], 4             jmp 410260
+PASS D3-4105e0 :: ('jmp', '0x410260')
+  4105f0 dword ptr [esp + 4], 4             jmp 410300
+PASS D3-4105f0 :: ('jmp', '0x410300')
+  410600 dword ptr [esp + 4], 4             jmp 410310
+PASS D3-410600 :: ('jmp', '0x410310')
+PASS D3-in-view4 :: [4261344, 4261360, 4261376]
+== D4: QueryInterface 0x410260 IID dispatch table ==
+  IID {00000000-0000-0000-C000-000000000046} at 7f7c90 -> first store (4260500, 'dword ptr [eax], ebx') (delta None)
+  IID {00000109-0000-0000-C000-000000000046} at 7f7c80 -> first store (4260521, 'dword ptr [eax], ebx') (delta None)
+  IID {0000010C-0000-0000-C000-000000000046} at 7f7c70 -> first store (4260542, 'dword ptr [eax], ebx') (delta None)
+  IID {170DAC82-12E4-11D2-8175-006008055BB5} at 7e9ae0 -> first store (4260575, 'dword ptr [eax], ecx') (delta 4)
+PASS D4-eastore :: 4th IID stores ecx
+PASS D4-lea :: only the 4th IID gets +4
+PASS D4-arg1 :: ebx = E+0x10 = arg1 (at delta -0xc)
+== D5: IID identity ==
+  7f7c90 {00000000-0000-0000-C000-000000000046} IID_IUnknown
+  7f7c80 {00000109-0000-0000-C000-000000000046} IID_IPersistStream
+  7f7c70 {0000010C-0000-0000-C000-000000000046} IID_IPersist
+  7e9ae0 {170DAC82-12E4-11D2-8175-006008055BB5} Westwood IRTTITypeInfo-ish
+PASS D5-unk :: IID_IUnknown exact
+PASS D5-ips :: IID_IPersistStream exact
+PASS D5-ip :: IID_IPersist exact
+== D6: view8/view12 slot0 are empty impls; view4 slot0 is the +4 thunk ==
+PASS D6-7e2000-slots0 :: slot0=410260 expect 410260
+PASS D6-7e1fe4-slots0 :: slot0=4105e0 expect 4105e0
+PASS D6-7e1fdc-slots0 :: slot0=410580 expect 410580
+PASS D6-7e1fd4-slots0 :: slot0=410590 expect 410590
+== D7: per-view slot table (first 9) ==
+  7e2000 410260 410300 410310 4c9150 410450 4c9150 4c9150 4103e0 410c30
+     thunks=[]
+  7e1fe4 4105e0 4105f0 410600 410210 410220 410230 7fb210 410260 410300
+     thunks=['0x4105e0', '0x4105f0', '0x410600']
+  7e1fdc 410580 7fb1a8 4105e0 4105f0 410600 410210 410220 410230 7fb210
+     thunks=['0x4105e0', '0x4105f0', '0x410600']
+  7e1fd4 410590 7fb190 410580 7fb1a8 4105e0 4105f0 410600 410210 410220
+     thunks=['0x4105e0', '0x4105f0', '0x410600']
+PASS D7-numBase9 :: numBase=9
+
+SELFTEST PASS=20 FAIL=0

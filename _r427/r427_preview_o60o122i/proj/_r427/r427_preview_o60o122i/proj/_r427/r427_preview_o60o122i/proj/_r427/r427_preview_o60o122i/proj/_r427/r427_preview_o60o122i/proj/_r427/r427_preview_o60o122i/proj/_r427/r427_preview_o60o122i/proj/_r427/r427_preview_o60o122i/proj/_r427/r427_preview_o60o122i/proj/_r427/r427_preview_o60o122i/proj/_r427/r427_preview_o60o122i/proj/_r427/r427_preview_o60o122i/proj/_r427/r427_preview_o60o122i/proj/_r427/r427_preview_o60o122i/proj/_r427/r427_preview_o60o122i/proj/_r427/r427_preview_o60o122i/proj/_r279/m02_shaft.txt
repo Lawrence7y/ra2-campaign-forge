@@ -1,0 +1,45 @@
+=== T1 case-1 进入位点全枚举（哪些分支跳到 0x52dce8）===
+  [PASS] 0x52dce1 jmp [eax*4+0x52eb58] 是唯一派发                      
+  [PASS] 派发前 0x52dcd8 cmp eax,0x12                                
+  [PASS] 0x52dcd5 lea eax,[esi+1]                                 
+   => esi=-1 (0xffffffff) 时 eax=0，查表 idx0 => 0x52dce8
+
+=== T2 回边后 esi 是否仍为 -1（决定 case-1 能否二次进入）===
+   0x52e732 jmp 0x52d9c9 ; 0x52e75f jmp 0x52d9c9
+  [PASS] 0x52e75f jmp 0x52d9c9                                    
+   跳出 [0x52d9c9,0x52db33) 的分支: 无
+  [PASS] 重入后必达 0x52db33（区间内除门控A外无外跳）                              []
+   esi 重写 0052da3c mov      esi, dword ptr [0xa8ed84]
+   esi 重写 0052db12 mov      esi, 0x12
+   esi 重写 0052db24 mov      esi, ecx
+   => esi 重写只阻止二次进入 case-1，不阻止到达 0x52db33
+
+=== T3 0xa8d5f8 六写者完整位语义表 ===
+   0048cf9a  <- 0048cf92 and al, 0xfd
+   0052dc3b  <- 0052dc39 and al, 0xfd
+   0052dd10  <- 0052dd08 or edi, 2
+   0052dd2a  <- 0052dd28 and al, 0xfd
+   0052e96a  <- 0052e968 and al, 0xfe
+   0052f9f2  <- 0052f9f0 or al, 4
+  [PASS] 写者恰 6 个                                                  n=6
+  [PASS] 置位类恰 2 个(or edi,2 / or al,4)                             
+  [PASS] 清位类恰 4 个(and al,0xfd x3 / and al,0xfe x1)                
+
+=== T4 槽5 在零对象上的行为链（崩溃点）===
+   00473c59 cmp      dword ptr [esi + 0x68], ebx     exp=dword ptr [esi + 0x68], ebx
+   00473c5c jne      0x473c65                        exp=0x473c65
+   00473c65 mov      eax, dword ptr [esi]            exp=eax, dword ptr [esi]
+   00473c69 call     dword ptr [eax + 0x18]          exp=dword ptr [eax + 0x18]
+  [PASS] 0x00473c59 符合                                            
+  [PASS] 0x00473c5c 符合                                            
+  [PASS] 0x00473c65 符合                                            
+  [PASS] 0x00473c69 符合                                            
+   零对象: [esi+0x68]=0 -> jne 0x473c65 -> eax=[esi]=0 -> call [0x18] = 访问 0x18 => 必崩
+
+=== T5 反控：另一零初始化全局 0xa8d5a4 确无写者 ===
+   0xa8d5a4 立即数出现 0 次
+  [PASS] 反控 0xa8d5a4 立即数出现 0                                      n=0
+   正控 0xa8d58c 立即数出现 64 次（R278 报 64）
+  [PASS] 正控 0xa8d58c 出现 64                                        n=64
+
+=== 14/14 PASS ===

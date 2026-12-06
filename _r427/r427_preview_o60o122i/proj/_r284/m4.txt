@@ -1,0 +1,90 @@
+=== T0 census (POS 1216 / 1214) ===
+COL=1216 vtable=1214
+
+=== T1 object layout: BCD distinct mdisp -> interface names ===
+  .?AVAircraftClass@@
+     +0x0     .?AVAircraftClass@@, .?AVFootClass@@, .?AVTechnoClass@@, .?AVRadioClass@@, .?AVMissionClass@@, .?AVObjectClass@@, .?AVAbstractClass@@, .?AUIPersistStream@@, .?AUIPersist@@, .?AUIUnknown@@
+     +0x4     .?AUIRTTITypeInfo@@, .?AUIUnknown@@
+     +0x8     .?AVINoticeSink@@
+     +0xc     .?AVINoticeSource@@
+     +0xf0    .?AVFlasherClass@@
+     +0xf8    .?AVStageClass@@
+     +0x6c0   .?AUIFlyControl@@, .?AUIUnknown@@
+  .?AVInfantryClass@@
+     +0x0     .?AVInfantryClass@@, .?AVFootClass@@, .?AVTechnoClass@@, .?AVRadioClass@@, .?AVMissionClass@@, .?AVObjectClass@@, .?AVAbstractClass@@, .?AUIPersistStream@@, .?AUIPersist@@, .?AUIUnknown@@
+     +0x4     .?AUIRTTITypeInfo@@, .?AUIUnknown@@
+     +0x8     .?AVINoticeSink@@
+     +0xc     .?AVINoticeSource@@
+     +0xf0    .?AVFlasherClass@@
+     +0xf8    .?AVStageClass@@
+  .?AVOverlayClass@@
+     +0x0     .?AVOverlayClass@@, .?AVObjectClass@@, .?AVAbstractClass@@, .?AUIPersistStream@@, .?AUIPersist@@, .?AUIUnknown@@
+     +0x4     .?AUIRTTITypeInfo@@, .?AUIUnknown@@
+     +0x8     .?AVINoticeSink@@
+     +0xc     .?AVINoticeSource@@
+  .?AVSmudgeClass@@
+     +0x0     .?AVSmudgeClass@@, .?AVObjectClass@@, .?AVAbstractClass@@, .?AUIPersistStream@@, .?AUIPersist@@, .?AUIUnknown@@
+     +0x4     .?AUIRTTITypeInfo@@, .?AUIUnknown@@
+     +0x8     .?AVINoticeSink@@
+     +0xc     .?AVINoticeSource@@
+  .?AVTerrainClass@@
+     +0x0     .?AVTerrainClass@@, .?AVObjectClass@@, .?AVAbstractClass@@, .?AUIPersistStream@@, .?AUIPersist@@, .?AUIUnknown@@
+     +0x4     .?AUIRTTITypeInfo@@, .?AUIUnknown@@
+     +0x8     .?AVINoticeSink@@
+     +0xc     .?AVINoticeSource@@
+     +0xac    .?AVStageClass@@
+  .?AVTabClass@@
+     +0x0     .?AVTabClass@@, .?AVSidebarClass@@, .?AVPowerClass@@, .?AVRadarClass@@, .?AVDisplayClass@@, .?AVMapClass@@, .?AVGScreenClass@@, .?AUIGameMap@@, .?AUIUnknown@@
+     +0x5518  .?AVINoticeSink@@
+
+=== T2 ctor store sequence (disp order as emitted) and the sunk-store test ===
+  .?AVAircraftClass@@ ctor 0x414080
+     0x41408a [edi+0x0    ]=0x7e22a4   mdisp=0x0   
+     0x414090 [edi+0x8    ]=0x7e2280   mdisp=0x8   
+     0x414097 [edi+0xc    ]=0x7e2278   mdisp=0xc   
+     0x41409e [esi+0x4    ]=0x7e2288   mdisp=0x4     LEA-BASED (lea@0x414087) arg_uses=NONE
+     0x4140a4 [edi+0x6c0  ]=0x7e2250   mdisp=0x6c0 
+     emitted disp order : ['0x0', '0x8', '0xc', '0x4', '0x6c0']  ascending=False
+     minus sunk stores  : ['0x0', '0x8', '0xc', '0x4', '0x6c0']  ascending=False
+  .?AVInfantryClass@@ ctor 0x517d00
+     emitted disp order : []  ascending=True
+     minus sunk stores  : []  ascending=True
+  .?AVOverlayClass@@ ctor 0x5fc300
+     emitted disp order : []  ascending=True
+     minus sunk stores  : []  ascending=True
+  .?AVSmudgeClass@@ ctor 0x6b4a00
+     emitted disp order : []  ascending=True
+     minus sunk stores  : []  ascending=True
+  .?AVTerrainClass@@ ctor 0x71b700
+     emitted disp order : []  ascending=True
+     minus sunk stores  : []  ascending=True
+  .?AVTabClass@@ ctor 0x6cfe20
+     0x6cfe3c [edi+0x5518 ]=0x7e1fbc   mdisp=0x0     LEA-BASED (lea@0x6cfe30) arg_uses=NONE
+     0x6cfe6e [edi+0x5518 ]=0x7edfac   mdisp=0x5518  LEA-BASED (lea@0x6cfe30) arg_uses=[(7142972, 'mov', 'dword ptr [edi], 0x7e1fbc')]
+     0x6cfe86 [esi+0x0    ]=0x7edfb4   mdisp=0x0   
+     emitted disp order : ['0x5518', '0x5518', '0x0']  ascending=False
+     minus sunk stores  : ['0x5518', '0x0']  ascending=False
+
+=== T3 law check across the six classes ===
+   .?AVAircraftClass@@      emitted_asc=False minus_sunk_asc=False sunk=0
+   .?AVInfantryClass@@      emitted_asc=True  minus_sunk_asc=True  sunk=0
+   .?AVOverlayClass@@       emitted_asc=True  minus_sunk_asc=True  sunk=0
+   .?AVSmudgeClass@@        emitted_asc=True  minus_sunk_asc=True  sunk=0
+   .?AVTerrainClass@@       emitted_asc=True  minus_sunk_asc=True  sunk=0
+   .?AVTabClass@@           emitted_asc=False minus_sunk_asc=False sunk=1
+   SINK law holds for all six: False
+
+=== T4 NEG controls ===
+   NEG1 dropping any single non-zero non-sunk store leaves >=1 class non-ascending: 0/6
+   (computed per-class below)
+     .?AVAircraftClass@@      still non-ascending after dropping one non-zero store: True
+     .?AVInfantryClass@@      still non-ascending after dropping one non-zero store: False
+     .?AVOverlayClass@@       still non-ascending after dropping one non-zero store: False
+     .?AVSmudgeClass@@        still non-ascending after dropping one non-zero store: False
+     .?AVTerrainClass@@       still non-ascending after dropping one non-zero store: False
+     .?AVTabClass@@           still non-ascending after dropping one non-zero store: True
+   NEG1 result: 2/6 classes
+   NEG2 contrast classes (mdisp=4 stored with an explicit displacement):
+     direct mdisp=4 ctors: 0
+
+DELIVERED

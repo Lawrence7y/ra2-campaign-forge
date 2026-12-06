@@ -1,0 +1,77 @@
+PASS S0 sha256 == 73201cc0..f3fcf67476 
+### 1. 0x7c7371 的实参（6 个 dword，cdecl）
+   call 0x7c24a2 : push x6 [('0x7c2496', 'edx'), ('0x7c249d', 'ebp'), ('0x7c249e', 'eax'), ('0x7c249f', 'ecx'), ('0x7c24a0', 'edx'), ('0x7c24a1', 'esi')]
+   call 0x7c2557 : push x6 [('0x7c254b', 'eax'), ('0x7c2552', 'ebp'), ('0x7c2553', 'ecx'), ('0x7c2554', 'edx'), ('0x7c2555', 'eax'), ('0x7c2556', 'esi')]
+PASS P1 两调用点各 6 次 push 
+   调用点后 15 B 内的 add esp,0x18 探针: [True, True] (0x7c24a2 -> 0x7c24ad, 0x7c2557 -> 0x7c255c)
+PASS P2 两调用点后 15 B 内均有 add esp,0x18 == 24 B == 6 dword（第一处不在紧随位置） [True, True]
+
+### 2. [ebp+0x18] 是输入字节数：循环步进 4 进 16 出，shr 4 = 块数
+   B2a: esi+=4 @0x7c759a, edi+=0x10 @0x7c759d, dec ebp @0x7c75a0, jle @0x7c75a1
+   -> 每迭代 4 输入字节 -> 16 输出字节 = 8 个 word（16-bit 单声道 8 样本）
+PASS P3 B2a 循环步进 4/16/dec 
+
+### 3. 对齐补偿：and ebx,3 取值 1/2/3 -> 表索引 1/2/3，各自 sub ebp,0xc/8/4 再 inc
+   table 0x7c7778 = ['0x7c73e2', '0x7c73f8', '0x7c7408', '0x7c7418']
+   idx=1 -> 0x007c73f8  sub ebp, 0xc
+   idx=2 -> 0x007c7408  sub ebp, 8
+   idx=3 -> 0x007c7418  sub ebp, 4
+PASS P4 idx1/2/3 分别 sub ebp,0xc/8/4 
+
+### 4. [ebp+0x10]/[ebp+0x14] 只被 cmp 到 8/0x10 与 2/1
+   007c7384  6683f908           cmp cx, 8
+   007c73a4  6683f910           cmp cx, 0x10
+   007c738a  6683fa02           cmp dx, 2
+   007c7395  6683fa01           cmp dx, 1
+   007c73ae  6683fa02           cmp dx, 2
+   007c73b9  6683fa01           cmp dx, 1
+   cx=8 的 dx=2/dx=1 两条都直接 jmp 0x7c75cc（=跳 epilogue，不解码）
+PASS P5 0x7c75cc 是 epilogue（pop edx） 
+
+### 5. 状态块 12 B 四偏移的通道归属（实测）
+   007c73c7  8b03                     ch1 值 读          eax, dword ptr [ebx]
+   007c73c9  668b5304                 ch1 step 读       dx, word ptr [ebx + 4]
+   007c75c3  8903                     ch1 值 写          dword ptr [ebx], eax
+   007c75c5  66895304                 ch1 step 写       word ptr [ebx + 4], dx
+   007c778c  8b03                     ch1 值 读(mono)    eax, dword ptr [ebx]
+   007c778e  668b5304                 ch1 step 读(mono) dx, word ptr [ebx + 4]
+   007c798b  8903                     ch1 值 写(mono)    dword ptr [ebx], eax
+   007c798d  66895304                 ch1 step 写(mono) word ptr [ebx + 4], dx
+   007c7b61  8b4306                   ch2 值 读          eax, dword ptr [ebx + 6]
+   007c7b64  668b530a                 ch2 step 读       dx, word ptr [ebx + 0xa]
+   007c7d5b  894306                   ch2 值 写          dword ptr [ebx + 6], eax
+   007c7d5e  6689530a                 ch2 step 写       word ptr [ebx + 0xa], dx
+   ch2 四站点全部位于 0x7c7b4e 之后的第二遍（dx==2 路径）
+PASS P6 ch2 四站点都在 mono 路径之后 
+
+### 6. obj+0x784/0x788 函数指针槽对
+PASS P7 [obj+0x784] 唯一间接调用 0x7bea07 
+PASS P8 [obj+0x788] 唯一间接调用 0x7bea0f 
+   0x784 imm32 写点 7 处，其中函数目标 7：['0x7c3d60', '0x7c6fc8', '0x7c6dd6', '0x7c6e94', '0x7c4260', '0x7c6d40', '0x7bf220']
+   0x788 imm32 写点 10 处，其中函数目标 9：['0x7c3eb0', '0x7c39c0', '0x7c4b80', '0x7c4f90', '0x7c4730', '0x7c43a0', '0x7c57d0', '0x7c53a0', '0x7bf220']
+PASS P9 0x784 函数目标 6 个 + 1 个共同占位器 7
+PASS P10 0x788 函数目标 8 个 + 1 个共同占位器 9
+PASS P11 两槽交集仅 0x7bf220 
+PASS P12 0x788 另有 1 个非函数常量 0x7d0 
+
+### 7. 选择条件（0x7be728..0x7be73b）决定 6 组配对
+   007be72a  8a8e08010000       mov cl, byte ptr [esi + 0x108]
+   007be733  743e               je 0x7be773
+   007be735  49                 dec ecx
+   007be736  7422               je 0x7be75a
+   007be738  83e903             sub ecx, 3
+   007be73b  0f85e9000000       jne 0x7be82a
+   007be77d  8a8eea000000       mov cl, byte ptr [esi + 0xea]
+   007be783  f6c104             test cl, 4
+   007be788  a880               test al, 0x80
+   007be79b  a840               test al, 0x40
+   007be7bd  a840               test al, 0x40
+   007be7d0  8a8e08010000       mov cl, byte ptr [esi + 0x108]
+   007be7da  80f904             cmp cl, 4
+   007be7dd  754b               jne 0x7be82a
+   007be7d6  84c9               test cl, cl
+
+### 8. 15 个注册目标在 CFG-only 下全部不可达（本轮关键订正）
+   见 _r224/m30_out.txt：CFG-only unreachable 15/15；只有经 [obj+0x784/0x788] 才能到达
+
+FAIL count: 0 []

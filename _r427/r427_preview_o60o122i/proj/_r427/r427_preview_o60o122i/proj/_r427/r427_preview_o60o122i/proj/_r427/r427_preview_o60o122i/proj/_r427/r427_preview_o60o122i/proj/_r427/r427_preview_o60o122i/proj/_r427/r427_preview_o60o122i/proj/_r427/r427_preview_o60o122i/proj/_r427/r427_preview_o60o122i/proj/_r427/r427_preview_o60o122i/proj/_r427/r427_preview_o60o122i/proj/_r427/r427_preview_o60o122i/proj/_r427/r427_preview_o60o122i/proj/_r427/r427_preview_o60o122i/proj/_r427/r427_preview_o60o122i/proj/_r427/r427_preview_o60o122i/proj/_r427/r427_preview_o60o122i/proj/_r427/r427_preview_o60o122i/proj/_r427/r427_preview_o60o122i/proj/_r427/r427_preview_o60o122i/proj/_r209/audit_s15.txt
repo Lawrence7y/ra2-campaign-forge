@@ -1,0 +1,427 @@
+R209 第 15 段 跨家族审计（只读复核）
+审计员：R17 audit 子代理（家族=deepseek，work/cn:deepseek-v4.1-flash）
+日期口径：与被审脚本同一二进制实例
+
+[环境指纹]
+gamemd.exe sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+size = 4825360 B
+被审脚本 sha256:
+  m149_final.py   620702f77acf3bbad2026c3742ac6602f431cfc9e243d5e2b5e92ab0aa61f971
+  m147_three.py   1ca101718188b8710a57ac0f1f9b3070b29eea7ec7dacf43b09e53e079c3e788
+  m146_tail.py    f5cc2a127651e61f3079af534511f30c5f03092cda11ae048a40b981b8d0b176
+  m148_recheck.py cef99ee555770e8fefbd2e09228074f88650e11dcc23ff272e8ba842921b59dd
+段表（pefile 与 pe185 双源一致）: .text 0x401000-0x7e1000 .rdata 0x7e1000-0x812000
+  .data 0x812000-0x87e000 .rsrc 0xb7a000-0xb93000 .detour 0xb93000-0xb96000
+PE ImageBase=0x400000 AddressOfEntryPoint RVA=0x3cd80f ⇒ EP=0x7cd80f（与 A10 申报一致）
+本审计全部数字由独立脚本重算，未引用主会话/执行员给出的中间值。
+
+================================================================
+A1 四个整表重建器体量 —— PARTIAL（数字全对，"回边"方向说反）
+================================================================
+复算：
+  reb_sqrt 0x4caf20 : 92 条 / 314 B / 终点 0x4cb059（末条 4B ret）
+  reb_sin  0x4cb0e0 : 36 条 / 112 B / 终点 0x4cb14f
+  reb_asin 0x4cb200 : 24 条 /  86 B / 终点 0x4cb255
+  reb_tan  0x4cb2c0 : 26 条 /  90 B / 终点 0x4cb319
+  填充：0x4cb05a..0x4cb05f = 90 90 90 90 90 90（恰 6 B，全 0x90）⇒ 0x4cb05a+6=0x4cb060
+  下一函数 0x4cb060：首字节 d9 44 24 04（fld dword [esp+4]），线性解码 7 条 / 26 B，终点 0x4cb077(ret)
+  sqrt 体内 jmp 恰 2 条：0x4caf56 → 0x4cafab、0x4cafe6 → 0x4cb03b
+  但两条均为「向前」跳（目标地址 > 站点地址），不是回边（back edge）。
+  sqrt 体内唯一的向后分支是 jne 0x4cb050 → 0x4caf2f（这才是循环回边）。
+  全部 9 条 jcc/jmp：4caf4c je→4caf58(FWD) 4caf56 jmp→4cafab(FWD) 4caf63 je→4caf6b
+    4caf83 je→4caf8b 4cafdc je→4cafe8 4cafe6 jmp→4cb03b(FWD) 4caff3 je→4caffb
+    4cb013 je→4cb01b 4cb050 jne→4caf2f(BACK)
+结论：体量/终点/填充/后继函数四项 TRUE；"体内 2 条内部回边 jmp" 计数 TRUE、术语 FALSE
+  （应为「体内 2 条函数内向前 jmp，外加 1 条向后 jcc 回边」）。
+差异解释：疑似把"内部边"写成"回边"。m149 K2 断言名同样写"内部回边"，建议改词不改数。
+补充风险：0x4cb05a 处 6 连 0x90 在本 .text 内共出现 18445 次，属通用对齐填充，作为
+  "函数终点"证据强度弱；真正的判据是 0x4cb060 能线性解码到 ret。结论仍成立但不是强证据。
+
+================================================================
+A2 VC6 RTTI 结构 —— PARTIAL（结构判据 TRUE；"三口径恒 6692"只复现 2/3）
+================================================================
+复算（.rdata 全段逐 dword 扫描，不抽样）：
+  CompleteObjectLocator = 1214
+  vtable（COL 指针下一 dword 起）= 1214
+  槽函数唯一集合：
+    口径 A「遇 COL/non-.text/0 即止」  = 6692   slot0 唯一 891
+    口径 B「遇 COL 即止，0 跳过」      = 6692   slot0 唯一 891
+    口径 C「遇 COL 即止，任意 non-.text 只跳过不终止」= 7230  slot0 唯一 891
+  COL 字段不变量（1214 全量）：
+    +0   全为 0（1214/1214 非零数=0）⇒ 无 signature，A2 该条 TRUE
+    +4   非零 260，均不落在任何段（0/1214 落 .rdata/.text）⇒ 非指针，无需解释
+    +8   全为 0
+    +12  1214/1214 非零，全部指向 .data（TD 区间 0x815de0..0x87da10）
+    +16  1214/1214 非零，全部指向 .rdata（ClassHierarchyDescriptor）
+    +20  205/1214 非零，全部指向 .rdata；其余 1009 为 0
+  TypeDescriptor：unique 954；TD+4 全 0；名字全以 .?A/.?V/.?U 开头；TD 全在 .data
+  COL 名字 unique 954（与 TD 一一对应），同名多表最多 .?AVHouseClass@@ 7 张
+  正控（我自己取）：名样本 .?AVCDFileClass@@ / .?AVCCFileClass@@ /
+    .?AV?$VectorClass@USubzoneConnectionStruct@@@@ / .?AV?$DynamicVectorClass@PAVTechnoClass@@@@
+结论：1214/1214 与 COL+12/+16 结构、无 signature ⇒ TRUE；
+  "唯一槽函数 6692 在三种终止口径下都成立" ⇒ 我只能证实 2/3。口径 C 得 7230。
+差异解释（已定位，不是扫描抖动）：口径 C 有 9 张表被错误外扩，最典型 0x7f990c
+  （.?AVexception@@）严格 2 槽、宽松 76 槽，第 3 个槽起是 ASCII "Unknown exception" 文本
+  （6e6b6e55 6e20776f ...）。即 6692 是正确的，7230 是把字符串当槽读的伪影。
+  若主会话的"三种口径"包含 skip-non-.text 变体，则该条应降级；若三种都是"停止"变体，
+  则 6692 恒成立。此处记为 PARTIAL，需要主会话列出三口径定义才能钉死。
+补充（口径外事实，供主会话判断漏检）：.rdata 中「≥2 连续 .text 指针串」共 1438 条，
+  其中 1214 条前驱 dword 是 COL（=已计 vtable），224 条无 COL 前驱：
+  52 条前驱为 0（多为同表内纯虚 0 占位后的续串，已并入 1214 的槽内），
+  172 条前驱为数据/ASCII（如 0x7e1030 前驱 0x80000011、0x7e1bcc 前驱 0x4d4d004d）。
+  ⇒ 1214 是"COL 锚定 vtable"数，不是"全部代码指针数组"数。A2 的表述本身没错，
+    但不能被引作"函数指针数组总量"。
+
+================================================================
+A3 slot0 唯一 891、1214 表全有 slot0 —— TRUE
+================================================================
+复算：slot0 唯一函数 891；非空表 1214/1214；空表 0；首槽非零 1214/1214。
+  每表槽数分布 top: (7 槽,412 表) (1 槽,199) (5 槽,160) (6 槽,85) (3 槽,82)，max 344。
+  独立路径交叉校验：以「COL 出现位置的前一 dword 为 vt」重走（不用集合推导），
+  得 tables=1214 / slotuniq=6692 / slot0uniq=891，与 A2/A3 独立同值。
+  另：.rdata 内每个 COL 指针恰好出现 1 次（出现 1 次 1214、>1 次 0、0 次 0），
+  vt[-4] 是 COL 的表 1214/1214 ⇒ vtable 枚举无重复、无遗漏。
+
+================================================================
+A4 slot0 三族（D/Q/J）—— TRUE
+================================================================
+复算收尾分布（每个唯一 slot0 函数从入口线性解码，遇 ret/int3/jmp 即止）：
+  ret 4    = 757
+  ret 8    = 6
+  ret(无操作数) = 1   (0x4c9150, .?AVINoticeSource@@)
+  ret 0xc  = 94
+  jmp      = 33
+  合计 891 = slot0 唯一数 891，undecoded = 0，int3 = 0
+  ⇒ D 族 757+6+1 = 764、Q 94、J 33、合计 891，与 A4 完全一致，无遗漏。
+稳健性（我加的检验，防止"线性前缀≠函数体"）：用 CFG-lite 跟随 jcc/jmp 目标取全函数体后，
+  重数每个函数体内的 ret 类型组合：
+    Q 族 94/94 只有 ret 0xc（组合分布 {(ret 0xc): 94}），混合 0
+    D 族 757/757 只有 ret 4、6/6 只有 ret 8、1/1 只有 ret（无混合）
+  ⇒ 族划分不依赖前缀截断，A4 稳。
+  注意：截断本身对 Q 族显著（94/94 的 jcc 目标落在 ret 之后，即前缀平均只有 7.7 条，
+  而全函数体平均 64.5 条）。所以"体内"类结论必须用全函数体口径，见 A5。
+
+================================================================
+A5 Q 族 = QueryInterface —— TRUE（口径必须写明"全函数体"）
+================================================================
+复算（Q = 94）：
+  线性前缀口径（遇 ret 即止）：93/94 出现 HRESULT 常量，但常量分布极偏：
+    E_POINTER 0x80004003 出现 92 个、E_NOINTERFACE 0x80004002 出现 1 个。
+  全函数体 CFG-lite 口径：93/94 出现 HRESULT，
+    E_NOINTERFACE 93 个、E_POINTER 92 个；只出现这两个常量，无 E_FAIL/E_NOTIMPL/S_OK。
+  唯一无 HRESULT 者 = 0x414290（.?AVAircraftClass@@），全函数体 56 条，
+    首句 call 0x410260（子 QI 调用）→ 成功路径把 this+0x6c0 写入 *ppv 并返回 esi(=0)，
+    失败路径直接返回子调用结果。⇒ 语义上仍是 QI 转发，只是常量不在本体内。
+  vptr 复位：Q 族 0/94 ⇒ TRUE。
+  独立语义证据（我加的）：
+    0x7e9b40 处 16 B = 1c500f82394fd2119b7000104b972fe8
+      ⇒ {820F501C-4F39-11D2-9B70-00104B972FE8}，即 DirectPlay/RA2 系 IID，
+      该 imm32 在 .text 内被引用 1 次（0x4142b1 mov edi, 0x7e9b40 后 repe cmpsd ecx=4 比较 riid）。
+    全函数体内出现 mov dword [reg], 0（=*ppv=NULL 前置）的 Q 函数 87/94。
+结论 TRUE。差异/口径解释：我给出的 93/94 与 A5 一致，但必须声明"93 是靠全函数体得到的；
+  仅看线性前缀会误判为 92 个只有 E_POINTER、1 个只有 E_NOINTERFACE"。若有人用前缀口径复核，
+  会得到 E_NOINTERFACE=1，看起来像反例，实为截断伪影。
+
+================================================================
+A6 D 族 = 析构/清理 —— TRUE
+================================================================
+复算（D = 764 = ret4 757 + ret8 6 + ret0 1）：
+  体内存在 mov [reg], <VTS 中的 vtable 地址> 者 = 702/764 = 91.88%（A6 报 91.9%，一致）
+    ret4 子集内 = 701/757
+  D4 函数体字节中位数 = 73.0（D 全族中位数亦 73.0；slot0 全体中位数亦 73）
+  slot0 中函数体恰 73 B = 392 个，且这 392 个全部落在 D4 内，392 个字节体两两不同
+    （672 B 里只有 prologue 相同，vtable 立即数与成员偏移各异）；392/392 体内都 call
+    0x7c8b3d（operator delete 语义）⇒ 是同一模板展开的析构器族。
+  无复位的 62 个：体长 top 30B×42、28B×6、40B×5；53/62 体内 call 0x7c8b3d；
+    0 个是 4B 纯 ret 壳 ⇒ 62 个是"只 delete 无 vptr 复位"的清理函数，不是误分类。
+  稳健性：vptr 复位判据放宽为"目标 >= .rdata 基址"（不限 VTS）后 D 仍 702/764、Q 仍 0/94，
+    结论不依赖"是否命中 VTS 表"。⇒ TRUE。
+
+================================================================
+A7 vptr 复位目标关系 —— TRUE（数值全对，分类边界脆弱）
+================================================================
+复算（分母 1214 张表，取每表 slot0 的第一条复位）：
+  self（目标 == 本表 vt）        352
+  tplbase（同属 VectorClass 双模板） 195
+  plaininherit（普通类双 .?AV[^?]）  60
+  other                          99
+  none（本表 slot0 无任何复位）     508
+  合计 1214 ✓
+  独立校验：直接统计"第一复位目标 == 本表 vt"的表数 = 352，与 self 一致。
+  other 的 99 个内部构成（我拆开看）：双模板 14、单模板 85、双非模板 0。
+  敏感性：若把 tplbase 判据改成"任意双模板"（不限 VectorClass），则 tplbase=209、other=85。
+  ⇒ A7 的 195/99 只在"双模板且都含 VectorClass 字样"这一具体正则下成立；
+    这不是错，但引用时必须连带引用判据，否则换个人用"双模板"定义就会不兼容。
+  举例（other 内）：.?AVLogicClass@@ → .?AV?$VectorClass@PAVObjectClass@@@@（单模板）；
+    .?AV?$List@PAUINISection@INIClass@@@@ → .?AVGenericList@@（单模板）。
+
+================================================================
+A8 74 个 slot0 一次复位多个 vtable —— TRUE
+================================================================
+复算：slot0 中复位目标集合大小 >1 的函数 = 74。
+  目标个数分布：{2 个目标: 73, 4 个目标: 1}。
+  敏感性：判据放宽为"目标 >= .rdata 基址"得 75，多出的 1 个是 0x775610
+  （它写的是非 vtable 的 .rdata 地址，严格判据正确地把它排除）⇒ 74 取 strict 即正确。
+
+================================================================
+A9 J 族 33 条 jmp 有 22 条落在 slot0 集合内 —— TRUE（且更强）
+================================================================
+复算：J 可解析 jmp 目标 = 33/33（无间接 jmp 收尾）；目标落在 slot0 集合内 = 22。
+  进一步核"同类内折叠"：这 22 条的目标 slot0 类名与源函数 slot0 类名相同 = 22/22，
+    不同类 = 0 ⇒ "同类内折叠"的括注也成立，不是巧合的跨类跳转。
+  另：J 体内 jmp 条数分布 {1:8, 2:16, 4:1, 5:2, 6:2, 9:4}，即大多是"多分支共用单一尾块"。
+
+================================================================
+A10 0x7cbdaf / 0x7cb550 / EP —— TRUE（三项全对）
+================================================================
+复算：
+  0x7cbdaf：12 条 / 45 B，末条 ret@0x7cbddb（无操作数 ret）
+    体内 call 三处：0x7cbdb8 call eax（间接）、0x7cbdc4 call 0x7cbed3、0x7cbdd3 call 0x7cbed3
+    ⇒ 两处 call 0x7cbed3，站点与申报一致
+  0x7cbed3 函数头：push esi; mov esi,[esp+8]; cmp esi,[esp+0xc]; jae ... ⇒ 典型的
+    "遍历 [begin,end) 并对每元素调虚函数/释放" 的清理器形态（与 REG 释放语义吻合）
+  0x7cb550：76 条 / 186 B，末条 ret@0x7cb609；体内 call 0/76（一条 call 都没有），
+    因此"体内不含 call 0x7cbed3"成立（比申报更强）：它是纯 inline 的字符串/缓冲清理，
+    与 0x7cbdaf 不是同一函数，QZS6 的"宿主 0x7cb550 内 0x7cbdba 注册"表述错误成立。
+  0x7cd80f（PE 头 AddressOfEntryPoint 校验通过）：81 条体内唯一 call 0x7cbdaf 的站点
+    = 0x7cd8b4 ⇒ 与申报一致。
+  额外事实（我加的，对"可达性"结论有用）：全 .text 内以 E8/E9 rel32 直接指向 0x7cbdaf
+    的站点只有 0x7cd8b4 一个（0x7cbdaf 无其它调用者）；指向 0x7cbed3 的站点 4 个：
+    0x7cbdc4、0x7cbdd3、0x7cbe8b、0x7cbe9c。
+  方法学纠正提示：A10 的"体内 call"必须按 E8 rel32 语义解析，不能按"dword==目标"扫；
+    我按后者扫 0x7cbdaf 得 0 个命中，是该扫法的已知缺陷（曾被误当反证）。
+
+================================================================
+A11 重建器零边 + .data 0x86f464 —— TRUE（三项全对，但表格语境需补）
+================================================================
+复算：
+  .text 内 E8/E9 rel32 指向 0x4caf20/0x4cb0e0/0x4cb200/0x4cb2c0 的边 = 0/0/0/0
+    （同法：.text 内 imm32==0x4caf20 出现 0 次，即连地址常量都不存在）
+  非 .text 段（.rdata/.data/.rsrc/.detour）中以 4B 对齐 dword 形式出现 4 个入口地址
+    的次数 = 0；放宽到任意偏移的 dword 出现次数亦 = 0
+  dword@0x86f464 = 0x4caf64，落在 [0x4caf20, 0x4cb05a) 内，偏移 = 68 B，非入口 ⇒ TRUE
+  补强：0x4caf64 甚至不是指令边界（0x4caf63 是 je rel8，0x4caf64 是其立即数字节 0x06，
+    下一条指令在 0x4caf65），因此"非入口"结论比我预期的更强。
+  表格语境（重要，不影响 A11 但影响引用方式）：0x86f464 属于 .data 中一张等距指针表，
+    表体自 0x86f064 起、到 0x86f86c 止共 514 项；每项差 0x281/0x282（641/642 B），
+    严格单调递增，全部目标在 .text 内，目标互不为函数入口（前 200 项只有 105 项能线性
+    解码到 ret，7% 首字节像 prologue）。该表：
+      - 起点 0x86f064 的 imm32 引用数 = 0（全段扫描 0x86f000..0x86f900 亦 0 引用）
+      - 表项不含任何重建器入口（4 个入口全不在 514 项内），但含 0x4caf64
+    向右的连续 .text 值串更长：[0x86e0d8,0x874ce0) 共 6914 项（前值 0x400fff、后值 0x7e101f）。
+  ⇒ A11 的三条数字全部成立。但请主会话注意：说"0 个指针引用"只能限于 4 个入口地址；
+    这张表本身对 sqrt 体内偏移有 1 处指针引用（0x4caf64），若将来有人论证"sqrt 无数据引用"
+    会与这张表冲突。该表无代码 xref，语义未定（本审计 not_determined）。
+
+================================================================
+A12 反控：VC7 口径（COL 首 dword == 1）得 0 张 —— TRUE
+================================================================
+复算：.rdata 内同时满足 dword[o]==1 且 dword[o+12] 落在 .data/.rdata 且 dword[o+16]
+  落在 .rdata 的位置数 = 0。
+  非空洞性校验：.rdata 内 dword==1 的位置共 861 处，说明"==1"这个条件不是无处可命中，
+  是 +12/+16 指针约束把它全部排除；同时真实 COL 的 +0 全部为 0（1214/1214）⇒
+  VC6 二进制上套 VC7 signature 判据必然归零，反控成立。
+
+================================================================
+汇总表
+================================================================
+A1  PARTIAL  92/314/0x4cb059、36/112、24/86、26/90、6B NOP、0x4cb060 全部正确；
+             唯"回边"方向错（2 条 jmp 均为向前；真回边是 jne 0x4cb050→0x4caf2f）
+A2  PARTIAL  1214/1214、COL+12→TD(.data,+8 名)、COL+16→CHD(.rdata)、无 signature 全对；
+             "三口径恒 6692"我只复现 2/3（第三口径 7230，已定位为 exception 字符串伪影）
+A3  TRUE     891 / 1214 全有 slot0
+A4  TRUE     757+6+1=764 / 94 / 33 = 891，无遗漏；族划分在 CFG-lite 全函数体下不变
+A5  TRUE     93/94 有 HRESULT，仅 E_NOINTERFACE 与 E_POINTER；vptr 复位 0/94
+             （必须写明"体内=全函数体口径"，前缀口径会把 E_NOINTERFACE 漏成 1）
+A6  TRUE     702/764=91.88%；D4 中位 73 B；恰 73 B 的 392 个全在 D4
+A7  TRUE     352/195/60/99/508 = 1214；195 与 99 的边界依赖"VectorClass 双模板"正则
+A8  TRUE     74（73 个双目标 + 1 个四目标）
+A9  TRUE     22/33，且 22 条全部同类
+A10 TRUE     0x7cbdaf 两处 call 0x7cbed3@0x7cbdc4/0x7cbdd3、ret@0x7cbddb；
+             0x7cb550 ret@0x7cb609 且 0 call；EP 0x7cd80f 于 0x7cd8b4 call 0x7cbdaf
+A11 TRUE     E8/E9 边 0；非 .text 对齐 dword 指针 0；0x86f464=0x4caf64（sqrt 体内 +68B）
+A12 TRUE     VC7 口径 0 张（.rdata 内 dword==1 共 861 处，全部被 +12/+16 约束排除）
+
+================================================================
+方法学风险（哪条最脆弱、还需要什么才能钉死）
+================================================================
+1) 最脆弱：A2 的"6692 在三口径下都成立"。我已构造出第四口径得 7230，且能证明它是伪影
+   （exception vtable 后接 ASCII）。风险点不在数字，在"三口径"未被定义就被写进结论。
+   钉死条件：主会话必须把三种终止口径写成显式伪代码（遇到 COL 指针 / 遇到 0 / 遇到
+   非 .text 值时分别是 break 还是 skip），并给出每种口径逐表复算的 slot 数直方图；
+   只要有一种是 skip 型，该句就应改为"在两种 stop 型口径下恒为 6692"。
+2) 次脆弱：A7 的 tplbase=195 / other=99。换分类正则即变 209/85。这不是错，是定义敏感。
+   钉死条件：把层级判据从"类名字符串匹配"换成"CHD 的 BaseClassDescriptor 数组实际继承链"
+   （我已验证该数组存在且可读：unique CHD 954、unique BCD 1002、BCD→TD 名字 1002/1002 合法、
+   numBaseClasses 1..18），用它判定 t→cn 是否为 cn 的基类，可把 self/tplbase/plaininherit/other
+   变成不依赖字符串正则的客观关系。
+3) 第三脆弱：A4/A5/A6 的"体内"依赖线性前缀。Q 族 94/94 的 jcc 都跳出前缀（前缀均长 7.7 条，
+   全函数体均长 64.5 条）。我复核用的 CFG-lite（跟 jcc/jmp、不跟 call、不识别 switch 跳表）
+   能保证族与常量结论稳定，但"体内出现"的精确条数（如 93 而非 94）会随 switch 跳表识别而变。
+   钉死条件：对 94 个 Q 函数做完整 CFG（含 switch 跳表识别）+ 与 RTTI 的 numBaseClasses
+   交叉（QI 的基类数应为 1 或 2），确认 0x414290 的"无常量"是转发而非漏扫。
+4) A1 的"0x4cb060 为下一函数"只靠"能解码到 ret + 前面 6 B 0x90"。此二进制 6 连 0x90 有 18445 处，
+   该证据单薄。钉死条件：用 .pdata/异常目录（本 PE 若为 VC6 则无）或重建器调用图
+   （4 个重建器全部 0 调用者，说明它们只可能被数据/数学库内部调用）之外的独立锚点，
+   例如 s14 QZT8 的浮点常量引用链。
+5) A11 的表格语境：.data 存在 6914 项、等距 ~641 B、目标全在 .text 的指针表，且无任何代码
+   xref，"0 个指针指向重建器入口"是真的，但"重建器无数据引用"是假的（0x86f464→0x4caf64）。
+   钉死条件：确定该表语义（我判定 not_determined）。可用最小判据：搜索是否有代码以
+   [0x86f064 + idx*4] 或 [0x86e0d8 + idx*4] 形式间接取址（含基址寄存器+索引），
+   若有则它是一张 handler/dispatch 表，0x4caf64 的"体内指针"必须写进 sqrt 的引用说明。
+6) A10 的方法学坑（已踩过并修正）：判断"X 体内是否 call Y"必须解析 E8 rel32；
+   用"扫 dword==Y"会得到 0 命中而误判"无调用"。同理"Y 的调用者"必须按 rel32 回解。
+   本审计全部 call 结论均用 rel32 口径，且与 capstone 的 call 操作数双向核对。
+
+================================================================
+复算最小命令（单条命令一次输出全部证据，只读，约 60 秒）
+================================================================
+cd /home/t628/projects/ra2-campaign-forge && python3 - <<'PY'
+import sys,struct,statistics,re
+from collections import Counter
+sys.path.insert(0,'_r185')
+import pe185 as P
+from capstone import Cs,CS_ARCH_X86,CS_MODE_32
+RAW=P.RAW;r2o=P.r2o;dw=P.dw;where=P.where;cstr=P.cstr
+T=P.B['.text'];TLO,THI=T['lo'],T['hi_file']
+RD=P.B['.rdata'];RLO,RHI=RD['lo'],RD['hi_file']
+MD=Cs(CS_ARCH_X86,CS_MODE_32)
+def lin(va,stopjmp=True,mx=600):
+    o=r2o(va);out=[]
+    if o is None:return out
+    for i in MD.disasm(RAW[o:o+64*mx],va):
+        out.append(i)
+        if i.mnemonic.startswith('ret') or i.mnemonic=='int3' or (stopjmp and i.mnemonic=='jmp'):break
+    return out
+# A1
+for nm,a in (('sqrt',0x4caf20),('sin',0x4cb0e0),('asin',0x4cb200),('tan',0x4cb2c0)):
+    b=lin(a,False);print('A1 %-4s %d/%d end=0x%x'%(nm,len(b),b[-1].address+b[-1].size-a,b[-1].address))
+b=lin(0x4caf20,False)
+print('A1 jmps',[(hex(i.address),i.op_str,(int(i.op_str,16)>i.address)) for i in b if i.mnemonic=='jmp'],
+      'back',[(hex(i.address),i.mnemonic,i.op_str) for i in b if i.mnemonic.startswith('j') and int(i.op_str,16)<i.address],
+      'pad',RAW[r2o(0x4cb05a):r2o(0x4cb060)].hex(),'next',lin(0x4cb060,False)[0].mnemonic)
+# A2 COL
+cols={};o=RLO
+while o<RHI-24:
+    td=dw(o+12);cd=dw(o+16)
+    if td and cd and where(td) in ('.data','.rdata') and where(cd)=='.rdata':
+        n=cstr(td+8,240)
+        if n and n[:3] in (b'.?A',b'.?V',b'.?U'):cols[o]=n.decode('latin1')
+    o+=4
+print('A2 COL=%d sig(+0==1)=%d TDseg=%s CHDseg=%s'%(len(cols),sum(1 for c in cols if dw(c)==1),
+      set(where(dw(c+12)) for c in cols),set(where(dw(c+16)) for c in cols)))
+VT=sorted({o+4 for o in range(RLO,RHI-4,4) if dw(o) in cols})
+def SL(mode):
+    D={}
+    for v in VT:
+        p=v;sl=[]
+        while p<RHI-4:
+            f=dw(p)
+            if f is None or f in cols:break
+            if TLO<=f<THI:sl.append(f);p+=4;continue
+            if mode=='B' and f==0:p+=4;continue
+            if mode=='C':p+=4;continue
+            break
+        D[v]=sl
+    return D
+for m in 'ABC':
+    D=SL(m);print('A2 mode%s tables=%d slots=%d slot0=%d'%(m,len(D),len({x for s in D.values() for x in s}),len({s[0] for s in D.values() if s})))
+D=SL('B');KEEP=[v for v in VT if D[v]]
+U0=sorted({D[v][0] for v in KEEP})
+clsof={}
+for v in KEEP:clsof.setdefault(D[v][0],cols.get(dw(v-4)))
+B={f:lin(f) for f in U0}
+print('A3 slot0=%d tables_with_slot0=%d/%d'%(len(U0),len(KEEP),len(D)))
+c=Counter()
+for f in U0:
+    m_=B[f][-1].mnemonic;op=B[f][-1].op_str
+    c['JMP' if m_=='jmp' else ('ret '+op if m_=='ret' and op else ('ret' if m_=='ret' else m_))]+=1
+D4=[f for f in U0 if B[f][-1].mnemonic=='ret' and B[f][-1].op_str=='4']
+D8=[f for f in U0 if B[f][-1].mnemonic=='ret' and B[f][-1].op_str=='8']
+D0=[f for f in U0 if B[f][-1].mnemonic=='ret' and not B[f][-1].op_str]
+Q=[f for f in U0 if B[f][-1].mnemonic=='ret' and B[f][-1].op_str=='0xc']
+J=[f for f in U0 if B[f][-1].mnemonic=='jmp']
+print('A4 %s D=%d Q=%d J=%d sum=%d/%d'%(dict(c),len(D4)+len(D8)+len(D0),len(Q),len(J),len(D4)+len(D8)+len(D0)+len(Q)+len(J),len(U0)))
+def vtr(f):
+    r=[]
+    for x in B[f]:
+        if x.mnemonic=='mov' and x.op_str.startswith('dword ptr [') and ', 0x' in x.op_str:
+            try:t=int(x.op_str.rsplit(', 0x',1)[1],16)
+            except ValueError:continue
+            if t in set(VT):r.append(t)
+    return r
+def hr(f):
+    return {int(x.op_str.split('0x')[1],16) for x in B[f] if x.mnemonic=='mov' and x.op_str.startswith('eax, 0x')} & {0x80004002,0x80004003}
+def full(f,cap=400):
+    work=[f];seen=set();ins=[]
+    while work and len(ins)<cap:
+        a=work.pop(0)
+        if a in seen:continue
+        seen.add(a)
+        for x in MD.disasm(RAW[r2o(a):r2o(a)+2560],a):
+            ins.append(x)
+            if x.mnemonic.startswith('ret') or x.mnemonic=='int3':break
+            if x.mnemonic.startswith('j') and x.op_str.startswith('0x'):
+                tt=int(x.op_str,16)
+                if TLO<=tt<THI and tt not in seen:work.append(tt)
+                if x.mnemonic=='jmp':break
+    return ins
+def hrf(ins):
+    return {int(x.op_str.split('0x')[1],16) for x in ins if x.mnemonic=='mov' and x.op_str.startswith('eax, 0x')} & {0x80004002,0x80004003}
+print('A5 prefix: Q=%d withHR=%d (E_NOI=%d E_PTR=%d) | fullbody: withHR=%d (E_NOI=%d E_PTR=%d) | q_vptr=%d'%(
+      len(Q),len([f for f in Q if hr(f)]),len([f for f in Q if 0x80004002 in hr(f)]),len([f for f in Q if 0x80004003 in hr(f)]),
+      len([f for f in Q if hrf(full(f))]),len([f for f in Q if 0x80004002 in hrf(full(f))]),len([f for f in Q if 0x80004003 in hrf(full(f))]),
+      len([f for f in Q if vtr(f)])))
+DD=D4+D8+D0
+print('A6 D_vptr=%d/%d=%.4f med=%s c73=%d'%(len([f for f in DD if vtr(f)]),len(DD),len([f for f in DD if vtr(f)])/len(DD),
+      statistics.median([B[f][-1].address+B[f][-1].size-f for f in D4]),
+      len([f for f in U0 if B[f][-1].address+B[f][-1].size-f==73])))
+rel=Counter()
+for v in KEEP:
+    f=D[v][0];r=vtr(f)
+    if not r:rel['none']+=1;continue
+    t=r[0];cn=cols.get(dw(v-4)) or '';tn=cols.get(dw(t-4)) or ''
+    if t==v:rel['self']+=1
+    elif 'VectorClass' in cn and 'VectorClass' in tn:rel['tplbase']+=1
+    elif re.match(r'^\.\?AV[^?]',cn) and re.match(r'^\.\?AV[^?]',tn) and cn!=tn:rel['plaininherit']+=1
+    else:rel['other']+=1
+print('A7 %s sum=%d'%(dict(rel),sum(rel.values())))
+print('A8 multi=%d'%len([f for f in U0 if len(set(vtr(f)))>1]))
+print('A9 J_in_slot0=%d/%d same_class=%d'%(len([1 for f in J if B[f][-1].op_str.startswith('0x') and int(B[f][-1].op_str,16) in clsof]),
+      len([f for f in J if B[f][-1].op_str.startswith('0x')]),
+      len([1 for f in J if B[f][-1].op_str.startswith('0x') and int(B[f][-1].op_str,16) in clsof and clsof[int(B[f][-1].op_str,16)]==clsof[f]])))
+# A10
+af=lin(0x7cbdaf,False);b55=lin(0x7cb550,False)
+pe=struct.unpack_from('<I',RAW,0x3c)[0];IB=struct.unpack_from('<I',RAW,pe+24+28)[0]
+EP=IB+struct.unpack_from('<I',RAW,pe+24+16)[0]
+be=lin(EP,False)
+print('A10 af end=0x%x calls=%s | 55 end=0x%x call_0x7cbed3=%s calls=%d | EP=0x%x site=%s'%(
+  af[-1].address,[(hex(x.address),x.op_str) for x in af if x.mnemonic=='call'],
+  b55[-1].address,any(x.mnemonic=='call' and x.op_str=='0x7cbed3' for x in b55),len([x for x in b55 if x.mnemonic=='call']),
+  EP,[hex(x.address) for x in be if x.mnemonic=='call' and x.op_str=='0x7cbdaf']))
+# A11
+tb=RAW[r2o(TLO):r2o(THI)]
+def callers(t):
+    h=[]
+    for op in (b'\xe8',b'\xe9'):
+        i=tb.find(op)
+        while i>=0:
+            if i+5<=len(tb) and TLO+i+5+int.from_bytes(tb[i+1:i+5],'little',signed=True)==t:h.append(hex(TLO+i))
+            i=tb.find(op,i+1)
+    return h
+REB=(0x4caf20,0x4cb0e0,0x4cb200,0x4cb2c0)
+oth={}
+for s in P.SECS:
+    if s['name']=='.text':continue
+    buf=RAW[r2o(s['lo']):r2o(s['hi_file'])]
+    for a in REB:
+        n=buf.count(int.to_bytes(a,4,'little'))
+        if n:oth[hex(a)]=n
+print('A11 edges=%s otherSec=%s dword86f464=%s in_sqrt=%s off=%d'%({hex(a):callers(a) for a in REB},oth,
+      hex(dw(0x86f464)),0x4caf20<=dw(0x86f464)<0x4cb05a,dw(0x86f464)-0x4caf20))
+# A12
+print('A12 VC7=%d dword1_in_rdata=%d'%(sum(1 for o in range(RLO,RHI-4,4) if dw(o)==1 and dw(o+12) and where(dw(o+12)) in ('.data','.rdata') and dw(o+16) and where(dw(o+16))=='.rdata'),
+      sum(1 for o in range(RLO,RHI-4,4) if dw(o)==1)))
+PY
+
+[本审计未修改任何托管文件；仅新建 _r209/audit_s15.txt]

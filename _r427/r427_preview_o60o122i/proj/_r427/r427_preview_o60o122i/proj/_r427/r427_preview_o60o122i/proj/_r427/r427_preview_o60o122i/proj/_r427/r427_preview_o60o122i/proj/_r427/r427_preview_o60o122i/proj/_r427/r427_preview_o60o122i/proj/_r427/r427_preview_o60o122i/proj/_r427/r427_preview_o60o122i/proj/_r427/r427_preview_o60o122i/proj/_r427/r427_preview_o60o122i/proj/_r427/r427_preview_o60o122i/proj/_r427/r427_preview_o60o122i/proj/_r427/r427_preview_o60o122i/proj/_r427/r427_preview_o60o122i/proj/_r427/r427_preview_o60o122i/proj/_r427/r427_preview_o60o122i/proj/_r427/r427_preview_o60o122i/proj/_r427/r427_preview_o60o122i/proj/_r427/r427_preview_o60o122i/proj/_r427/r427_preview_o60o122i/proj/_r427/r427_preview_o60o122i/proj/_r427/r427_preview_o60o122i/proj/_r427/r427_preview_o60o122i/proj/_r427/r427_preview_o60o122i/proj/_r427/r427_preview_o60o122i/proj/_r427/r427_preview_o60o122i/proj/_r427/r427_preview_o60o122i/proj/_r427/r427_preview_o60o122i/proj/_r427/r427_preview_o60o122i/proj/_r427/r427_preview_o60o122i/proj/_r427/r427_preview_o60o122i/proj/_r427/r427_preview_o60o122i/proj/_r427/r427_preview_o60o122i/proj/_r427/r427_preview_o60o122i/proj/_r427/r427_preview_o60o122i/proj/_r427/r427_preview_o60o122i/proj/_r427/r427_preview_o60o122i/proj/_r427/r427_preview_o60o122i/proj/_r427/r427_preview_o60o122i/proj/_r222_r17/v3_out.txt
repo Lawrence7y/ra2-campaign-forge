@@ -1,0 +1,45 @@
+image sha256: 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+sections: [('.text', '0x401000', '0x3df38d', '0x1000'), ('.rdata', '0x7e1000', '0x30074', '0x3e1000'), ('.data', '0x812000', '0x367be4', '0x412000'), ('.rsrc', '0xb7a000', '0x18128', '0x47e000'), ('.detour', '0xb93000', '0x2718', '0x497000')]
+
+N1 raw occurrences of e8 81 b7 00 in the whole image: 1
+   off=0x3daa05 sec=.text va=0x7daa05
+PASS N1a 0xb781e8 displacement appears exactly once in the whole image  | 1
+PASS N1b that single occurrence is the read at 0x7daa03 (cmp eax,[0xb781e8])
+N1 write-form probe (form -> first offset): [('010d', -1), ('8305', -1), ('830d', -1), ('8315', -1), ('8325', -1), ('832d', -1), ('8905', -1), ('890d', -1), ('8915', -1), ('891d', -1), ('8935', -1), ('893d', -1), ('a3', -1), ('c705', -1), ('ff05', -1), ('ff0d', -1)]
+PASS N1c no write-form encoding targets 0xb781e8 anywhere in the image  | []
+PASS N1d static dword at 0xb781e8 == 0
+PASS N1e 0x7dabac(NULL) fast-exits: 0x7dabb3 test edi,edi / 0x7dabb5 jne / 0x7dabb7 xor eax,eax / ret 0x7dabba
+PASS N1f therefore the deep-copy body of 0x7dabac is statically unreachable (only its NULL arm runs)  | follows from N1a..N1e (no writer => arg is always the zeroed 0xb781e4)
+PASS N2a 0x7dab54 calls 0x7d45df at 0x7dab6c with 3 pushed args + add esp,0xc
+PASS N2b 0x7d45df calls 0x7da725 with 7 pushes + add esp,0x1c
+PASS N2c 0x7da725 dispatches CompareStringW (IAT 0x7e1328) / CompareStringA (IAT 0x7e1324)
+PASS N2d IAT names: 0x7e1324=CompareStringA, 0x7e1328=CompareStringW
+N2 CompareString call sites inside 0x7da725: [('0x7da763', 'dword ptr [0x7e1328]'), ('0x7da780', 'dword ptr [0x7e1324]'), ('0x7da7de', 'dword ptr [0x7e1324]'), ('0x7da986', 'dword ptr [0x7e1328]')]
+PASS N2e both CompareString variants are called inside 0x7da725: 4 sites total (W@0x7da763/0x7da986, A@0x7da780/0x7da7de)  | [('0x7da763', 'dword ptr [0x7e1328]'), ('0x7da780', 'dword ptr [0x7e1324]'), ('0x7da7de', 'dword ptr [0x7e1324]'), ('0x7da986', 'dword ptr [0x7e1328]')]
+PASS N2f the suffix test after the compare is a '=' / NUL test at 0x7dab7a/0x7dab7d/0x7dab81
+PASS N2g control: the compare result is tested at 0x7dab74 (test eax,eax / jne) BEFORE the suffix test
+
+N3 shift loop: [('0x7daaa1', 'cmp', 'dword ptr [edi], 0'), ('0x7daaa4', 'je', '0x7daab1'), ('0x7daaa6', 'mov', 'eax, dword ptr [edi + 4]'), ('0x7daaa9', 'inc', 'esi'), ('0x7daaaa', 'mov', 'dword ptr [edi], eax'), ('0x7daaac', 'add', 'edi, 4'), ('0x7daaaf', 'jmp', '0x7daaa1')]
+PASS N3a shift loop: cmp [edi],0 / je 0x7daab1 / mov eax,[edi+4] / inc esi / mov [edi],eax / add edi,4 / jmp 0x7daaa1
+N3 delete arm 0x7daa95..0x7daab1: [('0x7daa95', 'push', 'dword ptr [edi + esi*4]'), ('0x7daa98', 'lea', 'edi, [edi + esi*4]'), ('0x7daa9b', 'call', '0x7c93e8'), ('0x7daaa0', 'pop', 'ecx'), ('0x7daaa1', 'cmp', 'dword ptr [edi], 0'), ('0x7daaa4', 'je', '0x7daab1'), ('0x7daaa6', 'mov', 'eax, dword ptr [edi + 4]'), ('0x7daaa9', 'inc', 'esi'), ('0x7daaaa', 'mov', 'dword ptr [edi], eax'), ('0x7daaac', 'add', 'edi, 4'), ('0x7daaaf', 'jmp', '0x7daaa1')]
+PASS N3b delete arm contains no immediate-zero store to memory (only the shift + free)
+PASS N3c the sentinel reaches the tail because the loop copies it in the last iteration (exit test is on [edi] before the copy)
+PASS N3d control: an immediate-zero dword store DOES exist elsewhere in the body (0x7daa5c..0x7daa6d lazy init)
+
+N4 predecessors of 0x7daab1: ['0x7daaa4']
+PASS N4a the only predecessor of 0x7daab1 is 0x7daaa4 (the shift loop's exit je)  | [8235684]
+PASS N4b 0x7daaa4 is `je 0x7daab1` inside the delete-loop exit
+PASS N4c esi at that point counts deletions: it was incremented once per shifted entry (0x7daaa9 inc esi)
+PASS N4d the size n*4 excludes the sentinel slot because the sentinel is already inside the n entries
+PASS N4e 0x7daacf (the 'new entry' block) is reached from 0x7daa8a jl / 0x7daa8f je only, and is NOT 0x7daab1  | [8235658, 8235663]
+
+N5 raw E8 bytes in the 391-byte window: 16 ['0x7da9e1', '0x7daa05', '0x7daa0c', '0x7daa28', '0x7daa43', '0x7daa44', '0x7daa5e', '0x7daa7f', '0x7daa9b', '0x7daaba', '0x7daae2', '0x7dab0a', '0x7dab12', '0x7dab23', '0x7dab47', '0x7dab49']
+PASS N5a raw E8 scan gives 16 candidates but only 13 are decoded calls (3 are immediate/ModRM false positives)  | (16, 13)
+N5 false positives: ['0x7daa05', '0x7daa44', '0x7dab49']
+PASS N5b the 3 false positives are exactly 0x7daa05 / 0x7daa44 / 0x7dab49  | ['0x7daa05', '0x7daa44', '0x7dab49']
+PASS N5c decoded calls + 1 IAT call == 14
+PASS Z1 control: refs_dword over .text for 0xb781e8 is 1 while the full-image scan is also 1 (no .data self-reference)
+PASS Z2 control: a write-form probe for a slot that IS written (0xb781e4, form a3) does hit
+PASS Z3 control: stats(0x7daab0) != stats(0x7daab1) (block start is instruction aligned)
+
+=== SUMMARY v3: PASS=28 FAIL=0 ===

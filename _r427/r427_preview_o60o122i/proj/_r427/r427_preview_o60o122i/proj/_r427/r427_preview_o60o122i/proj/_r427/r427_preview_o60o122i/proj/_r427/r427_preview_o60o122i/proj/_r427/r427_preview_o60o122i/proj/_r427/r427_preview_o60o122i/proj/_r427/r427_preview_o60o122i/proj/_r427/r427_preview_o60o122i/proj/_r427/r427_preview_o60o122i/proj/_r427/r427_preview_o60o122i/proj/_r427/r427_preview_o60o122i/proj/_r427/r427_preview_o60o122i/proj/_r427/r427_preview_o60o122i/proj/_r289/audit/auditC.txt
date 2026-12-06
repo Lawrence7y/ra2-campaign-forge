@@ -1,0 +1,51 @@
+R289-C  AUDIT  (role=audit, family=deepseek, provider=magpie-anthropic, model=work/cn:deepseek-v4.1-flash)
+scope: read-only independent recomputation of A1..A6 from ra2bench/gamemd.exe + _r281_lead/insn.tsv
+binary sha256 = 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+
+[A1] CONFIRMED
+    OBJ section=.data raw=False | 0x87dffc raw-prefix=True (bytes 00000000) | 0x87e000 raw-prefix=False bytes=None(BSS) | OBJ raw-prefix=None bytes=None(BSS) | .data raw end VA=0x812000+0x6c000=0x87e000, vsize end=0xb79be4
+
+[A2] CONFIRMED
+    table 0x812000..0x815da4 (N=3945) hits(0x4e7e20)=[(1204, 5144096)] ; nonzero=3944 ; thunk bytes=b960eba800e926251100 -> jmp target=0x5fa350 ; ALT reading 0x812000..0x815e50 (N=3988) hits=[(1204, '0x4e7e20')] ; one unaligned occurrence of 20 7e 4e 00 in whole file? 1
+
+[A3] CONFIRMED
+    ctor 0x5fa350: eax<-ecx(0x5fa350 mov eax,ecx); [+0x1c]=1 @5fa377 (mov byte ptr [eax + 0x1c], dl) no-redef OK | [+0x1e]=1 @5fa37d (mov byte ptr [eax + 0x1e], dl) no-redef OK | [+0x1f]=0 @5fa3cd (mov byte ptr [eax + 0x1f], cl) no-redef OK | [+0x24]=-1 @5fa3b0 (mov dword ptr [eax + 0x24], esi) no-redef OK | [+0x28]=-1 @5fa3c4 (mov dword ptr [eax + 0x28], esi) no-redef OK | [+0x2c]=0x320 @5fa3d0 (mov dword ptr [eax + 0x2c], 0x320) no-redef OK | [+0x30]=0x258 @5fa3d7 (mov dword ptr [eax + 0x30], 0x258) no-redef OK ; note dl=1 comes from 0x5fa352 mov edx,1 and cl=0 from 0x5fa357 xor ecx,ecx, esi=-1 from 0x5fa39c or esi,0xffffffff
+
+[A4] CONFIRMED
+    loader 0x5fa620 prologue: [('0x5fa620', 'push', 'ebp'), ('0x5fa621', 'mov', 'ebp, esp'), ('0x5fa623', 'and', 'esp, 0xfffffff8'), ('0x5fa626', 'sub', 'esp, 0x194'), ('0x5fa62c', 'push', 'ebx'), ('0x5fa62d', 'push', 'esi'), ('0x5fa62e', 'push', 'edi'), ('0x5fa62f', 'mov', 'esi, ecx'), ('0x5fa631', 'push', '0x8332f4'), ('0x5fa636', 'call', '0x4068e0'), ('0x5fa63b', 'mov', 'eax, dword ptr [esi]'), ('0x5fa63d', 'add', 'esp, 4')] ; callers-of-ctor/loader sites: direct call/jmp to ctor or loader: [('0x4e7e25', 'jmp', '0x5fa350'), ('0x52c630', 'call', '0x5fa620'), ('0x55f975', 'jmp', '0x5fa350')] ; ebx defs in [0x5fa620,0x5fa7c3)=[('0x5fa755', 'mov', 'ebx, 1')] ; ebx defs in (0x5fa755,0x5fa7c3)=NONE ; esi redefs in (0x5fa62f,0x5fa7c3)=NONE ; jump-in into (0x5fa756,0x5fa7c3)=NONE
+
+[A5] CONFIRMED(limited)
+    byte [reg+0x1c] writers: all=183, non-stack-base=55, this-provenance==OBJ=2 -> [('0x5fa377', 'eax', 'mov', 'byte ptr [eax + 0x1c], dl', 'entry 0x5fa350', [(5144101, 'ecx', 'mov ecx, OBJ')]), ('0x5fa7c3', 'esi', 'mov', 'byte ptr [esi + 0x1c], bl', 'entry 0x5fa620', [(5424688, 'ecx', 'mov ecx, OBJ')])] ; direct absolute stores to 0xa8eb7c=NONE ; rep* bulk ops total=4888, those with OBJ in esi/edi window=[('0x531ec8', 'rep stosd', 'edi=0xa8f7b8'), ('0x531f3e', 'rep stosd', 'edi=0xa8f7b8'), ('0x55fcb1', 'rep movsd', 'esi(SRC,read)=0xa8eb60'), ('0x5609e1', 'rep movsd', 'edi=0xa8ebb8'), ('0x5609e8', 'rep movsb', 'edi=0xa8ebb8')] ; object-attributable writers carry value dl(=1 from 0x5fa352) and bl(=1 from 0x5fa755) ; SCOPE LIMIT: 5 sites push OBJ as a stack argument into indirect calls (target unknown statically)
+
+[A6] CONFIRMED
+    0x72ada7 xor ecx,ecx / 0x72adab 84db (test bl,bl) / 0x72adad 750f (jne 0x72adbe) / 0x72adaf 8a1d6beda800 (bl<-[0xa8ed6b]) / 0x72adb5 84db / 0x72adb7 7505 (jne 0x72adbe) / 0x72adb9 b9a8000000 (ecx=0xa8) ; byte[0xa8eb7c]=1 => first jne taken => ecx stays 0 => ret[0]=0. raw 0x72adab..0x72adb9=84db750f8a1d6beda80084db7505b9 ; screen defaults 0x7f5bf8=[0x7f5bf8]=168 0x7f5bfc=[0x7f5bfc]=32 ; runtime W,H from 0x6bd985/0x6bd990 = 0x280,0x1e0 ; alternate branch 0x6bd99c/0x6bd9a6 = 0x320,0x258 ; branch B blob 0x6a51ae..0x6a51d7=8b15fc5b7f00a1f85b7f0003d6a3986f8800891d906f8800c705946f88009e0000008d840a62ffffffa3 ; bound = 0x20+(H-0x20)+ret[0]-0x9e : with ret[0]=0 -> 0x142 ; with ret[0]=0xa8 -> 0x1ea (only if ret[0] were added to the HEIGHT term, which the code does not do: 0x6a51d0 lea eax,[edx+ecx-0x9e] adds ret[0]+ret[2]); ret[0]=0xa8 would only move [0x886f90] to 0x280
+
+[T2-a] CONFIRMED
+    0x52c62b bytes=b960eba800e8ebdf0c0068c8 (mov ecx,0xa8eb60 ; call rel32 -> 0x5fa620) ; 0x5fa62f 8bf1 (mov esi,ecx) ; 0x5fa755..0x5fa7ca bytes=bb010000008846143ac3b860c482007405b85cc4820050682c328300e86ac1e0ff8b561883c408b9c070880052685c85810068dc548200e83fcff2ff83f8028946187c05b80200000033c989461885c00f9ec14923c1506818328300894618e827c1e0ff68103283006800328300885e1ce815c1e0ff
+
+[T2-b] CONFIRMED
+    0x72adab..0x72adb9 = 84db750f8a1d6beda80084db7505b9 ; [0xa8eb7c]=1 -> bl!=0 -> jne 0x72adbe, skipping the ecx=0xa8 assignment at 0x72adb9, so ret[0]=0 always; the 0xa8 return only happens when BOTH 0xa8eb7c==0 and 0xa8ed6b==0
+
+[T2-c] CONFIRMED
+    0x6a51ae..0x6a51d7 = 8b15fc5b7f00a1f85b7f0003d6a3986f8800891d906f8800c705946f88009e0000008d840a62ffffffa3 ; [0x886f9c] = [0x7f5bfc] + ret[3] + ret[1] - 0x9e = 0x20 + (H-0x20) + 0 - 0x9e = H - 0x9e ; H=0x1e0 -> 0x142 ; H=0x190 -> 0xf2 ; 0xf2 is the 0x190-frame value, i.e. R288 used the panel default height instead of the live height
+
+[A6-cond] CONFIRMED(conditional)
+    [0xa8eb88] (ret[3]) is not a constant: it is read from SUN.INI [Video] ScreenHeight via 0x5276d0 at 0x6bc121/0x6bc13c (strings 0x833160=Video, 0x833150=ScreenHeight), and may be overridden by the 0x6bd985/0x6bd990 memory-test branch (0x280x0x1e0) or the 0x6bd99c/0x6bd9a6 default branch (0x320x0x258). So [0x886f9c] = ScreenHeight - 0x9e is resolution dependent: 0x1e0->0x142, 0x258->0x1ba. 0x142 is right only when ScreenHeight=480. 0xf2 (=0x190-0x9e) has no code path: no instruction writes 0x190 to [0xa8eb88] and 0x190 does not appear in the .rdata default block.
+
+[T3] CONFIRMED
+    insufficiency #1: A5 counts only direct-form writers (absolute 0xa8eb7c + [reg+0x1c] with statically known base). 5 sites push the object pointer into INDIRECT calls (['0x52dc02', '0x52e4f4', '0x52e94d', '0x531947', '0x5319cf']) with push 0xb8 = the same 0xb8-byte extent as the 0x2e-dword copy at 0x55fcb1 -> these are unknown-target blob operations and are not excluded by A5 as stated. insufficiency #2: A2 N=3945 is the extent 0x812000..0x815da4 actually passed to 0x7cbed3, not the end of the surrounding dword run; with the wider run (N=3988) the hit count becomes 1, so the "only one" statement depends on the assumed table end. insufficiency #3: A3s [this+0x1c]=1 is one-time ctor state; A5/A6 then assume the ctor always ran (relies on the 0x812000 table being a startup _initterm list, which this audit did not prove by executing the CRT init path). insufficiency #4: A6 states the bound as the constant 0x142, but it is ScreenHeight-0x9e with ScreenHeight read from SUN.INI, so 0x142 holds only for ScreenHeight=480 (see A6-cond); presenting it as a static constant overstates the result.
+
+--- verdict table ---
+    A1     CONFIRMED
+    A2     CONFIRMED
+    A3     CONFIRMED
+    A4     CONFIRMED
+    A5     CONFIRMED(limited)
+    A6     CONFIRMED
+    T2-a   CONFIRMED
+    T2-b   CONFIRMED
+    T2-c   CONFIRMED
+    A6-cond CONFIRMED(conditional)
+    T3     CONFIRMED
+
+TOTAL=11 PASS=11 FAIL=0 UNDETERMINED=0

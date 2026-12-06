@@ -1,0 +1,96 @@
+## R209 跨家族只读复核结论（deepseek / audit）
+
+复核口径：自行从 PE 头重算节表（见下），用 capstone 5.0.7 单指令 `count=1` 解码 + 自建 BFS 走体（遇 ret 停、jcc/jmp 落范围内入队）+ 全节线性重同步扫（块解码，截断则从末指令 end+1 重开）。所有临时脚本只在 /tmp/r209/，未写任何托管文件。
+
+自测节表（与卡一致，但 .text 的 vsize 与 rawsize 不同，这点影响 A13）：
+```
+.text  va=00401000 raw=3e0000 rawsz=003e0000 vsize=003df38d
+.rdata va=007e1000 raw=3e1000 rawsz=00031000
+.data  va=00812000 raw=412000 rawsz=0006c000 vsize=00367be4
+```
+
+### A1 — TRUE
+- 我自己的 BFS（count=1）得 **147 条**，跨度 **[0x5113f0,0x511648)** = 0x258 字节，且**无空洞**（逐条地址连续，gaps=0），与主会话口径独立复现。
+- 两个 ret：0x511637 = `c20400`，0x511645 = `c20400`；0x511648 起 = `90 90 90...`（下一函数填充）。
+
+### A2 — TRUE（地址与字节全对）
+- 0x511572 `c706 58ab7e00` → [esi]=0x7eab58
+- 0x511578 `c700 3cab7e00` → [eax]=0x7eab3c，eax 来自 0x51153f `8d4604`（lea eax,[esi+4]），故等价 [esi+4]
+- 0x51157f `c74608 34ab7e00` → [esi+8]=0x7eab34
+- 0x511586 `c7460c 2cab7e00` → [esi+0xc]=0x7eab2c
+
+### A3 — TRUE
+- 0x511401 `83c8ff`（eax=-1）；0x51140a `8986b4000000`、0x511410 `8986b8000000`、0x511416 `8986bc000000` → +0xb4/+0xb8/+0xbc 三处置 -1。
+- 0x5115f9–0x511603 扫 [0xa83c9c] 数组，未命中走 0x511605 `83c9ff` → 0x511608 `898eb8000000` 写 [esi+0xb8]=ecx。
+- 命中走 0x51163a `899eb4000000` 写 [esi+0xb4]=ebx；未命中走 0x511629 `83c8ff` → 0x51162d `8986b4000000` 写 [esi+0xb4]=-1。
+
+### A4 — TRUE（附精确地址订正）
+- 体内最大结构位移确为 **+0x1a8**：0x51156c `889ea8010000`（mov byte ptr [esi+0x1a8], bl）。
+- 体内对 `disp==0x1180` 的引用数 = **0**。
+- 分配点：函数 0x475540 体内 **0x4755a0 `68b0010000` / call 0x7c8e17 @0x4755a5**（不是 0x475540 本身，是同一函数内的 0x4755a0；另有 0x5126d6、0x6c3d3c 两处同样 push 0x1b0）。大小 0x1b0 与最大位移 0x1a8 自洽。
+
+### A5 — TRUE（补一处主会话没定死的点）
+- 0x511422 `b80000f03f` 装 0x3ff00000，0 用 ebx：低 dword 落 +0xc8/+0xd0/+0xd8/+0xe0/+0xe8/+0xf0/+0xf8，高 dword 落 +0xcc/+0xd4/+0xdc/+0xe4/+0xec/+0xf4/+0xfc → 恰 **7 个 8 字节 1.0（0x3ff0000000000000）**。
+- 0x51141c `899ec00000` 写的是 **[esi+0xc0]=0**，属独立 dword，不在 7 个 double 块内（主会话的"0x51141c(+0xc0? 不)"疑问在此收口）。
+- float：0x511481 `b80000803f`，19 条 `8986xx010000` 覆盖 **+0x100..+0x148 步长 4**（n=19，min 0x100，max 0x148）。
+
+### A6 — TRUE
+- 0x51147b `8dbe4c010000` → edi=+0x14c；0x5114fc call 0x5138f0；0x511501 `c747140a000000`；0x511508 `895f10`；0x51150b `c70708ac7e00`。
+- 0x511511 → +0x168；0x51151b call 0x513940；0x51152a `c707e8ab7e00`。
+- 0x511530 → +0x184；0x51153a call 0x513990；0x51154c `c707c8ab7e00`。三处均 2× `push ebx` 作实参。
+
+### A7 — TRUE
+- 三个构造器各 **27 条**，两个 `c20800`：0x51391e/0x513937、0x51396e/0x513987、0x5139be/0x5139d7。
+- 装 vtable：0x513908 `c70628ac7e00` / 0x513958 `c70648ac7e00` / 0x5139a8 `c70668ac7e00` → 0x7eac28 / 0x7eac48 / 0x7eac68。
+- RTTI（TD+8 字符串）：`.?AV?$VectorClass@PBVInfantryTypeClass@@@@` / `...PBVUnitTypeClass...` / `...PBVAircraftTypeClass...`。PBV = P(pointer)+B(const)+V(class)，即 pointer-to-const class，卡解正确。
+
+### A8 — PARTIAL
+- 全部核实为真：COL=0x8030d8 / TD=0x825268（C 串 `.?AVHouseTypeClass@@`）/ CHD=0x8030c8；10 条基类顺序与名称逐条一致（ncb=9,8,7,2,1,0,1,0,0,0；名 HouseTypeClass / AbstractTypeClass / AbstractClass / IPersistStream / IPersist / IUnknown / IRTTITypeInfo / IUnknown / INoticeSink / INoticeSource），且与 TeamTypeClass vtable 0x7f47d0 的十基类**完全同序同名**（我逐字段比对 mdisp=0,0,0,0,0,0,4,4,8,12 也相同）。
+- 0x7eab58 连续 .text 槽 **恰 27 个**（slot[27]=0x802f20 落 .rdata），slot[26]=0x410b90。
+- **与主会话不同的一处**：0x7f47d0 的 slot[26] = **0x6f1550**，不是 0x410b90 — 不是同一函数。0x6f1550 体首部 **0x6f1559 `e832f6d1ff` call 0x410b90**，即 Team 侧是转调 House 侧那个 Name/UIName 读取器。因此"与 0x7f47d0 的 slot[26] 同一函数"一句为 FALSE，其余为 TRUE。
+
+### A9 — TRUE（但值的来源需订正为静态初始化器）
+- 0xa83c98 位于 .data 的 **BSS 段**（raw 到 0x87e000 为止，0xa83c98 之后只有 vsize），**文件里读不到这些字段值**，只能从静态初始化器取。初始化器 0x4e6fe0：`xor eax,eax`；0x4e6fe7→[0xa83c9c]=0；0x4e6fec→[0xa83ca0]=0；0x4e6ff1 `c605a43ca80001`→byte[0xa83ca4]=1；0x4e6ff8 `a2a53ca800`→byte[0xa83ca5]=al=0；0x4e6ffd `c705983ca800 64a07e00`→[0xa83c98]=0x7ea064；0x4e7007→[0xa83cac]=0xa；0x4e7011→[0xa83ca8]=0；随后 call 0x7c978a 注册析构 0x4e7020（置 0x7ea084）。
+- RTTI 印证：0x7ea064 = `DynamicVectorClass<PAVHouseTypeClass>`，0x7ea084 = `VectorClass<PAVHouseTypeClass>`。
+- 容量字段独立且引用 3 处：0x4e6fec、0x4e7053、0x51159d；语义在 0x511598–0x5115a5 处得到证实（count=[0xa83ca8] 与 [0xa83ca0] 比较，jl 跳扩容）。"无独立容量常量"的订正成立。
+
+### A10 — TRUE
+- 0x52ba60 完整体：`b8302f0000` + call **0x7ca650**（实际是 `_chkstk` 式栈探测：push ecx / cmp eax,0x1000 / sub esp，属栈申请）→ `6880618200` push 0x826180 + call 0x4068e0（串实测 = `Init Game\n`）→ `6840370000` push 0x3740 + call 0x7c8e17 → `mov ecx,eax` + call 0x6832c0 → 0x52ba94 `a330b2a800` 存 [0xa8b230] → 失败 push 0x82615c（实测 = `Failed to instantiate Scenario!\n`）；唯一 ret 在 0x52bab5 `c3`（此前 `add esp,0x2f30`）。
+- 写 [0xa8b230] 全 .text 恰 **3 处**：0x52ba94（a3）、0x52bab6（891d）、0x6beb7d（891d）。我另用完整 modrm 覆盖（89/8b/88/c7/c6/ff × 05/0d/15/1d/25/2d/35/3d）做字节级验证，没有第四处。
+- call 0x52ba60 全 .text 恰 **1 处**：0x48cccf。
+- 对象 0x3740 字节，[+0x1180] 的 16 槽表上界 0x1180+0x3f=0x11bf < 0x3740，槽表在对象内；House 对象仅 0x1b0，"与 House 无关"成立。
+
+### A11 — TRUE
+9 条，跨度 [0x68c030,0x68c04d)（0x1d 字节），两个 `c20400` @0x68c044/0x68c04a；0x68c034 `85c0` + 0x68c036 `7c0f` 判负、0x68c038 `83f810` + 0x68c03b `7d0a` 判 ≥0x10，均在 0x68c047 `83c8ff` 返 -1；正常路径 0x68c03d `8b848180110000` = mov eax,[ecx+eax*4+0x1180]。
+
+### A12 — TRUE
+42 条，跨度 [0x510ed0,0x510f52)，两个 `c3` @0x510f4e / 0x510f51；八段 `81f9 7b..82 110000` 各 `6a 00..07` 后 jmp 0x510f2e；0x510f2e `8b0d30b2a800` → 0x510f34 call 0x68c030 → 0x510f3d `3b053802a800` jge 0x510f4f → 0x510f45 `8b0d2c02a800` → 0x510f4b `8b0481`。卡未提的一条不影响判定：0x510f39 `test eax,eax` / `7c12` 也对结果做负值返 0。
+
+### A13 — PARTIAL（计数字段全对，两个聚合数不成立）
+我用"块解码 + 截断后从 end+1 重开"的 .text 全节扫（raw [0x401000,0x7e1000)）：
+- 指令总数 **1,394,120**（卡 1,394,134，差 14）；重同步 **66**（卡 97）。我另试了 4 种重同步口径：end+1 → 1,394,120/66；end+2 → 1,394,080/63；末指令 address+1 → 1,394,171/113；按 vsize 端点 → 1,392,527/65。**97 在任何一种口径下都复现不出来**；其中 66 = 截断块 64 + 零解码块 2（0x708d59、0x7b0085）。故 1,394,134/97 这一对数是口径相关的近似，不可复算。
+- imm32 计数**逐项吻合**：0xa83c98=8、0xa83c9c=**56**、0xa83ca0=3、0xa83ca4=1、0xa83ca5=4、0xa83ca8=**54**、0xa83cac=2。
+- call 站点**逐项吻合**：0x5113f0=3（0x4755b8/0x5126ea/0x6c3d51）、0x5117d0=**33**、0x510ed0=**21**（若把 0x6f2093 的 jmp 也算则 22）、0x68c030=1（0x510f34）、0x5138f0=8、0x513940=5、0x513990=3。
+
+### 复核用最小命令（可复算）
+节表与 A1/A2 收口：
+```
+python3 -c "import sys;sys.path.insert(0,'_r185');from pe185 import *
+import capstone;cs=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
+b=RAW[r2o(0x5113f0):r2o(0x5113f0)+0x258];ins=list(cs.disasm(b,0x5113f0))
+print(len(ins),hex(ins[-1].address+ins[-1].size),[(hex(i.address),i.mnemonic,i.op_str) for i in ins if i.mnemonic.startswith('ret')])"
+```
+A13 全节扫（1,394,120 / 66）：
+```
+python3 -c "import sys;sys.path.insert(0,'_r185');from pe185 import *
+import capstone;cs=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
+d=RAW[r2o(0x401000):r2o(0x401000)+0x3e0000];p=0;c=0;r=0
+while p<len(d):
+ l=None
+ for i in cs.disasm(d[p:],0x401000+p,0): c+=1;l=i.address+i.size
+ if l is None or l>=0x401000+len(d): p=p+1 if l is None else len(d); r+=1 if l is None else 0; continue
+ r+=1;p=l+1-0x401000
+print(c,r)"
+```
+
+VERDICT: TRUE=11 FALSE=0 PARTIAL=2
