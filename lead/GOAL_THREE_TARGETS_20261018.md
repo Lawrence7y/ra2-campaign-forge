@@ -53492,3 +53492,42 @@ R377 static closure: task 2237 (HY4-free 80/17, no overtime) delivered H2 and re
 ## §1719 (R385) R17 静态取证与复算收口
 
 任务 2263（S385-R385-A，HY4-free 80 申请 / harness 27 轮 / 自报 18，无 OVERTIME）判限定 H1：0x7cef82 读 0xb781a0 守卫 0x7cef8f 直接 call 0x7d86d1，全文件两个 raw 引用分别为 0x7c8f50 写与 0x7cef82 读；0x7ceb20 唯一 call eax 经 GetProcAddress("IsProcessorFeaturePresent") 解析。任务 2264（S385-R385-B，HY4-free 80 申请 / harness 43 轮 / 自报 7，[OVERTIME: 实测 16.02 分 vs 预算 8.0 分]）判 H2 但三处替代基址字节中两处被主会话复算否证为索引基址，仅 0xb78a80 在 0x7d94b5 前窗有 scale4 同形表达。交叉家族审计任务 2265（deepseek 14 轮）复核两卡并确认 B3 三处地址误引，仅 0xb78a80 前窗同形成立。主会话 _r385/lead/lead_recompute.py 48/48 PASS，含 19/71/55 站点计数、0x7cef82 与 0x7ceb20 逐字节、IAT 解析、BSS 无 raw 与负控。未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## §1720 (R386) R17 静态取证、改判与复算收口
+
+任务 2267（S386-R386-A，HY4-free 80 申请 / harness 6 轮 / 自报 5，无 OVERTIME）判 H2：0x7d86d1 是 21 字节 FPU 包装器，唯一 call 0x7d7ee0 且传递闭包无 probe-chain 引用。任务 2268（S386-R386-B，HY4-free 80 申请 / harness 15 轮 / 自报 10，无 OVERTIME）原判 H2 被审计任务 2269（deepseek 只读 26 轮，[OVERTIME: 8.37' vs 8.0']）推翻，主会话复算改判 H1：0x7d3186 mov [0xb78a80],esi 为 0x480 字节表构造器 writer，ebx 是 0x7d93b1 xor→0x7d9452 inc 的循环计数器，0x7d947c 以 scale4 索引该表；0x87c2a8 族 4 命中含 0x7cda38 register-indirect writer。审计 A1/A2/A3 PASS、A4 QUALIFIED（仅措辞：je-taken 耦合不等于 unrelated helper）、B1/B2 PASS-QUALIFIED、B3/B4 FAIL 并被主会话复算采纳更正；主会话 _r386/lead/lead_recompute.py 50/50 PASS。看板 263 行先归档 R341/R342 两段至 252 行再追加 R386；五项 CR 保持 1081/137/337/0/2952，归档 CR=2952。未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## §1721
+
+R387 台账未改门禁与 FACT_INDEX。新增静态证据：0x7d3186 表构造器 32×0x24 记录覆盖 0x480 字节，0xb78b80 sentinel 0x20；0x87c2a8 临界区表 48 槽边界在相邻 teardown 而非初始化器，初始化器唯一写者 0x7cda38，IAT 三个 KERNEL32 函数实证。以上均落 _r387/，待 FACT_INDEX 补强流程另行裁定，本轮不回填任何数值。覆盖度 coverage.tsv/function_atlas.tsv 不可读状态未变，F23 五数与 F35 分母禁止预估，86.19% 原值不动。
+
+## §1722
+
+R388 业务未取得项推进记录：gamemd.exe 静态主攻确认 0xb78a80 族与 0x87c2a8 族是独立表族（H2），仅共享 KERNEL32 临界区 API；0x87c2a8 相邻 teardown 为 48 槽 DeleteCriticalSection 循环（H1）。证据落在 _r388/carda、_r388/cardb 与 _r388/lead/lead_recompute.json。FACT_INDEX 未改动：这两项仍待按既有项补强或新事实项流程走版本目录+指针+门禁重钉，所有数字先实测。门禁与台账次优先项（C11 十二永不 FAIL id 来历、C7 三死分支自然真实行、C20 realpath 一致性、F23/F35 裁定）本轮未投入；coverage.tsv/function_atlas.tsv 不可读时 F23 五数与 F35 分母禁止预估回填，86.19% 原值不动。
+
+## §1723
+
+R389 业务未取得项推进：gamemd.exe 静态复算确认 0x7d94c4/0x7d96a8/0x7d9707 三入口共 11 个直接 rel32 调用者，0x7d9601 本轮未见直接调用者；0x87c2a4 四处 raw 命中全部为 cmp dword ptr [0x87c2a4],1 的 READ，分属 0x7d5fxx 与 0x7d94fxx 两族，静态上支持单一共享 dword 标志而非临界区表局部状态。证据落 _r389/carda、_r389/cardb、_r389/carda2 与 _r389/lead/lead_recompute.json(51/51 PASS)。FACT_INDEX 未改动：这些新事实仍待按既有项补强或新事实项流程走版本目录+指针+门禁重钉，所有数字先实测。门禁次优先项(C11 十二永不 FAIL id 来历、C7 三死分支自然真实行、C20 realpath 一致性、F23/F35 裁定)本轮未投入；coverage.tsv/function_atlas.tsv 不可读时 F23 五数与 F35 分母禁止预估回填，86.19% 原值不动。
+## §1724
+
+R390 业务未取得项推进：gamemd.exe 静态主攻确认 0x7d9679→0x7d94c4 与 0x7d94ad→0x7d96a8 为分离调用者(H2)，各自 pre-call 参数装配独立且中间存在 ret c3，无共享栈帧；0x87c2a4 四处 raw 命中全为 READ、零静态 WRITE(H2)，raw 命中地址与指令起点相差 2 字节的口径已显式记录。证据落 _r390/carda、_r390/cardb、_r390/lead/lead_recompute.json(24/24 PASS) 与 _r390/lead/audit_subagents.json(30/30 PASS)。FACT_INDEX 未改动：这些新事实仍待按既有项补强或新事实项流程走版本目录+指针+门禁重钉，所有数字先实测。门禁次优先项(C11 十二永不 FAIL id 来历、C7 三死分支自然真实行、C20 realpath 一致性、F23/F35 裁定)本轮未投入；coverage.tsv/function_atlas.tsv 不可读时 F23 五数与 F35 分母禁止预估回填，86.19% 原值不动。
+## §1725
+
+R391 业务未取得项推进：gamemd.exe 静态主攻确认剩余 9 个 rel32 调用者均为独立调用者(H2)，各自有 32 字节内 push/mov 参数准备与 caller/callee 之间 ret/leave 终止符，无共享栈帧；0x87c2a4 仍为 4 处静态 READ、零静态直接写、零静态可定位间接写路径(H2)。证据落 _r391/carda、_r391/cardb、_r391/audit、_r391/lead/lead_recompute.json(146/146 PASS) 与 _r391/lead/audit_subagents.json(75/75 PASS)。FACT_INDEX 未改动：这些新事实仍待按既有项补强或新事实项流程走版本目录+指针+门禁重钉，所有数字先实测。门禁次优先项(C11 十二永不 FAIL id 来历、C7 三死分支自然真实行、C20 realpath 一致性、F23/F35 裁定)本轮未投入；coverage.tsv/function_atlas.tsv 不可读时 F23 五数与 F35 分母禁止预估回填，86.19% 原值不动。
+
+## §1726（2026-12-06，R392）
+- 静态主攻：三入口 0x7d94c4/0x7d96a8/0x7d9707 的字段偏移与间接调用槽位实证判 H2，三者共享全局位表 0xb78a80 索引方式但字段/槽位不同；0x7d96a8 的 ret 位于 0x7d9706，0x7d9716 的 vtable 式模式归属 0x7d9707。
+- 静态复核：0x87c2a4 四处 raw dword 全为 cmp READ，全 .text 64KB 分块扫描 1,150,117 指令中 4 命中、0 立即数装载、0 写指令，H2。
+- 主会话独立复算 35/35 PASS；审计 13/13 控制 CONFIRMED、0 findings。任务 2289/2290/2291 均无 OVERTIME。数字先实测后填。
+
+## §1727（2026-12-06，R393）
+- 静态主攻：0xb78a80 指针表索引 36 字节对象，分配链三处 push 0x480/call 0x7c9430 并写表槽与计数；+0/+4/+8 有静态写，+0xc 仅作为临界区参数。0x87c2a8 为独立 4 字节句柄表，写点 0x7cda38，helper 0x7cda56 用 4 字节步长。三入口步长 (idxand31)*9*4=36 独立复算一致。
+- 主会话 _r393/lead/lead_recompute.json 59/59 PASS：raw dword 0xb78a80=38/0xb78b80=21、全 .text 64KB 分块 1,150,117 指令中 38 命中(22/16)、11 个关键写点逐字节、16 个 rel32 重算、7 个导入槽按名解析；audit_subagents.json 11/11 确认审计 10 findings。任务 2293/2294/2295 均无 OVERTIME。数字先实测后填。
+
+## §1728（2026-12-06，R394）
+- 静态主攻：0x7c9430 到 0x7c9442 到 0x7d06e8 的直接静态调用边由重算 E8 位移与逐字节解码确认，末端为 [0xb782c8] 全局函数指针的 call eax 回调 thunk，非具名堆导入；0xb78b80 计数以 cmp 与 jae 守卫 0xb78a80 表访问，存在 1 处 mov 与 2 处 add 的静态写回。
+- 主会话 _r394/lead/lead_recompute.json 54/54 PASS，另 _r394/lead/lead_resync_scan.json 独立复算 1,394,300 指令、54 个 0x7c9430 直接调用者、38/21 操作数引用。Card A 的 11 调用者与 Card B 的 1,125,407 指令数均因 disasm_lite 在坏字节处截断而低估；Card B 的控制串误抄指控与实测字节矛盾。任务 2297/2298/2299 均无 OVERTIME，数字先实测后填。
+
+## §1729（R395 · 2026-12-06）
+
+- R395 回调槽实证：0xb782c8 静态 WRITE 在 0x7d06d2，文件镜像为 BSS 零填充；直接 thunk 调用者 skipdata 口径为 3 处。主会话 25/25 控制 PASS，审计复核 6 项中 5 CONFIRMED、1 REFUTED（审计 B1 的恰好两调用者）。

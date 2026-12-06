@@ -13924,3 +13924,61 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - Q1：0x7cd80f 为 PE AddressOfEntryPoint，RVA 0x3cd80f 加 ImageBase 0x400000；入口字节 55 8b ec 6a ff，RVA 全文件 1 次。0x7cd83f 至 0x7cd868 写四个版本全局后调用 HeapCreate 包装，R339 零静态引用保留项改判。
 - Q2：0x7cf79c 仅 0x7cf799 jne 显式前驱；0x7d02be 零分支零指针，静态不可达上游未决。0x7cf7bd 更正为读取，0xb78b94 写 1 读 15。
 - 免费 HY4 任务 2109 用 17 轮、2110 用 7 轮，无 OVERTIME；deepseek 审计 2111 用 21 轮报 OVERTIME，主会话规则 D 复算全 PASS。产物 _r340/EVIDENCE_R340.md；看板 258 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。
+
+## R341 · 2026-12-05 · CRT 版本全局零读者与 0x7cf77f 上游直接调用
+- Q1 H2：0xb781c8/0xb781cc/0xb781d0/0xb781d4 语料各 1 条写、零读、零取址；PE 各 1 处小端序列全在 .text 写指令内部，.rdata/.data/.rsrc/.detour/头均 0。四条写来自 GetVersion 结果拆分，判为只写 CRT 版本簿记，非游戏状态。
+- Q2 H1：0x7cf77f 至 0x7cf79b 最小 ret 有界函数入口 0x7cf77f，有唯一直调 0x7cf6d1（e8a9000000，位于 0x7cf6b1..0x7cf6e8）；进入区间控制流边 0、地址指针 0；0x7cf792 test eax,eax 使 0x7cf799 jne 方向静态不可判定。
+- 免费 HY4 任务 2113 用 38 轮且有 OVERTIME 17.85 对 8.0 分，2114 用 9 轮无 OVERTIME，均申请 80 轮；主会话规则 D 一脚本复算全部 PASS。
+- 看板先归档最早两段；无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r341/EVIDENCE_R341.md。
+
+## R342 · 2026-12-05 · HeapCreate 包装器唯一入口与 CRT 启动定性
+- Q1 H1：0x7cf6b1 仅 0x7cd868 e8441e0000 一条 E8 直调，rel32 7748；E9/EB 0，token 1，PE b1f60700 绝对指针 0，伪 b2f60700/b0f60700 均 0。调用体 0x7cd80f..0x7cd90b 共 81 指令、13 直接边。
+- Q2 H1：包装器 0x7cf6b1..0x7cf6e8 唯一 E8 为 0x7cf6d1 e8a9000000 到 0x7cf77f；IAT 解析 HeapCreate/HeapDestroy/HeapAlloc，调用体 12 写全为栈局部或绝对标量，vtable 与对象风格字段写 0。0x7cf799 jne 方向仍待动态 ZF。
+- 免费 HY4 任务 2116 用 11 轮、2117 用 16 轮，无 OVERTIME；deepseek 审计 2118 用 50 轮无 OVERTIME，主会话规则 D 复算全 PASS。
+- 看板 256 行无需归档，CR 全保持；无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r342/EVIDENCE_R342.md。
+## R343 · 2026-12-05 · CRT 命令行全局双消费者与 0x14 步长双体
+- Q1 H2：0xb78ba8 唯一写 0x7cd89b 接 GetCommandLineA；两读 0x7d5a77/0x7d5ba2 分属裁剪体 0x7d5a68..0x7d5abf 与 argv 构造体 0x7d5b79..0x7d5c11，各自唯一 E8 来自 CRT 体 0x7cd8c6/0x7cd8aa。
+- Q2 H1：0x14 步长两组分属 0x7cf7e8..0x7cfb12（3 条直调，字段 101 行）与 0x7d02be..0x7d038e（直调 0，字段 8 行），步长 motif lea eax,[eax+eax*4] 加/减 0x14 一致但字段序列不同。
+- 免费 HY4 卡 2120/2121 均申请 80 轮并交付结果；wait_subagents 阻塞未正常回收，辅助等待进程已终止；主会话更正 E8 rel32 小端解码后复算全 PASS，0x7cf6b1 仍唯一由 0x7cd868 调用。看板 251 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r343/EVIDENCE_R343.md。
+## R344 · 2026-12-05 · 移除体入口无静态指针与三调用者无字段写
+- Q1 主会话 H3：0x7d02be 的 PE dword、TSV lea、E8/E9 直调均为 0，入口读 0xb78b90 守卫且为 0 时 je 0x7d038e 跳过；HY4 2123 以体内 IAT 间接调用判 H2（运行期候选）。0xb78b90 4 写全在游戏代码体，CRT 写 0。
+- Q2 H2：0x7cf7e8 三调用者 0x7c9406/0x7d0fd8/0x7d101c 所在体对 watched globals 与 0x14 字段写均 0；0x7d0f8e 的 ebp+0xc 是栈槽误报，0x7d0fd8 与 0x7d101c 同体。
+- 免费 HY4 任务 2123/2124 实际 12/25 轮，均申请 80 轮并回收，无 OVERTIME；主会话 _r344/lead_recompute.txt 复算全 PASS。看板 255 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r344/EVIDENCE_R344.md。
+## R345 · 2026-12-05 · 移除体 IAT 解析与守卫写体调用者零差异
+- Q1 H1：0x7d02e2 ff1590127e00 解析为 KERNEL32.dll VirtualFree hint 703，0x7d034f ff157c127e00 解析为 KERNEL32.dll HeapFree hint 415；两 IAT RVA 各唯一命中导入槽，伪 RVA 命中 0，PE 与 TSV 调用字节一致，不作运行期调用断言。
+- Q2 H2：0xb78b90 四写体中 0x7cf7e8 与 0x7cfb13 各有三条 E8 调用者，0x7cf79c 与 0x7d02be 零调用者；六个调用者 ret 有界体 watched globals 写 0，静态无法区分复位路径。
+- 免费 HY4 任务 2126/2127 实际 20/22 轮，均申请 80 轮；2127 有 OVERTIME 记录。主会话 _r345/lead_recompute.txt 全 PASS。看板 259 行无需归档，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r345/EVIDENCE_R345.md。
+## R346 · 2026-12-05 · 调用体 HeapAlloc 边与三写体 API 角色
+- Q1 窄义 H1：0x7c9484 严格体 0x7c946e..0x7c94bb 共 30 行，三直接 E8 出边，唯一间接调用 0x7c94b3 经 0x7e1278 解析为 HeapAlloc；tracked globals 与 vtable immediate 全 0。H1 仅由分配器调用支撑，不声称对象构造。
+- Q2 H2：三写体行数 7/264/275；仅第二体 0x7cfaac 唯一解析 HeapFree，并有两条 mov 式字段写；另两体无 IAT 且仅 guard clear。
+- 免费 HY4 2129/2130 实际 51/15 轮，2129 有 OVERTIME；2131 审计 wait 超时未回收，不采信。主会话复算 28/28 PASS。看板先归档两段，CR 全保持，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r346/EVIDENCE_R346.md。
+
+
+## R347 · 2026-12-05 · 临界区 helper 角色与 ja 分支运行时依赖
+- Q1 H2：0x7cd9f5..0x7cda55 37 行，InitializeCriticalSection 与 EnterCriticalSection；0x7cda56..0x7cda6a 7 行，LeaveCriticalSection。两体跟踪全局与 vtable 写全 0，入口边 55/71。
+- Q2 H3：0x7c9473 cmp esi 对 0x87c584 静态 0x3f8，esi 是运行时参数，ja 不能静态选路；fallthrough 走 0x7cfb13，branch 走 HeapAlloc。
+- 复算：_r347/lead_recompute.txt 51/51 PASS；免费 HY4 2133/2134 用 21/28 轮，无 OVERTIME；证据 _r347/EVIDENCE_R347.md。
+- 卫生：无 gamemd 启动，无整段 detail，无孤儿进程，门禁/FACT_INDEX 未改，CR 全保持。
+
+
+## R348 · 2026-12-05 · 0x7c9430 生产者链与 0x87c2a8 静态索引上界
+- A H3：0x7c9430..0x7c9441 6 行是 push 0x18 后紧邻目标；HeapAlloc 位于嵌套 0x7c946e 体 0x7c94b3。字面 InitializeCriticalSection 调用 10 处，0x7cda32 非唯一；0x7c93f5 无 TSV 行。入口边 54/10/172/0。
+- B H1：0x87c2a8 4 处引用全为表基或 eax*4 缩放；0x87c584 静态 0x3f8 是数据，无指令立即数上界；不作运行期索引断言。
+- 复算：_r348/lead_recompute.txt 79/79 PASS；免费 HY4 2136/2137 用 21/25 轮，无 OVERTIME；证据 _r348/EVIDENCE_R348.md。
+- 卫生：无 gamemd 启动，无整段 detail，无孤儿进程，门禁/FACT_INDEX 未改，CR 全保持。
+
+
+## R349 · 2026-12-05 · HeapAlloc 参数链与临界区调用点分组
+- A H1（限定）：0x7c94b3 HeapAlloc 槽 0x7e1278 的三个连续压栈为句柄 0xb78b9c、flags 0、上舍入到 16 的大小 esi；0x7d06e8 是全局函数指针回调，三处 E8 入口，零跳转或指针入口。
+- B H3（字面）/结构 H2：十处 InitializeCriticalSection 分属十个体，仅 0x7cd9f5 体引用 0x87c2a8，0x87c2a0 不在十体内；无关体有 vtable 式写，体 6 无。
+- 复算：_r349/lead_recompute.txt 61/61 PASS；免费 HY4 2139/2140 用 44/10 轮，无 OVERTIME；证据 _r349/EVIDENCE_R349.md。
+- 卫生：无 gamemd 启动，无整段 detail，无孤儿进程，门禁/FACT_INDEX 未改，CR 全保持。
+
+
+## R350 · 2026-12-05 · 0x18 对象布局与回调写入源
+- A H2：0x7cd9f5 体 38 行，对 0x18 对象仅 0x7cda38 偏移 0 的 store，无表写入；0x7cda15 更正为 mov edi,eax，0x7cda1a 更正为 jne。
+- B H2：0xb782c8 唯一写入 0x7d06d2 值来自 0x7d06c6 mov eax,[esp+0xc] 非导入槽；三调用者结果处理字节各异，体行数更正为 16/125/54。
+- 复算：_r350/lead_recompute.txt 73/73 PASS；免费 HY4 2142/2143 用 10/26 轮，无 OVERTIME；证据 _r350/EVIDENCE_R350.md。
+- 卫生：无 gamemd 启动，无整段 detail，无孤儿进程，门禁/FACT_INDEX 未改，CR 全保持。
+
+

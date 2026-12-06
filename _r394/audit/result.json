@@ -1,0 +1,194 @@
+{
+  "task": "S394 R394 Audit",
+  "role": "audit",
+  "family": "hy4",
+  "provider": "magpie-anthropic",
+  "model": "work/cn:hy4flash-free",
+  "target": "ra2bench/gamemd.exe",
+  "pe_sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+  "pe_size_bytes": 4825360,
+  "image_base": "0x400000",
+  "methods": [
+    "pefile section mapping (ImageBase subtraction)",
+    "capstone detail=True on narrow windows/hits only",
+    "capstone disasm_lite 64KB chunk streaming over .text with skipdata=True and byte-wise resync",
+    "raw little-endian dword census",
+    "exact pefile import-address IAT resolution"
+  ],
+  "actual_harness_turns": 15,
+  "turn_note": "15 Bash/tool turns consumed through artifact completion (final non-tool report excluded); 5 failed attempts honestly recorded: 3 pefile embedded-null constructor errors, 1 raw-bounds on unbacked global, 1 struct-unpack error. Artifacts written in turn 13, corrected in turns 14-15.",
+  "scan_basis": {
+    "section": ".text",
+    "start_va": "0x401000",
+    "raw_size": "0x3e0000",
+    "chunk_bytes": 65536,
+    "chunks": 62,
+    "skipdata": true,
+    "resync": "byte-wise on undecodable byte",
+    "instruction_count": 1394300,
+    "skipdata_byte_instructions": 139
+  },
+  "negative_controls": {
+    "dword_0xdeadbeef": 0,
+    "dword_0x1349c0de_fabricated": 0,
+    "lite_operand_0xdeadbeef": 0,
+    "lite_operand_0x1349c0de_fabricated": 0
+  },
+  "iat": {
+    "global_0xb782c8_exact": "UNRESOLVED",
+    "global_0xb782c8_section": "UNBACKED_BSS_RANGE (.rdata/.data virtual span, no file bytes)",
+    "global_0xb782c8_stored_value": null,
+    "stored_value_exact_iat": "UNRESOLVED",
+    "import_count": 372,
+    "alloc_or_heap_import_names": [
+      "AllocConsole",
+      "HeapAlloc",
+      "HeapCreate",
+      "HeapDestroy",
+      "HeapFree",
+      "HeapReAlloc",
+      "HeapSize",
+      "SysAllocString",
+      "TlsAlloc",
+      "VirtualAlloc"
+    ],
+    "conclusion": "0xb782c8 is an unbacked static global in the .data virtual tail (rva 0x7782c8 beyond .data raw 0x6c000), NOT an IAT slot. HeapAlloc and other alloc/heap imports DO exist in the PE (372 imports total) but at unrelated IAT addresses; the call at 0x7d06e8 does not reference any of them."
+  },
+  "items": {
+    "A1": {
+      "verdict": "CONFIRMED",
+      "address": "0x7c9430",
+      "bytes": "ff 35 c4 82 b7 00 ff 74 24 08 e8 03 00 00 00 59 59 c3",
+      "call_insn": "0x7c943a: e8 03 00 00 00",
+      "recompute": "0x7c943a + 5 + 0x3 = 0x7c9442",
+      "note": "18-byte body; also pushes [0xb782c4] and re-pushes [esp+8] before the call."
+    },
+    "A2": {
+      "verdict": "CONFIRMED",
+      "address": "0x7c9442",
+      "bytes": "83 7c 24 04 e0 77 22 ff 74 24 04 e8 1c 00 00 00 85 c0 59 75 16 39 44 24 08 74 10 ... e8 82 72 00 00",
+      "calls": [
+        {
+          "insn": "0x7c944d: e8 1c 00 00 00",
+          "recompute": "0x7c9452 + 0x1c = 0x7c946e"
+        },
+        {
+          "insn": "0x7c9461: e8 82 72 00 00",
+          "recompute": "0x7c9461 + 5 + 0x7282 = 0x7d06e8"
+        }
+      ]
+    },
+    "A3": {
+      "verdict": "CONFIRMED",
+      "address": "0x7d06e8",
+      "bytes": "a1 c8 82 b7 00 85 c0 74 0f ff 74 24 04 ff d0 85 c0 59 74 04 6a 01 58 c3 33 c0 c3",
+      "load": "0x7d06e8: a1 c8 82 b7 00 mov eax,[0xb782c8]",
+      "indirect": "0x7d06f5: ff d0 call eax",
+      "conclusion": "Register-indirect callback thunk; NOT an IAT allocation API. 0xb782c8 is an unbacked .data global, UNRESOLVED in pefile imports; HeapAlloc exists elsewhere in the import table but is not called here."
+    },
+    "A4": {
+      "verdict": "QUALIFIED",
+      "sites": [
+        {
+          "card_addr": "0x7d3164",
+          "actual_push": "0x7d316d: 68 80 04 00 00 push 0x480",
+          "call": "0x7d3172: e8 b9 62 ff ff",
+          "recompute": "0x7d3177 - 0x9d47 = 0x7c9430"
+        },
+        {
+          "card_addr": "0x7d31fc",
+          "actual_push": "0x7d3201: 68 80 04 00 00 push 0x480",
+          "call": "0x7d3206: e8 25 62 ff ff",
+          "recompute": "0x7d320b - 0x9ddb = 0x7c9430"
+        },
+        {
+          "card_addr": "0x7d9465",
+          "actual_push": "0x7d946a: 56 push esi (esi=0x480 set at 0x7d9465)",
+          "call": "0x7d946b: e8 c0 ff fe ff",
+          "recompute": "0x7d9470 - 0x11440 = 0x7c9430"
+        }
+      ],
+      "body_18_bytes": "0x7c9436: ff 74 24 08 push [esp+8] DOES read the caller-pushed 0x480 to forward it",
+      "note": "Three calls to 0x7c9430 exist and targets recompute correctly. QUALIFIED: card addresses are function/pre-insn starts not the push insns; and 'without being read there' is literally false (push [esp+8] reads it) though semantically it is pure forwarding."
+    },
+    "B1": {
+      "verdict": "QUALIFIED",
+      "windows": [
+        {
+          "at": "0x7d95bf",
+          "bytes": "8b 44 24 04 3b 05 80 8b b7 00 73 1f",
+          "cmp": "0x7d95c3: 3b 05 80 8b b7 00 cmp eax,[0xb78b80]",
+          "guard": "0x7d95c9: 73 1f jae 0x7d95ea",
+          "recompute": "0x7d95cb + 0x1f = 0x7d95ea"
+        },
+        {
+          "at": "0x7d94c4",
+          "bytes": "8b 4c 24 04 56 3b 0d 80 8b b7 00 57 73 55 8b c1",
+          "cmp": "0x7d94c9: 3b 0d 80 8b b7 00 cmp ecx,[0xb78b80]",
+          "guard": "0x7d94d0: 73 55 jae 0x7d9527",
+          "recompute": "0x7d94d2 + 0x55 = 0x7d9527"
+        }
+      ],
+      "note": "Operands, compared registers and jae targets all confirmed. QUALIFIED only on wording: cmp compares eax/ecx with [0xb78b80], it does not 'read into' the register."
+    },
+    "B2": {
+      "verdict": "CONFIRMED",
+      "writes": [
+        {
+          "addr": "0x7d318c",
+          "bytes": "c7 05 80 8b b7 00 20 00 00 00",
+          "insn": "mov dword ptr [0xb78b80],0x20",
+          "kind": "WRITE"
+        },
+        {
+          "addr": "0x7d3210",
+          "bytes": "83 05 80 8b b7 00 20",
+          "insn": "add dword ptr [0xb78b80],0x20",
+          "kind": "WRITE (read-modify-write)"
+        },
+        {
+          "addr": "0x7d9475",
+          "bytes": "83 05 80 8b b7 00 20",
+          "insn": "add dword ptr [0xb78b80],0x20",
+          "kind": "WRITE (read-modify-write)"
+        }
+      ]
+    },
+    "B3": {
+      "verdict": "CONFIRMED",
+      "dword_census": {
+        "0xb78a80": 38,
+        "0xb78b80": 21
+      }
+    },
+    "B4": {
+      "verdict": "QUALIFIED",
+      "instruction_count": 1394300,
+      "card_counts": {
+        "A": 1184653,
+        "B": 1125407
+      },
+      "lite_operand_hits": {
+        "0xb78a80": 38,
+        "0xb78b80": 21,
+        "0x7c9430_direct_callers": 54,
+        "0xdeadbeef": 0,
+        "0x1349c0de": 0
+      },
+      "note": "Full 62-chunk skipdata+resync scan gives 1,394,300 instructions; Card A 1,184,653 and Card B 1,125,407 are lower, consistent with disasm_lite early-stop before byte resync (documented project failure mode). Refutes Card A 'zero operand refs to 0xb78a80' (actual 38) and Card A '11 direct callers of 0x7c9430' (actual 54). Card B's 38 hits on 0xb78a80 matches. Per card instruction: report number and counting basis, no fabricated winner."
+    },
+    "B5": {
+      "verdict": "CONFIRMED_CARD_A",
+      "bytes_at_0x7d94c4": "8b 4c 24 04 56 3b 0d 80 8b b7 00 57 73 55 8b c1",
+      "conclusion": "File bytes exactly match the Card A control string and the lead's independent computation. Card B's mis-transcription claim is REFUTED."
+    }
+  },
+  "main_verdicts": {
+    "Card_A": "H1 core CONFIRMED (register-indirect callback thunk, not IAT/HeapAlloc; call chain and 3 allocation sites hold) but two supporting counts REFUTED under full scan (0x7c9430 callers 54 not 11; 0xb78a80 operand refs 38 not zero); forwarding wording QUALIFIED.",
+    "Card_B": "H1 core CONFIRMED (cmp comparators, 3 writes to 0xb78b80, dword census 38/21) but instruction count is a low early-stop figure and the mis-transcription claim REFUTED."
+  },
+  "distinguishing_sentences": {
+    "Card_A": "The allocator chain is a genuine indirect callback thunk (mov eax,[0xb782c8]/call eax, no IAT/HeapAlloc slot at 0xb782c8), yet its '11 callers / zero 0xb78a80 refs' support numbers collapse under a resynced scan to 54 / 38.",
+    "Card_B": "The bound check and three b78b80 writes census out correctly (38/21), but its 1,125,407 instruction count is an early-stop undercount and its control-string mismatch allegation is contradicted by the file bytes."
+  }
+}

@@ -1,0 +1,206 @@
+S392 R392 AUDIT EVIDENCE (static raw bytes; no gamemd.exe launch)
+harness_turn_count=40
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 expected=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+image_base=0x400000
+section .text: VA=0x401000 raw=0x1000 rsize=0x3e0000 vsize=0x3df38d
+section .rdata: VA=0x7e1000 raw=0x3e1000 rsize=0x31000 vsize=0x30074
+section .data: VA=0x812000 raw=0x412000 rsize=0x6c000 vsize=0x367be4
+section .rsrc: VA=0xb7a000 raw=0x47e000 rsize=0x19000 vsize=0x18128
+section .detour: VA=0xb93000 raw=0x497000 rsize=0x3000 vsize=0x2718
+CONTROL sha256: CONFIRMED expected="73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476" actual="73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476" 
+CONTROL image_base: CONFIRMED expected="0x400000" actual="0x400000" 
+CONTROL .text_map: CONFIRMED expected=["0x401000", "0x1000", "0x3e0000"] actual=["0x401000", "0x1000", "0x3e0000"] 
+CONTROL .rdata_map: CONFIRMED expected=["0x7e1000", "0x3e1000", "0x31000"] actual=["0x7e1000", "0x3e1000", "0x31000"] 
+CONTROL .data_map: CONFIRMED expected=["0x812000", "0x412000", "0x6c000"] actual=["0x812000", "0x412000", "0x6c000"] 
+CONTROL 0xdeadbeef_unmapped_zero_raw: CONFIRMED expected={"mapped": false, "raw_dword_count": 0} actual={"mapped": false, "section": null, "raw_dword_count": 0, "offsets": []} 
+CONTROL 0x87c2a4_plus_0x10000_zero_raw: CONFIRMED expected={"target": "0x88c2a4", "raw_dword_count": 0} actual={"target": "0x88c2a4", "raw_dword_count": 0, "offsets": []} 
+CONTROL cardB_literal_0x87d2a4_shift_zero_raw: CONFIRMED expected={"target": "0x88d2a4", "raw_dword_count": 0} actual={"target": "0x88d2a4", "raw_dword_count": 0} Card B negative_control key uses 0x87d2a4, not 0x87c2a4
+CONTROL fabricated_symbol_zero_hits: CONFIRMED expected={"name": "__R392_AUDIT_FABRICATED_SYMBOL_9f3a1c__", "hits": 0} actual={"name": "__R392_AUDIT_FABRICATED_SYMBOL_9f3a1c__", "hits": 0} 
+CONTROL r391_shifted_va_branch_exception: CONFIRMED expected={"va": "0x7e2aac", "bytes": "70 05", "decode": "jo 0x7e2ab3"} actual={"va": "0x7e2aac", "section": ".rdata", "bytes": "70 05", "decode": "jo 0x7e2ab3"} Do NOT assert blanket non-branch for shifted entry VAs
+CONTROL every_claimed_rel32_recomputed: CONFIRMED expected={"all_ok": true, "count": 11} actual={"all_ok": true, "count": 11, "mismatches": []} 
+CONTROL rdata_data_zero_dword_0x87c2a4: CONFIRMED expected={"counts": {".rdata": 0, ".data": 0}} actual={"counts": {".rdata": 0, ".data": 0}} 
+CONTROL no_runtime_inference_labeled: CONFIRMED expected=true actual=true All observations in this report are static raw-file/decoder facts only
+=== CLAIM A ===
+A 0x7d94c4: bytes16=8b 4c 24 04 56 3b 0d 80 8b b7 00 57 73 55 8b c1 compact=8b4c2404563b0d808bb7005773558bc1 offset=0x3d94c4
+  positive_control_expected=558bec51894dfc8b550833c083fa0472 match=False
+  distinct_derefs=["[+0x7e1318]", "[+0x87c2a4]", "[+0xb78b80]", "[eax + eax*8]", "[eax + esi]", "[eax*4 + 0xb78a80]", "[eax]", "[edi]", "[esp + 0x14]", "[esp + 0x4]"]
+  and_masks=["0x1f"] vtable_patterns=[{"and_addr": "0x7d94e0", "and_text": "and eax, 0x1f", "follow": [{"addr": "0x7d94e3", "text": "lea esi, [eax + eax*8]"}, {"addr": "0x7d94e6", "text": "mov eax, dword ptr [edi]"}]}]
+  callers=2 claim=2 census_match=True
+    CALL 0x7d5647 bytes=e8 78 3e 00 00 disp=15992 formula=0x7d5647+5+15992=0x7d94c4
+    CALL 0x7d9679 bytes=e8 46 fe ff ff disp=-442 formula=0x7d9679+5+-442=0x7d94c4
+  WINDOW_128=8b 4c 24 04 56 3b 0d 80 8b b7 00 57 73 55 8b c1 c1 f8 05 8d 3c 85 80 8a b7 00 8b c1 83 e0 1f 8d 34 c0 8b 07 c1 e6 02 83 3c 30 ff 75 36 83 3d a4 c2 87 00 01 53 8b 5c 24 14 75 1e 83 e9 00 74 10 49 74 08 49 75 13 53 6a f4 eb 08 53 6a f5 eb 03 53 6a f6 ff 15 18 13 7e 00 8b 07 89 1c 30 33 c0 5b eb 16 e8 62 81 ff ff c7 00 09 00 00 00 e8 60 81 ff ff 83 20 00 83 c8 ff 5f 5e c3 8b 4c 24 04
+    0x7d94c4 8b 4c 24 04 mov ecx, dword ptr [esp + 4]
+    0x7d94c8 56 push esi
+    0x7d94c9 3b 0d 80 8b b7 00 cmp ecx, dword ptr [0xb78b80]
+    0x7d94cf 57 push edi
+    0x7d94d0 73 55 jae 0x7d9527
+    0x7d94d2 8b c1 mov eax, ecx
+    0x7d94d4 c1 f8 05 sar eax, 5
+    0x7d94d7 8d 3c 85 80 8a b7 00 lea edi, [eax*4 + 0xb78a80]
+    0x7d94de 8b c1 mov eax, ecx
+    0x7d94e0 83 e0 1f and eax, 0x1f
+    0x7d94e3 8d 34 c0 lea esi, [eax + eax*8]
+    0x7d94e6 8b 07 mov eax, dword ptr [edi]
+    0x7d94e8 c1 e6 02 shl esi, 2
+    0x7d94eb 83 3c 30 ff cmp dword ptr [eax + esi], -1
+    0x7d94ef 75 36 jne 0x7d9527
+    0x7d94f1 83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1
+    0x7d94f8 53 push ebx
+    0x7d94f9 8b 5c 24 14 mov ebx, dword ptr [esp + 0x14]
+    0x7d94fd 75 1e jne 0x7d951d
+    0x7d94ff 83 e9 00 sub ecx, 0
+    0x7d9502 74 10 je 0x7d9514
+    0x7d9504 49 dec ecx
+    0x7d9505 74 08 je 0x7d950f
+    0x7d9507 49 dec ecx
+    0x7d9508 75 13 jne 0x7d951d
+    0x7d950a 53 push ebx
+    0x7d950b 6a f4 push -0xc
+    0x7d950d eb 08 jmp 0x7d9517
+    0x7d950f 53 push ebx
+    0x7d9510 6a f5 push -0xb
+    0x7d9512 eb 03 jmp 0x7d9517
+    0x7d9514 53 push ebx
+    0x7d9515 6a f6 push -0xa
+    0x7d9517 ff 15 18 13 7e 00 call dword ptr [0x7e1318]
+    0x7d951d 8b 07 mov eax, dword ptr [edi]
+    0x7d951f 89 1c 30 mov dword ptr [eax + esi], ebx
+    0x7d9522 33 c0 xor eax, eax
+    0x7d9524 5b pop ebx
+    0x7d9525 eb 16 jmp 0x7d953d
+    0x7d9527 e8 62 81 ff ff call 0x7d168e
+    0x7d952c c7 00 09 00 00 00 mov dword ptr [eax], 9
+    0x7d9532 e8 60 81 ff ff call 0x7d1697
+    0x7d9537 83 20 00 and dword ptr [eax], 0
+    0x7d953a 83 c8 ff or eax, 0xffffffff
+    0x7d953d 5f pop edi
+    0x7d953e 5e pop esi
+    0x7d953f c3 ret 
+    0x7d9540 8b 4c 24 04 mov ecx, dword ptr [esp + 4]
+  VERDICT CONFIRMED claimed=H2
+A 0x7d96a8: bytes16=8b 44 24 04 53 8b c8 83 e0 1f c1 f9 05 56 57 8b compact=8b442404538bc883e01fc1f90556578b offset=0x3d96a8
+  positive_control_expected=558bec518b098bfa5785c974128b01ff match=False
+  distinct_derefs=["[+0x7e11e8]", "[+0x7e11ec]", "[+0x7e11f4]", "[eax + eax*8]", "[eax + edi + 0xc]", "[ebx]", "[ecx + eax*4 + 0xc]", "[ecx*4 + 0xb78a80]", "[esi + 0x8]", "[esi + 0xc]", "[esp + 0x4]"]
+  and_masks=["0x1f"] vtable_patterns=[{"and_addr": "0x7d96af", "and_text": "and eax, 0x1f", "follow": [{"addr": "0x7d96b7", "text": "mov esi, dword ptr [ecx*4 + 0xb78a80]"}, {"addr": "0x7d96be", "text": "lea ebx, [ecx*4 + 0xb78a80]"}]}, {"and_addr": "0x7d970d", "and_text": "and eax, 0x1f", "follow": [{"addr": "0x7d9713", "text": "lea eax, [eax + eax*8]"}, {"addr": "0x7d9716", "text": "mov ecx, dword ptr [ecx*4 + 0xb78a80]"}, {"addr": "0x7d971d", "text": "lea eax, [ecx + eax*4 + 0xc]"}]}]
+  callers=4 claim=4 census_match=True
+    CALL 0x7d2a9e bytes=e8 05 6c 00 00 disp=27653 formula=0x7d2a9e+5+27653=0x7d96a8
+    CALL 0x7d3101 bytes=e8 a2 65 00 00 disp=26018 formula=0x7d3101+5+26018=0x7d96a8
+    CALL 0x7d7662 bytes=e8 41 20 00 00 disp=8257 formula=0x7d7662+5+8257=0x7d96a8
+    CALL 0x7d94ad bytes=e8 f6 01 00 00 disp=502 formula=0x7d94ad+5+502=0x7d96a8
+  WINDOW_128=8b 44 24 04 53 8b c8 83 e0 1f c1 f9 05 56 57 8b 34 8d 80 8a b7 00 8d 1c 8d 80 8a b7 00 8d 3c c0 c1 e7 02 03 f7 83 7e 08 00 75 23 6a 11 e8 1b 43 ff ff 83 7e 08 00 59 75 0d 8d 46 0c 50 ff 15 f4 11 7e 00 ff 46 08 6a 11 e8 61 43 ff ff 59 8b 03 8d 44 38 0c 50 ff 15 e8 11 7e 00 5f 5e 5b c3 8b 44 24 04 8b c8 83 e0 1f c1 f9 05 8d 04 c0 8b 0c 8d 80 8a b7 00 8d 44 81 0c 50 ff 15 ec 11 7e 00
+    0x7d96a8 8b 44 24 04 mov eax, dword ptr [esp + 4]
+    0x7d96ac 53 push ebx
+    0x7d96ad 8b c8 mov ecx, eax
+    0x7d96af 83 e0 1f and eax, 0x1f
+    0x7d96b2 c1 f9 05 sar ecx, 5
+    0x7d96b5 56 push esi
+    0x7d96b6 57 push edi
+    0x7d96b7 8b 34 8d 80 8a b7 00 mov esi, dword ptr [ecx*4 + 0xb78a80]
+    0x7d96be 8d 1c 8d 80 8a b7 00 lea ebx, [ecx*4 + 0xb78a80]
+    0x7d96c5 8d 3c c0 lea edi, [eax + eax*8]
+    0x7d96c8 c1 e7 02 shl edi, 2
+    0x7d96cb 03 f7 add esi, edi
+    0x7d96cd 83 7e 08 00 cmp dword ptr [esi + 8], 0
+    0x7d96d1 75 23 jne 0x7d96f6
+    0x7d96d3 6a 11 push 0x11
+    0x7d96d5 e8 1b 43 ff ff call 0x7cd9f5
+    0x7d96da 83 7e 08 00 cmp dword ptr [esi + 8], 0
+    0x7d96de 59 pop ecx
+    0x7d96df 75 0d jne 0x7d96ee
+    0x7d96e1 8d 46 0c lea eax, [esi + 0xc]
+    0x7d96e4 50 push eax
+    0x7d96e5 ff 15 f4 11 7e 00 call dword ptr [0x7e11f4]
+    0x7d96eb ff 46 08 inc dword ptr [esi + 8]
+    0x7d96ee 6a 11 push 0x11
+    0x7d96f0 e8 61 43 ff ff call 0x7cda56
+    0x7d96f5 59 pop ecx
+    0x7d96f6 8b 03 mov eax, dword ptr [ebx]
+    0x7d96f8 8d 44 38 0c lea eax, [eax + edi + 0xc]
+    0x7d96fc 50 push eax
+    0x7d96fd ff 15 e8 11 7e 00 call dword ptr [0x7e11e8]
+    0x7d9703 5f pop edi
+    0x7d9704 5e pop esi
+    0x7d9705 5b pop ebx
+    0x7d9706 c3 ret 
+    0x7d9707 8b 44 24 04 mov eax, dword ptr [esp + 4]
+    0x7d970b 8b c8 mov ecx, eax
+    0x7d970d 83 e0 1f and eax, 0x1f
+    0x7d9710 c1 f9 05 sar ecx, 5
+    0x7d9713 8d 04 c0 lea eax, [eax + eax*8]
+    0x7d9716 8b 0c 8d 80 8a b7 00 mov ecx, dword ptr [ecx*4 + 0xb78a80]
+    0x7d971d 8d 44 81 0c lea eax, [ecx + eax*4 + 0xc]
+    0x7d9721 50 push eax
+    0x7d9722 ff 15 ec 11 7e 00 call dword ptr [0x7e11ec]
+  VERDICT CONFIRMED claimed=H2
+A 0x7d9707: bytes16=8b 44 24 04 8b c8 83 e0 1f c1 f9 05 8d 04 c0 8b compact=8b4424048bc883e01fc1f9058d04c08b offset=0x3d9707
+  positive_control_expected=558bec518b5d0833c03bc372068b1085 match=False
+  distinct_derefs=["[+0x7e11ec]", "[+0x7e1320]", "[+0xb78568]", "[0]", "[eax + eax*8]", "[ebp - 0x18]", "[ebp - 0x1c]", "[ecx + eax*4 + 0xc]", "[ecx*4 + 0xb78a80]", "[esp + 0x4]"]
+  and_masks=["0x1f"] vtable_patterns=[{"and_addr": "0x7d970d", "and_text": "and eax, 0x1f", "follow": [{"addr": "0x7d9713", "text": "lea eax, [eax + eax*8]"}, {"addr": "0x7d9716", "text": "mov ecx, dword ptr [ecx*4 + 0xb78a80]"}, {"addr": "0x7d971d", "text": "lea eax, [ecx + eax*4 + 0xc]"}]}]
+  callers=5 claim=5 census_match=True
+    CALL 0x7d2aac bytes=e8 56 6c 00 00 disp=27734 formula=0x7d2aac+5+27734=0x7d9707
+    CALL 0x7d3148 bytes=e8 ba 65 00 00 disp=26042 formula=0x7d3148+5+26042=0x7d9707
+    CALL 0x7d570c bytes=e8 f6 3f 00 00 disp=16374 formula=0x7d570c+5+16374=0x7d9707
+    CALL 0x7d7678 bytes=e8 8a 20 00 00 disp=8330 formula=0x7d7678+5+8330=0x7d9707
+    CALL 0x7d969a bytes=e8 68 00 00 00 disp=104 formula=0x7d969a+5+104=0x7d9707
+  WINDOW_128=8b 44 24 04 8b c8 83 e0 1f c1 f9 05 8d 04 c0 8b 0c 8d 80 8a b7 00 8d 44 81 0c 50 ff 15 ec 11 7e 00 c3 55 8b ec 6a ff 68 e0 a2 7f 00 68 d4 c1 7c 00 64 a1 00 00 00 00 50 64 89 25 00 00 00 00 83 ec 18 53 56 57 89 65 e8 a1 68 85 b7 00 33 db 3b c3 75 3e 8d 45 e4 50 6a 01 5e 56 68 e8 98 7f 00 56 ff 15 20 13 7e 00 85 c0 74 04 8b c6 eb 1d 8d 45 e4 50 56 68 e4 98 7f 00 56 53 ff 15 1c 13 7e
+    0x7d9707 8b 44 24 04 mov eax, dword ptr [esp + 4]
+    0x7d970b 8b c8 mov ecx, eax
+    0x7d970d 83 e0 1f and eax, 0x1f
+    0x7d9710 c1 f9 05 sar ecx, 5
+    0x7d9713 8d 04 c0 lea eax, [eax + eax*8]
+    0x7d9716 8b 0c 8d 80 8a b7 00 mov ecx, dword ptr [ecx*4 + 0xb78a80]
+    0x7d971d 8d 44 81 0c lea eax, [ecx + eax*4 + 0xc]
+    0x7d9721 50 push eax
+    0x7d9722 ff 15 ec 11 7e 00 call dword ptr [0x7e11ec]
+    0x7d9728 c3 ret 
+    0x7d9729 55 push ebp
+    0x7d972a 8b ec mov ebp, esp
+    0x7d972c 6a ff push -1
+    0x7d972e 68 e0 a2 7f 00 push 0x7fa2e0
+    0x7d9733 68 d4 c1 7c 00 push 0x7cc1d4
+    0x7d9738 64 a1 00 00 00 00 mov eax, dword ptr fs:[0]
+    0x7d973e 50 push eax
+    0x7d973f 64 89 25 00 00 00 00 mov dword ptr fs:[0], esp
+    0x7d9746 83 ec 18 sub esp, 0x18
+    0x7d9749 53 push ebx
+    0x7d974a 56 push esi
+    0x7d974b 57 push edi
+    0x7d974c 89 65 e8 mov dword ptr [ebp - 0x18], esp
+    0x7d974f a1 68 85 b7 00 mov eax, dword ptr [0xb78568]
+    0x7d9754 33 db xor ebx, ebx
+    0x7d9756 3b c3 cmp eax, ebx
+    0x7d9758 75 3e jne 0x7d9798
+    0x7d975a 8d 45 e4 lea eax, [ebp - 0x1c]
+    0x7d975d 50 push eax
+    0x7d975e 6a 01 push 1
+    0x7d9760 5e pop esi
+    0x7d9761 56 push esi
+    0x7d9762 68 e8 98 7f 00 push 0x7f98e8
+    0x7d9767 56 push esi
+    0x7d9768 ff 15 20 13 7e 00 call dword ptr [0x7e1320]
+    0x7d976e 85 c0 test eax, eax
+    0x7d9770 74 04 je 0x7d9776
+    0x7d9772 8b c6 mov eax, esi
+    0x7d9774 eb 1d jmp 0x7d9793
+    0x7d9776 8d 45 e4 lea eax, [ebp - 0x1c]
+    0x7d9779 50 push eax
+    0x7d977a 56 push esi
+    0x7d977b 68 e4 98 7f 00 push 0x7f98e4
+    0x7d9780 56 push esi
+    0x7d9781 53 push ebx
+  VERDICT CONFIRMED claimed=H2
+=== CLAIM B ===
+B census pattern=a4 c2 87 00 count=4 offsets=['0x3d5f08', '0x3d5f79', '0x3d94f3', '0x3d9576'] match=True
+  DETAIL off=0x3d5f08 dwordVA=0x7d5f08 insVA=0x7d5f06 bytes7=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1 READ=True
+  DETAIL off=0x3d5f79 dwordVA=0x7d5f79 insVA=0x7d5f77 bytes7=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1 READ=True
+  DETAIL off=0x3d94f3 dwordVA=0x7d94f3 insVA=0x7d94f1 bytes7=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1 READ=True
+  DETAIL off=0x3d9576 dwordVA=0x7d9576 insVA=0x7d9574 bytes7=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1 READ=True
+B full scan chunks=62 total_insns=1150117 mentions=4 claim_mentions=4 match=True immediate_loads=0
+  MENTION 0x7d5f06 chunk=61 bytes=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1
+  MENTION 0x7d5f77 chunk=61 bytes=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1
+  MENTION 0x7d94f1 chunk=61 bytes=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1
+  MENTION 0x7d9574 chunk=61 bytes=83 3d a4 c2 87 00 01 cmp dword ptr [0x87c2a4], 1
+B recomputed_verdict=H2 claim=H2 VERDICT=CONFIRMED
+R391 exception: va=0x7e2aac bytes=70 05 decode=jo 0x7e2ab3
+FINDINGS=[]
+CHUNK_BOUNDARY_ALIGNED=17/61

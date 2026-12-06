@@ -1,0 +1,56 @@
+TURN_COUNT=15 Bash/tool turns (final non-tool report excluded; 5 failed attempts recorded; artifacts written turn 13, corrected turns 14-15)
+S394 R394 AUDIT EVIDENCE (hy4 audit, ra2bench/gamemd.exe)
+sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 size=4825360 image_base=0x400000
+PE sections: .text VA 0x401000 Vasz 0x3df38d Raw 0x3e0000 Ptr 0x1000; 0xb782c8 is a virtual static-global range, not an IAT slot (UNBACKED_BSS_RANGE (.rdata/.data virtual span, no file bytes)).
+
+== A1 0x7c9430 (18 bytes) ==
+ff 35 c4 82 b7 00 ff 74 24 08 e8 03 00 00 00 59 59 c3
+ 0x7c9430 push dword ptr [0xb782c4]
+ 0x7c9436 push dword ptr [esp+8]      <- reads caller-pushed 0x480 to forward
+ 0x7c943a e8 03 00 00 00 call 0x7c9442   recompute 0x7c943a+5+3=0x7c9442 OK
+
+== A2 0x7c9442 ==
+83 7c 24 04 e0 77 22 ff 74 24 04 e8 1c 00 00 00 85 c0 59 75 16 39 44 24 08 74 10 ...
+ 0x7c944d e8 1c 00 00 00 call 0x7c946e   recompute 0x7c9452+0x1c=0x7c946e OK
+ 0x7c9461 e8 82 72 00 00 call 0x7d06e8   recompute 0x7c9466+0x7282=0x7d06e8 OK
+
+== A3 0x7d06e8 ==
+a1 c8 82 b7 00 85 c0 74 0f ff 74 24 04 ff d0 85 c0 59 74 04 6a 01 58 c3 33 c0 c3
+ 0x7d06e8 a1 c8 82 b7 00 mov eax,[0xb782c8]
+ 0x7d06f5 ff d0 call eax                <- register-indirect callback
+ IAT exact 0xb782c8 = UNRESOLVED; section/note=unbacked static global in .data virtual tail (rva 0x7782c8 exceeds .data raw 0x6c000); stored value=UNBACKED/UNRESOLVED; IAT of stored value=UNRESOLVED
+ import_count=372; alloc/heap names present in PE: ['AllocConsole', 'HeapAlloc', 'HeapCreate', 'HeapDestroy', 'HeapFree', 'HeapReAlloc', 'HeapSize', 'SysAllocString', 'TlsAlloc', 'VirtualAlloc'] — but at unrelated IAT addresses; 0xb782c8 matches none
+ => NOT an IAT allocation API; the thunk does not call any HeapAlloc slot (HeapAlloc exists elsewhere in the PE but is not referenced here).
+
+== A4 push-0x480 sites (three calls to 0x7c9430) ==
+ 0x7d316d 68 80 04 00 00 push 0x480 ; 0x7d3172 e8 b9 62 ff ff -> 0x7d3177-0x9d47=0x7c9430 OK
+ 0x7d3201 68 80 04 00 00 push 0x480 ; 0x7d3206 e8 25 62 ff ff -> 0x7d320b-0x9ddb=0x7c9430 OK
+ 0x7d9465 be 80 04 00 00 mov esi,0x480 ; 0x7d946a 56 push esi ; 0x7d946b e8 c0 ff fe ff -> 0x7d9470-0x11440=0x7c9430 OK
+ Card-listed 0x7d3164/0x7d31fc/0x7d9465 are function/pre-insn starts, not the push insns.
+
+== B1 windows ==
+ 0x7d95bf: 8b 44 24 04 3b 05 80 8b b7 00 73 1f
+   0x7d95c3 cmp eax,[0xb78b80]; 0x7d95c9 jae 0x7d95ea (0x7d95cb+0x1f) OK
+ 0x7d94c4: 8b 4c 24 04 56 3b 0d 80 8b b7 00 57 73 55 8b c1
+   0x7d94c9 cmp ecx,[0xb78b80]; 0x7d94d0 jae 0x7d9527 (0x7d94d2+0x55) OK
+ (cmp compares register with memory; does not write the register.)
+
+== B2 three writes to 0xb78b80 ==
+ 0x7d318c c7 05 80 8b b7 00 20 00 00 00 mov [0xb78b80],0x20   WRITE
+ 0x7d3210 83 05 80 8b b7 00 20 add [0xb78b80],0x20            WRITE (RMW)
+ 0x7d9475 83 05 80 8b b7 00 20 add [0xb78b80],0x20            WRITE (RMW)
+
+== B3 raw dword census ==
+ 0xb78a80 = 38 ; 0xb78b80 = 21
+ negative: 0xdeadbeef = 0 ; 0x1349c0de (fabricated) = 0
+
+== B4 disasm_lite 64KB-chunk scan (.text, 62 chunks, skipdata=True, byte-wise resync) ==
+ instructions = 1394300 ; skipdata .byte instructions = 139
+ operand hits: 0xb78a80 = 38 ; 0xb78b80 = 21 ; direct callers of 0x7c9430 = 54
+ negative operands: 0xdeadbeef = 0 ; 0x1349c0de = 0
+ Card A reported 1184653 instr / 11 callers / zero 0xb78a80 refs; Card B reported 1125407 instr / 38 hits.
+ Counting basis difference: disasm_lite returns on undecodable bytes; without per-byte resync each 64KB chunk stops early and undercounts. Full-resync total 1,394,300 matches project-documented figure.
+
+== B5 raw 16 bytes at VA 0x7d94c4 (file off 0x3c94c4) ==
+ 8b 4c 24 04 56 3b 0d 80 8b b7 00 57 73 55 8b c1
+ Exact match to Card A control string and lead's independent computation. Card B mis-transcription claim REFUTED.
