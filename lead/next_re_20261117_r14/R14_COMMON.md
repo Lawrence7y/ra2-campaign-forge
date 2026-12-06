@@ -21798,3 +21798,49 @@ R391 静态主攻两项审计并主会话双重复算收口：任务 2285(S391-R
 ## 2.682（R395 · 2026-12-06）
 
 - 静态主攻：0xb782c8 回调槽静态写与 setter 证据。0x7d06be 起有界解码，0x7d06d2 为 a3 c8 82 b7 00 mov dword ptr [0xb782c8],eax；0x7d06ca/0x7d06e2/0x7d06e8 三处 READ。该 VA 位于 .data 虚拟尾部 BSS，文件偏移 0x7782c8 超出 rawsize 0x6c000，无初始化文件 dword。skipdata 重同步扫描直接调用 thunk 0x7d06e8 三处：0x7c9461、0x7d1063、0x7d33df；0x7c9442 首指令为 837c2404e0 cmp [esp+4],-0x20，不是直接调用者。
+
+## 2.683（R396 · 2026-12-06）
+
+- 静态主攻：0x7d06e8 三处直接调用者参数与 setter 临界区夹写实证。skipdata 对齐口径：0x7c9461 末次 ff742404 push [esp+4]；0x7d1063/0x7d33df 末次 56 push esi；三者前均有 cmp [0xb782c4],0 守卫。setter 0x7d06c1 e82fd3ffff call 0x7cd9f5（Enter 经 IAT 0x7e11e8 @0x7cda4d）、0x7d06d7 e87ad3ffff call 0x7cda56（Leave 经 IAT 0x7e11ec @0x7cda63）；a3 c8 82 b7 00 写在 0x7d06d2 严格夹在两调用之间，两个 helper 均索引 0x87c2a8（a8 c2 87 00 原始命中 4 处）。R394 关于 0x7c9430 为 e803000000 的叙述被否证，真实首 4 字节 ff35c482。
+
+## 2.684（R397 · 2026-12-06）
+
+- 静态主攻：三处 thunk 0x7d06e8 调用者参数上游判 H2 分歧源。0x7c945d ff742404 的 [esp+4] 在 512B 窗口无可见写生产者；0x7d1062/0x7d33de 为 56 push esi，最后 esi 写为 0x7d1040/0x7d3391 的 83e6f0 and esi,0xfffffff0，两者无共同全局引用。背景中三处均有 cmp [0xb782c4],0 被否证：仅 0x7d1059/0x7d33d5 为 833dc482b70000，0x7c9430 为 ff35c482b700 push。
+- 槽位关系：.text 内 c482b700 三处（0x7c9432/0x7d105b/0x7d33d7），c882b700 四处（0x7d06cc/0x7d06d3/0x7d06e3/0x7d06e9）；0xb782c4 仅读/比较，0xb782c8 唯一写 0x7d06d2 a3c882b700。判相邻独立槽位而非同一对象状态。
+
+
+## 2.685（R398 · 2026-12-06）
+
+- 静态主攻：0x7c9430 wrapper 调用链实测。0x7c943a call 0x7c9442 的 callee 在 0x7c943f/0x7c9440 两次 pop ecx 平衡参数并返回，ESP 回到入口值；因此 0x7c945d ff742404 的 [esp+4] 是调用者入参 entry_ESP+4，不是 0xb782c4 全局副本（Card A 栈深推导被主会话复算纠正为 H2）。
+- 0x7d1040/0x7d3391 两处对齐：0x7d103d/0x7d338e 同为 83c60f add esi,0xf，紧随 83e6f0 and esi,0xfffffff0，前置 test esi,esi 将 0 映射为 16；raw 83e6f0 全 .text 共 5 处。
+
+## 2.686（R399 · 2026-12-06）
+
+- wrapper 0x7c9430 exact E8 调用者 54 处（raw 与逐地址解码一致）；入参来源 register 34 / immediate 18 / caller_stack_slot 1 / global_load 1，非统一立即数生产者。
+- 0x7d1040/0x7d3391 的 and esi,0xfffffff0 之后 esi 只作调用参数或 -0x20 上界检查，无 [esi] 解引用与 scaled index，按长度/计数值对齐消费。
+
+## 2.687（R400 · 2026-12-06）
+
+- immediate 0x12 来源实证：0x4086c8 cmp eax,0x12 / 0x4086cb jae 0x4086ee 说明 0x12 是变量上界；0x4086cd push 0x12 / 0x4086cf call 0x7c9430 分配后 0x4086dd..0x4086e8 清零 18 字节，判 H3 固定长度/计数常量，非类型或索引。函数入口 0x408610，E8 交叉引用 0x401837/0x407c51/0x7208b8。
+- 16 字节对齐值语义：IAT 0x7e1278=HeapAlloc、0x7e12a4=HeapReAlloc；0x7d1043/0x7d0ff1 的 push esi 逆序对应 dwBytes，0x7d337b imul 先得字节数再 0x7d338e add esi,0xf / 0x7d3391 and esi,0xfffffff0，判 H1 字节数。
+
+## 2.688（R401 · 2026-12-06）
+
+- R401 静态主攻：0x12=18 裁决 H2 固定结构长度。0x408610 是 RIFF/WAVE 解析器，fmt 分支 0x4086c8 cmp eax,0x12 / 0x4086cb jae 0x4086ee（真实编码 83 f8 12，R400 所记 3d12000000 为编码形式误记）；push 0x12 后 0x4086d4..0x4086e9 清 18 字节（4 dword+1 word）；[esi+2/+4/+8/+0xc/+0xe/+0x10] 六处 WAVEFORMATEX 字段写。三处 E8 交叉引用 0x401837/0x407c51/0x7208b8，上层入口 0x4016f0/0x407b61/0x7207f5；任务 2323（HY4-free 请求80/harness18 轮，无 OVERTIME）。
+- R401 静态主攻：0x12 进入 HeapAlloc dwBytes 数量纲裁决 H1 字节数。链 0x4086cd push 0x12 → 0x7c9430 → 0x7c9442 → 0x7c946e；0x7c94a4 add esi,0xf / and esi,~0xf 对齐到 0x10；0x7c94b3 ff1578127e00 调 HeapAlloc。IAT 0x7e1278/0x7e12a4 字节核验；0x7c94f5 与 0x7d337b 的 imul 不在链上；.text 无 imul 立即数 0x12。任务 2324（HY4-free 请求80/harness52 轮，[OVERTIME 8.78min vs 8min]）；主会话 _r401/lead/lead_final_recompute.json 34/34 PASS。
+
+## 2.689（R402 · 2026-12-06）
+
+- R402 静态主攻 · 0x408610 调用约定与 18 字节 WAVEFORMATEX 落点（任务2326，HY4-free 请求80/harness33轮，[OVERTIME: 12.83min vs 8min]）：调用约定 ecx=IStream*（+0x28/+0x24/+0x18 虚调）、edx=输出 WAVE 头结构（ebx=edx 写 +0/+4/+8/+0xc/+0x10/+0x14/+0x18）、栈上传 BYTE** 输出槽（0x40862b mov [eax],edi 清零）；eax=0x7c9430 CRT 堆分配器返回的 WAVEFORMATEX*。fmt-ok 分支 0x4086ee/0x4086ef call 0x7c9430，0x4086db-0x4086e8 清 18 字节，0x408726 mov [esi+0x10],dx 写 bits/sample；三处调用者 0x401837/0x407c51/0x7208b8 中 0x407c5e/0x407c63 把返回指针存入 [esi+0x9c] 稳定对象，0x7208dc 读取后 free，0x401837 仅空指针检查。裁决 H1：18 字节结果由被调函数在堆上分配并返回，0x407b61 入口保留到调用者稳定对象；排除栈缓冲复制说与 rep movs 转存说。主会话 _r402/lead/cardA_lead_recompute.json 24/24 PASS（含补充决定性证据复算与正反控）。
+- R402 静态主攻 · HeapReAlloc IAT 0x7e12a4 调用点字节边界与 dwBytes 来源（任务2327，HY4-free 请求80/harness33轮，无 OVERTIME）裁决 H1：dwBytes 为字节数，与 HeapAlloc 语义一致。FF15 调用点 0x7cfe44 / 0x7d104d 均为 ff15a4127e00；0x7cfe36 push eax 来源 0x7cfe2f lea eax,[ecx+ecx*4+0x50] / 0x7cfe33 shl eax,2 缩放字节计算；0x7d1043 push esi 来源 0x7d103d add esi,0xf / 0x7d1040 and esi,~0xf 十六字节对齐（同 HeapAlloc 0x7c94a4/0x7c94a7）。IAT 0x7e12a4=HeapReAlloc、0x7e1278=HeapAlloc；两窗口内 0x12 立即数出现 0 次；主会话 _r402/lead/cardB_lead_recompute.json 11/11 PASS。
+- R402 次优先门禁现态复测（_r402/lead/gate_recheck.json）：check_disc.py 现态 2 FAIL，均在 C16/C16b（段 348/350 体量下陷、272 段未钉入 C16_FLOORS），R137 所述 5 FAIL（C11 id 3,4,22,27,28 窗口表）已过期——这 12 个 id 现为 C11b loadable-registry NOTE 与钉住缺口（C11_LANDABLE==C11B_PIN_GAP==[3,4,11,12,13,14,15,17,22,26,27,28]，R128/R129 给 claims-none 补了两道可失败判据）。
+
+## 2.690（R403 · 2026-12-06）
+
+- R403 静态主攻 · 0x407b61 IStream 对象来源与 vtable 读法（任务2329，HY4-free 请求80/harness27轮，无 OVERTIME）裁决 H1：0x407b63 mov esi,ecx（esi 为调用者稳定对象），0x407c3e lea edi,[esi+0x94] 输出槽、0x407c44 lea ebx,[esi+0x5c] WAVE 头，0x407c4c mov ecx,[esi+0x7c] 取 IStream*，0x407c4f mov edx,ebx，0x407c51 call 0x408610；0x407c5e mov edx,[edi] / 0x407c63 mov [esi+0x9c],edx 存返回 WAVEFORMATEX*；0x407c6b mov eax,[ecx] 装 vtable / 0x407c6e call dword ptr [eax+0x28]。区间内 +0x24 为 0 次、+0x18 仅 [esi+0x18] 稳定对象字段（非 IStream 虚调）；无 HeapAlloc/CoCreateStream 分配点，排除 IStream 由本函数创建说。主会话独立复算 29/29 PASS。
+- R403 静态主攻 · 0x7208b8 后输出槽与释放链（任务2330，HY4-free 请求80/harness40轮，无 OVERTIME）裁决 H3：0x7208b8 call 0x408610 后 0x7208bd test eax,eax 仅空检查，窗口 0x720838..0x72095c 内返回 WAVEFORMATEX* 无 store/free；BYTE** 输出槽 [esp+0x10] 由 0x7208ab lea 传入、0x7208c4 mov edx,[esp+0x10] 读出，0x7208ce call 0x408560 计算尺寸；0x7208dc e89f8a0a00 call 0x7c9380 的被调函数是 64 位除法辅助（0x7c9394 f7f1 div ecx、0x7c93e5 c21000 ret 0x10），不是 free/HeapFree；唯一 HeapFree 导入 0x7e127c 在本窗口 0 次调用，窗口内 [esi+0x9c] 读取 0 次。纠正 R402 关于 0x7208dc 读取后 free 的表述：字节证据不支持。主会话 E8 全段扫描测得 0x408610 恰 3 处调用（0x401837/0x407c51/0x7208b8）、0x7c9380 处 E8 xref 实为 6（子代理记 4，方法口径不同）、0x408560 恰 1 处。
+
+
+## 2.691（R404 · 2026-12-06）
+- R404 静态主攻双卡+主会话独立复算：任务2332(Card A，HY4-free 请求80/实际21轮，2.32min，无OVERTIME)裁决H3：0x407b63 mov esi,ecx；0x407b61函数在0x408610前两次重写[esi+0x7c]——0x407bb3 call 0x7c8e17(push 0x24)→0x407bc2 call 0x65ca80(ctor vtable 0x7f0904)→0x407bcd mov [esi+0x7c],eax；0x407bf5 call 0x7c8e17(push 0x6c)→0x407c04 call 0x4739f0(ctor vtable 0x7e16b0)→0x407c0d mov [esi+0x7c],eax；0x407c60→0x407c6b mov eax,[ecx]→0x407c6e call [eax+0x28]；0x407c63 mov [esi+0x9c],edx；窗口143条指令4写/8读/2次分配/0处普通[esi]。
+- R404 静态主攻 · 0x408560 尺寸链：任务2333(Card B，HY4-free 请求80/实际63轮，13.52min，[OVERTIME 13.52min vs 8min])裁决H1：0x408561 mov esi,[ecx+0x14]，0x408575 call 0x7c8ec0(*1000)与0x408585 call 0x7c9380(/[ecx+0x14])得edx:eax；调用点0x7208ce call 0x408560→0x7208dc call 0x7c9380→0x7208e4 mov [esp+0x14],eax→0x7208e8 fild→0x7208ec fstp dword [edx+0x284]闭合。主会话纠偏：0x7208c8 ecx=&[esp+0x18]时[ecx+0x14]=format+0x2c，为格式结构dword缓存槽，并非WAVEFORMATEX的nChannels/wBitsPerSample等核心字段；Card B把该槽直接称为WAVEFORMATEX指针本身属语义推断，字节证据不支撑，不采信该标签。E8全段字节扫描：0x408560仅1处(0x7208ce)；0x7c9380共6处(0x408585/0x7208dc/0x7ce869/0x7d277a/0x7d47ce/0x7ddacc)。主会话_r404/lead/lead_recompute.json 48/48 PASS。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。

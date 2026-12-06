@@ -53531,3 +53531,42 @@ R391 业务未取得项推进：gamemd.exe 静态主攻确认剩余 9 个 rel32 
 ## §1729（R395 · 2026-12-06）
 
 - R395 回调槽实证：0xb782c8 静态 WRITE 在 0x7d06d2，文件镜像为 BSS 零填充；直接 thunk 调用者 skipdata 口径为 3 处。主会话 25/25 控制 PASS，审计复核 6 项中 5 CONFIRMED、1 REFUTED（审计 B1 的恰好两调用者）。
+
+## §1730（R396 · 2026-12-06）
+
+- R396 回调链实证：三处 thunk 调用者参数不同（栈槽/esi/esi），临界区 Enter/Leave 与 IAT 映射矫正。主会话 lead_recompute 26/26、recompute2 4/4、recompute3 7/7、audit_recompute 13/13 PASS；任务 2305/2306/2307 分别 5/27/18 harness 轮，2306 OVERTIME（8.65min vs 8min）。
+
+## §1731（R397 · 2026-12-06）
+
+- R397 回调参数与槽位实证：三处 thunk 调用者参数无共同生产者；0xb782c4 guard 与 0xb782c8 callback 为相邻独立槽位。任务 2309/2310 分别 52/7 harness 轮，均无 OVERTIME；任务 2311 审计 14 轮无 OVERTIME，主会话独立复算 17/17 PASS。
+
+
+## §1732（R398 · 2026-12-06）
+
+- R398 wrapper 栈深纠正与 16 字节对齐 idiom：0x7c945d 传 thunk 0x7d06e8 的实参为调用者入参，非 0xb782c4 全局副本；0x7d1040/0x7d3391 共享 add esi,0xf + and esi,0xfffffff0 对齐模式。任务 2313/2314 分别 4/6 harness 轮，无OVERTIME；2315 未产出产物，主会话完成 A1-A7 独立复算全 PASS。
+
+## §1733（R399 · 2026-12-06）
+
+- R399 静态主攻：0x7c9430 的 54 个 direct caller 入参来源分类 H2；两处 16 字节对齐 idiom 消费类型 H1。任务 2317/2318 harness 12/16 轮，无 OVERTIME；主会话 _r399/lead/lead_final_recompute.json 34/34 PASS。
+
+## §1734（R400 · 2026-12-06）
+
+- R400 静态主攻：0x12 即 allocator wrapper 的 18 字节长度/计数上界（H3），两处 16 对齐值传给 HeapAlloc/HeapReAlloc 的 dwBytes（H1）。任务 2320/2321 harness 21/8 轮，2321 OVERTIME 14.7min vs 8min；主会话 _r400/lead/lead_final_recompute.json 29/29 PASS。
+
+## §1735（R401 · 2026-12-06）
+
+- R401 静态主攻：任务2323（HY4-free 18 轮）裁决 0x12=18 为 WAVEFORMATEX/PCMWAVEFORMAT 结构长度 H2，纠正 R400 H3 表述；任务2324（HY4-free 52 轮，OVERTIME 0.78min）裁决 0x12 经 16 对齐后为 HeapAlloc dwBytes 字节数 H1。主会话 _r401/lead/lead_final_recompute.json 34/34 PASS；看板 259→260 行，无需归档；五项 CR OK(1081/137/337/0/2952)。未启动游戏、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## §1736（R402 · 2026-12-06）
+
+- R402 静态主攻双卡收口：任务2326（HY4-free 33轮，OVERTIME 12.83min vs 8min）裁决 0x408610 的 18 字节 WAVEFORMATEX 由被调函数 CRT 堆分配返回、0x407c63 存入调用者稳定对象 +0x9c（H1）；任务2327（HY4-free 33轮，无 OVERTIME）裁决 HeapReAlloc dwBytes 经 lea+shl 缩放或 16 对齐为字节数（H1）。主会话 _r402/lead/cardA_lead_recompute.json 24/24、cardB_lead_recompute.json 11/11、baseline_recompute.json 7/7 PASS。
+- R402 门禁复测：check_disc.py 现态 2 FAIL（C16/C16b），R137 五 FAIL 描述过期；C11 十二 id 来历核清（R53 C11_LANDABLE / R102 C11B_PIN_GAP 钉住 / R128-R129 claims-none 两道可失败判据）。看板 263→252 行（先归档 R355/R356 两段）；五项 CR OK(1081/137/337/0/2952)。未启动 gamemd、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## §1737（R403 · 2026-12-06）
+
+- R403 静态主攻双卡+主会话独立复算收口：任务2329（HY4-free 27轮，无 OVERTIME）裁决 0x407b61 入口 IStream*= [esi+0x7c]、vtable +0x28 调用、返回 WAVEFORMATEX* 存 [esi+0x9c]（H1）；任务2330（HY4-free 40轮，无 OVERTIME）裁决 0x7208dc 为 0x7c9380 64 位除法辅助而非 free、0x7208b8 窗口无 HeapFree/无 [esi+0x9c]（H3，纠正 R402 表述）。主会话 _r403/lead/lead_recompute.json 29/29 PASS；E8 全段扫描 0x408610 3 处、0x408560 1 处、0x7c9380 6 处。看板 256 行无需归档；五项 CR OK(1081/137/337/0/2952)。未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+
+## §1738（R404 · 2026-12-06）
+- R404 静态主攻两项收口：任务2332(Card A HY4-free 21轮/2.32min无OVERTIME，H3)证0x407b61函数在0x408610前两次分配并重写[esi+0x7c](0x407bcd/0x407c0d)，随后0x407c60→0x407c6b mov eax,[ecx]→0x407c6e call [eax+0x28]虚调用，0x407c63存WAVEFORMATEX*到[esi+0x9c]；任务2333(Card B HY4-free 63轮/13.52min，[OVERTIME 13.52min vs 8min]，H1)证0x408560的*1000/除[ecx+0x14]语义与0x7208ce→0x7208dc→0x7208e4→fild 0x7208e8→fstp [edx+0x284]数据流闭合，但被除槽[ecx+0x14]在调用点等于format+0x2c缓存dword，非WAVEFORMATEX核心字段，Card B的“WAVEFORMATEX指针本身”标签不采信。主会话_r404/lead/lead_recompute.json 48/48 PASS。
+- 看板归档R357/R358两段到BOARD_ARCHIVE(CR=2952)，STATUS_BOARD 261→249行；四件套wx备份+SHA/CR断言写入§2.691/§1738/AAS第404轮/R404记录，五项CR OK(1081/137/337/0/2952)。FACT_INDEX未改；R401/R402/R403原结论保留，本轮为既有对象模型补强与尺寸链新证据，数字均本机实测。
