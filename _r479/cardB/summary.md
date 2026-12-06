@@ -1,0 +1,437 @@
+# R479 Card B · WaitForSingleObject / GetCurrentProcessId 静态独立取证
+## 判定
+- **WaitForSingleObject：H2**。20 real ff15 IAT call sites, confirmed by raw bytes and chunked disasm_lite；裸锚站点=0x4077C8, 0x40A05B, 0x53E335, 0x6BBF1E, 0x7B85E6, 0x7B86F3, 0x7B885C, 0x7B88E5, 0x7B8EA3, 0x7B8F6B, 0x7B918D, 0x7B9377, 0x7B9541, 0x7B959D, 0x7B96A2, 0x7BA0AC, 0x7BA17F, 0x7BA1E0, 0x7BA248, 0x7BA2CB。- **GetCurrentProcessId：H2**。ZERO ff15 IAT call sites, but 2 verified ff25 jmp dword ptr[IAT] tail-call thunks at 0x7D5719,0x7DCF22 (E8 inbound {"0x7d5719": 1, "0x7dcf22": 0}) are real IAT invocations; multiple real call entries -> H2；裸锚站点=无。
+判定口径：H2=多个经字节与分块反汇编双重确认的真实 ff15 IAT 调用站点；H3=仅有 IAT 导入槽、.text 无裸锚站点（导入≠调用）；H4=站点唯一或证据不足以成组/成链。
+## 复算命令
+```bash
+cd /home/t628/projects/ra2-campaign-forge
+python3 _r479/cardB/forensic.py > /tmp/r479_cardB_stdout.txt 2>&1
+python3 -c 'import json;d=json.load(open("_r479/cardB/evidence.json"));print(d["verdict"],d["all_selftests_pass"])'
+```
+## 取证口径与来源
+- 目标文件 `/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe`，size=4825360，sha256=`73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`。
+- ImageBase=0x400000；KERNEL32.dll OFT_RVA=0x793150 / FT_RVA=0x3E10D0，import_count=162。
+- 全段只用 `disasm_lite`（720 个 ≤64KB 块：每 64KB 4 个常规起点 + 每个实测站点 4 个 resync 起点）；`detail=True` 仅用于 28 个命中点的 320 字节窗口。
+
+## Import 独立推导
+| API | idx | hint | OFT thunk raw | IBN raw | FT slot raw | IAT VA | 裸锚 |
+|---|---|---|---|---|---|---|---|
+| WaitForSingleObject | 67 | 0x2CE | 6c427900 | ce0257616974466f7253696e676c654f626a65637400 | 16f94000 | 0x7E11DC | ff15dc117e00 |
+| GetCurrentProcessId | 134 | 0xF8 | da467900 | f80047657443757272656e7450726f63657373496400 | 540e4100 | 0x7E12E8 | ff15e8127e00 |
+
+IAT VA = ImageBase + FirstThunk + idx×4，未把导入槽本身的预绑定值当成调用证据。
+
+## 裸锚命中与正反控
+- **WaitForSingleObject**：.text 命中 20 处：0x4077C8, 0x40A05B, 0x53E335, 0x6BBF1E, 0x7B85E6, 0x7B86F3, 0x7B885C, 0x7B88E5, 0x7B8EA3, 0x7B8F6B, 0x7B918D, 0x7B9377, 0x7B9541, 0x7B959D, 0x7B96A2, 0x7BA0AC, 0x7BA17F, 0x7BA1E0, 0x7BA248, 0x7BA2CB。
+- WaitForSingleObject 非调用形态 IAT 引用（LE32 立即数出现在 ff15 之外）：0x7B8631 owner='mov ebp, dword ptr [0x7e11dc]'; 0x7B8A28 owner='mov edi, dword ptr [0x7e11dc]'; 0x7B8AF7 owner='mov edi, dword ptr [0x7e11dc]'; 0x7B9768 owner='mov edi, dword ptr [0x7e11dc]'; 0x7B993A owner='mov edi, dword ptr [0x7e11dc]'; 0x7B9A8D owner='mov edi, dword ptr [0x7e11dc]'; 0x7B9C5C owner='mov edi, dword ptr [0x7e11dc]'; 0x7B9E3C owner='mov edi, dword ptr [0x7e11dc]'; 0x7B9F47 owner='mov edi, dword ptr [0x7e11dc]'; 0x7C83B0 owner='jmp dword ptr [0x7e11dc]'。
+- **GetCurrentProcessId**：.text 命中 0 处：无。
+- GetCurrentProcessId 非调用形态 IAT 引用（LE32 立即数出现在 ff15 之外）：0x7D5719 owner='jmp dword ptr [0x7e12e8]'; 0x7DCF22 owner='jmp dword ptr [0x7e12e8]'。
+- 反控：WaitForSingleObject offby+1=0; WaitForSingleObject offby+2=0; WaitForSingleObject lastbyte01=0; deadbeef=0; GetCurrentProcessId offby+1=0; GetCurrentProcessId offby+2=0; GetCurrentProcessId lastbyte01=0。
+- 正控：HeapFree=4处; GetCurrentThreadId=5处; WaitForMultipleObjects=3处。
+- WaitForSingleObject 分块 lite 站点集合与裸锚集合差值：lite−raw=0，raw−lite=0。
+- GetCurrentProcessId 分块 lite 站点集合与裸锚集合差值：lite−raw=0，raw−lite=0。
+
+## 站点参数 / EAX 消费域 / 函数边界
+- 0x4077C8 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x1388", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 4225007, 'mnemonic': 'mov', 'op_str': 'esi, eax', 'access': 'R'}`；返回常量判定 `[]`；候选入口 `['0x4077b0']`；前向终止 `[{'addr': 4225113, 'mnemonic': 'ret'}, {'addr': 4225138, 'mnemonic': 'ret'}, {'addr': 4225422, 'mnemonic': 'ret'}]`；前序指令 `[('0x4077b4', 'mov', 'eax, dword ptr [0x87e778]'), ('0x4077b9', 'test', 'eax, eax'), ('0x4077bb', 'je', '0x4077b0'), ('0x4077bd', 'mov', 'eax, dword ptr [0x87e7f0]'), ('0x4077c2', 'push', '0x1388'), ('0x4077c7', 'push', 'eax')]`；后序指令 `[('0x4077ce', 'mov', 'ecx, dword ptr [0x87e7f0]'), ('0x4077d4', 'push', 'ecx'), ('0x4077d5', 'call', 'dword ptr [0x7e11e0]'), ('0x4077db', 'mov', 'dword ptr [0x87e820], 0'), ('0x4077e5', 'mov', 'ecx, 0x87e810'), ('0x4077ea', 'call', '0x4073c0')]`。
+- 0x40A05B `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x1388", "hHandle": "eax"}`；call 后首个 EAX 访问 `None`；返回常量判定 `[]`；候选入口 `[]`；前向终止 `[{'addr': 4235395, 'mnemonic': 'ret'}, {'addr': 4235656, 'mnemonic': 'ret'}, {'addr': 4235779, 'mnemonic': 'ret'}]`；前序指令 `[('0x40a047', 'mov', 'eax, dword ptr [0x87e858]'), ('0x40a04c', 'test', 'eax, eax'), ('0x40a04e', 'je', '0x40a047'), ('0x40a050', 'mov', 'eax, dword ptr [0x87e86c]'), ('0x40a055', 'push', '0x1388'), ('0x40a05a', 'push', 'eax')]`；后序指令 `[('0x40a061', 'mov', 'ecx, dword ptr [0x87e86c]'), ('0x40a067', 'push', 'ecx'), ('0x40a068', 'call', 'dword ptr [0x7e11e0]'), ('0x40a06e', 'mov', 'dword ptr [0x87e898], 0'), ('0x40a078', 'push', '0x87e880'), ('0x40a07d', 'call', 'dword ptr [0x7e11e4]')]`。
+- 0x53E335 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x1388", "hHandle": "edx"}`；call 后首个 EAX 访问 `{'addr': 5497659, 'mnemonic': 'mov', 'op_str': 'eax, dword ptr [0xaa03f8]', 'access': 'W'}`；返回常量判定 `[]`；候选入口 `[]`；前向终止 `[{'addr': 5497783, 'mnemonic': 'ret'}, {'addr': 5497876, 'mnemonic': 'ret'}, {'addr': 5497935, 'mnemonic': 'ret'}]`；前序指令 `[('0x53e320', 'mov', 'eax, dword ptr [0xaa0380]'), ('0x53e325', 'cmp', 'eax, esi'), ('0x53e327', 'je', '0x53e31d'), ('0x53e329', 'mov', 'edx, dword ptr [0xaa03f8]'), ('0x53e32f', 'push', '0x1388'), ('0x53e334', 'push', 'edx')]`；后序指令 `[('0x53e33b', 'mov', 'eax, dword ptr [0xaa03f8]'), ('0x53e340', 'push', 'eax'), ('0x53e341', 'call', 'dword ptr [0x7e11e0]'), ('0x53e347', 'mov', 'dword ptr [0xaa0458], esi'), ('0x53e34d', 'mov', 'ecx, dword ptr [0xaa0460]'), ('0x53e353', 'cmp', 'ecx, esi')]`。
+- 0x6BBF1E `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x7530", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 7061284, 'mnemonic': 'cmp', 'op_str': 'eax, -1', 'access': 'R'}`；返回常量判定 `[{'addr': 7061284, 'insn': 'cmp eax, -1', 'branch': {'addr': 7061287, 'insn': 'jne 0x6bbf49'}}]`；候选入口 `['0x6bbef4']`；前向终止 `[{'addr': 7062327, 'mnemonic': 'ret'}]`；前序指令 `[('0x6bbf06', 'push', '0x840e90'), ('0x6bbf0b', 'call', '0x4068e0'), ('0x6bbf10', 'add', 'esp, 4'), ('0x6bbf13', 'push', '0x7530'), ('0x6bbf18', 'mov', 'eax, dword ptr [0xb0bce8]'), ('0x6bbf1d', 'push', 'eax')]`；后序指令 `[('0x6bbf24', 'cmp', 'eax, -1'), ('0x6bbf27', 'jne', '0x6bbf49'), ('0x6bbf29', 'push', '0x840e6c'), ('0x6bbf2e', 'call', '0x4068e0'), ('0x6bbf33', 'add', 'esp, 4'), ('0x6bbf36', 'mov', 'ecx, dword ptr [0xb0bce8]')]`。
+- 0x7B85E6 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x1388", "hHandle": "edx"}`；call 后首个 EAX 访问 `{'addr': 8095212, 'mnemonic': 'mov', 'op_str': 'eax, dword ptr [0xb78154]', 'access': 'W'}`；返回常量判定 `[]`；候选入口 `['0x7b8575', '0x7b84f5']`；前向终止 `[{'addr': 8095237, 'mnemonic': 'ret'}, {'addr': 8095396, 'mnemonic': 'ret'}, {'addr': 8095405, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b85d5', 'cmp', 'eax, esi'), ('0x7b85d7', 'je', '0x7b85cd'), ('0x7b85d9', 'pop', 'edi'), ('0x7b85da', 'mov', 'edx, dword ptr [0xb78154]'), ('0x7b85e0', 'push', '0x1388'), ('0x7b85e5', 'push', 'edx')]`；后序指令 `[('0x7b85ec', 'mov', 'eax, dword ptr [0xb78154]'), ('0x7b85f1', 'push', 'eax'), ('0x7b85f2', 'call', 'dword ptr [0x7e11e0]'), ('0x7b85f8', 'mov', 'dword ptr [0xb7816c], esi'), ('0x7b85fe', 'pop', 'esi'), ('0x7b85ff', 'add', 'esp, 0x400')]`。
+- 0x7B86F3 `decode-failed`：参数 `{}`；call 后首个 EAX 访问 `None`；返回常量判定 `None`；候选入口 `[]`；前向终止 `None`；前序指令 `[]`；后序指令 `[]`。
+- 0x7B885C `call dword ptr [0x7e11dc]`：参数 `{"missing": "fewer than 2 pushes in 16 preceding instructions"}`；call 后首个 EAX 访问 `{'addr': 8095842, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8095842, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8095847, 'insn': 'jne 0x7b8880'}}]`；候选入口 `[]`；前向终止 `[{'addr': 8095941, 'mnemonic': 'ret'}, {'addr': 8096095, 'mnemonic': 'ret'}, {'addr': 8096234, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b8841', 'mov', 'dword ptr [esi + 0x90], eax'), ('0x7b8847', 'mov', 'dword ptr [esi + 0x94], ebx'), ('0x7b884d', 'mov', 'dword ptr [ecx + 0xc], edx'), ('0x7b8850', 'mov', 'dword ptr [esi], 0x7f7b2c'), ('0x7b8856', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7b885b', 'push', 'eax')]`；后序指令 `[('0x7b8862', 'cmp', 'eax, 0x102'), ('0x7b8867', 'jne', '0x7b8880'), ('0x7b8869', 'push', '0x4fd'), ('0x7b886e', 'push', '0x84e61c'), ('0x7b8873', 'push', '0x84e5dc'), ('0x7b8878', 'call', '0x4068e0')]`。
+- 0x7B88E5 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8095979, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8095979, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8095984, 'insn': 'jne 0x7b8909'}}]`；候选入口 `[]`；前向终止 `[{'addr': 8096095, 'mnemonic': 'ret'}, {'addr': 8096234, 'mnemonic': 'ret'}, {'addr': 8096243, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b88d1', 'mov', 'esi, ecx'), ('0x7b88d3', 'push', 'edi'), ('0x7b88d4', 'push', '0x2710'), ('0x7b88d9', 'mov', 'dword ptr [esi], 0x7f7b2c'), ('0x7b88df', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7b88e4', 'push', 'eax')]`；后序指令 `[('0x7b88eb', 'cmp', 'eax, 0x102'), ('0x7b88f0', 'jne', '0x7b8909'), ('0x7b88f2', 'push', '0x4fd'), ('0x7b88f7', 'push', '0x84e61c'), ('0x7b88fc', 'push', '0x84e5dc'), ('0x7b8901', 'call', '0x4068e0')]`。
+- 0x7B8EA3 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8097449, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8097449, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8097454, 'insn': 'jne 0x7b8ec7'}}]`；候选入口 `['0x7b8e80']`；前向终止 `[{'addr': 8097571, 'mnemonic': 'ret'}, {'addr': 8097841, 'mnemonic': 'ret'}, {'addr': 8097973, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b8e92', 'xor', 'ecx, ecx'), ('0x7b8e94', 'test', 'eax, eax'), ('0x7b8e96', 'je', '0x7b8f0b'), ('0x7b8e98', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7b8e9d', 'push', '0x2710'), ('0x7b8ea2', 'push', 'eax')]`；后序指令 `[('0x7b8ea9', 'cmp', 'eax, 0x102'), ('0x7b8eae', 'jne', '0x7b8ec7'), ('0x7b8eb0', 'push', '0x4fd'), ('0x7b8eb5', 'push', '0x84e61c'), ('0x7b8eba', 'push', '0x84e5dc'), ('0x7b8ebf', 'call', '0x4068e0')]`。
+- 0x7B8F6B `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8097649, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8097649, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8097654, 'insn': 'jne 0x7b8f8f'}}]`；候选入口 `['0x7b8f30']`；前向终止 `[{'addr': 8097841, 'mnemonic': 'ret'}, {'addr': 8097973, 'mnemonic': 'ret'}, {'addr': 8098477, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b8f5a', 'xor', 'eax, eax'), ('0x7b8f5c', 'test', 'ecx, ecx'), ('0x7b8f5e', 'je', '0x7b8fd3'), ('0x7b8f60', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7b8f65', 'push', '0x2710'), ('0x7b8f6a', 'push', 'eax')]`；后序指令 `[('0x7b8f71', 'cmp', 'eax, 0x102'), ('0x7b8f76', 'jne', '0x7b8f8f'), ('0x7b8f78', 'push', '0x4fd'), ('0x7b8f7d', 'push', '0x84e61c'), ('0x7b8f82', 'push', '0x84e5dc'), ('0x7b8f87', 'call', '0x4068e0')]`。
+- 0x7B918D `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8098195, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8098195, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8098200, 'insn': 'jne 0x7b91b1'}}]`；候选入口 `['0x7b90c0']`；前向终止 `[{'addr': 8098477, 'mnemonic': 'ret'}, {'addr': 8098494, 'mnemonic': 'ret'}, {'addr': 8098789, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b9177', 'mov', 'eax, dword ptr [edi + 0x44]'), ('0x7b917a', 'test', 'eax, eax'), ('0x7b917c', 'je', '0x7b92b0'), ('0x7b9182', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7b9187', 'push', '0x2710'), ('0x7b918c', 'push', 'eax')]`；后序指令 `[('0x7b9193', 'cmp', 'eax, 0x102'), ('0x7b9198', 'jne', '0x7b91b1'), ('0x7b919a', 'push', '0x4fd'), ('0x7b919f', 'push', '0x84e61c'), ('0x7b91a4', 'push', '0x84e5dc'), ('0x7b91a9', 'call', '0x4068e0')]`。
+- 0x7B9377 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "edx"}`；call 后首个 EAX 访问 `{'addr': 8098685, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8098685, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8098690, 'insn': 'jne 0x7b939b'}}]`；候选入口 `['0x7b92d0']`；前向终止 `[{'addr': 8098789, 'mnemonic': 'ret'}, {'addr': 8099115, 'mnemonic': 'ret'}, {'addr': 8099456, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b9363', 'mov', 'dword ptr [esp + 0x18], ecx'), ('0x7b9367', 'test', 'edi, edi'), ('0x7b9369', 'je', '0x7b93df'), ('0x7b936b', 'mov', 'edx, dword ptr [0xb78168]'), ('0x7b9371', 'push', '0x2710'), ('0x7b9376', 'push', 'edx')]`；后序指令 `[('0x7b937d', 'cmp', 'eax, 0x102'), ('0x7b9382', 'jne', '0x7b939b'), ('0x7b9384', 'push', '0x4fd'), ('0x7b9389', 'push', '0x84e61c'), ('0x7b938e', 'push', '0x84e5dc'), ('0x7b9393', 'call', '0x4068e0')]`。
+- 0x7B9541 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8099143, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8099143, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8099148, 'insn': 'jne 0x7b9565'}}]`；候选入口 `['0x7b9535']`；前向终止 `[{'addr': 8099456, 'mnemonic': 'ret'}, {'addr': 8099649, 'mnemonic': 'ret'}, {'addr': 8100128, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b9530', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7b9535', 'sub', 'esp, 0x30'), ('0x7b9538', 'push', 'esi'), ('0x7b9539', 'push', '0x2710'), ('0x7b953e', 'mov', 'esi, ecx'), ('0x7b9540', 'push', 'eax')]`；后序指令 `[('0x7b9547', 'cmp', 'eax, 0x102'), ('0x7b954c', 'jne', '0x7b9565'), ('0x7b954e', 'push', '0x4fd'), ('0x7b9553', 'push', '0x84e61c'), ('0x7b9558', 'push', '0x84e5dc'), ('0x7b955d', 'call', '0x4068e0')]`。
+- 0x7B959D `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "ecx"}`；call 后首个 EAX 访问 `{'addr': 8099235, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8099235, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8099240, 'insn': 'jne 0x7b95c1'}}]`；候选入口 `['0x7b9535']`；前向终止 `[{'addr': 8099456, 'mnemonic': 'ret'}, {'addr': 8099649, 'mnemonic': 'ret'}, {'addr': 8100128, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b958b', 'xor', 'eax, eax'), ('0x7b958d', 'test', 'ecx, ecx'), ('0x7b958f', 'je', '0x7b9606'), ('0x7b9591', 'mov', 'ecx, dword ptr [0xb78168]'), ('0x7b9597', 'push', '0x2710'), ('0x7b959c', 'push', 'ecx')]`；后序指令 `[('0x7b95a3', 'cmp', 'eax, 0x102'), ('0x7b95a8', 'jne', '0x7b95c1'), ('0x7b95aa', 'push', '0x4fd'), ('0x7b95af', 'push', '0x84e61c'), ('0x7b95b4', 'push', '0x84e5dc'), ('0x7b95b9', 'call', '0x4068e0')]`。
+- 0x7B96A2 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8099496, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8099496, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8099501, 'insn': 'jne 0x7b96c6'}}]`；候选入口 `['0x7b9695']`；前向终止 `[{'addr': 8099649, 'mnemonic': 'ret'}, {'addr': 8100128, 'mnemonic': 'ret'}, {'addr': 8100436, 'mnemonic': 'ret'}]`；前序指令 `[('0x7b9695', 'sub', 'esp, 0x20'), ('0x7b9698', 'push', 'ebp'), ('0x7b9699', 'push', 'esi'), ('0x7b969a', 'push', '0x2710'), ('0x7b969f', 'mov', 'esi, ecx'), ('0x7b96a1', 'push', 'eax')]`；后序指令 `[('0x7b96a8', 'cmp', 'eax, 0x102'), ('0x7b96ad', 'jne', '0x7b96c6'), ('0x7b96af', 'push', '0x4fd'), ('0x7b96b4', 'push', '0x84e61c'), ('0x7b96b9', 'push', '0x84e5dc'), ('0x7b96be', 'call', '0x4068e0')]`。
+- 0x7BA0AC `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8102066, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8102066, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8102071, 'insn': 'jne 0x7ba0d0'}}]`；候选入口 `['0x7ba090']`；前向终止 `[{'addr': 8102246, 'mnemonic': 'ret'}, {'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}]`；前序指令 `[('0x7ba096', 'mov', 'eax, dword ptr [esi + 0x24]'), ('0x7ba099', 'test', 'eax, eax'), ('0x7ba09b', 'je', '0x7ba2b2'), ('0x7ba0a1', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7ba0a6', 'push', '0x2710'), ('0x7ba0ab', 'push', 'eax')]`；后序指令 `[('0x7ba0b2', 'cmp', 'eax, 0x102'), ('0x7ba0b7', 'jne', '0x7ba0d0'), ('0x7ba0b9', 'push', '0x4fd'), ('0x7ba0be', 'push', '0x84e61c'), ('0x7ba0c3', 'push', '0x84e5dc'), ('0x7ba0c8', 'call', '0x4068e0')]`。
+- 0x7BA17F `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "ecx"}`；call 后首个 EAX 访问 `{'addr': 8102277, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8102277, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8102282, 'insn': 'jne 0x7ba1a3'}}]`；候选入口 `[]`；前向终止 `[{'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}]`；前序指令 `[('0x7ba171', 'push', 'ebx'), ('0x7ba172', 'push', 'ebp'), ('0x7ba173', 'mov', 'ebp, dword ptr [esp + 0x14]'), ('0x7ba177', 'push', '0x2710'), ('0x7ba17c', 'push', 'ecx'), ('0x7ba17d', 'mov', 'bl, al')]`；后序指令 `[('0x7ba185', 'cmp', 'eax, 0x102'), ('0x7ba18a', 'jne', '0x7ba1a3'), ('0x7ba18c', 'push', '0x4fd'), ('0x7ba191', 'push', '0x84e61c'), ('0x7ba196', 'push', '0x84e5dc'), ('0x7ba19b', 'call', '0x4068e0')]`。
+- 0x7BA1E0 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "ecx"}`；call 后首个 EAX 访问 `{'addr': 8102374, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8102374, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8102379, 'insn': 'jne 0x7ba204'}}]`；候选入口 `[]`；前向终止 `[{'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}]`；前序指令 `[('0x7ba1cb', 'mov', 'al, byte ptr [0xa8ed80]'), ('0x7ba1d0', 'test', 'al, al'), ('0x7ba1d2', 'je', '0x7ba218'), ('0x7ba1d4', 'mov', 'ecx, dword ptr [0xb78168]'), ('0x7ba1da', 'push', '0x2710'), ('0x7ba1df', 'push', 'ecx')]`；后序指令 `[('0x7ba1e6', 'cmp', 'eax, 0x102'), ('0x7ba1eb', 'jne', '0x7ba204'), ('0x7ba1ed', 'push', '0x4fd'), ('0x7ba1f2', 'push', '0x84e61c'), ('0x7ba1f7', 'push', '0x84e5dc'), ('0x7ba1fc', 'call', '0x4068e0')]`。
+- 0x7BA248 `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8102478, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8102478, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8102483, 'insn': 'jne 0x7ba26c'}}]`；候选入口 `[]`；前向终止 `[{'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}]`；前序指令 `[('0x7ba234', 'mov', 'al, byte ptr [0xa8ed80]'), ('0x7ba239', 'test', 'al, al'), ('0x7ba23b', 'je', '0x7ba28f'), ('0x7ba23d', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7ba242', 'push', '0x2710'), ('0x7ba247', 'push', 'eax')]`；后序指令 `[('0x7ba24e', 'cmp', 'eax, 0x102'), ('0x7ba253', 'jne', '0x7ba26c'), ('0x7ba255', 'push', '0x4fd'), ('0x7ba25a', 'push', '0x84e61c'), ('0x7ba25f', 'push', '0x84e5dc'), ('0x7ba264', 'call', '0x4068e0')]`。
+- 0x7BA2CB `call dword ptr [0x7e11dc]`：参数 `{"dwMilliseconds": "0x2710", "hHandle": "eax"}`；call 后首个 EAX 访问 `{'addr': 8102609, 'mnemonic': 'cmp', 'op_str': 'eax, 0x102', 'access': 'R'}`；返回常量判定 `[{'addr': 8102609, 'insn': 'cmp eax, 0x102', 'branch': {'addr': 8102614, 'insn': 'jne 0x7ba2ef'}}]`；候选入口 `[]`；前向终止 `[{'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}, {'addr': 8102685, 'mnemonic': 'ret'}]`；前序指令 `[('0x7ba2bd', 'nop', ''), ('0x7ba2be', 'nop', ''), ('0x7ba2bf', 'nop', ''), ('0x7ba2c0', 'mov', 'eax, dword ptr [0xb78168]'), ('0x7ba2c5', 'push', '0x2710'), ('0x7ba2ca', 'push', 'eax')]`；后序指令 `[('0x7ba2d1', 'cmp', 'eax, 0x102'), ('0x7ba2d6', 'jne', '0x7ba2ef'), ('0x7ba2d8', 'push', '0x4fd'), ('0x7ba2dd', 'push', '0x84e61c'), ('0x7ba2e2', 'push', '0x84e5dc'), ('0x7ba2e7', 'call', '0x4068e0')]`。
+
+## 成组与 R478 交叉比对
+- 0x4077C8 ↔ 0x40A05B：距离 0x2893，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x53E335：距离 0x136B6D，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x6BBF1E：距离 0x2B4756，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B85E6：距离 0x3B0E1E，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B86F3：距离 0x3B0F2B，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B885C：距离 0x3B1094，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B88E5：距离 0x3B111D，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B8EA3：距离 0x3B16DB，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B8F6B：距离 0x3B17A3，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B918D：距离 0x3B19C5，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B9377：距离 0x3B1BAF，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B9541：距离 0x3B1D79，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B959D：距离 0x3B1DD5，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7B96A2：距离 0x3B1EDA，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7BA0AC：距离 0x3B28E4，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7BA17F：距离 0x3B29B7，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7BA1E0：距离 0x3B2A18，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7BA248：距离 0x3B2A80，same_func=False，证据=无可验证共享入口。
+- 0x4077C8 ↔ 0x7BA2CB：距离 0x3B2B03，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x53E335：距离 0x1342DA，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x6BBF1E：距离 0x2B1EC3，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B85E6：距离 0x3AE58B，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B86F3：距离 0x3AE698，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B885C：距离 0x3AE801，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B88E5：距离 0x3AE88A，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B8EA3：距离 0x3AEE48，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B8F6B：距离 0x3AEF10，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B918D：距离 0x3AF132，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B9377：距离 0x3AF31C，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B9541：距离 0x3AF4E6，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B959D：距离 0x3AF542，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7B96A2：距离 0x3AF647，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7BA0AC：距离 0x3B0051，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7BA17F：距离 0x3B0124，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7BA1E0：距离 0x3B0185，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7BA248：距离 0x3B01ED，same_func=False，证据=无可验证共享入口。
+- 0x40A05B ↔ 0x7BA2CB：距离 0x3B0270，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x6BBF1E：距离 0x17DBE9，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B85E6：距离 0x27A2B1，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B86F3：距离 0x27A3BE，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B885C：距离 0x27A527，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B88E5：距离 0x27A5B0，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B8EA3：距离 0x27AB6E，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B8F6B：距离 0x27AC36，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B918D：距离 0x27AE58，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B9377：距离 0x27B042，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B9541：距离 0x27B20C，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B959D：距离 0x27B268，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7B96A2：距离 0x27B36D，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7BA0AC：距离 0x27BD77，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7BA17F：距离 0x27BE4A，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7BA1E0：距离 0x27BEAB，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7BA248：距离 0x27BF13，same_func=False，证据=无可验证共享入口。
+- 0x53E335 ↔ 0x7BA2CB：距离 0x27BF96，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B85E6：距离 0xFC6C8，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B86F3：距离 0xFC7D5，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B885C：距离 0xFC93E，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B88E5：距离 0xFC9C7，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B8EA3：距离 0xFCF85，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B8F6B：距离 0xFD04D，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B918D：距离 0xFD26F，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B9377：距离 0xFD459，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B9541：距离 0xFD623，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B959D：距离 0xFD67F，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7B96A2：距离 0xFD784，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7BA0AC：距离 0xFE18E，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7BA17F：距离 0xFE261，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7BA1E0：距离 0xFE2C2，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7BA248：距离 0xFE32A，same_func=False，证据=无可验证共享入口。
+- 0x6BBF1E ↔ 0x7BA2CB：距离 0xFE3AD，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B86F3：距离 0x10D，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B885C：距离 0x276，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B88E5：距离 0x2FF，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B8EA3：距离 0x8BD，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B8F6B：距离 0x985，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B918D：距离 0xBA7，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B9377：距离 0xD91，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B9541：距离 0xF5B，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B959D：距离 0xFB7，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7B96A2：距离 0x10BC，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7BA0AC：距离 0x1AC6，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7BA17F：距离 0x1B99，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7BA1E0：距离 0x1BFA，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7BA248：距离 0x1C62，same_func=False，证据=无可验证共享入口。
+- 0x7B85E6 ↔ 0x7BA2CB：距离 0x1CE5，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B885C：距离 0x169，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B88E5：距离 0x1F2，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B8EA3：距离 0x7B0，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B8F6B：距离 0x878，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B918D：距离 0xA9A，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B9377：距离 0xC84，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B9541：距离 0xE4E，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B959D：距离 0xEAA，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7B96A2：距离 0xFAF，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7BA0AC：距离 0x19B9，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7BA17F：距离 0x1A8C，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7BA1E0：距离 0x1AED，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7BA248：距离 0x1B55，same_func=False，证据=无可验证共享入口。
+- 0x7B86F3 ↔ 0x7BA2CB：距离 0x1BD8，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B88E5：距离 0x89，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B8EA3：距离 0x647，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B8F6B：距离 0x70F，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B918D：距离 0x931，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B9377：距离 0xB1B，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B9541：距离 0xCE5，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B959D：距离 0xD41，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7B96A2：距离 0xE46，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7BA0AC：距离 0x1850，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7BA17F：距离 0x1923，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7BA1E0：距离 0x1984，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7BA248：距离 0x19EC，same_func=False，证据=无可验证共享入口。
+- 0x7B885C ↔ 0x7BA2CB：距离 0x1A6F，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B8EA3：距离 0x5BE，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B8F6B：距离 0x686，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B918D：距离 0x8A8，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B9377：距离 0xA92，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B9541：距离 0xC5C，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B959D：距离 0xCB8，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7B96A2：距离 0xDBD，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7BA0AC：距离 0x17C7，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7BA17F：距离 0x189A，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7BA1E0：距离 0x18FB，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7BA248：距离 0x1963，same_func=False，证据=无可验证共享入口。
+- 0x7B88E5 ↔ 0x7BA2CB：距离 0x19E6，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7B8F6B：距离 0xC8，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7B918D：距离 0x2EA，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7B9377：距离 0x4D4，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7B9541：距离 0x69E，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7B959D：距离 0x6FA，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7B96A2：距离 0x7FF，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7BA0AC：距离 0x1209，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7BA17F：距离 0x12DC，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7BA1E0：距离 0x133D，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7BA248：距离 0x13A5，same_func=False，证据=无可验证共享入口。
+- 0x7B8EA3 ↔ 0x7BA2CB：距离 0x1428，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7B918D：距离 0x222，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7B9377：距离 0x40C，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7B9541：距离 0x5D6，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7B959D：距离 0x632，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7B96A2：距离 0x737，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7BA0AC：距离 0x1141，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7BA17F：距离 0x1214，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7BA1E0：距离 0x1275，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7BA248：距离 0x12DD，same_func=False，证据=无可验证共享入口。
+- 0x7B8F6B ↔ 0x7BA2CB：距离 0x1360，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7B9377：距离 0x1EA，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7B9541：距离 0x3B4，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7B959D：距离 0x410，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7B96A2：距离 0x515，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7BA0AC：距离 0xF1F，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7BA17F：距离 0xFF2，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7BA1E0：距离 0x1053，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7BA248：距离 0x10BB，same_func=False，证据=无可验证共享入口。
+- 0x7B918D ↔ 0x7BA2CB：距离 0x113E，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7B9541：距离 0x1CA，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7B959D：距离 0x226，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7B96A2：距离 0x32B，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7BA0AC：距离 0xD35，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7BA17F：距离 0xE08，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7BA1E0：距离 0xE69，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7BA248：距离 0xED1，same_func=False，证据=无可验证共享入口。
+- 0x7B9377 ↔ 0x7BA2CB：距离 0xF54，same_func=False，证据=无可验证共享入口。
+- 0x7B9541 ↔ 0x7B959D：距离 0x5C，same_func=True，证据=new-site A entry 0x7B9535 linearly reaches B (33 insns)。
+- 0x7B9541 ↔ 0x7B96A2：距离 0x161，same_func=False，证据=无可验证共享入口。
+- 0x7B9541 ↔ 0x7BA0AC：距离 0xB6B，same_func=False，证据=无可验证共享入口。
+- 0x7B9541 ↔ 0x7BA17F：距离 0xC3E，same_func=False，证据=无可验证共享入口。
+- 0x7B9541 ↔ 0x7BA1E0：距离 0xC9F，same_func=False，证据=无可验证共享入口。
+- 0x7B9541 ↔ 0x7BA248：距离 0xD07，same_func=False，证据=无可验证共享入口。
+- 0x7B9541 ↔ 0x7BA2CB：距离 0xD8A，same_func=False，证据=无可验证共享入口。
+- 0x7B959D ↔ 0x7B96A2：距离 0x105，same_func=False，证据=无可验证共享入口。
+- 0x7B959D ↔ 0x7BA0AC：距离 0xB0F，same_func=False，证据=无可验证共享入口。
+- 0x7B959D ↔ 0x7BA17F：距离 0xBE2，same_func=False，证据=无可验证共享入口。
+- 0x7B959D ↔ 0x7BA1E0：距离 0xC43，same_func=False，证据=无可验证共享入口。
+- 0x7B959D ↔ 0x7BA248：距离 0xCAB，same_func=False，证据=无可验证共享入口。
+- 0x7B959D ↔ 0x7BA2CB：距离 0xD2E，same_func=False，证据=无可验证共享入口。
+- 0x7B96A2 ↔ 0x7BA0AC：距离 0xA0A，same_func=False，证据=无可验证共享入口。
+- 0x7B96A2 ↔ 0x7BA17F：距离 0xADD，same_func=False，证据=无可验证共享入口。
+- 0x7B96A2 ↔ 0x7BA1E0：距离 0xB3E，same_func=False，证据=无可验证共享入口。
+- 0x7B96A2 ↔ 0x7BA248：距离 0xBA6，same_func=False，证据=无可验证共享入口。
+- 0x7B96A2 ↔ 0x7BA2CB：距离 0xC29，same_func=False，证据=无可验证共享入口。
+- 0x7BA0AC ↔ 0x7BA17F：距离 0xD3，same_func=False，证据=无可验证共享入口。
+- 0x7BA0AC ↔ 0x7BA1E0：距离 0x134，same_func=False，证据=无可验证共享入口。
+- 0x7BA0AC ↔ 0x7BA248：距离 0x19C，same_func=False，证据=无可验证共享入口。
+- 0x7BA0AC ↔ 0x7BA2CB：距离 0x21F，same_func=False，证据=无可验证共享入口。
+- 0x7BA17F ↔ 0x7BA1E0：距离 0x61，same_func=False，证据=无可验证共享入口。
+- 0x7BA17F ↔ 0x7BA248：距离 0xC9，same_func=False，证据=无可验证共享入口。
+- 0x7BA17F ↔ 0x7BA2CB：距离 0x14C，same_func=False，证据=无可验证共享入口。
+- 0x7BA1E0 ↔ 0x7BA248：距离 0x68，same_func=False，证据=无可验证共享入口。
+- 0x7BA1E0 ↔ 0x7BA2CB：距离 0xEB，same_func=False，证据=无可验证共享入口。
+- 0x7BA248 ↔ 0x7BA2CB：距离 0x83，same_func=False，证据=无可验证共享入口。
+- 与 R478 WaitForMultipleObjects（0x664639/0x787E21/0x787F23）及 GetCurrentThreadId（0x411B3B/0x4C90D0/0x6BB9D2/0x7D13C5/0x7D1450）比对：只以候选入口线性可达性为同函数证据，不以地址距离臆断。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x25CE71，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x380659，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x38075B，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0xA373，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0xC1908，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x2B420A，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x3C9BFD，same_func=False，无可验证共享入口。
+  - 新 0x4077C8 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x3C9C88，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x25A5DE，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x37DDC6，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x37DEC8，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x7AE0，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0xBF075，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x2B1977，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x3C736A，same_func=False，无可验证共享入口。
+  - 新 0x40A05B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x3C73F5，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x126304，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x249AEC，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x249BEE，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x12C7FA，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x75265，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x17D69D，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x293090，same_func=False，无可验证共享入口。
+  - 新 0x53E335 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x29311B，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x578E5，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0xCBF03，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0xCC005，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x2AA3E3，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x1F2E4E，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x54C，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x1154A7，same_func=False，无可验证共享入口。
+  - 新 0x6BBF1E (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x115532，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x153FAD，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x307C5，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x306C3，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A6AAB，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2EF516，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFCC14，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x18DDF，same_func=False，无可验证共享入口。
+  - 新 0x7B85E6 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x18E6A，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x1540BA，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x308D2，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x307D0，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A6BB8，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2EF623，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFCD21，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x18CD2，same_func=False，无可验证共享入口。
+  - 新 0x7B86F3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x18D5D，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x154223，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x30A3B，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x30939，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A6D21，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2EF78C，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFCE8A，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x18B69，same_func=False，无可验证共享入口。
+  - 新 0x7B885C (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x18BF4，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x1542AC，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x30AC4，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x309C2，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A6DAA，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2EF815，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFCF13，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x18AE0，same_func=False，无可验证共享入口。
+  - 新 0x7B88E5 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x18B6B，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x15486A，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x31082，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x30F80，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A7368，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2EFDD3，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFD4D1，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x18522，same_func=False，无可验证共享入口。
+  - 新 0x7B8EA3 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x185AD，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x154932，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x3114A，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x31048，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A7430，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2EFE9B，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFD599，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x1845A，same_func=False，无可验证共享入口。
+  - 新 0x7B8F6B (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x184E5，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x154B54，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x3136C，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x3126A，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A7652，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F00BD，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFD7BB，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x18238，same_func=False，无可验证共享入口。
+  - 新 0x7B918D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x182C3，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x154D3E，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x31556，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x31454，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A783C，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F02A7，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFD9A5，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x1804E，same_func=False，无可验证共享入口。
+  - 新 0x7B9377 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x180D9，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x154F08，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x31720，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x3161E，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A7A06，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F0471，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFDB6F，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x17E84，same_func=False，无可验证共享入口。
+  - 新 0x7B9541 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x17F0F，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x154F64，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x3177C，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x3167A，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A7A62，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F04CD，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFDBCB，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x17E28，same_func=False，无可验证共享入口。
+  - 新 0x7B959D (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x17EB3，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x155069，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x31881，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x3177F，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A7B67，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F05D2，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFDCD0，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x17D23，same_func=False，无可验证共享入口。
+  - 新 0x7B96A2 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x17DAE，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x155A73，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x3228B，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x32189，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A8571，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F0FDC，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFE6DA，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x17319，same_func=False，无可验证共享入口。
+  - 新 0x7BA0AC (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x173A4，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x155B46，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x3235E，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x3225C，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A8644，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F10AF，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFE7AD，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x17246，same_func=False，无可验证共享入口。
+  - 新 0x7BA17F (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x172D1，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x155BA7，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x323BF，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x322BD，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A86A5，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F1110，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFE80E，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x171E5，same_func=False，无可验证共享入口。
+  - 新 0x7BA1E0 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x17270，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x155C0F，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x32427，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x32325，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A870D，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F1178，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFE876，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x1717D，same_func=False，无可验证共享入口。
+  - 新 0x7BA248 (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x17208，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x155C92，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x324AA，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x323A8，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3A8790，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2F11FB，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0xFE8F9，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x170FA，same_func=False，无可验证共享入口。
+  - 新 0x7BA2CB (WaitForSingleObject) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x17185，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x163D77，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x4058F，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x4048D，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3B6875，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x2FF2E0，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x10C9DE，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x9015，same_func=False，无可验证共享入口。
+  - 新 0x7C83B0 (WaitForSingleObject:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x90A0，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x1710E0，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x4D8F8，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x4D7F6，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3C3BDE，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x30C649，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x119D47，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0x4354，same_func=False，无可验证共享入口。
+  - 新 0x7D5719 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0x42C9，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x664639：距离 0x1788E9，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x787E21：距离 0x55101，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 WaitForMultipleObjects 0x787F23：距离 0x54FFF，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x411B3B：距离 0x3CB3E7，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x4C90D0：距离 0x313E52，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x6BB9D2：距离 0x121550，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x7D13C5：距离 0xBB5D，same_func=False，无可验证共享入口。
+  - 新 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) ↔ R478 GetCurrentThreadId 0x7D1450：距离 0xBAD2，same_func=False，无可验证共享入口。
+
+## 仍缺稳定证据
+- 静态取证只能确认 IAT 间接调用编码与参数来源的文本形式；運行期句柄值、等待对象身份、超时分支实际走向需 win-main 动态采样，本卡未做。
+
+## 自测
+ALL_SELFTESTS=PASS（28/28 通过）。

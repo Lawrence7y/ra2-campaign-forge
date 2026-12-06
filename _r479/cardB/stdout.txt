@@ -1,0 +1,1194 @@
+=== R479 Card B forensic: WaitForSingleObject / GetCurrentProcessId ===
+STATIC ONLY; no gamemd.exe launch; md.detail=True restricted to per-site windows
+file=/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+ImageBase=0x400000 AddressOfEntryPoint=0x3CD80F
+section .text    RVA=0x1000 VSize=0x3DF38D RawPtr=0x1000 RawSize=0x3E0000
+section .rdata   RVA=0x3E1000 VSize=0x30074 RawPtr=0x3E1000 RawSize=0x31000
+section .data    RVA=0x412000 VSize=0x367BE4 RawPtr=0x412000 RawSize=0x6C000
+section .rsrc    RVA=0x77A000 VSize=0x18128 RawPtr=0x47E000 RawSize=0x19000
+section .detour  RVA=0x793000 VSize=0x2718 RawPtr=0x497000 RawSize=0x3000
+TEXT VA=[0x401000,0x7E038D) RVA=[0x1000,0x3E038D) raw=[0x1000,0x3E1000)
+
+=== [1] KERNEL32 import descriptor / IAT derivation ===
+KERNEL32.dll OFT_RVA=0x793150 FT_RVA=0x3E10D0 FT_VA_base=0x7E10D0 import_count=162
+IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT present=False
+  WaitForSingleObject idx=67 hint=0x2CE name='WaitForSingleObject'
+    OFT[67] rva=0x79325C off=0x49725C raw=6c427900 -> IBN off=0x49826C raw=ce0257616974466f7253696e676c654f626a65637400
+    FT[67]  rva=0x3E11DC off=0x3E11DC raw=16f94000 -> bound_val=0x40F916 section=.text
+    IAT VA = ImageBase + FirstThunk + idx*4 = 0x400000 + 0x3E10D0 + 67*4 = 0x7E11DC
+    bare anchor = ff15 + LE32(IAT) = ff15dc117e00
+  GetCurrentProcessId idx=134 hint=0xF8 name='GetCurrentProcessId'
+    OFT[134] rva=0x793368 off=0x497368 raw=da467900 -> IBN off=0x4986DA raw=f80047657443757272656e7450726f63657373496400
+    FT[134]  rva=0x3E12E8 off=0x3E12E8 raw=540e4100 -> bound_val=0x410E54 section=.text
+    IAT VA = ImageBase + FirstThunk + idx*4 = 0x400000 + 0x3E10D0 + 134*4 = 0x7E12E8
+    bare anchor = ff15 + LE32(IAT) = ff15e8127e00
+  controls (idx/name/hint/IAT VA):
+    idx= 27 WaitForMultipleObjects   hint=0x2CC  IAT=0x7E113C OFT_raw=7a3f7900 FT_raw=d8fd4000
+    idx= 64 GetCurrentThreadId       hint=0xFA   IAT=0x7E11D0 OFT_raw=20427900 FT_raw=62f94000
+    idx= 26 GetTickCount             hint=0x16D  IAT=0x7E1138 OFT_raw=6a3f7900 FT_raw=d8fb4000
+    idx= 67 WaitForSingleObject      hint=0x2CE  IAT=0x7E11DC OFT_raw=6c427900 FT_raw=16f94000
+    idx=134 GetCurrentProcessId      hint=0xF8   IAT=0x7E12E8 OFT_raw=da467900 FT_raw=540e4100
+    idx=107 HeapFree                 hint=0x19F  IAT=0x7E127C OFT_raw=2e457900 FT_raw=640c4100
+    idx= 81 ExitProcess              hint=0x7D   IAT=0x7E1214 OFT_raw=72437900 FT_raw=22fb4000
+    NEG-CONTROL neighbor idx=66 of WaitForSingleObject: name='QueryPerformanceFrequency' hint=0x207 IAT=0x7E11D8
+    NEG-CONTROL neighbor idx=68 of WaitForSingleObject: name='CloseHandle' hint=0x1B IAT=0x7E11E0
+    NEG-CONTROL neighbor idx=133 of GetCurrentProcessId: name='GetFileAttributesA' hint=0x10D IAT=0x7E12E4
+    NEG-CONTROL neighbor idx=135 of GetCurrentProcessId: name='UnhandledExceptionFilter' hint=0x2AD IAT=0x7E12EC
+
+=== [2] raw ff15 bare-anchor byte scan ===
+  WaitForSingleObject pattern=ff15dc117e00 .text hits=20 sites=['0x4077c8', '0x40a05b', '0x53e335', '0x6bbf1e', '0x7b85e6', '0x7b86f3', '0x7b885c', '0x7b88e5', '0x7b8ea3', '0x7b8f6b', '0x7b918d', '0x7b9377', '0x7b9541', '0x7b959d', '0x7b96a2', '0x7ba0ac', '0x7ba17f', '0x7ba1e0', '0x7ba248', '0x7ba2cb'] whole-file hits=20
+    hit off=0x77C8 RVA=0x77C8 VA=0x4077C8 sec=.text bytes=ff15dc117e008b0d
+    hit off=0xA05B RVA=0xA05B VA=0x40A05B sec=.text bytes=ff15dc117e008b0d
+    hit off=0x13E335 RVA=0x13E335 VA=0x53E335 sec=.text bytes=ff15dc117e00a1f8
+    hit off=0x2BBF1E RVA=0x2BBF1E VA=0x6BBF1E sec=.text bytes=ff15dc117e0083f8
+    hit off=0x3B85E6 RVA=0x3B85E6 VA=0x7B85E6 sec=.text bytes=ff15dc117e00a154
+    hit off=0x3B86F3 RVA=0x3B86F3 VA=0x7B86F3 sec=.text bytes=ff15dc117e008b0d
+    hit off=0x3B885C RVA=0x3B885C VA=0x7B885C sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B88E5 RVA=0x3B88E5 VA=0x7B88E5 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B8EA3 RVA=0x3B8EA3 VA=0x7B8EA3 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B8F6B RVA=0x3B8F6B VA=0x7B8F6B sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B918D RVA=0x3B918D VA=0x7B918D sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B9377 RVA=0x3B9377 VA=0x7B9377 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B9541 RVA=0x3B9541 VA=0x7B9541 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B959D RVA=0x3B959D VA=0x7B959D sec=.text bytes=ff15dc117e003d02
+    hit off=0x3B96A2 RVA=0x3B96A2 VA=0x7B96A2 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3BA0AC RVA=0x3BA0AC VA=0x7BA0AC sec=.text bytes=ff15dc117e003d02
+    hit off=0x3BA17F RVA=0x3BA17F VA=0x7BA17F sec=.text bytes=ff15dc117e003d02
+    hit off=0x3BA1E0 RVA=0x3BA1E0 VA=0x7BA1E0 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3BA248 RVA=0x3BA248 VA=0x7BA248 sec=.text bytes=ff15dc117e003d02
+    hit off=0x3BA2CB RVA=0x3BA2CB VA=0x7BA2CB sec=.text bytes=ff15dc117e003d02
+  GetCurrentProcessId pattern=ff15e8127e00 .text hits=0 sites=[] whole-file hits=0
+  NEG-CONTROL WaitForSingleObject offby+1  pattern=ff15dd117e00 count=0 PASS
+  NEG-CONTROL WaitForSingleObject offby+2  pattern=ff15de117e00 count=0 PASS
+  NEG-CONTROL WaitForSingleObject lastbyte01 pattern=ff15dc117e01 count=0 PASS
+  NEG-CONTROL deadbeef                     pattern=deadbeef count=0 PASS
+  NEG-CONTROL GetCurrentProcessId offby+1  pattern=ff15e9127e00 count=0 PASS
+  NEG-CONTROL GetCurrentProcessId offby+2  pattern=ff15ea127e00 count=0 PASS
+  NEG-CONTROL GetCurrentProcessId lastbyte01 pattern=ff15e8127e01 count=0 PASS
+  NEG-CONTROL deadbeef                     pattern=deadbeef count=0 PASS
+  POS-CONTROL HeapFree IAT=0x7E127C pattern=ff157c127e00 hits=4 sites=['0x7c9428', '0x7cfaac', '0x7cfea9', '0x7d034f']
+  POS-CONTROL GetCurrentThreadId IAT=0x7E11D0 pattern=ff15d0117e00 hits=5 sites=['0x411b3b', '0x4c90d0', '0x6bb9d2', '0x7d13c5', '0x7d1450']
+  POS-CONTROL WaitForMultipleObjects IAT=0x7E113C pattern=ff153c117e00 hits=3 sites=['0x664639', '0x787e21', '0x787f23']
+
+=== [2b] all raw LE32(IAT) references in .text: ff15 call / ff25 tailcall / other ===
+  WaitForSingleObject IAT=0x7E11DC: LE32 refs=30 ff15-calls=20 ff25-tailcalls=1 other=9
+    ff15-call          site=0x4077C8 disp_va=0x4077CA off=0x77C8 pre2=ff15 owner='DECODE-AMBIGUOUS'
+    ff15-call          site=0x40A05B disp_va=0x40A05D off=0xA05B pre2=ff15 owner='DECODE-AMBIGUOUS'
+    ff15-call          site=0x53E335 disp_va=0x53E337 off=0x13E335 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x6BBF1E disp_va=0x6BBF20 off=0x2BBF1E pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B85E6 disp_va=0x7B85E8 off=0x3B85E6 pre2=ff15 owner='DECODE-AMBIGUOUS'
+    other-modrm        site=0x7B8631 disp_va=0x7B8633 off=0x3B8631 pre2=8b2d owner='mov ebp, dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B86F3 disp_va=0x7B86F5 off=0x3B86F3 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B885C disp_va=0x7B885E off=0x3B885C pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B88E5 disp_va=0x7B88E7 off=0x3B88E5 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B8A28 disp_va=0x7B8A2A off=0x3B8A28 pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B8AF7 disp_va=0x7B8AF9 off=0x3B8AF7 pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B8EA3 disp_va=0x7B8EA5 off=0x3B8EA3 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B8F6B disp_va=0x7B8F6D off=0x3B8F6B pre2=ff15 owner='DECODE-AMBIGUOUS'
+    ff15-call          site=0x7B918D disp_va=0x7B918F off=0x3B918D pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B9377 disp_va=0x7B9379 off=0x3B9377 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B9541 disp_va=0x7B9543 off=0x3B9541 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B959D disp_va=0x7B959F off=0x3B959D pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7B96A2 disp_va=0x7B96A4 off=0x3B96A2 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B9768 disp_va=0x7B976A off=0x3B9768 pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B993A disp_va=0x7B993C off=0x3B993A pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B9A8D disp_va=0x7B9A8F off=0x3B9A8D pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B9C5C disp_va=0x7B9C5E off=0x3B9C5C pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B9E3C disp_va=0x7B9E3E off=0x3B9E3C pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    other-modrm        site=0x7B9F47 disp_va=0x7B9F49 off=0x3B9F47 pre2=8b3d owner='mov edi, dword ptr [0x7e11dc]'
+    ff15-call          site=0x7BA0AC disp_va=0x7BA0AE off=0x3BA0AC pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7BA17F disp_va=0x7BA181 off=0x3BA17F pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7BA1E0 disp_va=0x7BA1E2 off=0x3BA1E0 pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff15-call          site=0x7BA248 disp_va=0x7BA24A off=0x3BA248 pre2=ff15 owner='DECODE-AMBIGUOUS'
+    ff15-call          site=0x7BA2CB disp_va=0x7BA2CD off=0x3BA2CB pre2=ff15 owner='call dword ptr [0x7e11dc]'
+    ff25-jmp-tailcall  site=0x7C83B0 disp_va=0x7C83B2 off=0x3C83B0 pre2=ff25 owner='jmp dword ptr [0x7e11dc]'
+  SELFTEST WaitForSingleObject ff15-calls == raw anchor set     PASS
+  GetCurrentProcessId IAT=0x7E12E8: LE32 refs=2 ff15-calls=0 ff25-tailcalls=2 other=0
+    ff25-jmp-tailcall  site=0x7D5719 disp_va=0x7D571B off=0x3D5719 pre2=ff25 owner='jmp dword ptr [0x7e12e8]'
+    ff25-jmp-tailcall  site=0x7DCF22 disp_va=0x7DCF24 off=0x3DCF22 pre2=ff25 owner='jmp dword ptr [0x7e12e8]'
+  SELFTEST GetCurrentProcessId ff15-calls == raw anchor set     PASS
+
+=== [3] chunked multi-start disasm_lite (<=64KB blocks) ===
+blocks=360 chunk=0x10000 (4 regular shifts + 4 targeted resyncs per measured site)
+  WaitForSingleObject lite sites(20)=['0x4077c8', '0x40a05b', '0x53e335', '0x6bbf1e', '0x7b85e6', '0x7b86f3', '0x7b885c', '0x7b88e5', '0x7b8ea3', '0x7b8f6b', '0x7b918d', '0x7b9377', '0x7b9541', '0x7b959d', '0x7b96a2', '0x7ba0ac', '0x7ba17f', '0x7ba1e0', '0x7ba248', '0x7ba2cb']
+  WaitForSingleObject raw sites(20)=['0x4077c8', '0x40a05b', '0x53e335', '0x6bbf1e', '0x7b85e6', '0x7b86f3', '0x7b885c', '0x7b88e5', '0x7b8ea3', '0x7b8f6b', '0x7b918d', '0x7b9377', '0x7b9541', '0x7b959d', '0x7b96a2', '0x7ba0ac', '0x7ba17f', '0x7ba1e0', '0x7ba248', '0x7ba2cb']
+  WaitForSingleObject SET_DIFF lite-minus-raw=0[] raw-minus-lite=0[]
+  WaitForSingleObject block stats: valid_insns_total=6602101 resync_total=308 blocks_with_target=92
+    block 0x401000-0x411000 valid=25960 resync=0 hits=['0x4077c8', '0x40a05b']
+    block 0x401010-0x411010 valid=25958 resync=1 hits=['0x4077c8', '0x40a05b']
+    block 0x401400-0x411400 valid=25964 resync=0 hits=['0x4077c8', '0x40a05b']
+    block 0x7D1410-0x7E038D valid=12535 resync=1 hits=[]
+    block 0x7D1440-0x7E038D valid=12518 resync=1 hits=[]
+  GetCurrentProcessId lite sites(0)=[]
+  GetCurrentProcessId raw sites(0)=[]
+  GetCurrentProcessId SET_DIFF lite-minus-raw=0[] raw-minus-lite=0[]
+  GetCurrentProcessId block stats: valid_insns_total=6602101 resync_total=308 blocks_with_target=0
+    block 0x401000-0x411000 valid=25960 resync=0 hits=[]
+    block 0x401010-0x411010 valid=25958 resync=1 hits=[]
+    block 0x401400-0x411400 valid=25964 resync=0 hits=[]
+    block 0x7D1410-0x7E038D valid=12535 resync=1 hits=[]
+    block 0x7D1440-0x7E038D valid=12518 resync=1 hits=[]
+
+=== [4] per-site detail decoding (detail=True on <=320B windows only) ===
+
+--- SITE VA=0x4077C8 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x4077A1: a178e78700           mov     eax, dword ptr [0x87e778]
+    0x4077A6: 85c0                 test    eax, eax
+    0x4077A8: 7513                 jne     0x4077bd
+    0x4077AA: 8b35f0117e00         mov     esi, dword ptr [0x7e11f0]
+    0x4077B0: 6a00                 push    0
+    0x4077B2: ffd6                 call    esi
+    0x4077B4: a178e78700           mov     eax, dword ptr [0x87e778]
+    0x4077B9: 85c0                 test    eax, eax
+    0x4077BB: 74f3                 je      0x4077b0
+    0x4077BD: a1f0e78700           mov     eax, dword ptr [0x87e7f0]
+    0x4077C2: 6888130000           push    0x1388
+    0x4077C7: 50                   push    eax
+  <== CALL 0x4077C8
+    0x4077CE: 8b0df0e78700         mov     ecx, dword ptr [0x87e7f0]
+    0x4077D4: 51                   push    ecx
+    0x4077D5: ff15e0117e00         call    dword ptr [0x7e11e0]
+    0x4077DB: c70520e8870000000000 mov     dword ptr [0x87e820], 0
+    0x4077E5: b910e88700           mov     ecx, 0x87e810
+    0x4077EA: e8d1fbffff           call    0x4073c0
+    0x4077EF: 8bf0                 mov     esi, eax
+    0x4077F1: 85f6                 test    esi, esi
+    0x4077F3: 744e                 je      0x407843
+    0x4077F5: 53                   push    ebx
+    0x4077F6: 8b1dec117e00         mov     ebx, dword ptr [0x7e11ec]
+    0x4077FC: 57                   push    edi
+  ARG PROVENANCE: {"dwMilliseconds": "0x1388", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 4225007, "mnemonic": "mov", "op_str": "esi, eax", "access": "R"}, {"addr": 4225027, "mnemonic": "mov", "op_str": "eax, dword ptr [esi + 0x88]", "access": "W"}, {"addr": 4225033, "mnemonic": "test", "op_str": "eax, eax", "access": "R"}]
+  RETURN CONST tests: []
+  candidate entries: ['0x4077b0']
+    E8 xrefs to 0x4077B0: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 4225113, 'mnemonic': 'ret'}, {'addr': 4225138, 'mnemonic': 'ret'}, {'addr': 4225422, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x40A05B API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x40A030: 85c0                 test    eax, eax
+    0x40A032: 7544                 jne     0x40a078
+    0x40A034: c70550e8870001000000 mov     dword ptr [0x87e850], 1
+    0x40A03E: a158e88700           mov     eax, dword ptr [0x87e858]
+    0x40A043: 85c0                 test    eax, eax
+    0x40A045: 7509                 jne     0x40a050
+    0x40A047: a158e88700           mov     eax, dword ptr [0x87e858]
+    0x40A04C: 85c0                 test    eax, eax
+    0x40A04E: 74f7                 je      0x40a047
+    0x40A050: a16ce88700           mov     eax, dword ptr [0x87e86c]
+    0x40A055: 6888130000           push    0x1388
+    0x40A05A: 50                   push    eax
+  <== CALL 0x40A05B
+    0x40A061: 8b0d6ce88700         mov     ecx, dword ptr [0x87e86c]
+    0x40A067: 51                   push    ecx
+    0x40A068: ff15e0117e00         call    dword ptr [0x7e11e0]
+    0x40A06E: c70598e8870000000000 mov     dword ptr [0x87e898], 0
+    0x40A078: 6880e88700           push    0x87e880
+    0x40A07D: ff15e4117e00         call    dword ptr [0x7e11e4]
+    0x40A083: c3                   ret     
+    0x40A084: 90                   nop     
+    0x40A085: 90                   nop     
+    0x40A086: 90                   nop     
+    0x40A087: 90                   nop     
+    0x40A088: 90                   nop     
+  ARG PROVENANCE: {"dwMilliseconds": "0x1388", "hHandle": "eax"}
+  EAX touches after call: []
+  RETURN CONST tests: []
+  candidate entries: []
+  forward terminators: [{'addr': 4235395, 'mnemonic': 'ret'}, {'addr': 4235656, 'mnemonic': 'ret'}, {'addr': 4235779, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x53E335 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x53E30E: a18003aa00           mov     eax, dword ptr [0xaa0380]
+    0x53E313: 3bc6                 cmp     eax, esi
+    0x53E315: 7512                 jne     0x53e329
+    0x53E317: 8b3df0117e00         mov     edi, dword ptr [0x7e11f0]
+    0x53E31D: 56                   push    esi
+    0x53E31E: ffd7                 call    edi
+    0x53E320: a18003aa00           mov     eax, dword ptr [0xaa0380]
+    0x53E325: 3bc6                 cmp     eax, esi
+    0x53E327: 74f4                 je      0x53e31d
+    0x53E329: 8b15f803aa00         mov     edx, dword ptr [0xaa03f8]
+    0x53E32F: 6888130000           push    0x1388
+    0x53E334: 52                   push    edx
+  <== CALL 0x53E335
+    0x53E33B: a1f803aa00           mov     eax, dword ptr [0xaa03f8]
+    0x53E340: 50                   push    eax
+    0x53E341: ff15e0117e00         call    dword ptr [0x7e11e0]
+    0x53E347: 89355804aa00         mov     dword ptr [0xaa0458], esi
+    0x53E34D: 8b0d6004aa00         mov     ecx, dword ptr [0xaa0460]
+    0x53E353: 3bce                 cmp     ecx, esi
+    0x53E355: 740b                 je      0x53e362
+    0x53E357: e814abecff           call    0x408e70
+    0x53E35C: 89356004aa00         mov     dword ptr [0xaa0460], esi
+    0x53E362: 8b0d6404aa00         mov     ecx, dword ptr [0xaa0464]
+    0x53E368: 3bce                 cmp     ecx, esi
+    0x53E36A: 740b                 je      0x53e377
+  ARG PROVENANCE: {"dwMilliseconds": "0x1388", "hHandle": "edx"}
+  EAX touches after call: [{"addr": 5497659, "mnemonic": "mov", "op_str": "eax, dword ptr [0xaa03f8]", "access": "W"}, {"addr": 5497664, "mnemonic": "push", "op_str": "eax", "access": "R"}]
+  RETURN CONST tests: []
+  candidate entries: []
+  forward terminators: [{'addr': 5497783, 'mnemonic': 'ret'}, {'addr': 5497876, 'mnemonic': 'ret'}, {'addr': 5497935, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x6BBF1E API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x6BBEF4: 6a00                 push    0
+    0x6BBEF6: 6801001f00           push    0x1f0001
+    0x6BBEFB: ffd3                 call    ebx
+    0x6BBEFD: a3e8bcb000           mov     dword ptr [0xb0bce8], eax
+    0x6BBF02: 85c0                 test    eax, eax
+    0x6BBF04: 7443                 je      0x6bbf49
+    0x6BBF06: 68900e8400           push    0x840e90
+    0x6BBF0B: e8d0a9d4ff           call    0x4068e0
+    0x6BBF10: 83c404               add     esp, 4
+    0x6BBF13: 6830750000           push    0x7530
+    0x6BBF18: a1e8bcb000           mov     eax, dword ptr [0xb0bce8]
+    0x6BBF1D: 50                   push    eax
+  <== CALL 0x6BBF1E
+    0x6BBF24: 83f8ff               cmp     eax, -1
+    0x6BBF27: 7520                 jne     0x6bbf49
+    0x6BBF29: 686c0e8400           push    0x840e6c
+    0x6BBF2E: e8ada9d4ff           call    0x4068e0
+    0x6BBF33: 83c404               add     esp, 4
+    0x6BBF36: 8b0de8bcb000         mov     ecx, dword ptr [0xb0bce8]
+    0x6BBF3C: 51                   push    ecx
+    0x6BBF3D: ffd6                 call    esi
+    0x6BBF3F: c705e8bcb00000000000 mov     dword ptr [0xb0bce8], 0
+    0x6BBF49: a1e8bcb000           mov     eax, dword ptr [0xb0bce8]
+    0x6BBF4E: 85c0                 test    eax, eax
+    0x6BBF50: 755b                 jne     0x6bbfad
+  ARG PROVENANCE: {"dwMilliseconds": "0x7530", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 7061284, "mnemonic": "cmp", "op_str": "eax, -1", "access": "R"}, {"addr": 7061321, "mnemonic": "mov", "op_str": "eax, dword ptr [0xb0bce8]", "access": "W"}, {"addr": 7061326, "mnemonic": "test", "op_str": "eax, eax", "access": "R"}]
+  RETURN CONST tests: [{"addr": 7061284, "insn": "cmp eax, -1", "branch": {"addr": 7061287, "insn": "jne 0x6bbf49"}}]
+  candidate entries: ['0x6bbef4']
+    E8 xrefs to 0x6BBEF4: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 7062327, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B85E6 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B85C4: 7514                 jne     0x7b85da
+    0x7B85C6: 57                   push    edi
+    0x7B85C7: 8b3df0117e00         mov     edi, dword ptr [0x7e11f0]
+    0x7B85CD: 56                   push    esi
+    0x7B85CE: ffd7                 call    edi
+    0x7B85D0: a14081b700           mov     eax, dword ptr [0xb78140]
+    0x7B85D5: 3bc6                 cmp     eax, esi
+    0x7B85D7: 74f4                 je      0x7b85cd
+    0x7B85D9: 5f                   pop     edi
+    0x7B85DA: 8b155481b700         mov     edx, dword ptr [0xb78154]
+    0x7B85E0: 6888130000           push    0x1388
+    0x7B85E5: 52                   push    edx
+  <== CALL 0x7B85E6
+    0x7B85EC: a15481b700           mov     eax, dword ptr [0xb78154]
+    0x7B85F1: 50                   push    eax
+    0x7B85F2: ff15e0117e00         call    dword ptr [0x7e11e0]
+    0x7B85F8: 89356c81b700         mov     dword ptr [0xb7816c], esi
+    0x7B85FE: 5e                   pop     esi
+    0x7B85FF: 81c400040000         add     esp, 0x400
+    0x7B8605: c3                   ret     
+    0x7B8606: 90                   nop     
+    0x7B8607: 90                   nop     
+    0x7B8608: 90                   nop     
+    0x7B8609: 90                   nop     
+    0x7B860A: 90                   nop     
+  ARG PROVENANCE: {"dwMilliseconds": "0x1388", "hHandle": "edx"}
+  EAX touches after call: [{"addr": 8095212, "mnemonic": "mov", "op_str": "eax, dword ptr [0xb78154]", "access": "W"}, {"addr": 8095217, "mnemonic": "push", "op_str": "eax", "access": "R"}]
+  RETURN CONST tests: []
+  candidate entries: ['0x7b8575', '0x7b84f5']
+    E8 xrefs to 0x7B8575: count=0 verified=0 examples=[]
+    E8 xrefs to 0x7B84F5: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 8095237, 'mnemonic': 'ret'}, {'addr': 8095396, 'mnemonic': 'ret'}, {'addr': 8095405, 'mnemonic': 'ret'}]
+  --- SITE 0x7B86F3 (WaitForSingleObject): DECODE FAILED, no exact instruction at address ---
+
+--- SITE VA=0x7B885C API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B8823: 899680000000         mov     dword ptr [esi + 0x80], edx
+    0x7B8829: 8b152c81b700         mov     edx, dword ptr [0xb7812c]
+    0x7B882F: 895104               mov     dword ptr [ecx + 4], edx
+    0x7B8832: 8b153081b700         mov     edx, dword ptr [0xb78130]
+    0x7B8838: 895108               mov     dword ptr [ecx + 8], edx
+    0x7B883B: 8b153481b700         mov     edx, dword ptr [0xb78134]
+    0x7B8841: 898690000000         mov     dword ptr [esi + 0x90], eax
+    0x7B8847: 899e94000000         mov     dword ptr [esi + 0x94], ebx
+    0x7B884D: 89510c               mov     dword ptr [ecx + 0xc], edx
+    0x7B8850: c7062c7b7f00         mov     dword ptr [esi], 0x7f7b2c
+    0x7B8856: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B885B: 50                   push    eax
+  <== CALL 0x7B885C
+    0x7B8862: 3d02010000           cmp     eax, 0x102
+    0x7B8867: 7517                 jne     0x7b8880
+    0x7B8869: 68fd040000           push    0x4fd
+    0x7B886E: 681ce68400           push    0x84e61c
+    0x7B8873: 68dce58400           push    0x84e5dc
+    0x7B8878: e863e0c4ff           call    0x4068e0
+    0x7B887D: 83c40c               add     esp, 0xc
+    0x7B8880: 8bce                 mov     ecx, esi
+    0x7B8882: e8d9000000           call    0x7b8960
+    0x7B8887: 8b4634               mov     eax, dword ptr [esi + 0x34]
+    0x7B888A: 8b0f                 mov     ecx, dword ptr [edi]
+    0x7B888C: 99                   cdq     
+  ARG PROVENANCE: {"missing": "fewer than 2 pushes in 16 preceding instructions"}
+  EAX touches after call: [{"addr": 8095842, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8095879, "mnemonic": "mov", "op_str": "eax, dword ptr [esi + 0x34]", "access": "W"}, {"addr": 8095885, "mnemonic": "sub", "op_str": "eax, edx", "access": "R/W"}, {"addr": 8095890, "mnemonic": "sar", "op_str": "eax, 1", "access": "R/W"}, {"addr": 8095892, "mnemonic": "add", "op_str": "eax, ecx", "access": "R/W"}]
+  RETURN CONST tests: [{"addr": 8095842, "insn": "cmp eax, 0x102", "branch": {"addr": 8095847, "insn": "jne 0x7b8880"}}]
+  candidate entries: []
+  forward terminators: [{'addr': 8095941, 'mnemonic': 'ret'}, {'addr': 8096095, 'mnemonic': 'ret'}, {'addr': 8096234, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B88E5 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B88CB: 90                   nop     
+    0x7B88CC: 90                   nop     
+    0x7B88CD: 90                   nop     
+    0x7B88CE: 90                   nop     
+    0x7B88CF: 90                   nop     
+    0x7B88D0: 56                   push    esi
+    0x7B88D1: 8bf1                 mov     esi, ecx
+    0x7B88D3: 57                   push    edi
+    0x7B88D4: 6810270000           push    0x2710
+    0x7B88D9: c7062c7b7f00         mov     dword ptr [esi], 0x7f7b2c
+    0x7B88DF: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B88E4: 50                   push    eax
+  <== CALL 0x7B88E5
+    0x7B88EB: 3d02010000           cmp     eax, 0x102
+    0x7B88F0: 7517                 jne     0x7b8909
+    0x7B88F2: 68fd040000           push    0x4fd
+    0x7B88F7: 681ce68400           push    0x84e61c
+    0x7B88FC: 68dce58400           push    0x84e5dc
+    0x7B8901: e8dadfc4ff           call    0x4068e0
+    0x7B8906: 83c40c               add     esp, 0xc
+    0x7B8909: a16481b700           mov     eax, dword ptr [0xb78164]
+    0x7B890E: 33ff                 xor     edi, edi
+    0x7B8910: 3bc6                 cmp     eax, esi
+    0x7B8912: 7506                 jne     0x7b891a
+    0x7B8914: 893d6481b700         mov     dword ptr [0xb78164], edi
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8095979, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8096009, "mnemonic": "mov", "op_str": "eax, dword ptr [0xb78164]", "access": "W"}, {"addr": 8096016, "mnemonic": "cmp", "op_str": "eax, esi", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8095979, "insn": "cmp eax, 0x102", "branch": {"addr": 8095984, "insn": "jne 0x7b8909"}}]
+  candidate entries: []
+  forward terminators: [{'addr': 8096095, 'mnemonic': 'ret'}, {'addr': 8096234, 'mnemonic': 'ret'}, {'addr': 8096243, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B8EA3 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B8E86: 8bf1                 mov     esi, ecx
+    0x7B8E88: 57                   push    edi
+    0x7B8E89: 33ff                 xor     edi, edi
+    0x7B8E8B: 8b4604               mov     eax, dword ptr [esi + 4]
+    0x7B8E8E: 33db                 xor     ebx, ebx
+    0x7B8E90: 33ed                 xor     ebp, ebp
+    0x7B8E92: 33c9                 xor     ecx, ecx
+    0x7B8E94: 85c0                 test    eax, eax
+    0x7B8E96: 7473                 je      0x7b8f0b
+    0x7B8E98: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B8E9D: 6810270000           push    0x2710
+    0x7B8EA2: 50                   push    eax
+  <== CALL 0x7B8EA3
+    0x7B8EA9: 3d02010000           cmp     eax, 0x102
+    0x7B8EAE: 7517                 jne     0x7b8ec7
+    0x7B8EB0: 68fd040000           push    0x4fd
+    0x7B8EB5: 681ce68400           push    0x84e61c
+    0x7B8EBA: 68dce58400           push    0x84e5dc
+    0x7B8EBF: e81cdac4ff           call    0x4068e0
+    0x7B8EC4: 83c40c               add     esp, 0xc
+    0x7B8EC7: 8b4e08               mov     ecx, dword ptr [esi + 8]
+    0x7B8ECA: 8d542410             lea     edx, [esp + 0x10]
+    0x7B8ECE: 51                   push    ecx
+    0x7B8ECF: 8b4e04               mov     ecx, dword ptr [esi + 4]
+    0x7B8ED2: 52                   push    edx
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8097449, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8097449, "insn": "cmp eax, 0x102", "branch": {"addr": 8097454, "insn": "jne 0x7b8ec7"}}]
+  candidate entries: ['0x7b8e80']
+    E8 xrefs to 0x7B8E80: count=2 verified=2 examples=['0x7b8b87', '0x7b9fde']
+  forward terminators: [{'addr': 8097571, 'mnemonic': 'ret'}, {'addr': 8097841, 'mnemonic': 'ret'}, {'addr': 8097973, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B8F6B API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B8F51: 53                   push    ebx
+    0x7B8F52: 55                   push    ebp
+    0x7B8F53: 57                   push    edi
+    0x7B8F54: 33ff                 xor     edi, edi
+    0x7B8F56: 33db                 xor     ebx, ebx
+    0x7B8F58: 33ed                 xor     ebp, ebp
+    0x7B8F5A: 33c0                 xor     eax, eax
+    0x7B8F5C: 85c9                 test    ecx, ecx
+    0x7B8F5E: 7473                 je      0x7b8fd3
+    0x7B8F60: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B8F65: 6810270000           push    0x2710
+    0x7B8F6A: 50                   push    eax
+  <== CALL 0x7B8F6B
+    0x7B8F71: 3d02010000           cmp     eax, 0x102
+    0x7B8F76: 7517                 jne     0x7b8f8f
+    0x7B8F78: 68fd040000           push    0x4fd
+    0x7B8F7D: 681ce68400           push    0x84e61c
+    0x7B8F82: 68dce58400           push    0x84e5dc
+    0x7B8F87: e854d9c4ff           call    0x4068e0
+    0x7B8F8C: 83c40c               add     esp, 0xc
+    0x7B8F8F: 8b4e08               mov     ecx, dword ptr [esi + 8]
+    0x7B8F92: 8d542430             lea     edx, [esp + 0x30]
+    0x7B8F96: 51                   push    ecx
+    0x7B8F97: 8b4e04               mov     ecx, dword ptr [esi + 4]
+    0x7B8F9A: 52                   push    edx
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8097649, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8097649, "insn": "cmp eax, 0x102", "branch": {"addr": 8097654, "insn": "jne 0x7b8f8f"}}]
+  candidate entries: ['0x7b8f30']
+    E8 xrefs to 0x7B8F30: count=1 verified=1 examples=['0x7ba26e']
+  forward terminators: [{'addr': 8097841, 'mnemonic': 'ret'}, {'addr': 8097973, 'mnemonic': 'ret'}, {'addr': 8098477, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B918D API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B915F: 2b05b86f8800         sub     eax, dword ptr [0x886fb8]
+    0x7B9165: 8b5f58               mov     ebx, dword ptr [edi + 0x58]
+    0x7B9168: 89442434             mov     dword ptr [esp + 0x34], eax
+    0x7B916C: 8d775c               lea     esi, [edi + 0x5c]
+    0x7B916F: 85db                 test    ebx, ebx
+    0x7B9171: 0f8439010000         je      0x7b92b0
+    0x7B9177: 8b4744               mov     eax, dword ptr [edi + 0x44]
+    0x7B917A: 85c0                 test    eax, eax
+    0x7B917C: 0f842e010000         je      0x7b92b0
+    0x7B9182: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B9187: 6810270000           push    0x2710
+    0x7B918C: 50                   push    eax
+  <== CALL 0x7B918D
+    0x7B9193: 3d02010000           cmp     eax, 0x102
+    0x7B9198: 7517                 jne     0x7b91b1
+    0x7B919A: 68fd040000           push    0x4fd
+    0x7B919F: 681ce68400           push    0x84e61c
+    0x7B91A4: 68dce58400           push    0x84e5dc
+    0x7B91A9: e832d7c4ff           call    0x4068e0
+    0x7B91AE: 83c40c               add     esp, 0xc
+    0x7B91B1: 8d4f48               lea     ecx, [edi + 0x48]
+    0x7B91B4: 8bd6                 mov     edx, esi
+    0x7B91B6: 6a01                 push    1
+    0x7B91B8: 8b01                 mov     eax, dword ptr [ecx]
+    0x7B91BA: 8902                 mov     dword ptr [edx], eax
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8098195, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8098232, "mnemonic": "mov", "op_str": "eax, dword ptr [ecx]", "access": "W"}, {"addr": 8098234, "mnemonic": "mov", "op_str": "dword ptr [edx], eax", "access": "R"}, {"addr": 8098236, "mnemonic": "mov", "op_str": "eax, dword ptr [ecx + 4]", "access": "W"}, {"addr": 8098239, "mnemonic": "mov", "op_str": "dword ptr [edx + 4], eax", "access": "R"}, {"addr": 8098242, "mnemonic": "mov", "op_str": "eax, dword ptr [ecx + 8]", "access": "W"}, {"addr": 8098245, "mnemonic": "mov", "op_str": "dword ptr [edx + 8], eax", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8098195, "insn": "cmp eax, 0x102", "branch": {"addr": 8098200, "insn": "jne 0x7b91b1"}}]
+  candidate entries: ['0x7b90c0']
+    E8 xrefs to 0x7B90C0: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 8098477, 'mnemonic': 'ret'}, {'addr': 8098494, 'mnemonic': 'ret'}, {'addr': 8098789, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B9377 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B934E: 894c240c             mov     dword ptr [esp + 0xc], ecx
+    0x7B9352: 8b5604               mov     edx, dword ptr [esi + 4]
+    0x7B9355: 89542410             mov     dword ptr [esp + 0x10], edx
+    0x7B9359: 8b4608               mov     eax, dword ptr [esi + 8]
+    0x7B935C: 89442414             mov     dword ptr [esp + 0x14], eax
+    0x7B9360: 8b4e0c               mov     ecx, dword ptr [esi + 0xc]
+    0x7B9363: 894c2418             mov     dword ptr [esp + 0x18], ecx
+    0x7B9367: 85ff                 test    edi, edi
+    0x7B9369: 7474                 je      0x7b93df
+    0x7B936B: 8b156881b700         mov     edx, dword ptr [0xb78168]
+    0x7B9371: 6810270000           push    0x2710
+    0x7B9376: 52                   push    edx
+  <== CALL 0x7B9377
+    0x7B937D: 3d02010000           cmp     eax, 0x102
+    0x7B9382: 7517                 jne     0x7b939b
+    0x7B9384: 68fd040000           push    0x4fd
+    0x7B9389: 681ce68400           push    0x84e61c
+    0x7B938E: 68dce58400           push    0x84e5dc
+    0x7B9393: e848d5c4ff           call    0x4068e0
+    0x7B9398: 83c40c               add     esp, 0xc
+    0x7B939B: 8b442414             mov     eax, dword ptr [esp + 0x14]
+    0x7B939F: 8b4c2418             mov     ecx, dword ptr [esp + 0x18]
+    0x7B93A3: 8b5500               mov     edx, dword ptr [ebp]
+    0x7B93A6: 89442424             mov     dword ptr [esp + 0x24], eax
+    0x7B93AA: 6a01                 push    1
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "edx"}
+  EAX touches after call: [{"addr": 8098685, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8098715, "mnemonic": "mov", "op_str": "eax, dword ptr [esp + 0x14]", "access": "W"}, {"addr": 8098726, "mnemonic": "mov", "op_str": "dword ptr [esp + 0x24], eax", "access": "R"}, {"addr": 8098732, "mnemonic": "lea", "op_str": "eax, [esp + 0x20]", "access": "W"}, {"addr": 8098742, "mnemonic": "push", "op_str": "eax", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8098685, "insn": "cmp eax, 0x102", "branch": {"addr": 8098690, "insn": "jne 0x7b939b"}}]
+  candidate entries: ['0x7b92d0']
+    E8 xrefs to 0x7B92D0: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 8098789, 'mnemonic': 'ret'}, {'addr': 8099115, 'mnemonic': 'ret'}, {'addr': 8099456, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B9541 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B9526: 5d                   pop     ebp
+    0x7B9527: 5b                   pop     ebx
+    0x7B9528: 83c448               add     esp, 0x48
+    0x7B952B: c20c00               ret     0xc
+    0x7B952E: 90                   nop     
+    0x7B952F: 90                   nop     
+    0x7B9530: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B9535: 83ec30               sub     esp, 0x30
+    0x7B9538: 56                   push    esi
+    0x7B9539: 6810270000           push    0x2710
+    0x7B953E: 8bf1                 mov     esi, ecx
+    0x7B9540: 50                   push    eax
+  <== CALL 0x7B9541
+    0x7B9547: 3d02010000           cmp     eax, 0x102
+    0x7B954C: 7517                 jne     0x7b9565
+    0x7B954E: 68fd040000           push    0x4fd
+    0x7B9553: 681ce68400           push    0x84e61c
+    0x7B9558: 68dce58400           push    0x84e5dc
+    0x7B955D: e87ed3c4ff           call    0x4068e0
+    0x7B9562: 83c40c               add     esp, 0xc
+    0x7B9565: 8bce                 mov     ecx, esi
+    0x7B9567: e8f4f6ffff           call    0x7b8c60
+    0x7B956C: 84c0                 test    al, al
+    0x7B956E: 0f84ec000000         je      0x7b9660
+    0x7B9574: 8b4624               mov     eax, dword ptr [esi + 0x24]
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8099143, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8099180, "mnemonic": "test", "op_str": "al, al", "access": "R"}, {"addr": 8099188, "mnemonic": "mov", "op_str": "eax, dword ptr [esi + 0x24]", "access": "W"}, {"addr": 8099191, "mnemonic": "test", "op_str": "eax, eax", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8099143, "insn": "cmp eax, 0x102", "branch": {"addr": 8099148, "insn": "jne 0x7b9565"}}]
+  candidate entries: ['0x7b9535']
+    E8 xrefs to 0x7B9535: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 8099456, 'mnemonic': 'ret'}, {'addr': 8099649, 'mnemonic': 'ret'}, {'addr': 8100128, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B959D API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B9582: 53                   push    ebx
+    0x7B9583: 55                   push    ebp
+    0x7B9584: 57                   push    edi
+    0x7B9585: 33ff                 xor     edi, edi
+    0x7B9587: 33db                 xor     ebx, ebx
+    0x7B9589: 33ed                 xor     ebp, ebp
+    0x7B958B: 33c0                 xor     eax, eax
+    0x7B958D: 85c9                 test    ecx, ecx
+    0x7B958F: 7475                 je      0x7b9606
+    0x7B9591: 8b0d6881b700         mov     ecx, dword ptr [0xb78168]
+    0x7B9597: 6810270000           push    0x2710
+    0x7B959C: 51                   push    ecx
+  <== CALL 0x7B959D
+    0x7B95A3: 3d02010000           cmp     eax, 0x102
+    0x7B95A8: 7517                 jne     0x7b95c1
+    0x7B95AA: 68fd040000           push    0x4fd
+    0x7B95AF: 681ce68400           push    0x84e61c
+    0x7B95B4: 68dce58400           push    0x84e5dc
+    0x7B95B9: e822d3c4ff           call    0x4068e0
+    0x7B95BE: 83c40c               add     esp, 0xc
+    0x7B95C1: 8b5608               mov     edx, dword ptr [esi + 8]
+    0x7B95C4: 8b4e04               mov     ecx, dword ptr [esi + 4]
+    0x7B95C7: 8d442430             lea     eax, [esp + 0x30]
+    0x7B95CB: 52                   push    edx
+    0x7B95CC: 50                   push    eax
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "ecx"}
+  EAX touches after call: [{"addr": 8099235, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8099271, "mnemonic": "lea", "op_str": "eax, [esp + 0x30]", "access": "W"}, {"addr": 8099276, "mnemonic": "push", "op_str": "eax", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8099235, "insn": "cmp eax, 0x102", "branch": {"addr": 8099240, "insn": "jne 0x7b95c1"}}]
+  candidate entries: ['0x7b9535']
+    E8 xrefs to 0x7B9535: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 8099456, 'mnemonic': 'ret'}, {'addr': 8099649, 'mnemonic': 'ret'}, {'addr': 8100128, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7B96A2 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7B968B: 90                   nop     
+    0x7B968C: 90                   nop     
+    0x7B968D: 90                   nop     
+    0x7B968E: 90                   nop     
+    0x7B968F: 90                   nop     
+    0x7B9690: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7B9695: 83ec20               sub     esp, 0x20
+    0x7B9698: 55                   push    ebp
+    0x7B9699: 56                   push    esi
+    0x7B969A: 6810270000           push    0x2710
+    0x7B969F: 8bf1                 mov     esi, ecx
+    0x7B96A1: 50                   push    eax
+  <== CALL 0x7B96A2
+    0x7B96A8: 3d02010000           cmp     eax, 0x102
+    0x7B96AD: 7517                 jne     0x7b96c6
+    0x7B96AF: 68fd040000           push    0x4fd
+    0x7B96B4: 681ce68400           push    0x84e61c
+    0x7B96B9: 68dce58400           push    0x84e5dc
+    0x7B96BE: e81dd2c4ff           call    0x4068e0
+    0x7B96C3: 83c40c               add     esp, 0xc
+    0x7B96C6: 8b4650               mov     eax, dword ptr [esi + 0x50]
+    0x7B96C9: 85c0                 test    eax, eax
+    0x7B96CB: 7e62                 jle     0x7b972f
+    0x7B96CD: 8b4654               mov     eax, dword ptr [esi + 0x54]
+    0x7B96D0: 85c0                 test    eax, eax
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8099496, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8099526, "mnemonic": "mov", "op_str": "eax, dword ptr [esi + 0x50]", "access": "W"}, {"addr": 8099529, "mnemonic": "test", "op_str": "eax, eax", "access": "R"}, {"addr": 8099533, "mnemonic": "mov", "op_str": "eax, dword ptr [esi + 0x54]", "access": "W"}, {"addr": 8099536, "mnemonic": "test", "op_str": "eax, eax", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8099496, "insn": "cmp eax, 0x102", "branch": {"addr": 8099501, "insn": "jne 0x7b96c6"}}]
+  candidate entries: ['0x7b9695']
+    E8 xrefs to 0x7B9695: count=0 verified=0 examples=[]
+  forward terminators: [{'addr': 8099649, 'mnemonic': 'ret'}, {'addr': 8100128, 'mnemonic': 'ret'}, {'addr': 8100436, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7BA0AC API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7BA08D: 90                   nop     
+    0x7BA08E: 90                   nop     
+    0x7BA08F: 90                   nop     
+    0x7BA090: 83ec10               sub     esp, 0x10
+    0x7BA093: 56                   push    esi
+    0x7BA094: 8bf1                 mov     esi, ecx
+    0x7BA096: 8b4624               mov     eax, dword ptr [esi + 0x24]
+    0x7BA099: 85c0                 test    eax, eax
+    0x7BA09B: 0f8411020000         je      0x7ba2b2
+    0x7BA0A1: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7BA0A6: 6810270000           push    0x2710
+    0x7BA0AB: 50                   push    eax
+  <== CALL 0x7BA0AC
+    0x7BA0B2: 3d02010000           cmp     eax, 0x102
+    0x7BA0B7: 7517                 jne     0x7ba0d0
+    0x7BA0B9: 68fd040000           push    0x4fd
+    0x7BA0BE: 681ce68400           push    0x84e61c
+    0x7BA0C3: 68dce58400           push    0x84e5dc
+    0x7BA0C8: e813c8c4ff           call    0x4068e0
+    0x7BA0CD: 83c40c               add     esp, 0xc
+    0x7BA0D0: e84b46d8ff           call    0x53e720
+    0x7BA0D5: 85c0                 test    eax, eax
+    0x7BA0D7: 7410                 je      0x7ba0e9
+    0x7BA0D9: 8b4e1c               mov     ecx, dword ptr [esi + 0x1c]
+    0x7BA0DC: 8b5620               mov     edx, dword ptr [esi + 0x20]
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8102066, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8102101, "mnemonic": "test", "op_str": "eax, eax", "access": "R"}, {"addr": 8102121, "mnemonic": "lea", "op_str": "eax, [esp + 0xc]", "access": "W"}]
+  RETURN CONST tests: [{"addr": 8102066, "insn": "cmp eax, 0x102", "branch": {"addr": 8102071, "insn": "jne 0x7ba0d0"}}]
+  candidate entries: ['0x7ba090']
+    E8 xrefs to 0x7BA090: count=1 verified=1 examples=['0x7b8673']
+  forward terminators: [{'addr': 8102246, 'mnemonic': 'ret'}, {'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7BA17F API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7BA161: 5f                   pop     edi
+    0x7BA162: 5e                   pop     esi
+    0x7BA163: 83c410               add     esp, 0x10
+    0x7BA166: c3                   ret     
+    0x7BA167: 8b0d6881b700         mov     ecx, dword ptr [0xb78168]
+    0x7BA16D: 8b7c2408             mov     edi, dword ptr [esp + 8]
+    0x7BA171: 53                   push    ebx
+    0x7BA172: 55                   push    ebp
+    0x7BA173: 8b6c2414             mov     ebp, dword ptr [esp + 0x14]
+    0x7BA177: 6810270000           push    0x2710
+    0x7BA17C: 51                   push    ecx
+    0x7BA17D: 8ad8                 mov     bl, al
+  <== CALL 0x7BA17F
+    0x7BA185: 3d02010000           cmp     eax, 0x102
+    0x7BA18A: 7517                 jne     0x7ba1a3
+    0x7BA18C: 68fd040000           push    0x4fd
+    0x7BA191: 681ce68400           push    0x84e61c
+    0x7BA196: 68dce58400           push    0x84e5dc
+    0x7BA19B: e840c7c4ff           call    0x4068e0
+    0x7BA1A0: 83c40c               add     esp, 0xc
+    0x7BA1A3: 3b6e14               cmp     ebp, dword ptr [esi + 0x14]
+    0x7BA1A6: 750d                 jne     0x7ba1b5
+    0x7BA1A8: 3b7e18               cmp     edi, dword ptr [esi + 0x18]
+    0x7BA1AB: 7508                 jne     0x7ba1b5
+    0x7BA1AD: 84db                 test    bl, bl
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "ecx"}
+  EAX touches after call: [{"addr": 8102277, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8102277, "insn": "cmp eax, 0x102", "branch": {"addr": 8102282, "insn": "jne 0x7ba1a3"}}]
+  candidate entries: []
+  forward terminators: [{'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7BA1E0 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7BA1BE: 7458                 je      0x7ba218
+    0x7BA1C0: 8b06                 mov     eax, dword ptr [esi]
+    0x7BA1C2: 8bce                 mov     ecx, esi
+    0x7BA1C4: ff5008               call    dword ptr [eax + 8]
+    0x7BA1C7: 84c0                 test    al, al
+    0x7BA1C9: 754d                 jne     0x7ba218
+    0x7BA1CB: a080eda800           mov     al, byte ptr [0xa8ed80]
+    0x7BA1D0: 84c0                 test    al, al
+    0x7BA1D2: 7444                 je      0x7ba218
+    0x7BA1D4: 8b0d6881b700         mov     ecx, dword ptr [0xb78168]
+    0x7BA1DA: 6810270000           push    0x2710
+    0x7BA1DF: 51                   push    ecx
+  <== CALL 0x7BA1E0
+    0x7BA1E6: 3d02010000           cmp     eax, 0x102
+    0x7BA1EB: 7517                 jne     0x7ba204
+    0x7BA1ED: 68fd040000           push    0x4fd
+    0x7BA1F2: 681ce68400           push    0x84e61c
+    0x7BA1F7: 68dce58400           push    0x84e5dc
+    0x7BA1FC: e8dfc6c4ff           call    0x4068e0
+    0x7BA201: 83c40c               add     esp, 0xc
+    0x7BA204: 8bce                 mov     ecx, esi
+    0x7BA206: e835eeffff           call    0x7b9040
+    0x7BA20B: 8b156881b700         mov     edx, dword ptr [0xb78168]
+    0x7BA211: 52                   push    edx
+    0x7BA212: ff1598117e00         call    dword ptr [0x7e1198]
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "ecx"}
+  EAX touches after call: [{"addr": 8102374, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8102424, "mnemonic": "mov", "op_str": "eax, dword ptr [esi]", "access": "W"}]
+  RETURN CONST tests: [{"addr": 8102374, "insn": "cmp eax, 0x102", "branch": {"addr": 8102379, "insn": "jne 0x7ba204"}}]
+  candidate entries: []
+  forward terminators: [{'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7BA248 API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7BA227: 7466                 je      0x7ba28f
+    0x7BA229: 8b16                 mov     edx, dword ptr [esi]
+    0x7BA22B: 8bce                 mov     ecx, esi
+    0x7BA22D: ff5208               call    dword ptr [edx + 8]
+    0x7BA230: 84c0                 test    al, al
+    0x7BA232: 755b                 jne     0x7ba28f
+    0x7BA234: a080eda800           mov     al, byte ptr [0xa8ed80]
+    0x7BA239: 84c0                 test    al, al
+    0x7BA23B: 7452                 je      0x7ba28f
+    0x7BA23D: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7BA242: 6810270000           push    0x2710
+    0x7BA247: 50                   push    eax
+  <== CALL 0x7BA248
+    0x7BA24E: 3d02010000           cmp     eax, 0x102
+    0x7BA253: 7517                 jne     0x7ba26c
+    0x7BA255: 68fd040000           push    0x4fd
+    0x7BA25A: 681ce68400           push    0x84e61c
+    0x7BA25F: 68dce58400           push    0x84e5dc
+    0x7BA264: e877c6c4ff           call    0x4068e0
+    0x7BA269: 83c40c               add     esp, 0xc
+    0x7BA26C: 8bce                 mov     ecx, esi
+    0x7BA26E: e8bdecffff           call    0x7b8f30
+    0x7BA273: 8b4e24               mov     ecx, dword ptr [esi + 0x24]
+    0x7BA276: 6a00                 push    0
+    0x7BA278: 6a00                 push    0
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8102478, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}]
+  RETURN CONST tests: [{"addr": 8102478, "insn": "cmp eax, 0x102", "branch": {"addr": 8102483, "insn": "jne 0x7ba26c"}}]
+  candidate entries: []
+  forward terminators: [{'addr': 8102582, 'mnemonic': 'ret'}, {'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}]
+
+--- SITE VA=0x7BA2CB API=WaitForSingleObject ---
+  bytes=ff15dc117e00 decoded=call dword ptr [0x7e11dc]
+    0x7BA2B7: 90                   nop     
+    0x7BA2B8: 90                   nop     
+    0x7BA2B9: 90                   nop     
+    0x7BA2BA: 90                   nop     
+    0x7BA2BB: 90                   nop     
+    0x7BA2BC: 90                   nop     
+    0x7BA2BD: 90                   nop     
+    0x7BA2BE: 90                   nop     
+    0x7BA2BF: 90                   nop     
+    0x7BA2C0: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7BA2C5: 6810270000           push    0x2710
+    0x7BA2CA: 50                   push    eax
+  <== CALL 0x7BA2CB
+    0x7BA2D1: 3d02010000           cmp     eax, 0x102
+    0x7BA2D6: 7517                 jne     0x7ba2ef
+    0x7BA2D8: 68fd040000           push    0x4fd
+    0x7BA2DD: 681ce68400           push    0x84e61c
+    0x7BA2E2: 68dce58400           push    0x84e5dc
+    0x7BA2E7: e8f4c5c4ff           call    0x4068e0
+    0x7BA2EC: 83c40c               add     esp, 0xc
+    0x7BA2EF: c3                   ret     
+    0x7BA2F0: a16881b700           mov     eax, dword ptr [0xb78168]
+    0x7BA2F5: 50                   push    eax
+    0x7BA2F6: ff1598117e00         call    dword ptr [0x7e1198]
+    0x7BA2FC: c3                   ret     
+  ARG PROVENANCE: {"dwMilliseconds": "0x2710", "hHandle": "eax"}
+  EAX touches after call: [{"addr": 8102609, "mnemonic": "cmp", "op_str": "eax, 0x102", "access": "R"}, {"addr": 8102640, "mnemonic": "mov", "op_str": "eax, dword ptr [0xb78168]", "access": "W"}, {"addr": 8102645, "mnemonic": "push", "op_str": "eax", "access": "R"}, {"addr": 8102656, "mnemonic": "mov", "op_str": "al, byte ptr [esp + 4]", "access": "W"}]
+  RETURN CONST tests: [{"addr": 8102609, "insn": "cmp eax, 0x102", "branch": {"addr": 8102614, "insn": "jne 0x7ba2ef"}}]
+  candidate entries: []
+  forward terminators: [{'addr': 8102639, 'mnemonic': 'ret'}, {'addr': 8102652, 'mnemonic': 'ret'}, {'addr': 8102685, 'mnemonic': 'ret'}]
+
+  TAILCALL SITE 0x7C83B0 (WaitForSingleObject): owner=jmp dword ptr [0x7e11dc]
+
+  TAILCALL SITE 0x7D5719 (GetCurrentProcessId): owner=jmp dword ptr [0x7e12e8]
+
+  TAILCALL SITE 0x7DCF22 (GetCurrentProcessId): owner=jmp dword ptr [0x7e12e8]
+
+  R478 control WaitForMultipleObjects sites=['0x664639', '0x787e21', '0x787f23'] return_const_tests=[["0x664639", [{"addr": 6702655, "insn": "cmp eax, 0x102", "branch": {"addr": 6702660, "insn": "jne 0x6646a2"}}]], ["0x787e21", [{"addr": 7896617, "insn": "cmp ebx, 0x102", "branch": {"addr": 7896623, "insn": "jne 0x787f37"}}]], ["0x787f23", [{"addr": 7896875, "insn": "cmp ebx, 0x102", "branch": {"addr": 7896881, "insn": "je 0x787e35"}}]]]
+
+  R478 control GetCurrentThreadId sites=['0x411b3b', '0x4c90d0', '0x6bb9d2', '0x7d13c5', '0x7d1450'] return_const_tests=[["0x411b3b", []], ["0x4c90d0", []], ["0x6bb9d2", []], ["0x7d13c5", [{"addr": 8197092, "insn": "cmp eax, -1", "branch": {"addr": 8197095, "insn": "je 0x7d13f7"}}]], ["0x7d1450", []]]
+
+=== [5] grouping / R478 cross-comparison (distance + boundary evidence) ===
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x40A05B (WaitForSingleObject) dist=0x2893 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x53E335 (WaitForSingleObject) dist=0x136B6D same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x6BBF1E (WaitForSingleObject) dist=0x2B4756 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B85E6 (WaitForSingleObject) dist=0x3B0E1E same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B86F3 (WaitForSingleObject) dist=0x3B0F2B same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B885C (WaitForSingleObject) dist=0x3B1094 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0x3B111D same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x3B16DB same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x3B17A3 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x3B19C5 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0x3B1BAF same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x3B1D79 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x3B1DD5 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x3B1EDA same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x3B28E4 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x3B29B7 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x3B2A18 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x3B2A80 same_func=False NO reachable shared entry
+  NEW-NEW 0x4077C8 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x3B2B03 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x53E335 (WaitForSingleObject) dist=0x1342DA same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x6BBF1E (WaitForSingleObject) dist=0x2B1EC3 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B85E6 (WaitForSingleObject) dist=0x3AE58B same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B86F3 (WaitForSingleObject) dist=0x3AE698 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B885C (WaitForSingleObject) dist=0x3AE801 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0x3AE88A same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x3AEE48 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x3AEF10 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x3AF132 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0x3AF31C same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x3AF4E6 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x3AF542 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x3AF647 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x3B0051 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x3B0124 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x3B0185 same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x3B01ED same_func=False NO reachable shared entry
+  NEW-NEW 0x40A05B (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x3B0270 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x6BBF1E (WaitForSingleObject) dist=0x17DBE9 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B85E6 (WaitForSingleObject) dist=0x27A2B1 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B86F3 (WaitForSingleObject) dist=0x27A3BE same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B885C (WaitForSingleObject) dist=0x27A527 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0x27A5B0 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x27AB6E same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x27AC36 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x27AE58 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0x27B042 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x27B20C same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x27B268 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x27B36D same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x27BD77 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x27BE4A same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x27BEAB same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x27BF13 same_func=False NO reachable shared entry
+  NEW-NEW 0x53E335 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x27BF96 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B85E6 (WaitForSingleObject) dist=0xFC6C8 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B86F3 (WaitForSingleObject) dist=0xFC7D5 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B885C (WaitForSingleObject) dist=0xFC93E same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0xFC9C7 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0xFCF85 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0xFD04D same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0xFD26F same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0xFD459 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0xFD623 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0xFD67F same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0xFD784 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0xFE18E same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xFE261 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0xFE2C2 same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0xFE32A same_func=False NO reachable shared entry
+  NEW-NEW 0x6BBF1E (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0xFE3AD same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B86F3 (WaitForSingleObject) dist=0x10D same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B885C (WaitForSingleObject) dist=0x276 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0x2FF same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x8BD same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x985 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0xBA7 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0xD91 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0xF5B same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0xFB7 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x10BC same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x1AC6 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x1B99 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x1BFA same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x1C62 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B85E6 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x1CE5 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B885C (WaitForSingleObject) dist=0x169 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0x1F2 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x7B0 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x878 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0xA9A same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0xC84 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0xE4E same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0xEAA same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0xFAF same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x19B9 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x1A8C same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x1AED same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x1B55 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B86F3 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x1BD8 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B88E5 (WaitForSingleObject) dist=0x89 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x647 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x70F same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x931 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0xB1B same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0xCE5 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0xD41 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0xE46 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x1850 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x1923 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x1984 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x19EC same_func=False NO reachable shared entry
+  NEW-NEW 0x7B885C (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x1A6F same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B8EA3 (WaitForSingleObject) dist=0x5BE same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0x686 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x8A8 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0xA92 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0xC5C same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0xCB8 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0xDBD same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x17C7 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x189A same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x18FB same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x1963 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B88E5 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x19E6 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7B8F6B (WaitForSingleObject) dist=0xC8 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x2EA same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0x4D4 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x69E same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x6FA same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x7FF same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x1209 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x12DC same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x133D same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x13A5 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8EA3 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x1428 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7B918D (WaitForSingleObject) dist=0x222 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0x40C same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x5D6 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x632 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x737 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0x1141 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0x1214 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x1275 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x12DD same_func=False NO reachable shared entry
+  NEW-NEW 0x7B8F6B (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x1360 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7B9377 (WaitForSingleObject) dist=0x1EA same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x3B4 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x410 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x515 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0xF1F same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xFF2 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x1053 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x10BB same_func=False NO reachable shared entry
+  NEW-NEW 0x7B918D (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x113E same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7B9541 (WaitForSingleObject) dist=0x1CA same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x226 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x32B same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0xD35 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xE08 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0xE69 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0xED1 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9377 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0xF54 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7B959D (WaitForSingleObject) dist=0x5C same_func=True new-site A entry 0x7B9535 linearly reaches B (33 insns)
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x161 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0xB6B same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xC3E same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0xC9F same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0xD07 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B9541 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0xD8A same_func=False NO reachable shared entry
+  NEW-NEW 0x7B959D (WaitForSingleObject) <-> 0x7B96A2 (WaitForSingleObject) dist=0x105 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B959D (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0xB0F same_func=False NO reachable shared entry
+  NEW-NEW 0x7B959D (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xBE2 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B959D (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0xC43 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B959D (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0xCAB same_func=False NO reachable shared entry
+  NEW-NEW 0x7B959D (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0xD2E same_func=False NO reachable shared entry
+  NEW-NEW 0x7B96A2 (WaitForSingleObject) <-> 0x7BA0AC (WaitForSingleObject) dist=0xA0A same_func=False NO reachable shared entry
+  NEW-NEW 0x7B96A2 (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xADD same_func=False NO reachable shared entry
+  NEW-NEW 0x7B96A2 (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0xB3E same_func=False NO reachable shared entry
+  NEW-NEW 0x7B96A2 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0xBA6 same_func=False NO reachable shared entry
+  NEW-NEW 0x7B96A2 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0xC29 same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA0AC (WaitForSingleObject) <-> 0x7BA17F (WaitForSingleObject) dist=0xD3 same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA0AC (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x134 same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA0AC (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x19C same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA0AC (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x21F same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA17F (WaitForSingleObject) <-> 0x7BA1E0 (WaitForSingleObject) dist=0x61 same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA17F (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0xC9 same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA17F (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x14C same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA1E0 (WaitForSingleObject) <-> 0x7BA248 (WaitForSingleObject) dist=0x68 same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA1E0 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0xEB same_func=False NO reachable shared entry
+  NEW-NEW 0x7BA248 (WaitForSingleObject) <-> 0x7BA2CB (WaitForSingleObject) dist=0x83 same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x25CE71 same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x380659 same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x38075B same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0xA373 same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0xC1908 same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x2B420A same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x3C9BFD same_func=False NO reachable shared entry
+  CROSS 0x4077C8 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x3C9C88 same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x25A5DE same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x37DDC6 same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x37DEC8 same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x7AE0 same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0xBF075 same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x2B1977 same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x3C736A same_func=False NO reachable shared entry
+  CROSS 0x40A05B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x3C73F5 same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x126304 same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x249AEC same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x249BEE same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x12C7FA same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x75265 same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x17D69D same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x293090 same_func=False NO reachable shared entry
+  CROSS 0x53E335 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x29311B same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x578E5 same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0xCBF03 same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0xCC005 same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x2AA3E3 same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x1F2E4E same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x54C same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x1154A7 same_func=False NO reachable shared entry
+  CROSS 0x6BBF1E (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x115532 same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x153FAD same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x307C5 same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x306C3 same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A6AAB same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2EF516 same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFCC14 same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x18DDF same_func=False NO reachable shared entry
+  CROSS 0x7B85E6 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x18E6A same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x1540BA same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x308D2 same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x307D0 same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A6BB8 same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2EF623 same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFCD21 same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x18CD2 same_func=False NO reachable shared entry
+  CROSS 0x7B86F3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x18D5D same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x154223 same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x30A3B same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x30939 same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A6D21 same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2EF78C same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFCE8A same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x18B69 same_func=False NO reachable shared entry
+  CROSS 0x7B885C (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x18BF4 same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x1542AC same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x30AC4 same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x309C2 same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A6DAA same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2EF815 same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFCF13 same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x18AE0 same_func=False NO reachable shared entry
+  CROSS 0x7B88E5 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x18B6B same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x15486A same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x31082 same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x30F80 same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A7368 same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2EFDD3 same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFD4D1 same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x18522 same_func=False NO reachable shared entry
+  CROSS 0x7B8EA3 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x185AD same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x154932 same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x3114A same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x31048 same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A7430 same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2EFE9B same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFD599 same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x1845A same_func=False NO reachable shared entry
+  CROSS 0x7B8F6B (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x184E5 same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x154B54 same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x3136C same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x3126A same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A7652 same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F00BD same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFD7BB same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x18238 same_func=False NO reachable shared entry
+  CROSS 0x7B918D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x182C3 same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x154D3E same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x31556 same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x31454 same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A783C same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F02A7 same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFD9A5 same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x1804E same_func=False NO reachable shared entry
+  CROSS 0x7B9377 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x180D9 same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x154F08 same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x31720 same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x3161E same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A7A06 same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F0471 same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFDB6F same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x17E84 same_func=False NO reachable shared entry
+  CROSS 0x7B9541 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x17F0F same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x154F64 same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x3177C same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x3167A same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A7A62 same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F04CD same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFDBCB same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x17E28 same_func=False NO reachable shared entry
+  CROSS 0x7B959D (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x17EB3 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x155069 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x31881 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x3177F same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A7B67 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F05D2 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFDCD0 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x17D23 same_func=False NO reachable shared entry
+  CROSS 0x7B96A2 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x17DAE same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x155A73 same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x3228B same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x32189 same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A8571 same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F0FDC same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFE6DA same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x17319 same_func=False NO reachable shared entry
+  CROSS 0x7BA0AC (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x173A4 same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x155B46 same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x3235E same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x3225C same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A8644 same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F10AF same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFE7AD same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x17246 same_func=False NO reachable shared entry
+  CROSS 0x7BA17F (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x172D1 same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x155BA7 same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x323BF same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x322BD same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A86A5 same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F1110 same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFE80E same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x171E5 same_func=False NO reachable shared entry
+  CROSS 0x7BA1E0 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x17270 same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x155C0F same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x32427 same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x32325 same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A870D same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F1178 same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFE876 same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x1717D same_func=False NO reachable shared entry
+  CROSS 0x7BA248 (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x17208 same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x664639 dist=0x155C92 same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x324AA same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x323A8 same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3A8790 same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2F11FB same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0xFE8F9 same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x170FA same_func=False NO reachable shared entry
+  CROSS 0x7BA2CB (WaitForSingleObject) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x17185 same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x664639 dist=0x163D77 same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x4058F same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x4048D same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3B6875 same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x2FF2E0 same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x10C9DE same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x9015 same_func=False NO reachable shared entry
+  CROSS 0x7C83B0 (WaitForSingleObject:ff25-tailcall) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x90A0 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x664639 dist=0x1710E0 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x4D8F8 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x4D7F6 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3C3BDE same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x30C649 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x119D47 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0x4354 same_func=False NO reachable shared entry
+  CROSS 0x7D5719 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x7D1450 dist=0x42C9 same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x664639 dist=0x1788E9 same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x787E21 dist=0x55101 same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 WaitForMultipleObjects 0x787F23 dist=0x54FFF same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x411B3B dist=0x3CB3E7 same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x4C90D0 dist=0x313E52 same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x6BB9D2 dist=0x121550 same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x7D13C5 dist=0xBB5D same_func=False NO reachable shared entry
+  CROSS 0x7DCF22 (GetCurrentProcessId:ff25-tailcall) <-> R478 GetCurrentThreadId 0x7D1450 dist=0xBAD2 same_func=False NO reachable shared entry
+  NOTE: byte distance alone is not treated as evidence; same_func requires a verified candidate entry whose linear disasm reaches both sites without ret/int3/hlt.
+
+=== [6] hypothesis verdict ===
+  WaitForSingleObject -> H2 : 20 real ff15 IAT call sites, confirmed by raw bytes and chunked disasm_lite ; sites=['0x4077c8', '0x40a05b', '0x53e335', '0x6bbf1e', '0x7b85e6', '0x7b86f3', '0x7b885c', '0x7b88e5', '0x7b8ea3', '0x7b8f6b', '0x7b918d', '0x7b9377', '0x7b9541', '0x7b959d', '0x7b96a2', '0x7ba0ac', '0x7ba17f', '0x7ba1e0', '0x7ba248', '0x7ba2cb']
+  GetCurrentProcessId ff25 tail-call thunks E8 inbound: {"0x7d5719": [1, 1, ["0x7cd5fa"]], "0x7dcf22": [0, 0, []]}
+  GetCurrentProcessId -> H2 : ZERO ff15 IAT call sites, but 2 verified ff25 jmp dword ptr[IAT] tail-call thunks at 0x7D5719,0x7DCF22 (E8 inbound {"0x7d5719": 1, "0x7dcf22": 0}) are real IAT invocations; multiple real call entries -> H2 ; sites=[]
+  H2=multiple real call sites; H3=import-only/no bare anchor; H4=insufficient evidence (single/ambiguous site).
+
+=== SELF-TEST ===
+  SELFTEST sha256 computed                                      PASS 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476
+  SELFTEST single KERNEL32 descriptor                           PASS 
+  SELFTEST WaitForSingleObject import idx                       PASS expected=67 actual=67
+  SELFTEST WaitForSingleObject hint                             PASS expected=0x2CE actual=0x2ce
+  SELFTEST WaitForSingleObject IAT VA                           PASS expected=0x7E11DC actual=0x7e11dc
+  SELFTEST WaitForSingleObject IAT formula                      PASS 
+  SELFTEST WaitForSingleObject lite == raw anchor set           PASS lite=20 raw=20
+  SELFTEST GetCurrentProcessId import idx                       PASS expected=134 actual=134
+  SELFTEST GetCurrentProcessId hint                             PASS expected=0xF8 actual=0xf8
+  SELFTEST GetCurrentProcessId IAT VA                           PASS expected=0x7E12E8 actual=0x7e12e8
+  SELFTEST GetCurrentProcessId IAT formula                      PASS 
+  SELFTEST GetCurrentProcessId lite == raw anchor set           PASS lite=0 raw=0
+  SELFTEST negative control WaitForSingleObject offby+1         PASS count=0
+  SELFTEST negative control WaitForSingleObject offby+2         PASS count=0
+  SELFTEST negative control WaitForSingleObject lastbyte01      PASS count=0
+  SELFTEST negative control deadbeef                            PASS count=0
+  SELFTEST negative control GetCurrentProcessId offby+1         PASS count=0
+  SELFTEST negative control GetCurrentProcessId offby+2         PASS count=0
+  SELFTEST negative control GetCurrentProcessId lastbyte01      PASS count=0
+  SELFTEST positive control HeapFree                            PASS count=4
+  SELFTEST positive control GetCurrentThreadId                  PASS count=5
+  SELFTEST positive control WaitForMultipleObjects              PASS count=3
+  SELFTEST R478 WaitForMultipleObjects reproduced               PASS ['0x664639', '0x787e21', '0x787f23']
+  SELFTEST R478 GetCurrentThreadId reproduced                   PASS ['0x411b3b', '0x4c90d0', '0x6bb9d2', '0x7d13c5', '0x7d1450']
+  SELFTEST every decoded site call opcode ff15                  PASS 
+  SELFTEST no full-.text detail disasm                          PASS detail=True only on 28 windows of 320 bytes each
+ALL_SELFTESTS=PASS

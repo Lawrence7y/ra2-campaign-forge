@@ -1,0 +1,12 @@
+# R484 Card B · independent table-shape scan and vtable boundary falsification (80 rounds)
+Goal: Independently test the R483 claim that VA 0x7e8b38 (25 entries) and 0x7e8b1c (6 entries) are function-pointer table bases. Decide whether they are compiler vtables, hand-written callback arrays, or ordinary data, using a scan that does not reuse card A logic.
+Environment: t628 Linux static-only. EXE /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe (image_base 0x400000). Use pefile/python3-capstone. Never start gamemd.exe.
+Memory hard limit: full-.text linear scan with disasm_lite only in <=64KB chunks; detail=True only on individually selected hit addresses; never bulk detail=True.
+Deliverable: write /home/t628/projects/ra2-campaign-forge/_r484/cardB/forensic.py, evidence.json, summary.md. One consolidated run emits all measurements and self-tests; script must be rerunnable.
+Required evidence:
+1. Enumerate maximal runs of consecutive dwords in .rdata/.data whose values fall in .text VA range. For each run >=2, print base VA, length, file offset, max/min target VA, and whether target prologue looks like a function. Focus on the runs covering 0x7e8b38 and 0x7e8b1c but report global count and the top 10 longest runs.
+2. Strict RTTI cross-check over the whole image: count exact COL signature 00 00 00 00 FF FF FF FF 00 00 00 00 and exact TypeDescriptor name pattern '.?AV'; search for 0x7e8b38/0x7e8b1c/0x7e8b14/0x7e8b0c referenced inside any identified RTTI CompleteObjectLocator. Report positive control if any known RTTI exists.
+3. Check function-prologue plausibility for every entry of the two focus tables: disassemble first 16 bytes of each target (detail=True per target), classify push ebp/mov ebp,esp, push reg, sub esp, or unexpected. Score how consistent each table is with a compiler-generated vtable.
+4. Check external pointers to table bases and to interior slots: count raw dword occurrences of each base and of base+4 in all sections; count disasm_lite lea/mov-immediate occurrences in .text. Include positive control (IAT pointer to .text) and negative control (8 random data addresses with no pointer run).
+5. Final verdict per base: compiler vtable / hand-written callback array / ordinary data / undecidable. Name the single strongest discriminating observation. If undecidable, list exactly what static evidence is missing.
+Do not touch any file outside _r484/cardB. No backticks in summary.md. No guessing: all numbers measured.

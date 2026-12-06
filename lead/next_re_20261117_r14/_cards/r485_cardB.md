@@ -1,0 +1,16 @@
+# R485 Card B · independent field-consumer and slot-semantics test (80 rounds)
+Game-code question: R484 established that eight sites install 0x7e8b38 (25 entries), 0x7e8b1c (6 entries), 0x7e8b14 and 0x7e8b0c into four consecutive object slots. Which static code reads the two data slots +8/+12 (0x7e8b14/0x7e8b0c), and are the two function-table slots +0/+4 invoked through the same object base? The discriminating observation is a nonzero direct-read pattern for +8/+12 that is independent of the initializer sites, versus zero reads (tables are only consumed indirectly or dynamically).
+
+Environment: t628 static-only. EXE /home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe, image_base 0x400000, pefile + python3-capstone. Never start gamemd.exe. Memory hard limit: full-.text linear scan with disasm_lite in <=64KB chunks only; detail=True only on individually selected addresses; never bulk detail=True.
+
+Deliverable: write /home/t628/projects/ra2-campaign-forge/_r485/cardB/forensic.py, evidence.json, summary.md. One consolidated Python run must emit all evidence, self-tests, positive and negative controls; no one-off probes. Script rerunnable and self-checking. No backticks in summary.md. All numbers measured.
+
+Required evidence:
+1. Full .text linear disasm_lite scan (<=64KB chunks). Count and list up to 20 addresses for each exact mnemonic shape: mov/cmp/test reg-or-memory read of disp 0x0, 0x4, 0x8, 0xc relative to any base register, and indirect call/jmp dword ptr [reg+disp] with disp 0x0, 0x4, 0x8, 0xc. Report histograms by displacement separately for memory reads and for indirect calls/jmps; do not reuse card A logic.
+2. Narrow the global counts to sites within a window of the eight known initializer sites (0x4d088d, 0x4d0909, 0x4d0a06, 0x4d0cb2, 0x4d0fa5, 0x4d140e, 0x4d1663, 0x4d255c): for each site, scan forward detail=True up to 200 instructions or until ret, and report any read of the same base register with disp +0/+4/+8/+c and any indirect call through those slots. Report exact addresses and bytes.
+3. Search all sections for raw dword occurrences of 0x7e8b14 and 0x7e8b0c, and count disasm_lite lea/mov-immediate references to them in .text. Compare with 0x7e8b38/0x7e8b1c as a control pair. Report which pairs behave as code pointers consumed by the same object and which behave as standalone data pointers.
+4. Decode the 25+6 function-table targets and their first 8 instructions; classify each target as thunk (sub [esp+4],4 then jmp) vs full function. Report which of the 0x7e8b1c entries thunk into 0x7e8b38 entries, with addresses. State whether the +8/+12 data slots are referenced by those thunks/functions (e.g. as absolute addresses) or not.
+5. Controls: positive control = a known struct-field access pattern in the same .text with nonzero disp+8 reads (must be found by your own scan and reported); negative control = 8 random .text addresses with no indirect call at disp 0x8 under the same scan. Report both counts.
+6. Final verdict: identify which fields are code, which are data, and whether the data slots are statically read anywhere outside the initializers. If undecidable, list exactly what static evidence is missing.
+
+Do not touch any file outside _r485/cardB.

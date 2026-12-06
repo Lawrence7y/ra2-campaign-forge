@@ -53928,3 +53928,23 @@ R457 两执行卡加一审计卡均无 OVERTIME：2512(HY4-free 请80/实31)落 
 
 ## §1812
 - R478 台账：WaitForMultipleObjects 0x7E113C 与 GetCurrentThreadId 0x7E11D0 调用链证据落 _r478/，任务 2576（46 轮/7.13 分）与 2577（23 轮/5.42 分）均 succeeded 无 OVERTIME；主会话规则 D 复算 _r478/main_recompute.txt 44/44 PASS 与 FINDINGS.md。未改 EXE 业务判据/FACT_INDEX/DISC_RECHECK；运行期参数值留 win-main。
+## §1813
+- R479 静态主攻按 KERNEL32 IAT 逐点闭合 GetLastError/GetProcAddress/WaitForSingleObject/GetCurrentProcessId 四槽，证据落 _r479/cardA、cardB；主会话规则 D 独立复算 68/68 PASS，函数入口与运行期对象身份仍列缺稳定证据/留 win-main，判据与 FACT_INDEX 未改。
+## §1813
+- R479 静态主攻按 KERNEL32 IAT 逐点闭合 GetLastError/GetProcAddress/WaitForSingleObject/GetCurrentProcessId 四槽，证据落 _r479/cardA、cardB；主会话规则 D 独立复算 68/68 PASS，函数入口与运行期对象身份仍列缺稳定证据/留 win-main，判据与 FACT_INDEX 未改。
+## §1814
+- R480 静态主攻按 KERNEL32 IAT 逐点闭合 SetLastError/GetModuleHandleA/LoadLibraryA/GetModuleFileNameA 四槽，证据落 _r480/cardA、cardB；主会话规则 D 独立复算 140/140 PASS，LoadLibraryA@0x4AECD8 与 GetProcAddress@0x4AECEA 同一动态解析链成立，函数入口级与运行期定值仍列缺稳定证据/留 win-main，判据与 FACT_INDEX 未改。
+## §1815
+- R481 静态主攻按 PEB_LDR_DATA 与 RTTI 两条独立线索收敛：cardA 证 FS:[0x30]/[0x18] 硬编码锚点全 0、H4；cardB 证严格 MSVC RTTI 合法虚表 0、H3，但取得 R91 型手写虚调用三站点地址。主会话规则 D 48/48 PASS，不改 FACT_INDEX/业务判据；运行期 PEB 与手写虚表对象身份留 win-main。
+
+## §1816
+- R482 静态主攻按 R481 三站点继续取证：2589/2590 两张 HY4-free 执行卡各申请 80 轮，分别交付 _r482/cardA 与 cardB 的 forensic.py/evidence.json/summary.md。主会话规则 D 独立复算 _r482/main_recompute.py 48/48 PASS，裁定为手写间接函数指针表模式、无严格 RTTI 虚表关联（严格关联 0）。S1 的 4 个 .rdata 立即数（0x7e8b38 等）是否为表首、S2/S3 对象身份与运行期槽值仍需 win-main；未改 FACT_INDEX 业务判据。
+## §1817
+- R483 静态主攻：2592/2593 两张 HY4-free 执行卡各申请 80 轮，分别交付 _r483/cardA 与 cardB 的 forensic.py/evidence.json/summary.md（13轮/6.80分、20轮/4.55分，均无 OVERTIME）。S1 四 .rdata 锚点 0x7e8b38/1c/14/0c 逐字节取证：首 dword 均落 .text（0x410260/5e0/580/590），LE dword 交叉引用各 8 次；连续 .text 指针 run 1061 段（最长 344），仅 0x7e8b38(25项)/0x7e8b1c(6项) 为表基址，0x7e8b14/0x7e8b0c 后随数据指针。cardB 声称 RTTI vtable 但其严格 COL 计数 0、td_name 空、vftable 匹配 0；主会话规则 D 独立复算 15/15 PASS，全 .rdata 合法 TypeDescriptor 0/COL 0，裁定为手写或编译器生成的间接函数指针表对象（this 指针初始化，mov edi,ecx），非 RTTI 虚表；运行期对象身份留 win-main。未改业务判据、未动态、无孤儿。
+## §1818
+- R484 静态主攻结果：见 R14_COMMON §2.772 与 _r484/FINDINGS.md。任务 2595（15 轮）与 2596（17 轮）交付两张 HY4-free 执行卡；主会话规则 D 复算 18/18 PASS，确认 8 个唯一四槽初始化站点与 0x7e8b1c 至 0x7e8b38 的三项 COM thunk 关系，四表无严格 RTTI 链接。裁定为接口函数指针表而非严格 MSVC RTTI 虚表。未改 FACT_INDEX/门禁业务判据。
+
+## §1819 · 2026-12-07 · R485 接口四槽调用链与 C11 现态
+- R485 在 R484 四槽实证基础上追加调用链证据：8 站点分属 8 个不同函数边界，E8 入边全 0，兼容间接调用的兄弟类构造函数族；+0/+4 为 25 项与 6 项函数表（3 项 thunk 重合），+8/+12 为仅初始化出现的数据指针，同基址消费者缺。
+- 规则 D 独立复算 52/52 PASS：EXE sha256、原始 dword 8 次、run 长度 25/6/1/1、thunk 目标、入口对齐、DISC_RECHECK 十二 id 现态全部实测。
+- C11 id 3/4/22/27/28 当前零 FAIL，历史 _r293 正控五条同 FAIL；当前唯一 FAIL 为 C16b unpinned sections，与 C11 无关。未改判据。
