@@ -14028,3 +14028,58 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 主会话独立复算 42/42 PASS（首版 mov 口径错误已修正）；审计 2174 REJECT 7/9，主会话复算判定两条 FAIL 为口径与已修正文件问题。
 - 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
 
+
+## R359 (2026-12-06)
+- 主攻静态：2176 HY4-free 14/80 轮交付 _r359/cardA（H2，0x00b76980/0x00b76988 114/38 引用，16 共享窗口，假兄弟控制披露）；2179 HY4-free 33 轮交付 _r359/cardB（H2，8 站点 0/8 jmp 表、8/8 无导入无绝对操作数、全在映像外，卡片假阈值前提披露）。
+- 审计 2178 deepseek 43/65 轮 [OVERTIME 14.97min vs 8min]，REJECT 5/9；主会话复算确认实质计数一致，已归因首版 B 与调度卡错误。lead 复算 _r359/lead/lead_recompute.txt CHECKS 50 PASS 50 FAIL 0。
+- 四件套 CR 保持：R14_COMMON 1081，台账 337，LEAD_LOCK 137，看板 0，归档 2952。无动态取证、无 FACT_INDEX 改动、无孤儿进程。
+## R360 (2026-12-06) Blitter RTTI 布局证伪与相邻全局计数/基址语义
+- 2181 HY4 free 80 轮申请：_r360/cardA，H2。Blitter vt-8=0x00491490，vt-4=0x007FF4C8，vt+0=0x00499CC0；常见 COL/type descriptor 双槽布局不成立，五个 vfunc 字匹配。
+- 2182 HY4 free 80 轮申请：_r360/cardB，H1。0x77c940 清零 0x00b76980/84/88 并调用 0x7c978a；0x77c960 按有符号计数与 dword 基址消费，lea 采用 scale-4，jl 回边，末尾清零计数槽。
+- lead 复算 30/30 与 7/7 PASS；审计 2183 deepseek REJECT 8 PASS 1 FAIL，唯一 FAIL 为审计卡写错 col_va，主会话复算确认。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+## R361 (2026-12-06) 具体类 RTTI 布局再证伪与全局数组基址语义确认
+- 2185 HY4 free 申请 80 轮实际 16 轮：_r361/cardA，H2。?$BlitPlainXlat@E 的 vt-8=0x00491560、vt-4=0x007FEFB8 等于 col_va，type_descriptor_va 六个偏移均无匹配，五个 vfunc 字全部匹配；常见布局不成立。
+- 2186 HY4 free 申请 80 轮实际 15 轮：_r361/cardB，H1。0x77c960 以 [eax+esi*4] 索引 0x00b76988 并调用 0x7b46f0；0x7b46f0 读写 dword ptr [esi]；0x7c978a 不访问三个链上全局。精确计数 114/16/38/336/910，两个假目标 0。
+- lead 复算 CHECKS 52 PASS 52 FAIL 0。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## R362 (2026-12-06) 非 Blitter 类 RTTI 布局证伪与数组槽清除语义确认
+- 2188 HY4 free 申请 80 轮，卡内 11 轮、harness 23 轮：_r362/cardA，H0。844 个合格非 Blitter 类中字典序最小者 ?$CComObject@VCChatEventSink@@@ATL 的 vt-8=0x00000000、vt-4=0x0080E750，不等于 col_va 0x0080E750 与 type_descriptor_va 0x0084A8C8；五个 vfunc 全匹配，vtable xref 2，其余与目标假控制 0。
+- 2189 HY4 free 申请 80 轮，卡内 22 轮、harness 32 轮：_r362/cardB，H1。0x77c960 以 [eax+esi*4] 索引 0x00b76988 并在 0x77c974 调用 0x7b46f0；0x7b46f0 读 dword ptr [esi]、写 dword ptr [esi], 0。精确计数 30/12/791/1，两个假控制 0。
+- lead 独立复算 CHECKS 77 PASS 77 FAIL 0。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+
+## R363 (2026-12-06) 非 Blitter 类 RTTI 布局再证伪与通用槽清除原语确认
+- 2191 HY4 free 申请 80 轮，实际 7 轮：_r363/cardA，H0。844 个合格非 Blitter 类中 A1 VCDownloadEventSink、A2 VCNetUtilEventSink、A3 DynamicVectorClass@G 的 vt-8 均不等于 col_va、vt-4 均不等于 type_descriptor_va；五个 vfunc 全匹配，元数据槽、vfunc 与假控制 xref 均 0，vtable 2/2/3。
+- 2192 HY4 free 申请 80 轮，实际 13 轮：_r363/cardB，最终 H1。0x7b46f0 精确操作数引用 792，原始 E8/E9 目标编码 908，解码 call/jmp 站点 791；21 个 scale-4 全局基址 LEA 跨 15 个基址，0x00b76988 出现 1 次；0x7b46f3 读、0x7b4702 清、0x7b4709 返回。中间版本因四元组误解包产生的 H2 误判已纠正。
+- lead 独立复算 CHECKS 72 PASS 72 FAIL 0，含 75 行支撑指令与 34 行 scale-4 LEA 逐字节校验。
+- 卫生：CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+
+## R364 (2026-12-06) 非 Blitter 类 RTTI 布局再证伪与槽清除原语基址映射裁定
+- 2194 HY4 free 申请 80 轮，实际 15 轮（harness 计 30）：_r364/cardA，H0。840 个排除后合格类中 B1 DynamicVectorClass@H、B2 @I、B3 @K、B4 @N 的 vt-8 均不等于 col_va、vt-4 均不等于 td；五个 vfunc 全匹配；元数据槽、vfunc、假控制 xref 均 0，vtable 26/5/1/1，对照类 2。
+- 2195 HY4 free 申请 80 轮，实际报告 17 轮：_r364/cardB 最终 JSON 记录 792 精确引用、791 解码站点、15 个 scale-4 基址；精确符号相等仅 0x00b76988，其余未解析。三处未解析基址 0x00b73700/0x00b73710/0x00b73ab0 的 lea ecx,[eax+esi*4] 加 call 0x7b46f0 切片逐字节一致。
+- lead 拒绝 H3 改判 H2：per_row_byte_match false 是行字节标注缺陷，独立反汇编干净；过期 report.md 的 797 与最终 JSON 792 不符。lead 复算 CHECKS 150 PASS 150 FAIL 0，R363 复算重跑 72/72 PASS。
+- 卫生：归档最早 2 段后看板 251 行；CR 保持，门禁/FACT_INDEX 未改，无 gamemd 启动、无整段 detail、无动态推断、无孤儿进程。
+## R365 (2026-12-06) RTTI 间接布局全量裁定与槽清除原语跳转分类
+- 问题一：988 条类记录是否实现常规 MSVC RTTI 布局。任务 2197/2199（HY4 free，80 申请，17/12 harness 轮，15/12 自报轮）判 H2；主会话复算 69/69 PASS。954 条三 VA 可映射、34 条无效；H1 为 0/954；三链 vt-4==COL、COL+12==TD、TD+0==0x7f9594 为 866/954（90.7757%），余下 88 类仍为 COL 形态链，TD+8 签名 952/954，vt-8 为代码地址 790/954、为 0 者 4/954。
+- 问题二：0x7b46f0 的 25 jmp 与 1 push 引用是否为尾调用。任务 2198/2200（HY4 free，80 申请，26/1 harness 轮，20/8 自报轮；2200 OVERTIME 12.8 分钟对 8 分钟预算）判 H2；主会话复算 188/188 PASS。精确引用 792=766 call+25 jmp+1 push；25 个 jmp 全为 E9，24 个薄跳板、1 个 ret/nop 后，push 为数据型立即数参数，假控零命中，26 站点字节/detail 往返全匹配。
+- 卫生：看板先归档最早 2 段再追加；四件套写入使用 wx 备份和 sha/CR 断言；无启动、无整段 detail、无动态值、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r365/。
+## R366 (2026-12-06) RTTI 残额 COL 别名证伪与 E9 薄跳板共享调用裁定
+- 问题一：88 条 residual 的 vt-4 目标是否为已记录 COL 别名。任务 2202（HY4 free，80 申请，15 harness/13 自报轮，OVERTIME 2.63 分钟对 2 分钟预算）判 H3；主会话复算 20/20 PASS。954 有效记录中三链 866，88 条 residual 的 88 个互异 vt-4 dword 对三类已记录 COL 集合均 0 命中，但 88/88 为 COL 形态链，裁定未记录结构而非别名。
+- 问题二：24 个 E9 薄跳板的调用方与全局基址。任务 2203（HY4 free，80 申请，46 harness/24 自报轮，OVERTIME 14.78 分钟对 2 分钟预算）判 H1；主会话复算 44/44 PASS。792=766+25+1；24 薄跳板各不相同全局基址、各有 push 地址引用、无直接 call，共享辅助函数 0x7c978a。主会话更正 51 为重叠窗口原始次数；唯一窗口内调用 27，全段严格序列 16。
+- 卫生：四件套 wx 备份与 sha/CR 断言；看板 249+6=255 行不归档；无启动、无整段 detail、无动态值、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r366/。
+## R367 (2026-12-06) 残额 COL 结构邻域裁定与共享辅助函数字节解码
+- 问题一：88 个未记录 COL 形 X 是嵌入基类槽还是独立描述符。任务 2205（HY4 free，80 申请，30 harness/21 自报轮，7.37 分钟未超 8 分钟）判 H3；主会话复算 38/38 PASS。954 有效、866 H2、954 链、88 residual、0 失败链；48/88 X 在 +/-64 COL 邻域，6/88 bases 解析 owner，0/88 等于 vtable-4，94 处原始 xref 中 0 处在邻域。分类 6 embedded、39 separate、43 inconclusive；separate 不等于证明独立分配，见 _r367/lead/CARD_A_LEAD_NOTE.md。
+- 问题二：共享辅助函数 0x7c978a 函数体与调用方边界。任务 2206（HY4 free，80 申请，36 harness/12 自报轮，OVERTIME 9.05 分钟对 8 分钟）判 H1；主会话复算 41/41 PASS。792=766+25+1 假控零；24 薄跳板/24 全局基址/24 push 站点；全段 280 处 helper 调用、窗口内 27 唯一、16 严格序列；helper 体 91 指令、1 间接调用、10 栈参数引用；43/43 边界精确，32 unique/8 shared/3 inconclusive，vfunc 交叉核对全未解析。
+- 卫生：四件套 wx 备份与 sha/CR 断言；看板 253+6=259 行不归档；无启动、无整段 detail、无动态值、无孤儿进程，门禁/FACT_INDEX 未改。证据 _r367/。
+## R368 · 2026-12-06 · helper 残点 ABI 与 primitive push 定性
+
+- Inputs: invariants OK (R14 1081, LEDGER 337, LEAD_LOCK 137, BOARD 0, ARCHIVE 2952), board 257 lines, MAX_SUBAGENTS 3/4.
+- Executors: 2208 task A (80 requested, 27 harness turns, OVERTIME 11.8m vs 8m budget) H1, _r368/cardA; 2209 task B (80 requested, 58 harness turns, 7.38m) H1, _r368/cardB.
+- Lead: _r368/lead/lead_recompute.py 39/39 PASS, hashes pinned, raw E8 11 / lite 7 desync documented, card hash typo corrected.
+- Static only: no gamemd launch, no whole-text detail, no gate/FACT_INDEX edits, no orphan processes.
+- Next: gate C11/C7/C20 second priority; FACT_INDEX F23/F35 only when source TSVs exist.

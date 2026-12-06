@@ -13414,3 +13414,73 @@ R388 静态主攻两项，任务 2275（S388-R388-A，HY4-free 80申请/harness2
 - 任务2332(Card A，HY4-free 请求80/实际21轮，2.32min，无OVERTIME)：H3，0x407b61函数在0x408610前经两处0x7c8e17分配+构造重写[esi+0x7c](0x407bcd/0x407c0d)，0x407c6e call [eax+0x28]虚调用，0x407c63存[esi+0x9c]；窗口143条4写/8读/2分配/0普通[esi]。
 - 任务2333(Card B，HY4-free 请求80/实际63轮，13.52min，[OVERTIME 13.52min vs 8min])：H1，0x408560=edx:eax=[edx]*1000/[ecx+0x14]，0x7208ce→0x7208dc→fild 0x7208e8→fstp [edx+0x284]闭合；主会话纠偏：[ecx+0x14]=format+0x2c缓存dword，非WAVEFORMATEX核心字段，Card B语义标签不采信。
 - 主会话_r404/lead/lead_recompute.json 48/48 PASS；E8扫描0x408560 1处/0x7c9380 6处；看板归档R357/R358两段261→249行；四件套wx备份+SHA/CR断言写入；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## AAT · R17 第 405 轮（2026-12-06）· 双 vtable 身份与缓存槽写入来源字节实证
+
+- 任务2335(Card A，HY4-free 请求80/实际17轮，4.2min，无OVERTIME)：H1，0x7f0904=RawFileClass、0x7e16b0=CCFileClass，均在.rdata且0x40内16槽全指向.text；地址差0xf254、13/16槽不同、slot 0x28为0x65cf00/0x473ba0；构造子0x65ca80/0x4739f0含对应立即数，写入点0x407bcd/0x407c0d。
+- 任务2336(Card B，HY4-free 请求80/实际47轮，3.75min，无OVERTIME)：H2，[ecx+0x14]=[esp+0x2c]由0x408610内0x408798/0x4087b6/0x4087c3 mov [ebx+0x14],eax写入，来源为WAVEFORMATEX派生整数非指针；0x7208e1 mov edx,[ebp]重载后0x7208ec fstp [edx+0x284]写另一对象字段。
+- 主会话_r405/lead/lead_recompute.json 84/84 PASS；E8扫描0x408560 1处/0x7c9380 6处；看板253行无需归档；wx备份+SHA/CR断言写入§2.692/§1739/AAT第405轮/R405记录；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## AAU · R17 第 406 轮（2026-12-06）· WAVEFORMATEX 字段写入链与二级指针容器缩放索引实证
+
+- 任务2338(Card A，HY4-free 请求80/实际31轮，5.13min，无OVERTIME)：H1，0x4086cd push 0x12 / 0x4086cf call 0x7c9430 / 0x4086d4 mov esi,eax 确立18字节缓冲；[esi+8]落WAVEFORMATEX nAvgBytesPerSec偏移槽；0x408795→0x408798写[ebx+0x14]，0x4087b6乘积覆写、0x4087c3条件sar eax,2覆写；窗口894314写3处，反控0x408796=inc esi。
+- 任务2339(Card B，HY4-free 请求80/实际30轮，3.32min，无OVERTIME)：主裁H2，0x7208e1 [ebp]为二级指针容器非vtable对象（窗口无虚调/无push ebp作this）；esi语义H3，0x720833 lea esi,[ebx*4]为窗口内唯一且最后写入，0x7208cc add ebp,esi后0x7208e1 mov edx,[ebp]、0x7208ec fstp [edx+0x284]；8b5500全段710处；反控0x7208e2=push ebp。
+- 主会话_r406/lead/lead_recompute.json 82/82 PASS；看板259行无需归档、追加后264行；wx备份+SHA/CR断言写入§2.693/§1740/AAU第406轮/R406记录；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## AAV · R17 第 407 轮（2026-12-06）· 数组下标循环与 sar 条件改写字节实证
+
+- 任务2341(Card A，HY4-free 请求80/实际49轮，5.48min，无OVERTIME)：H1+H4，0x7207ff mov edi,ecx 唯一写edi，0x720821 [edi+0x24]元素数、0x720830 [edi+0x18]数组基址；0x720824 xor ebx,ebx→0x720833 lea esi,[ebx*4]→0x720925 inc ebx→0x720926 cmp ebx,eax→0x720928 jl闭合；0x7208c1/0x7208cc/0x7208e1/0x7208ec 写链不变。
+- 任务2342(Card B，HY4-free 请求80/实际29轮，4.05min，无OVERTIME)：H1+H5，0x40876a/0x408789 写[ebx+0x10]；0x4087a1装[esi+4]后0x4087b0 mov ecx,[ebx+4]改写，sar eax,2条件来自[ebx+4]；894310窗口0/全段18，894314窗口3/全段35，反控0x40879c=inc ebx。
+- 任务2343(Audit，HY4-free 请求80/实际15轮，3.23min，无OVERTIME)：现态2 FAIL复测；审计H1截断说被主会话否证（200字符显示截断，实际行完整），裁定自然收缩需显式重钉；本轮不改门禁。主会话_r407/lead/lead_recompute.json 69/69 PASS；看板归档最早2段后追加260行；wx备份+SHA/CR断言写入§2.694/§1741/AAV第407轮/R407记录；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+
+## AAW · R17 第 408 轮（2026-12-06）· 0x7207f0 ecx 全局来源与 0x408610 fmt 分支互斥双实证
+- 任务2345(Card B，HY4-free 请求80/实际14轮，3.13min，无OVERTIME)：裁定 0x408610 [ebx+0x10] 两写互斥（0x40876a tag=0x11 写2 / 0x408789 tag=1 写 word[esi+0xe]>>3），[ebx+4] 为标记常量1/0（0x408760/0x40877b），非指针非字段派生；cmp ecx,2 恒跳。窗口448B sha 401df222…67db。
+- 任务2346(Card A，HY4-free 请求80/实际29轮，2.5min，无OVERTIME)：裁定 0x7207f0 恰 3 处直接 E8 call（0x4795cd/0x52c934/0x530d00），每处前最后 ecx 写 mov ecx,0xa83d10；0xa83d10 引用114、指向0x7207f0数据引用0、vfunc命中0；反控0x7207f1命中0。
+- 主会话 _r408/lead/lead_recompute.json 关键数字全通过；纠正 894314 边界32→35、分支点0x408751→0x408758；看板260行归档R361/R362两段后追加R408；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## AAX · R17 第 409 轮（2026-12-06）· 0xa83d10 BSS 对象本体与 fmt 分支 imul 链双实证
+
+- 任务2348(Card A，HY4-free 请求80/实际44轮，4.3min，无OVERTIME)：H1，0xa83d10 落 .data BSS（delta 0x271d10 > raw 0x6c000）初值 0；b9 10 3d a8 00 字节签名 114 处/反控 0xa83d11 命中 0；三处 0x7207f0 E8 call 前最后 ecx 写均为该全局。
+- 任务2349(Card B，HY4-free 请求80/实际20轮，1.87min，无OVERTIME)：H2（更正表达式），窗口 0x408610..0x4087df sha 320c5f19...a8577；imul 在 0x40879e/0x4087aa，[ebx+4] 仅写 1/0，前者 sar eax,2 后者不 sar，[ebx+0x14] 写 3 处（0x408798/0x4087b6/0x4087c3）。
+- 主会话 _r409/lead/recompute.py、recompute2.py 独立复算通过：exe sha 73201cc0...3476；纠正 disasm_lite 按指令边界漏报 114→1（采用字节锚点 114），卡面 imul 位置错误已更正；看板 252 行无需归档；wx 备份+SHA/CR 断言写入§2.696/§1743/AAX 第409轮/R409 记录；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## AAY · R17 第 410 轮（2026-12-06）· 0xa83d10 字段初始化缺位与 0x14 字节率语义双实证
+
+- 任务2351(Card A，HY4-free 请求80/实际36轮，19.43min，[OVERTIME 19.43' vs 8'])：H2，0xa83d10 的 +0x18/+0x24 静态无写点（lea 0 / mov reg!=ecx 0 / 绝对写 0 / ecx 后窗口写 0），正控 b9 锚点 114、反控 0；字段由运行期或外部构造填充。
+- 任务2352(Card B，HY4-free 请求80/实际44轮，3.93min，无OVERTIME)：H1，0x408610 输出 +0x14 = bytes/sec；唯一消费者 0x408560 以 RIFF data 字节数为分子、[ecx+0x14] 为分母得毫秒；唯一 E8 call 点 0x7208ce，同源链 &[esp+0x18] 闭合。
+- 主会话 _r410/lead/recompute.py 独立复算通过：exe sha 73201cc0...3476；纠正 Card A +0x3c 写口径（实为 4 处：0x52d9de/0x685231/0x688109/0x68ace9）不改裁定；看板 257 行无需归档；wx 备份+SHA/CR 断言写入§2.697/§1744/AAY 第410轮/R410 记录；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## AAZ · R17 第 411 轮（2026-12-06）· R406–R410 静态结论复算与 +0x18 写点订正
+
+- 两张 HY4-free 执行卡任务 2354/2355（请求 80，实际 42/22 轮，均无 OVERTIME）分别完成五组结论机械核验与 +0x3c 调用链取证；主会话独立复算 44/44 PASS，纠正 Card A 原口径：+0x18 存在 0x4e7e77 条件清零写，+0x24 绝对写 0；+0x3c 四处绝对写成立但语义需弱化。
+- FACT_INDEX 指针 V657 校验一致，V658 已存在未指针化；本轮不改 FACT_INDEX_CURRENT.md、不改门禁/FACT_INDEX，仅记录可复算结论与订正建议，下轮按新口径决定是否升版。
+
+## ABA · R17 第 412 轮（2026-12-06）· 0xa83d10 初始化器与毫秒转秒字段链静态实证
+
+- 两张 HY4-free 执行卡任务 2357/2358（请求 80，实际 34/50 轮，5.00/5.47min，均无 OVERTIME）分别取得 0xa83d10+0x18 静态初始化写点与 0x408560→0x7c9380→[edx+0x284] 秒浮点链；跨家族复核 2359（deepseek recheck 7 轮）确认哈希与锚点，并警示窗口起点对齐与全节线性反汇编失步。主会话 _r412/lead/recompute.py 43/43 PASS。
+- 关键订正：0x4e7e77 清零寄存器是 ebx 非 edx；[edx+0x284] 存的是秒浮点（ms/1000）而非毫秒；初始化器 0x720960 同时写 +0x18/+0x24，条件清零入口 0x4e7e50 另写 vptr 0x7ea584 到 +0x14（0xa83d24）。
+- 本轮不改 FACT_INDEX_CURRENT.md、不改门禁/FACT_INDEX，记录 V659 升版候选证据；未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## ABB · R17 第 413 轮（2026-12-06）· 0x720960 唯一构造调用与 0x7c5f00 通用 helper 静态定论
+
+- 任务 2361（Card A，HY4-free 请 80/实际 13 轮，3.92min，无 OVERTIME）裁 H1：0x720960 全节 E8 直接调用唯一，0x4e7e35 e8268b2300；0x4e7e30 b9103da800 装 ecx=0xa83d10；0x4e7e3a push 0x4e7e50、0x4e7e3f call 0x7c978a 为 atexit 注册；0x4e7e58 c705243da80084a57e00 写 [0xa83d24]=0x7ea584。反控 0x720961=0、0xa83d29=0。
+- 任务 2362（Card B，HY4-free 请 80/实际 7 轮，6.37min，无 OVERTIME）裁 H1：0x7c5f00 直接 E8 调用 2029 处、0x7c9380 六处、0x7c5f01 零处；形态多样，0x720e61 fld [edx+0x284]→0x720e67 call 不能推出 0xa83d10 对象身份。
+- 主会话 _r413/lead/recompute.py 36/36 PASS：exe 与 .text 哈希不变，全节 81715 E8 调用相关数字、关键字节与四件套 CR 覆核一致；未启动游戏、未整段 detail、未改门禁/FACT_INDEX、无孤儿进程。
+
+- R414 / 2026-12-06：任务 2364(Card A HY4-free 请80/实际15轮)裁 0x4e7e3f call 0x7c978a 为 atexit 类全局注册包装，336 处直接调用、push 0x4e7e50 唯一、首条 E8 实算目标 0x7c970c；任务 2365(Card B HY4-free 请80/实际32轮)裁 0x7ea584 为纯虚表（23 函数槽、51 text+9 thunk/64 dword、无 RTTI 标记）。
+- 主会话 _r414/lead/recompute.py 46/46 PASS；exe/.text 哈希不变；四件套 §2.701/§1748/ABC/R414 记录 wx(xb) 备份+SHA/CR 断言写入，五项 CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、未改门禁/FACT_INDEX、无孤儿进程。
+
+## ABC · R17 第 414 轮（2026-12-06）· 0x7c978a 注册链与 0x7ea584 纯虚表静态定论
+
+## ABD · R17 第 415 轮（2026-12-06）· atexit 消费者 LIFO 循环与 0x7ea5c4 虚表入口漂移静态定论
+
+- 任务 2367（Card A，HY4-free 请80/实际6轮，3.17min 无 OVERTIME）裁 0x7ea5c4 非独立虚表，而是 0x7ea584+0x40 的同表尾部子数组（7 槽物理重叠、共享终止 0x7ea5e0）；构造窗口内唯一 vptr 写点为 0x4e7e58，全 .text 另有 7 处写 0x7ea5c4，首槽 0x4ef4e0 与 0x4ef940 同形，定性入口漂移。
+- 任务 2368（Card B，HY4-free 请80/实际5轮，1.85min 无 OVERTIME）裁 atexit 数组 [0xb78bc0,0xb78bbc) 存在独立消费者 0x7cbe56-0x7cbe7e 降序 LIFO 循环（call eax @0x7cbe73，jae 回跳 @0x7cbe7e）；0x4e7e50 直接 E8 调用 0、LE32 仅 .text 一处 push 立即数。
+- 主会话 _r415/lead/recompute.py 50/50 PASS：exe/.text 哈希不变、关键数字与正反控一致；未启动 gamemd.exe、未整段 detail、未改门禁/FACT_INDEX、无孤儿进程；本轮不改 FACT_INDEX_CURRENT.md，V659 升版候选待下轮核对门禁现态。
+
+## ABE · R17 第 416 轮（2026-12-06）· atexit 退场调用链分离与独立第二虚表 0x7e16b0 静态定论
+
+- 任务2370（Card A，HY4-free 请80/实际10轮，2.58min 无 OVERTIME）裁消费者循环所在函数入口0x7cbe1c（ret@0x7cbe1b+push edi），直接调用者4处[0x7cbde4,0x7cbdf5,0x7cbe04,0x7cbe13]，与注册函数0x7c970c唯一调用者0x7c978e零交集；0x7c970c以ret@0x7c9789结束、体内无转入循环，注册与退场不在同一E8调用链。
+- 任务2371（Card B，HY4-free 请80/实际16轮，3.58min 无 OVERTIME）裁存在独立于0x7ea584的结构完整虚表0x7e16b0：17槽、终止0、错锚清零、6处c706写回，首槽0x4019a0构造子先写0x7e16b0再写0x7e1668到同一[esi]，构成同一对象多vptr写回形态。
+- 主会话_r416/lead/recompute.py 65/65 PASS：exe/text哈希不变、关键数字与正反控一致；Card B strict计数94/92不自洽且自设STRICT_COUNT 0口径差异，主会话复算strict=98/clean_strict=96/zero_overlap=93，不采信92/86为精确值；未启动gamemd.exe、未整段detail、未改门禁/FACT_INDEX、无孤儿进程；本轮不改FACT_INDEX_CURRENT.md，V659升版候选待下轮核对门禁现态。
