@@ -1,0 +1,4 @@
+## 2.736 .rdata 间接指针槽与 B78B 只读边界常量（R448）
+- 任务2480 S448-R448-A（HY4-free 请80/实3轮1.17min无OVERTIME）：0x7E11EC/0x7E11F4/0x7E11E8 三个 .rdata 槽静态值分别为 0x40F8C0/0x40F89C/0x40F8D8，均落 .text [0x401000,0x7E038D)，每值在文件内出现 2 次。disasm_lite 全段 155215 条指令，主会话复算全量 72 处直接引用、其中 61 处 FF15 间接调用（子代理仅列前 60 条、其中 49 处间接调用，属列表上限而非全量）；锚点 0x407566 ff15f4117e、0x407728 ff15ec117e、0x40769E 8b2de8117e。判 H1：静态槽值指向 .text 且存在大量以槽为目标的间接调用；运行期槽值与对象身份仍不升格。
+- 同卡 Q2：0xB78B94/0xB78B98 在全部 .text 指令中零引用、零 MOV/LEA 写者，维持 R447 只读边界常量解释（H2）。虚构值 0xDEADBEEF 字节计数 0，虚构地址 0x12345000 不在 .text，正反控通过。
+- 任务2481 S448-R448-B（HY4-free 请80/实12轮4.65min无OVERTIME）：生效门禁 check_disc.py sha c29b3ab2、实跑 rc=0/FAIL=0/WARN=0；C11_LANDABLE 与 C11B_PIN_GAP 同为十二 id [3,4,11,12,13,14,15,17,22,26,27,28]，C11b gap 实测 12，9999 反控未命中，R137 五 FAIL 描述过期。主会话 _r448/verify_final.txt 复算 53/53 PASS（字节锚点、全量引用计数、C11/C16 sha、正反控）；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail。

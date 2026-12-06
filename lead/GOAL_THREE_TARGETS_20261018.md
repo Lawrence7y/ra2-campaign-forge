@@ -53782,3 +53782,46 @@ R413 静态主攻：在 V657 指针不变、V658 未指针化现态下，新增�
 - .rdata 间接槽 H1：0x7E11EC/0x7E11F4/0x7E11E8 静态 u32=0x40F8C0/0x40F89C/0x40F8D8，均落 .text [0x401000,0x7E038D)，全量 72 处代码引用/61 处 FF15 间接调用（主会话复算纠偏子代理 60 条列举上限），支持函数指针槽静态解释；运行期目标身份留 win-main，不升格。0xB78B94/0xB78B98 全段零写者，判只读边界常量。
 - 门禁现态 H1：check_disc.py R166 sha c29b3ab2，rc=0/FAIL=0/WARN=0；C11 十二 id 与 C11B PIN gap 一致且 12/12 命中，9999 反控未命中，R137 五 FAIL 已过期；C16_FLOORS 因新增 2.736 显式重钉 736:1426/sha 775fc4c6，门禁 exit=0 且 unpinned=2。C17_PIN=set() 结构性空转，C18 零值结构解释成立。
 - 任务2480 请80/实3轮无OVERTIME；任务2481 请80/实12轮无OVERTIME；主会话复算 53/53 PASS；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail。
+
+## §1784 .rdata 连续间接指针窗口与 C11 十二 id 裁定（R449）
+- R449 任务2483（HY4-free 请80/实7轮）以 PE 段表+disasm_lite 全段扫描证明 0x7E11D0..0x7E1210 是 17 个连续 .text 指针 u32 窗口，直接引用 100、FF15 87；三槽 0x7E11E8/EC/F4 所指 0x40F8D8/C0/9C 均无函数入口字节特征、E8/E9 落点 0，判 H2 否定同一函数指针表及函数入口解释。主会话复算纠偏 0x7E1200 是真实表项非虚构槽，真反控 0xDEADBEEF/0x12345000 通过。
+- R449 任务2484（HY4-free 请80/实25轮）逐 id 裁定 C11 十二缺口：5 个做过缺凭证、7 个从未回跑，均给 DISC_RECHECK.tsv col7 与产物自述行补写位置；门禁 rc=0、C16 floor736=1426/sha775fc4c6 一致。主会话复算 A 57/57、B 16/16 PASS；未改 EXE/FACT_INDEX/门禁表。
+
+- C16 补记：重钉 734:873/735:894/737:1094 整表 sha 07be379e，门禁新 sha 49a5f991f579af32，exit=0。
+
+## §1785（R450 · 2026-12-06）
+- 本轮静态主攻交给两张 HY4-free 执行卡：任务2486 判 0x7CF7E8 三调用点第二实参 H2 异源（同叶子返回但无共同构造函数，S2/S3 同函数同栈槽）；任务2487 判 0xB78B90/0xB78B88 全局槽下游 H2（第三方引用无直接 E8 边）。主会话复算 28/28 PASS。
+- 只读治理卡任务2488 报 C11 补写路径 H2（4 个 id 受 R4 窗口阻断）；主会话复算判为假阳性并给出 R065 窗口内四例 verify_recheck_line=True 反证。C16 现态 floors/sha 与盘面一致，门禁 rc=0 FAIL=0，本轮不改门禁。
+- 四件套写入 2.738/§1785/ACL 第450轮/看板第450轮；看板先归档 R396/R397 两段。未改 EXE/FACT_INDEX/DISC_RECHECK、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+- C16 重钉：738:2073，整表 sha f4e7fe01ab8cef54，门禁 sha f4e7fe01ab8c，exit=0/FAIL=0。
+
+
+## §1786（R451 · 2026-12-06）
+- 任务2490（HY4-free 请80/实16轮3.9min）定位 0xB78B90/0xB78B88 写点：0x7CFB03/0x7CFB08 同一基本块连续写入（EAX/ESI 同帧派生），判 H1；字面引用 21/8、错锚各0。主会话复算字节/写者计数/错锚全通过，纠正 0x7CFB04 为 A3 操作数非独立写者、0xB78BA4 反控选点不当（20条真命中）。
+- 任务2491（HY4-free 请80/实18轮2.67min）只读复核 C11 十二 id：verify_recheck_line 12/12 True、反控5/5 False；主会话实跑复现 12/12 True、反控3/3 False。C17a 时间边界：id22/26/27/28 产物路径 R84/R81/R88 > R065，落盘须选 >=路径min 窗口或显式重钉 C17_PIN；本轮不改 DISC_RECHECK.tsv/check_disc.py/门禁常量。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+- C16 补记（R451）：新增 §2.739 后显式重钉 C16_FLOORS 739:889，整表 sha 78bb59ef0926b96a，门禁 check_disc.py sha 72950201f614233c，rc=0/FAIL=0/unpinned=0。
+## §1787（R17 第 452 轮）· 0x7CF7E8 写点源值与 0xB78B94/98 写者状态
+- 任务 2493/2494（HY4-free 请80/实4、7轮）静态取证并主会话复算：0xB78B88 @0x7CFB08 写入派生 ESI = ((ebp+0xc - [[ebp+8]+0xc]) >> 15)，非入参原值；0x7CFAFE jmp 绕过 0x7CFB00，EAX 双静态写源。
+- 0xB78B98 有 0x7CF794/0x7CFE55 两条 A3 写；0xB78B94 有 and/dec/dec/inc 四条显式写；R448 零写者只读边界常量结论撤回。反控错锚与随机字面量均 0 命中。
+
+## §1788
+
+R453：0xB78B98 两处 A3 写 EAX 链独立闭合（0x7CF78C call [0x7E1278] 与 0x7CFE44 call [0x7E12A4] 异源），0x7CF7FB 结构字段 H3 静态边界保留；未改 EXE/FACT_INDEX/DISC_RECHECK。
+
+## §1789 R454 静态边界：0x7CF7E8 三调用点对象同源 H2
+- 2499/2500/2501 三卡（HY4-free 8/11/15 轮）全回收，无 OVERTIME；审计指出 A2/A3 0x7D0F8E 写者，主会话 verify_corrected 7/7 PASS 采纳订正。
+- cdecl 最后一次 push 建立 ecx：A1=0x7CF7BD 返回值；A2/A3=同一函数内 0x7D0F8E 覆盖写回的 [ebp+0xC]，亦为 0x7CF7BD 返回值。[ecx+0xC] 在 callee 与 0x7CF7BD 均只读。
+- 裁定 H2 外部/派生对象传入，无本函数固定初始化；静态可判定边界闭合，不升格运行期身份。
+## §1790 R455 0x204/0x144 地址合成链 H1 与叶子非构造 H2
+
+- 2503/2504（HY4-free 请80/实8轮）判 H1/H2：0x7CF80D imul ecx,ecx,0x204 与 0x7CF817 lea ecx,[ecx+eax+0x144] 同一地址合成链（ModRM=C9/SIB=01 字节级确认），单基址指针加 arg2 派生索引；0x7CF7BD 体 43B/14 指令内存写=0，[+0xC] 仅 READ、[+0x10] 零访问，判全局数组查找非构造。
+- 2505（deepseek 审计 请65/实8轮）H1/H2 未反证；主会话复算 26/28（两处口径修正后全 PASS）+ 审计断言 11/11 PASS。三锚全镜像 61/3/3 错锚 0。
+- 边界：结构/成员语义、+0xC/+0x10 初始化点、叶子全局写者与下游解引用未证；不升格运行期身份。本问题静态闭合，下轮转新目标。未改 EXE/FACT_INDEX/DISC_RECHECK。
+
+## §1791（R456 二次索引链与静态语义边界）
+R456 静态主攻接 R455 的 0x204/0x144 合成链，验证 0x7CF821 写回 [ebp-0x10] 后 0x7CF97A/0x7CF986 两次读出并以 8d0cf9 做 lea ecx,[ecx+edi*8] 二次索引：同源基址与 edi 边界静态闭合；全 .text 8d0cf9=4（0x4565AD/0x45660D/0x7CF97D/0x7CF989），8b4df0=31。目标链写 [edx+4]/[edx+8] 与同函数已知交叉修补链不同构，H3 静态边界，不升格 prev/next、运行期对象身份或函数指针语义；动态采样建议移交 win-main。
+
+## §1792（R457 0x7CF998 门控事实与 C11 补写阻塞）
+R457 两执行卡加一审计卡均无 OVERTIME：2512(HY4-free 请80/实31)落 _r457/cardA_evidence.txt+summary，判 H3 但确认相等门控位图提交；2513(HY4-free 请80/实32)落 cardB_evidence.txt+summary，判 H2 补写结构阻塞；2514(HY4-free 审计请65/实22)落 audit_recheck.md，两卡均未被反证。主会话规则 D 复算 64 PASS/0 FAIL：3 处 E8 调用点、32 个锚点命中与错锚零、4 个 dword OR、C11 最小窗口与 C17a SHA d89488c62756629e51a81290550044922f04ef885ecad23b43af4b470b3f6781 全部复算一致。未改 EXE/FACT_INDEX/DISC_RECHECK/门禁常量，未启动 gamemd.exe，未整段 detail。

@@ -1,0 +1,37 @@
+# R453 主会话独立复算结果
+
+PE sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；.text VA=0x401000/raw=0x1000；VA=0x400000+file_offset。
+
+## 实测可复算证据
+
+- 0x7CF7E8 序言 558bec；0x7CF7FB 2b710c = sub esi,[ecx+0xc]；0x7CF805 c1ee0f = shr esi,0xf。
+- 0x7CF794 / 0x7CFE55 均 a3988bb700 = mov [0xB78B98],eax（全 .text 恰好 2 处）。
+- 0x7CF78C ff1578127e00 = call dword [0x7E1278]；0x7CFE33 c1e002 = shl eax,2；0x7CFE44 ff15a4127e00 = call dword [0x7E12A4]；0x7CFE4E 8305848bb70010 = add [0xB78B84],0x10。
+- 全 .text E8 rel32 扫描：调用 0x7CF7E8 的站点为 0x7C9406 / 0x7D0FD8 / 0x7D101C 共 3 处。卡片 A 文本写成 0x7CA406/0x7D1FD8/0x7D201C，是 VA 换算多加 0x1000 的转录错误；站点数量与 H3 结论不受影响，地址以本复算为准。
+
+## 独立复算逐项
+
+| 结果 | 项 | 实测 | 期望 |
+|---|---|---|---|
+| PASS | 7CF7E8 prologue | 558bec | 558bec |
+| PASS | 7CF7FB sub | 2b710c | 2b710c |
+| PASS | 7CF805 shr | c1ee0f | c1ee0f |
+| PASS | 7CF794 A3 | a3988bb700 | a3988bb700 |
+| PASS | 7CFE55 A3 | a3988bb700 | a3988bb700 |
+| PASS | 7CF78C call | ff1578127e00 | ff1578127e00 |
+| PASS | 7CFE33 shl | c1e002 | c1e002 |
+| PASS | 7CFE44 call | ff15a4127e00 | ff15a4127e00 |
+| PASS | 7CFE4E add | 8305848bb70010 | 8305848bb70010 |
+| PASS | E8 call sites to 0x7CF7E8 | [8164358, 8196056, 8196124] | [8164358, 8196056, 8196124] |
+| PASS | A3 count | 2 | 2 |
+| PASS | control a3958bb700 | 0 | 0 |
+| PASS | control a3998bb700 | 0 | 0 |
+| PASS | control a3efbeadde | 0 | 0 |
+
+TOTAL 14/14
+
+## 裁定复算
+
+- 卡片 A（任务 2496，9 轮，H3 静态不足）：复算支持。0x7CF7F6 读 [ecx+0x10] 与 0x7CF7FB 读 [ecx+0xc] 共用 ecx 基址，形态相容于同一结构字段；但两处 0xB78B98 写点的 EAX 定义链无共享 +0xC/+0x10 基址，调用点未给出跨功能区共享基址。保持静态边界，不升格运行期对象身份。卡面字节 8b490c 更正为 2b710c；调用点地址更正为 0x7C9406/0x7D0FD8/0x7D101C。
+- 卡片 B（任务 2497，10 轮，H2 两处独立写）：复算支持。0x7CF794 写点前最近 EAX 定义是 0x7CF78C call [0x7E1278]（后接 test eax,eax）；0x7CFE55 写点前最近 EAX 定义是 0x7CFE44 call [0x7E12A4]（其间仅 cmp/je/add [0xB78B84]）。0x7CFE33 shl eax,2 位于 0x7CFE44 call 之前，是被调用覆盖的中间值，不是写点最终定义；卡片 A 的 shl 说法据此纠正。两写点分属不同函数体（前函数 ret 分别 0x7CF77E / 0x7CFE1B）；共享全局地址不构成对象同一性。
+- 未改 EXE/FACT_INDEX/DISC_RECHECK；未启动 gamemd.exe；未整段 detail；detail 仅局部窗口。

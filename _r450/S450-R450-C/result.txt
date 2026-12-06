@@ -1,0 +1,127 @@
+==============================================================================
+S450-R450-C / C11 补写后门禁预演 + C16 现态预演 (只读)
+==============================================================================
+[1] 生效门禁脚本
+  路径   : /home/t628/projects/ra2-campaign-forge/lead/next_re_20261117_r14/check_disc.py
+  存在   : True
+  sha256 : 49a5f991f579af328a1478fc3b795a50be7db69b56af22201bda29721b4c825c
+  字节数 : 83471
+
+[2] C11 十二 id / C16 floor / SHA 实测 vs R449 盘面
+  GATE_VER                    : 'R166'
+  C11_LANDABLE (AST)          : [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28] (12 项)
+  C11B_PIN_GAP (AST)          : [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28] (12 项)
+  C11_LANDABLE == C11B_PIN_GAP: True
+  R449 十二 id 基准           : [3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28] (12 项)
+  与 R449 一致                : True
+  C16_FLOORS[734]              : 873
+  C16_FLOORS[735]              : 894
+  C16_FLOORS[736]              : 1426
+  C16_FLOORS[737]              : 1094
+  R449 盘面期望 736/07be379e/49a5f991
+  C16_FLOORS[736] vs 1426     : True
+  C16_FLOORS 表项数           : 724
+  C16_FLOORS_SHA256 常量      : 07be379e2f3728d962dda1966f541bccc9646187544a3754f74c87f1f5d90404
+  整表现算 sha256             : 07be379e2f3728d962dda1966f541bccc9646187544a3754f74c87f1f5d90404
+  常量 == 现算                : True
+  常量前缀 == 07be379e        : True
+  常量前缀 == 775fc4c6(R449)  : False
+  C16_NEW_MIN / UNPINNED_MAX  : 0 / 2
+  C18_VACUOUS (AST)           : {'c17_checked': 0, 'c11_ok': 0, 'claims_you_rows': 12, 'frozen_rows': 12, 'claims_none_rows': 19}
+  C17_PIN (AST)               : [] ; sha=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  C17_REUSED_ATS (AST)        : {}
+
+  DISC_RECHECK rows           : 31 (表头 1 行)
+  DISC_UNVERIFIABLE 冻结 id   : [1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25]
+  C11B 实测 gap (col7!=有)    : 12 ids=[3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]
+  gap == C11B_PIN_GAP 钉住    : True
+  claims-有 行数实测          : 12 (C18 pinned=12)
+  claims-无 行数实测          : 19 (C18 pinned=19)
+
+[3] R14_COMMON 现态（只读）
+  ## 2.x 标题行总数           : 725
+  唯一节号数                  : 724 (min=7 max=737)
+  重复标题                    : [474]
+  C16 分节实测节数            : 725 (C16_FLOORS 钉住 724)
+  C16b 未钉节 (表外新节)      : 0 ids=[]
+  C16 缺节 (钉住但盘面没有)   : 0 ids=[]
+  C16 空壳/低于 floor 节数    : 0 []
+  C16 最小 margin             : 0
+  C16b 未钉节 vs MAX=2       : True
+
+[4] 实跑 check_disc.py（只读运行；cwd=/home/t628/projects/ra2-campaign-forge/lead/next_re_20261117_r14）
+  rc                          : 0
+  FAIL 行数                   : 0
+  WARN 行数                   : 0
+  GATE_NOTE> NOTE  C11b loadable-registry: declared=12 rows, gap(claims-none, can never FAIL)=12 ids=[3, 4, 11, 12, 13, 14, 15, 17, 22, 26, 27, 28]
+  GATE_NOTE> NOTE  C11 frozen-class registry loaded: 12 ids [1, 2, 5, 6, 7, 8, 9, 10, 18, 20, 24, 25] ; sha256=5fc21cfece52f1e4 OK
+  GATE_NOTE> NOTE  C11 col7 machine-check: ok=0 fail=0 frozen-unverifiable=12 claims-none=19
+  GATE_NOTE> NOTE  C16d floor-table pin: 07be379e2f3728d9 (OK)
+  GATE_NOTE> NOTE  C16 per-section floors: 725 sections measured (pinned 724), hollow/deficient 0, missing 0, unpinned 0, min margin 0
+  GATE_NOTE> NOTE  C18 vacuity: C17 checked=0, C11 ok=0 pinned (claims-有==frozen==12, claims-none=19) -- zero is STRUCTURAL, not incidental
+  GATE_NOTE> NOTE  C17 self-produced-line anachrony: checked=0 impossible=0 (pinned 0), reused-at={}, pin=e3b0c44298fc1c14
+  check_disc.py 被本脚本仅执行，未修改
+
+[5] 预演：按 R449 路径补齐 C11 十二 id（纯内存，不写盘）
+  R449 路径 = 十二 id 各写一条合规自述行 + col7 改「有」+ 同步重钉三常量
+  5a C11B gap 预演            : 0 ids=[]
+     若重钉 C11B_PIN_GAP=[]  : True
+  5b C18 claims-有 预演       : 24 (原 12, 原钉 12)
+     C18 claims-无 预演       : 7 (原钉 19)
+     c17_checked / c11_ok 预演: 取决于自述行是否真合规；R449 路径含合规行 ⇒ >0
+     ⇒ C18_VACUOUS 必须显式重钉（否则 C18 vacuity pin drifted FAIL）
+  5c C16b 未钉节预演          : 0（补写不涉及 R14_COMMON 节号增减）
+     C16b 超界?               : False (MAX=2)
+  5d C16_FLOORS sha 预演      : 07be379e2f3728d9 (不变；整表现算仍=07be379e2f3728d9)
+  5e verifier R4 可用窗口轮次: 28 个 [36..65] ([36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65])
+  5e 路径轮次无窗口的 id      : [(11, []), (12, []), (13, []), (14, []), (15, []), (17, [16]), (22, [84]), (26, [78]), (27, [81]), (28, [88])]
+  5e establish round 实测     : {3: 17, 4: 17, 11: 17, 12: 17, 13: 17, 14: 17, 15: 17, 17: 17, 22: 17, 26: 17, 27: 17, 28: 17}
+  5e R4/C17a 交集为空的 id    : [22, 26, 27, 28]
+     id 22  path=[84]       est=17   need round in [84..65] but window=[36..65]
+     id 26  path=[78]       est=17   need round in [78..65] but window=[36..65]
+     id 27  path=[81]       est=17   need round in [81..65] but window=[36..65]
+     id 28  path=[88]       est=17   need round in [88..65] but window=[36..65]
+     ⇒ 这些 id 无法产出 verify 通过的 R4 自述行（除非扩窗口表＝改判据，须显式重钉）
+  5e C17a 时间判据            : 合规行 round 须 >= 路径最小轮次，否则 C17a FAIL
+     C17_PIN 现为空集；重钉后若出现新的跨轮复用 at ⇒ C17b FAIL
+  5b 修正: 12 id 中 R4/C17a 可过 = 8 个, 阻断 = 4 个 [22, 26, 27, 28]
+     ⇒ 即使重钉 C18，最多只有 8 条新 ok 自述行可落；另 4 条受 verifier R4/C17a 阻断
+  5f 若不同步重钉三常量       : FAIL 来源 = ['C18 claims-有 drifted', 'C18 claims-无 drifted', 'C11b gap drifted']
+  5f 若同步重钉 C11B_PIN_GAP=[]/C18_VACUOUS 新值/C17_PIN 新值:
+     数值预演 FAIL 来源 = 无 ; C16b unpinned=0 <= 2
+
+[6] 正反控
+  虚构 id 9999 in C11_LANDABLE : False (期望 False)
+  虚构 id 9999 in C11B_PIN_GAP : False (期望 False)
+  虚构 id 9999 in DISC_RECHECK : False (期望 False)
+  虚构 id 9999 in 冻结档       : False (期望 False)
+  虚构 floor 9999 in C16_FLOORS: False (期望 False)
+  实控 C16_FLOORS[736]         : 1426 (期望 1426)
+  实控 734/735/737 floor       : 873/894/1094
+  反控 C16 sha 常量 vs 现算    : True (期望 True)
+
+[7] 判定与最小写入后门禁回归清单
+  H1 条件: 预演 exit=0 / FAIL=0 / unpinned<=2
+  H2 条件: 出现 FAIL 或超界
+  H3 条件: 缺材料不能模拟
+  当前门禁实测 exit=0 FAIL=0 ; C16b unpinned=0<=2
+  同步重钉后数值预演: gap=0 / unpinned=0<=2 / C16 sha 不变 / FAIL 来源=无 ⇒ 满足 H1 数值条件
+  但 R449 路径有实质阻断: 4 个 id ([22, 26, 27, 28]) 的 R4/C17a round 交集为空 ⇒ 不可通过
+     ⇒ 仅按 R449「写自述行 + 重钉三常量」执行时，这 4 id 的 claims-有 仍 verify 失败 ⇒ 新 FAIL
+  判定: H2（数值预演过 H1 门；R449 完整路径因 R4 窗口阻断而 H2）
+  说明: 当前 C16_FLOORS 734/735/736/737 = 873/894/1426/1094，sha=07be379e2f3728d9 与盘面一致；
+        R449 记录的 775fc4c6 是旧值，已被 R16x 显式重钉为 07be379e（与整表现算一致）。
+        C16_FLOORS[736]=1426 与 R449 盘面一致 ⇒ C16 现态 H1（floor/sha 均一致）。
+  最小写入后门禁回归清单（本卡只读，均未执行）:
+    0) H2 阻断项: id [22, 26, 27, 28] 的 R4/C17a round 交集为空；需 Lead 先扩 ROUND_WINDOWS 并重钉，
+       或改走「保留 claims-无 + 把 gap 显式登记为不可补」的裁定路径（不能直接写自述行）
+    2) DISC_RECHECK.tsv 十二行 col7 改「有（后续轮回跑）」
+    3) 重钉 C11B_PIN_GAP=[]（gap 预演=0）
+    4) 重钉 C18_VACUOUS: claims-有=24, claims-无=7, c17_checked/c11_ok 按实跑新值
+    5) 重钉 C17_PIN / C17_PIN_SHA256（如出现新时间不可能行）与 C17_REUSED_ATS（如新 at 复用）
+    6) 不改 C16_FLOORS / C16_FLOORS_SHA256（补写不触及 R14_COMMON 节体）⇒ sha 仍 07be379e
+    7) 重跑 python3 check_disc.py，要求 exit=0 / FAIL=0 / C16b unpinned=0<=2
+  本卡只读：未修改 check_disc.py / C16_FLOORS / DISC_RECHECK.tsv / R14_COMMON.md / FACT_INDEX / EXE。
+
+RESULT_SHA256 b67913d91adb133f89cf78ff734ab41e5f2c7b142241c34c56987c144e0adc1f
+RESULT_LINES 127

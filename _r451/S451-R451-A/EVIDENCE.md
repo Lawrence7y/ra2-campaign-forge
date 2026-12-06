@@ -1,0 +1,249 @@
+# S451-R451-A · EVIDENCE
+
+所有数字来自单轮静态脚本实测；binary sha256 校验通过后才继续。未启动 gamemd.exe，未做运行期推断。
+
+## 1. 二进制与节表
+- FILE: `/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe`
+- SHA256: `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`；期望: `73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476`；MATCH: `True`
+- ImageBase: `0x00400000`
+- .text: RVA=0x00001000 VA=0x00401000 RAW=0x00001000 RAWSZ=0x3E0000 VSZ=0x3DF38D SHA256=c0368a179f6e1a0f85bf94ebeb3a3e62efc8b1a2000abe164e5e1c61714eb738
+- .data: RVA=0x00412000 VA=0x00812000 RAW=0x00412000 RAWSZ=0x6C000 VSZ=0x367BE4 SHA256=c67eaa0fffa56fe7f2ef2eaaccfd1e1c7e0b5078cc36666a9c674323d7d5d465
+- .rdata: RVA=0x003E1000 VA=0x007E1000 RAW=0x003E1000 RAWSZ=0x31000 VSZ=0x30074 SHA256=efce5b84ebf6fbb2dce20c3a065b35c5681e41fdd5185b10fcde17d21974d2d7
+
+## 2/3. 0x00B78B90 字面/指令引用（4 字节小端 + A1/A3 + modrm disp32 + FF15/FF05 全量 .text 扫描）
+- 字面 4 字节出现: 21；有效指令窗口命中: 21
+- 0x007CF79C: WRITE_RMW bytes=8325908bb70000 text=`and dword ptr [0xb78b90], 0`
+- 0x007CFA14: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFA47: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFA56: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFA6C: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFA77: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFA89: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFA9C: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFAC5: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007CFAE7: READ bytes=3b05908bb700 text=`cmp eax, dword ptr [0xb78b90]`
+- 0x007CFB03: WRITE bytes=a3908bb700 text=`mov dword ptr [0xb78b90], eax`
+- 0x007CFDF5: READ bytes=3b1d908bb700 text=`cmp ebx, dword ptr [0xb78b90]`
+- 0x007CFE08: WRITE_RMW bytes=8325908bb70000 text=`and dword ptr [0xb78b90], 0`
+- 0x007D02BE: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D02EE: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D02FD: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D0313: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D031E: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D0330: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D0368: READ bytes=a1908bb700 text=`mov eax, dword ptr [0xb78b90]`
+- 0x007D0387: WRITE_RMW bytes=8325908bb70000 text=`and dword ptr [0xb78b90], 0`
+- 分类: WRITE=1 WRITE_RMW=3 READ=17 INDIRECT_CALL=0 OTHER=0
+
+## 2/3. 0x00B78B88 字面/指令引用（4 字节小端 + A1/A3 + modrm disp32 + FF15/FF05 全量 .text 扫描）
+- 字面 4 字节出现: 8；有效指令窗口命中: 8
+- 0x007CFA21: READ bytes=8b0d888bb700 text=`mov ecx, dword ptr [0xb78b88]`
+- 0x007CFA41: READ bytes=8b0d888bb700 text=`mov ecx, dword ptr [0xb78b88]`
+- 0x007CFA5B: READ bytes=8b0d888bb700 text=`mov ecx, dword ptr [0xb78b88]`
+- 0x007CFB08: WRITE bytes=8935888bb700 text=`mov dword ptr [0xb78b88], esi`
+- 0x007CFE00: READ bytes=3b0d888bb700 text=`cmp ecx, dword ptr [0xb78b88]`
+- 0x007D02CB: READ bytes=8b0d888bb700 text=`mov ecx, dword ptr [0xb78b88]`
+- 0x007D02E8: READ bytes=8b0d888bb700 text=`mov ecx, dword ptr [0xb78b88]`
+- 0x007D0302: READ bytes=8b0d888bb700 text=`mov ecx, dword ptr [0xb78b88]`
+- 分类: WRITE=1 WRITE_RMW=0 READ=7 INDIRECT_CALL=0 OTHER=0
+
+## 4. 写入命中 ±0x60 上下文与函数/基本块归属
+- WRITE T=0x00B78B90 VA=0x007CF79C C=WRITE_RMW bytes=8325908bb70000 text=`and dword ptr [0xb78b90], 0` prealign=0x007CF79C
+  - * 0x007CF79C 8325908bb70000       and dword ptr [0xb78b90], 0
+  -   0x007CF7A3 8325948bb70000       and dword ptr [0xb78b94], 0
+  -   0x007CF7AA 6a01                 push 1
+  -   0x007CF7AC a38c8bb700           mov dword ptr [0xb78b8c], eax
+  -   0x007CF7B1 c705848bb70010000000 mov dword ptr [0xb78b84], 0x10
+  -   0x007CF7BB 58                   pop eax
+  -   0x007CF7BC c3                   ret 
+  -   0x007CF7BD a1948bb700           mov eax, dword ptr [0xb78b94]
+  -   0x007CF7C2 8d0c80               lea ecx, [eax + eax*4]
+  -   0x007CF7C5 a1988bb700           mov eax, dword ptr [0xb78b98]
+  -   0x007CF7CA 8d0c88               lea ecx, [eax + ecx*4]
+  -   0x007CF7CD 3bc1                 cmp eax, ecx
+  -   0x007CF7CF 7314                 jae 0x7cf7e5
+  -   0x007CF7D1 8b542404             mov edx, dword ptr [esp + 4]
+  -   0x007CF7D5 2b500c               sub edx, dword ptr [eax + 0xc]
+  -   0x007CF7D8 81fa00001000         cmp edx, 0x100000
+  -   0x007CF7DE 7207                 jb 0x7cf7e7
+  -   0x007CF7E0 83c014               add eax, 0x14
+  -   0x007CF7E3 ebe8                 jmp 0x7cf7cd
+  -   0x007CF7E5 33c0                 xor eax, eax
+  -   0x007CF7E7 c3                   ret 
+  -   0x007CF7E8 55                   push ebp
+  -   0x007CF7E9 8bec                 mov ebp, esp
+  -   0x007CF7EB 83ec14               sub esp, 0x14
+  -   0x007CF7EE 8b550c               mov edx, dword ptr [ebp + 0xc]
+  -   0x007CF7F1 8b4d08               mov ecx, dword ptr [ebp + 8]
+  -   0x007CF7F4 53                   push ebx
+  -   0x007CF7F5 56                   push esi
+  -   0x007CF7F6 8b4110               mov eax, dword ptr [ecx + 0x10]
+  -   0x007CF7F9 8bf2                 mov esi, edx
+- WRITE T=0x00B78B90 VA=0x007CFB03 C=WRITE bytes=a3908bb700 text=`mov dword ptr [0xb78b90], eax` prealign=0x007CFB03
+  - * 0x007CFB03 a3908bb700           mov dword ptr [0xb78b90], eax
+  -   0x007CFB08 8935888bb700         mov dword ptr [0xb78b88], esi
+  -   0x007CFB0E 5f                   pop edi
+  -   0x007CFB0F 5e                   pop esi
+  -   0x007CFB10 5b                   pop ebx
+  -   0x007CFB11 c9                   leave 
+  -   0x007CFB12 c3                   ret 
+  -   0x007CFB13 55                   push ebp
+  -   0x007CFB14 8bec                 mov ebp, esp
+  -   0x007CFB16 83ec14               sub esp, 0x14
+  -   0x007CFB19 a1948bb700           mov eax, dword ptr [0xb78b94]
+  -   0x007CFB1E 8b15988bb700         mov edx, dword ptr [0xb78b98]
+  -   0x007CFB24 53                   push ebx
+  -   0x007CFB25 56                   push esi
+  -   0x007CFB26 8d0480               lea eax, [eax + eax*4]
+  -   0x007CFB29 57                   push edi
+  -   0x007CFB2A 8d3c82               lea edi, [edx + eax*4]
+  -   0x007CFB2D 8b4508               mov eax, dword ptr [ebp + 8]
+  -   0x007CFB30 897dfc               mov dword ptr [ebp - 4], edi
+  -   0x007CFB33 8d4817               lea ecx, [eax + 0x17]
+  -   0x007CFB36 83e1f0               and ecx, 0xfffffff0
+  -   0x007CFB39 894df0               mov dword ptr [ebp - 0x10], ecx
+  -   0x007CFB3C c1f904               sar ecx, 4
+  -   0x007CFB3F 49                   dec ecx
+  -   0x007CFB40 83f920               cmp ecx, 0x20
+  -   0x007CFB43 7d0e                 jge 0x7cfb53
+  -   0x007CFB45 83ceff               or esi, 0xffffffff
+  -   0x007CFB48 d3ee                 shr esi, cl
+  -   0x007CFB4A 834df8ff             or dword ptr [ebp - 8], 0xffffffff
+  -   0x007CFB4E 8975f4               mov dword ptr [ebp - 0xc], esi
+  -   0x007CFB51 eb10                 jmp 0x7cfb63
+  -   0x007CFB53 83c1e0               add ecx, -0x20
+  -   0x007CFB56 83c8ff               or eax, 0xffffffff
+  -   0x007CFB59 33f6                 xor esi, esi
+  -   0x007CFB5B d3e8                 shr eax, cl
+  -   0x007CFB5D 8975f4               mov dword ptr [ebp - 0xc], esi
+  -   0x007CFB60 8945f8               mov dword ptr [ebp - 8], eax
+- WRITE T=0x00B78B90 VA=0x007CFE08 C=WRITE_RMW bytes=8325908bb70000 text=`and dword ptr [0xb78b90], 0` prealign=0x007CFE08
+  - * 0x007CFE08 8325908bb70000       and dword ptr [0xb78b90], 0
+  -   0x007CFE0F 8b4dfc               mov ecx, dword ptr [ebp - 4]
+  -   0x007CFE12 8908                 mov dword ptr [eax], ecx
+  -   0x007CFE14 8d4204               lea eax, [edx + 4]
+  -   0x007CFE17 5f                   pop edi
+  -   0x007CFE18 5e                   pop esi
+  -   0x007CFE19 5b                   pop ebx
+  -   0x007CFE1A c9                   leave 
+  -   0x007CFE1B c3                   ret 
+  -   0x007CFE1C a1948bb700           mov eax, dword ptr [0xb78b94]
+  -   0x007CFE21 8b0d848bb700         mov ecx, dword ptr [0xb78b84]
+  -   0x007CFE27 56                   push esi
+  -   0x007CFE28 57                   push edi
+  -   0x007CFE29 33ff                 xor edi, edi
+  -   0x007CFE2B 3bc1                 cmp eax, ecx
+  -   0x007CFE2D 7530                 jne 0x7cfe5f
+  -   0x007CFE2F 8d448950             lea eax, [ecx + ecx*4 + 0x50]
+  -   0x007CFE33 c1e002               shl eax, 2
+  -   0x007CFE36 50                   push eax
+  -   0x007CFE37 ff35988bb700         push dword ptr [0xb78b98]
+  -   0x007CFE3D 57                   push edi
+  -   0x007CFE3E ff359c8bb700         push dword ptr [0xb78b9c]
+  -   0x007CFE44 ff15a4127e00         call dword ptr [0x7e12a4]
+  -   0x007CFE4A 3bc7                 cmp eax, edi
+  -   0x007CFE4C 7461                 je 0x7cfeaf
+  -   0x007CFE4E 8305848bb70010       add dword ptr [0xb78b84], 0x10
+  -   0x007CFE55 a3988bb700           mov dword ptr [0xb78b98], eax
+  -   0x007CFE5A a1948bb700           mov eax, dword ptr [0xb78b94]
+  -   0x007CFE5F 8b0d988bb700         mov ecx, dword ptr [0xb78b98]
+- WRITE T=0x00B78B90 VA=0x007D0387 C=WRITE_RMW bytes=8325908bb70000 text=`and dword ptr [0xb78b90], 0` prealign=0x007D0387
+  - * 0x007D0387 8325908bb70000       and dword ptr [0xb78b90], 0
+  -   0x007D038E c3                   ret 
+  -   0x007D038F 55                   push ebp
+  -   0x007D0390 8bec                 mov ebp, esp
+  -   0x007D0392 81ec3c010000         sub esp, 0x13c
+  -   0x007D0398 a1948bb700           mov eax, dword ptr [0xb78b94]
+  -   0x007D039D 53                   push ebx
+  -   0x007D039E 56                   push esi
+  -   0x007D039F 57                   push edi
+  -   0x007D03A0 8d0480               lea eax, [eax + eax*4]
+  -   0x007D03A3 c1e002               shl eax, 2
+  -   0x007D03A6 50                   push eax
+  -   0x007D03A7 ff35988bb700         push dword ptr [0xb78b98]
+  -   0x007D03AD ff159c127e00         call dword ptr [0x7e129c]
+  -   0x007D03B3 85c0                 test eax, eax
+  -   0x007D03B5 7408                 je 0x7d03bf
+  -   0x007D03B7 83c8ff               or eax, 0xffffffff
+  -   0x007D03BA e9bd020000           jmp 0x7d067c
+  -   0x007D03BF 8b1d988bb700         mov ebx, dword ptr [0xb78b98]
+  -   0x007D03C5 33ff                 xor edi, edi
+  -   0x007D03C7 393d948bb700         cmp dword ptr [0xb78b94], edi
+  -   0x007D03CD 895dc8               mov dword ptr [ebp - 0x38], ebx
+  -   0x007D03D0 897de0               mov dword ptr [ebp - 0x20], edi
+  -   0x007D03D3 0f8ea1020000         jle 0x7d067a
+  -   0x007D03D9 eb02                 jmp 0x7d03dd
+  -   0x007D03DB 33ff                 xor edi, edi
+  -   0x007D03DD 8b7310               mov esi, dword ptr [ebx + 0x10]
+  -   0x007D03E0 68c4410000           push 0x41c4
+  -   0x007D03E5 56                   push esi
+- WRITE T=0x00B78B88 VA=0x007CFB08 C=WRITE bytes=8935888bb700 text=`mov dword ptr [0xb78b88], esi` prealign=0x007CFB08
+  - * 0x007CFB08 8935888bb700         mov dword ptr [0xb78b88], esi
+  -   0x007CFB0E 5f                   pop edi
+  -   0x007CFB0F 5e                   pop esi
+  -   0x007CFB10 5b                   pop ebx
+  -   0x007CFB11 c9                   leave 
+  -   0x007CFB12 c3                   ret 
+  -   0x007CFB13 55                   push ebp
+  -   0x007CFB14 8bec                 mov ebp, esp
+  -   0x007CFB16 83ec14               sub esp, 0x14
+  -   0x007CFB19 a1948bb700           mov eax, dword ptr [0xb78b94]
+  -   0x007CFB1E 8b15988bb700         mov edx, dword ptr [0xb78b98]
+  -   0x007CFB24 53                   push ebx
+  -   0x007CFB25 56                   push esi
+  -   0x007CFB26 8d0480               lea eax, [eax + eax*4]
+  -   0x007CFB29 57                   push edi
+  -   0x007CFB2A 8d3c82               lea edi, [edx + eax*4]
+  -   0x007CFB2D 8b4508               mov eax, dword ptr [ebp + 8]
+  -   0x007CFB30 897dfc               mov dword ptr [ebp - 4], edi
+  -   0x007CFB33 8d4817               lea ecx, [eax + 0x17]
+  -   0x007CFB36 83e1f0               and ecx, 0xfffffff0
+  -   0x007CFB39 894df0               mov dword ptr [ebp - 0x10], ecx
+  -   0x007CFB3C c1f904               sar ecx, 4
+  -   0x007CFB3F 49                   dec ecx
+  -   0x007CFB40 83f920               cmp ecx, 0x20
+  -   0x007CFB43 7d0e                 jge 0x7cfb53
+  -   0x007CFB45 83ceff               or esi, 0xffffffff
+  -   0x007CFB48 d3ee                 shr esi, cl
+  -   0x007CFB4A 834df8ff             or dword ptr [ebp - 8], 0xffffffff
+  -   0x007CFB4E 8975f4               mov dword ptr [ebp - 0xc], esi
+  -   0x007CFB51 eb10                 jmp 0x7cfb63
+  -   0x007CFB53 83c1e0               add ecx, -0x20
+  -   0x007CFB56 83c8ff               or eax, 0xffffffff
+  -   0x007CFB59 33f6                 xor esi, esi
+  -   0x007CFB5B d3e8                 shr eax, cl
+  -   0x007CFB5D 8975f4               mov dword ptr [ebp - 0xc], esi
+  -   0x007CFB60 8945f8               mov dword ptr [ebp - 8], eax
+  -   0x007CFB63 a18c8bb700           mov eax, dword ptr [0xb78b8c]
+
+### 同一函数/同一基本块判定
+- 0x7CFB03 (`mov [0xB78B90],eax`) 与 0x7CFB08 (`mov [0xB78B88],esi`) 同处函数 0x7CF7E8..0x7CFB12，间隔 5 字节，中间无 jmp/jcc/call/ret（实测 `MID=[]`），属同一基本块。
+- 该函数起点读到 `edx=[ebp+0xc]`、`ecx=[ebp+8]`，早期 `esi=edx`（0x7CF7F9），随后 esi 经移位/掩码/数组访问修改但未被重新赋成独立状态源；在 0x7CFB03 前 `eax=[ebp+8]`（0x7CFB00，另有 0x7CFADB 同式）。两槽写入均来自同一函数同一调用帧的参数派生量。
+- 0xB78B90 另有 3 条清零写入：0x7CF79C / 0x7CFE08 / 0x7D0387，均为 `and [0xB78B90],0`，分属不同小函数；0xB78B88 仅上述 1 条写入。
+- 直接 E8 调用者实测：0x7CF7E8 有 3 个（0x7C9406/0x7D0FD8/0x7D101C）；0x7CFB13 有 3 个（0x7C9484/0x7D0FB6/0x7D33AB）；清零小函数 0x7CF79C/0x7CFBD8/0x7D02C8 无直接 E8 调用者。
+
+## 5. .data 原始字节 0xB78B80..0xB78BA0
+- VA 0xB78B80 位于 .data, delta=0x366B80, RAW_SZ=0x6C000, VSZ=0x367BE4, IN_RAW=False
+- 实测：该区间在原文件 .data 的 BSS 式虚拟尾部（VSZ>RAW 区域），无磁盘初始化字节；加载时 u32 初值按 PE 语义为 0，直到首次显式写入。
+
+## 6. 正控 / 反控
+- 0x00B78B90: LITERAL=21 WRITE=4 READ=17 IND=0 LITERAL_ONLY=0 WRITE_ADDRS=['0x7cf79c', '0x7cfb03', '0x7cfe08', '0x7d0387']
+- 0x00B78B88: LITERAL=8 WRITE=1 READ=7 IND=0 LITERAL_ONLY=0 WRITE_ADDRS=['0x7cfb08']
+- 0x00B78B91: LITERAL=0 WRITE=0 READ=0 IND=0 LITERAL_ONLY=0 WRITE_ADDRS=[]
+- 0x00B78B89: LITERAL=0 WRITE=0 READ=0 IND=0 LITERAL_ONLY=0 WRITE_ADDRS=[]
+- 0x00B78BA4: LITERAL=20 WRITE=6 READ=1 IND=0 LITERAL_ONLY=13 WRITE_ADDRS=['0x7c8d73', '0x7c8d87', '0x7c8dd6', '0x7cd6f1', '0x7cd705', '0x7cd763']
+- 0xDEADBEEF: LITERAL=0 WRITE=0 READ=0 IND=0 LITERAL_ONLY=0 WRITE_ADDRS=[]
+- 正控成立：0xB78B90=21 条有效引用、0xB78B88=8 条有效引用。
+- 错锚反控成立：0xB78B91、0xB78B89 各 0 条字面引用。
+- 随机错目标 0xB78BA4 反控不成立：20 条字面引用中 6 条为 `lock inc/dec [0xB78BA4]` 原子写（0x7C8D73/0x7C8D87/0x7C8DD6/0x7CD6F1/0x7CD705/0x7CD763）；改用随机常量 0xDEADBEEF 反控为 0 字节出现。0xB78BA4 本身也位于无磁盘初始化字节的 .data 虚拟尾部，说明该相邻槽是运行期计数器，与 0xB78B88/0xB78B90 写法不同。
+
+## 7. 裁定
+**裁定 H1：存在同一函数、同一基本块的连续写入点（0x7CFB03 写 0xB78B90，紧接 0x7CFB08 写 0xB78B88，相隔 5 字节、中间无控制转移），两槽写入源 EAX/ESI 均派生自同一调用帧参数。H2 的"写入源不同/上下文不共享"被实测排除；H3 不成立（静态证据充分）。**
+- 支持 H1 的核心事实：0x7CFB03 与 0x7CFB08 同处函数 0x7CF7E8..0x7CFB12，同基本块，连续写两槽；0x7CFB00 `mov eax,[ebp+8]` 给出 EAX 源，0x7CF7F9 `mov esi,edx`（edx=[ebp+0xc]）给出 ESI 源，二者来自同一函数的两个参数。0xB78B88 全局仅此 1 条写者。
+- 对"同一对象两字段一次初始化"强解释的限定：实测不是 `mov [slot],imm` 相邻初始化对，而是运行期参数派生值写入；两槽无磁盘初值（.data BSS 式虚拟尾部，加载时 0）。因此更精确的表述是"共享更新路径连续赋值"，而非静态 imm 初始化。
+- H2 排除理由：0xB78B90 虽有另 3 条清零写者（0x7CF79C/0x7CFE08/0x7D0387，均 `and [slot],0`），但这是额外的状态清理路径，不改变"存在共享写点"这一事实；0xB78B88 无独立写者。两槽写入上下文共享（同一函数同一基本块），不满足 H2 的"上下文不共享"或"无写入者"判据。
+- 仍缺证据：0x7CF7E8 的 3 个直接 E8 调用点（0x7C9406/0x7D0FD8/0x7D101C）在何种状态条件触发该共享写点，以及 3 条清零小函数（无直接 E8 调用者）的调用链，无法由本轮静态字面扫描确定；EAX/ESI 的具体语义需符号或运行期数据，本卡禁止猜测符号名。
+
+## 复算命令摘要
+单条 python3 脚本完成：sha256+PE 段表 → 全 .text 纯字节查找 0xB78B90/0xB78B88 → 命中窗口 capstone detail → 分类/上下文 → .data 尾部映射 → 正控/反控 → 写入本文件。
+

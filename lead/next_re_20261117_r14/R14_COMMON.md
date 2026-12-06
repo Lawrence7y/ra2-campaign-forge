@@ -22103,3 +22103,56 @@ R413 静态主攻双卡：任务 2361（Card A，HY4-free 请求 80/实际 13 �
 - 任务2480 S448-R448-A（HY4-free 请80/实3轮1.17min无OVERTIME）：0x7E11EC/0x7E11F4/0x7E11E8 三个 .rdata 槽静态值分别为 0x40F8C0/0x40F89C/0x40F8D8，均落 .text [0x401000,0x7E038D)，每值在文件内出现 2 次。disasm_lite 全段 155215 条指令，主会话复算全量 72 处直接引用、其中 61 处 FF15 间接调用（子代理仅列前 60 条、其中 49 处间接调用，属列表上限而非全量）；锚点 0x407566 ff15f4117e、0x407728 ff15ec117e、0x40769E 8b2de8117e。判 H1：静态槽值指向 .text 且存在大量以槽为目标的间接调用；运行期槽值与对象身份仍不升格。
 - 同卡 Q2：0xB78B94/0xB78B98 在全部 .text 指令中零引用、零 MOV/LEA 写者，维持 R447 只读边界常量解释（H2）。虚构值 0xDEADBEEF 字节计数 0，虚构地址 0x12345000 不在 .text，正反控通过。
 - 任务2481 S448-R448-B（HY4-free 请80/实12轮4.65min无OVERTIME）：生效门禁 check_disc.py sha c29b3ab2、实跑 rc=0/FAIL=0/WARN=0；C11_LANDABLE 与 C11B_PIN_GAP 同为十二 id [3,4,11,12,13,14,15,17,22,26,27,28]，C11b gap 实测 12，9999 反控未命中，R137 五 FAIL 描述过期。主会话 _r448/verify_final.txt 复算 53/53 PASS（字节锚点、全量引用计数、C11/C16 sha、正反控）；未改 EXE/FACT_INDEX、未启动 gamemd.exe、未整段 detail。
+
+## 2.737 .rdata 连续间接指针窗口与 C11 十二 id 逐项裁定（R449）
+- 任务2483 S449-R449-A（HY4-free 请80/实7轮2.2min无OVERTIME）：0x7E11D0..0x7E1210 窗口 17 个连续 u32 全部落 .text，三槽 0x7E11E8/0x7E11EC/0x7E11F4 值 0x40F8D8/0x40F8C0/0x40F89C，中间槽 0x7E11F0=0x40F8B8 亦有 4 直接引用/3 FF15；窗口直接引用合计 100、FF15 合计 87，步幅 4/8 非严格等距。三槽所指 .text 目标字节首 16B 分别为 c74604000000008a / 90909090568bf18b / 740956e85d923b00，无标准 prologue、全段 E8/E9 落点 0、直接引用 0，判 H2：否定同一函数指针表及三目标为函数入口；仅证明连续地址数组，不升格为函数指针语义或运行期对象身份。相邻 0x40F40C/0x40F414/0x40F408 直接引用均 0。主会话复算纠偏：原卡称 0x7E1200 为虚构槽反控（实得 direct=2/FF15=2）属选错对照——它位于实测密集指针窗内、值 0x40F868 也是真实表项；真反控 0xDEADBEEF 字节 0 次、0x12345000 不在 .text 成立。
+- 同项 C16/C11 现态：生效门禁 check_disc.py sha233191ef026a695a234c118eb263a8ee0d899760104de5ec6da82f32816fcfc9（83428B），实跑 rc=0、FAIL=0；C16 floor736=1426、整表现算 sha 与常量 775fc4c6 一致；FACT_INDEX 仍 V657 sha54ba09d8/571709B/75行。
+- 任务2484 S449-R449-B（HY4-free 请80/实25轮5.98min无OVERTIME）：C11 十二 id [3,4,11,12,13,14,15,17,22,26,27,28] 逐项 H1 可修缺口；5 个（3/4/22/27/28）为业务做过但缺凭证（旧自述行被 R129 以时间不可能撤回，产物与校验锚真实存在），7 个（11/12/13/14/15/17/26）为从未做过回跑；12 个均不在冻结档，列明 DISC_RECHECK.tsv col7 与产物内自述行的最小补写路径；虚构 id 9999 六项反控全 False。补任一行会抬高 claims-有，须同步重钉 C11B_PIN_GAP/C18_VACUOUS/C17_PIN，本轮只读不改表。
+- 主会话 _r449/verify_final.txt 57/57 PASS（A 卡字节锚点/全量 xref/PE/门禁/CR/正反控）、_r449/verify_B.txt 16/16 PASS（B 卡 AST/C16 sha 重算/正反控）；未改 EXE/FACT_INDEX/DISC_RECHECK、未启动 gamemd.exe、未整段 detail、无孤儿取证进程。
+
+- C16 补记：新增 §2.737 触发 C16b 第三未钉节（连同遗留 734/735），按门禁纪律显式重钉 C16_FLOORS 734:873/735:894/737:1094 与整表 sha 07be379e，生效门禁 check_disc.py 新 sha 49a5f991f579af32，复跑门禁 exit=0/FAIL=0/unpinned=0。
+
+## 2.738（R450 · 2026-12-06）静态三调用点第二实参来源与全局槽下游关系
+- 问题：0x7CF7E8 三个 E8 调用点的第二实参能否静态追到同一类对象初始化路径（同一构造函数 ecx=[esp+X]），还是异源？区分依据是同构造函数/同栈槽/同写点三者同时成立才判 H1。
+- 任务2486（S450-R450-A，HY4-free 请80/实12轮5.03min无 OVERTIME）：E8→0x7CF7E8 全 .text 恰 3 处 0x7C9406/0x7D0FD8/0x7D101C；三处 lea ecx,[esp+X]=0，共同 E8 只有叶子 0x7CF7BD；S1 为 push eax @0x7C9405，S2/S3 为 push [ebp+0xc] @0x7D0FD5/0x7D1019，同槽写 @0x7D0F8E。判 H2：不是同一构造函数初始化路径，只有叶子返回值等价；S2/S3 同函数同槽，非三者两两独立。
+- 任务2487（S450-R450-B，HY4-free 请80/实31轮4.35min无 OVERTIME）：0xB78B90/0xB78B88 字面引用 29 条逐条 detail 复核；写回 0x7CFB03/08 在 [0x7CF7E8,0x7CFB12]，读取在 [0x7D02BE,0x7D038E]；第三方区间 [0x7CF79C,0x7CF7BC] 与 [0x7CFB13,0x7CFE1B] 无到两个已知函数的直接 E8 边。判 H2：双槽引用未汇入同一直接调用链；寄存器/间接引用不可判为静态边界。
+- 任务2488（S450-R450-C，HY4-free 请80/实37轮5.98min无 OVERTIME；只读）：C16 现态 H1（floors 734/735/736/737=873/894/1426/1094、sha 07be379e、门禁 sha 49a5f991、rc=0/FAIL=0）；其 C11 补写路径 H2 结论经主会话复算为假阳性：verifier R4 只要求 round>establish 且 ROUND_WINDOWS 有窗口，不要求 round 来自证据路径本身。
+- 主会话独立复算 _r450/verify_final.py 28/28 PASS：EXE sha、四处字节锚点、0x90 8b b7 00 真实计数21、0xDEADBEEF 反控0、C11/C16 常量、R36..R65 窗口、两卡片判据；另对 id22/26/27/28 用 R065 窗口内自述行实跑 verify_recheck_line 四例全 True，临时产物已删。未改 EXE/FACT_INDEX/DISC_RECHECK/门禁。
+- C16 重钉：新增 2.738 触发 C16b，显式重钉 738:2073、整表 sha f4e7fe01ab8cef54、门禁新 sha f4e7fe01ab8c；复跑 exit=0/FAIL=0/C16d OK/unpinned=0。
+
+
+## 2.739（R451 · 2026-12-06）
+- 静态主攻新独立证据：0xB78B90/0xB78B88 同一基本块连续写入点 0x7CFB03 a3908bb700 mov [0xB78B90],eax 与 0x7CFB08 8935888bb700 mov [0xB78B88],esi，相隔 5B 中间无控制转移，至 0x7CFB12 ret 同函数；判 H1（同帧两槽连续写入，运行期值非 imm 初始化）。字面引用计数 21/8，错锚 0xB78B91/0xB78B89 各 0；0xB78BA4 反控选点不当（20 条真实 lock inc/dec，已如实记录）。上轮只读四区间证据本轮首次补到写点，不升格运行期身份。
+- 门禁只读复核：C11 十二 id 用真 verify_recheck_line 实跑 R065 自述行 12/12 True、反控 3/3 False（主会话独立复算）；但 C17a 按产物路径 R84/R81/R88 下界判 id22/26/27/28 的 R065 行为时间不可能，落盘需选 >= 路径 min 窗口或显式重钉 C17_PIN，本轮不改任何被检查文件。
+
+- C16 补记（R451）：新增 §2.739 后显式重钉 C16_FLOORS 739:889，整表 sha 78bb59ef0926b96a，门禁 check_disc.py sha 72950201f614233c，rc=0/FAIL=0/unpinned=0。
+## 2.740（R17 第 452 轮）· 0x7CF7E8 双槽写点 EAX/ESI 来源纠偏与 0xB78B94/98 写者撤回
+R452 静态主攻以任务 2493（HY4-free 请 80/实 4 轮）对 0x7CF7E8..0x7CFB12 区间局部 detail 解码（263 条，约 0x32A 字节），实测 0x7CF7F9 8bf2 mov esi,edx、0x7CF7FB 2b710c sub esi,[ecx+0xc]、0x7CF805 c1ee0f shr esi,0xf；0x7CF805 是 0x7CFB08 8935888bb700 mov [0xB78B88],esi 之前最后一条 ESI 目的写。故 0xB78B88 存的是派生值 ((ebp+0xc - [[ebp+8]+0xc]) >> 15)，不是 R451 声称的入参原值；R451 提到的 0x7CFB45..0x7CFB60 移位落在 0x7CFB12 ret 后的相邻函数，不能反向到达写点。EAX 到达 0x7CFB03 a3908bb700 mov [0xB78B90],eax 的路径非唯一：0x7CFAFE eb03 jmp 0x7CFB03 绕过 0x7CFB00 8b4508 mov eax,[ebp+8]，两者均为静态写源；主会话复算 8/8 指令项 PASS。
+任务 2494（HY4-free 请 80/实 7 轮）用字节字面锚定精确解码撤回 R448 的 H2 零写者结论：0xB78B98 两条 A3 写 0x7CF794/0x7CFE55 a3988bb700 mov [0xB78B98],eax；0xB78B94 四条显式写 0x7CF7A3 8325948bb70000 and [0xB78B94],0、0x7CFAE1 与 0x7D0381 ff0d948bb700 dec [0xB78B94]、0x7CFEBC ff05948bb700 inc [0xB78B94]。错锚 0xB78B95/0xB78B99 与随机 0xDEADBEEF 字面计数均为 0。主会话 _r452/verify_final.txt 22 项中 20 PASS；两项差异为主会话统计口径把 [reg+disp] 的错位伪指令也计入对齐实例总数，逐个目标写地址字节校验 8/8 PASS，写者结论不变。未启动 gamemd.exe，未整段 .text detail，无孤儿进程。
+
+## 2.741
+
+R453 静态取证：0x7CF7FB 字节正控更正为 2b710c（sub esi,[ecx+0xc]），任务2496(9轮) H3 静态不足、任务2497(10轮) H2 两处 A3 写分属不同函数，主会话14/14项复算通过；调用点地址更正为 0x7C9406/0x7D0FD8/0x7D101C；0x7CFE33 shl eax,2 为被 0x7CFE44 call 覆盖的中间值。
+
+## 2.742 R454 三调用点对象入参链与 [ecx+0xC] 只读定论
+
+- 三处 call 0x7CF7E8（0x7C9406/0x7D0FD8/0x7D101C）E8 字节实测 e8dd630000/e80be8ffff/e8c7e7ffff，全镜像精确命中 3，错锚 +1/+0x10 均 0。
+- callee 0x7CF7E8 唯一对象访问 0x7CF7FB sub esi,[ecx+0xC] 为读；ecx=[ebp+8] 来自 cdecl 最后一次 push。
+- A1 0x7C9406 最后 push eax=0x7CF7BD 返回值；A2/A3 在 0x7D0F8E mov [ebp+0xC],eax 支配下最后 push [ebp+0xC]，同属 0x7CF7BD 派生对象，Card A 初裁“本函数入参”被主会话复算订正。
+- 0x7CF7BD 窗口 +0xC 写者 0，只读比较。主会话 verify_final 13/13、verify_corrected 7/7 PASS。未改 EXE/FACT_INDEX、未启动 gamemd.exe。
+
+## 2.743 R455 0x204 步长与 0x144 偏移地址合成链 H1、0x7CF7BD 叶子非构造 H2
+
+- 可区分问题：0x7CF7E8 中 eax=[ecx+0x10]（0x7CF7F6）、ecx=(esi>>15)*0x204（0x7CF805/0x7CF80D）、lea ecx,[ecx+eax+0x144]（0x7CF817）是否同一结构体数组地址合成链；叶子 0x7CF7BD 是否构造/初始化该对象。
+- 卡A（2503 HY4-free 请80/实8轮）判 H1：0x7CF80D imul ecx,ecx,0x204（69c904020000）与 0x7CF817 lea ecx,[ecx+eax+0x144]（8d8c0144010000）同基本块线性相邻，ModRM=C9、SIB=01（base=ecx,index=eax,scale=1,disp=0x144）字节级确认 imul 目的 ecx 被 lea 直接读取；0x7CF7F6 后 EAX 写点=0、call=0，为单基址指针加 arg2 派生索引。合成值 0x7CF821 写回 [ebp-0x10]，0x7CF97A/0x7CF986 两次读出经 lea ecx,[ecx+edi*8] 二次索引落到内存写。
+- 卡B（2504 HY4-free 请80/实8轮）判 H2：0x7CF7BD 体 43B/14 指令、内存写=0，唯一 [+0xC] 访问为 0x7CF7D5 sub edx,[eax+0xc] READ，[+0x10] 零访问，写锚 89480c/894010/894810/c740 全 0；数组基来自 [0xB78B94]/[0xB78B98]，步长 0x14；E8 直调 0x7CF7BD 恰 3 处（0x7C93F9/0x7D0F88/0x7D108A）。
+- 审计（2505 deepseek 请65/实8轮）H1/H2 均未被反证，修正措辞为单基址指针加派生索引而非只依赖单一输入。
+- 主会话规则 D 复算：首轮 26/28 PASS，两处 FAIL 为主会话口径问题（EAX 写点起点、imul 6b??04 全文件8处/.text内7处的 .data 噪声），修正后全 PASS；审计断言复算 11/11 PASS。三锚全镜像 8b4110=61、69c904020000=3、8d8c0144010000=3，错锚均 0。
+- 边界：0x204/0x144 的具体结构与成员语义、+0xC/+0x10 真实初始化点、叶子全局 0xB78B94/0xB78B98 写者、未命中返回 0 的下游解引用均未证，判静态边界；不升格运行期身份与函数指针语义。本问题静态两项已闭合，下轮转新目标。
+
+
+## 2.744（R456 静态边界：二次索引同源与链表语义 H3）
+R456 在 0x7CF7E8 中追 0x7CF821 mov [ebp-0x10],ecx 经 0x7CF97A/0x7CF986 mov ecx,[ebp-0x10] 与 0x7CF97D/0x7CF989 lea ecx,[ecx+edi*8] 的二次索引链。主会话独立复算确认：[ebp-0x10] 在 0x7CF821..0x7CF99C 仅三次触摸（1 写 2 读），中间无覆盖；edi 边界由 0x7CF8AE mov edi,ebx、0x7CF8B0 sar edi,4、0x7CF8B3 dec edi、0x7CF8B4 cmp edi,0x3f、0x7CF8B7 jbe、0x7CF8B9 push 0x3f/0x7CF8BB pop edi 限定；8d0cf9 全 .text 4 处。卡A判定目标链 0x7CF983/0x7CF98C 与 0x7CF98F/0x7CF995 不构成严格交叉写，prev/next 语义保留 H3 静态边界；0x7CFA0C dec [eax] 仅为字节层引用计数/对象头递减证据，不升格运行期身份。
+
+## 2.745（R457 0x7CF998 相等门控与 C11 补写结构阻塞）
+R457 静态主攻确认 0x7CF99B cmp ecx,[edx+8] 与 0x7CF99E jne 0x7CFA03 门控 0x7CF9A0/0x7CF9AC 字节计数递增及 0x7CF9C4/0x7CF9D3/0x7CF9EA/0x7CF9FE 四个 dword OR 位图写入；不等分支跳过全部 OR，汇合点 0x7CFA00 后 0x7CFA06/0x7CFA08 写回不受该门控。相等原因不可升格为运行时双向链自洽。到 0x7CF7E8 的直接 E8 调用点 3 处：0x7C9406/0x7D0FD8/0x7D101C，逐候选局部对齐解码确认；disasm_lite 任意起点扫描漏报属口径差异。C11 12 个 gap id 与 C11_FROZEN 交集为空，产物 12/12 存在，最小自述行 tempfile 12/12 通过、36/36 反控拒绝；补写会触发 C11b/C17/C18 钉漂移，22/26/27/28 因产物路径轮号超过窗口表上限 R065 结构性无法避开 C17a。C17a 重钉 SHA 口径为整数 round 加竖线。

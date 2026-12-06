@@ -1,47 +1,3 @@
-## R396（2026-12-06）
-
-- 静态主攻：0x7d06e8 三处调用者参数实证（0x7c9461 push [esp+4]；0x7d1063/0x7d33df push esi）；setter 0x7d06c1/0x7d06d7 两调用夹住 a3 c8 82 b7 00 写入，IAT 0x7e11e8=Enter/0x7e11ec=Leave，helper 索引 0x87c2a8。任务 2305/2306/2307 分别 5/27/18 harness 轮，2306 OVERTIME（8.65min vs 8min），主会话 26/26+4/4+7/7+13/13 PASS 复算。看板归档最早 2 段后追加 252 行；CR OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
-
-## R397（2026-12-06）
-
-- 静态主攻：三处 thunk 0x7d06e8 调用参数 H2 分歧源；0xb782c4 guard 与 0xb782c8 callback 相邻独立。任务 2309/2310/2311 分别 52/7/14 harness 轮，均无 OVERTIME；主会话独立复算 17/17 PASS。看板 252 行无需归档，追加后 254 行；CR OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
-
-
-## R398（2026-12-06）
-
-- 静态主攻：0x7c9430 wrapper 栈深纠正，0x7c945d [esp+4] 为调用者入参非全局副本；0x7d1040/0x7d3391 共享 16 字节对齐 idiom。任务 2313/2314/2315 分别 4/6/未产出 harness 轮，主会话 A1-A7 复算全 PASS。看板 259 行，CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
-
-## R399（2026-12-06）
-
-- 静态主攻：0x7c9430 的 54 个调用者入参来源 H2（register 34 / immediate 18 / caller_stack_slot 1 / global_load 1）；0x7d1040/0x7d3391 对齐后 esi 为长度/计数消费 H1。任务 2317/2318 harness 12/16 轮无 OVERTIME，主会话 34/34 PASS。看板 262 行；CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
-
-## R400（2026-12-06）
-
-- 静态主攻：0x12 为 allocator wrapper 长度上界 18 字节（H3）；16 对齐值为 HeapAlloc/HeapReAlloc 的 dwBytes（H1）。任务 2320/2321 harness 21/8 轮，2321 OVERTIME；主会话 29/29 PASS。看板归档 R353/R354 后 260 行；CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
-
-## R401（2026-12-06）
-
-- 静态主攻：2323 判 0x12=WAVEFORMATEX 18 字节结构长度 H2（纠正 R400 H3），2324 判 0x12 经对齐为 HeapAlloc dwBytes 字节数 H1（OVERTIME 0.78min）。主会话 34/34 PASS；看板 260 行；CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
-## R402（2026-12-06）WAVEFORMATEX 返回指针落点与 HeapReAlloc dwBytes 双 H1
-- 2326(Card A HY4-free 33轮 OVERTIME 12.83min)：0x408610 约定 ecx=IStream*/edx=WAVE 头/栈 BYTE**；eax=0x7c9430 堆分配 WAVEFORMATEX*；0x407c63 存 [esi+0x9c]；H1。
-- 2327(Card B HY4-free 33轮)：HeapReAlloc 0x7e12a4 的 FF15 0x7cfe44/0x7d104d，dwBytes 经 lea+shl 或 16 对齐=字节数；H1。
-- 门禁现态 2 FAIL(C16/C16b)，R137 五 FAIL 过期；C11 十二 id 来历核清。主会话四份复核 53 项 PASS；看板先归档 2 段 263→252 行；五项 CR OK。未启动 gamemd、未整段 detail、未改门禁/FACT_INDEX、无孤儿。
-
-## R403（2026-12-06）0x407b61 IStream/vtable 实证与 0x7208dc 释放说纠偏
-- 2329(Card A HY4-free 27轮)：0x407c4c IStream*=[esi+0x7c]，0x407c6e call [eax+0x28] 虚调，0x407c63 返回指针存 [esi+0x9c]；H1。
-- 2330(Card B HY4-free 40轮)：0x7208dc call 0x7c9380 是 64 位除法辅助非 free；窗口内无 HeapFree、无 [esi+0x9c]；H3，纠正 R402。
-- 主会话独立复算 29/29 PASS；看板 256 行无需归档；五项 CR OK；未启动 gamemd、未整段 detail、无孤儿。
-## R404（2026-12-06）0x407b61 字段重写与 0x408560 尺寸链
-- 2332(Card A HY4-free 21轮/2.32min无OVERTIME)：H3，0x407b61在0x408610前两次分配重写[esi+0x7c](0x407bcd/0x407c0d)，0x407c6e call [eax+0x28]，0x407c63存[esi+0x9c]；143条4写/8读/2分配。
-- 2333(Card B HY4-free 63轮/13.52min，[OVERTIME 13.52min vs 8min])：H1，0x408560算edx*1000/[ecx+0x14]，0x7208ce→0x7208dc→fild→fstp [edx+0x284]闭合；主会话纠偏[ecx+0x14]=format+0x2c缓存dword，非WAVEFORMATEX核心字段。
-- 主会话复算48/48 PASS，E8扫描0x408560 1处/0x7c9380 6处；看板归档R357/R358两段261→249行；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
-
-## R405（2026-12-06）双 vtable 身份与缓存槽写入来源
-
-- 2335(Card A HY4-free 17轮/4.2min无OVERTIME)：H1，0x7f0904=RawFileClass、0x7e16b0=CCFileClass，两表. rdata 内13/16槽不同、slot 0x28为0x65cf00/0x473ba0，符号表显式命中。
-- 2336(Card B HY4-free 47轮/3.75min无OVERTIME)：H2，[ecx+0x14]由0x408610内三处mov [ebx+0x14],eax写入，为WAVEFORMATEX派生整数非指针；fstp前edx由0x7208e1重载。
-- 主会话复算84/84 PASS，E8扫描0x408560 1处/0x7c9380 6处；看板253行无需归档；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
-
 ## R406（2026-12-06）WAVEFORMATEX 字段写入链与二级指针容器缩放索引
 
 - 2338(Card A HY4-free 31轮/5.13min无OVERTIME)：H1，0x408610 fmt分支esi为18字节WAVEFORMATEX缓冲，[esi+8]落nAvgBytesPerSec偏移槽；0x408795/0x408798/0x4087b6/0x4087c3缓存槽写入与两次覆写链。
@@ -255,3 +211,45 @@
 - 2480 Card A（HY4-free 请80/实3轮）：三个 .rdata 槽值落 .text，全量 72 引用/61 FF15 间接调用（主会话复算纠偏列举上限），判 H1；B78B 两槽零写者判 H2。
 - 2481 Card B（HY4-free 请80/实12轮）：门禁 R166 FAIL=0，C11 十二 id gap=12、9999 反控通过，R137 五 FAIL 过期，C16_FLOORS 因新增 2.736 显式重钉 736:1426/sha775fc4c6，门禁 exit=0 且 unpinned=2。
 - 主会话 _r448/verify_final.txt 复算 53/53 PASS；四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+
+## R449 第 449 轮（2026-12-06）
+- 静态主攻 H2：0x7E11D0..0x7E1210 连续 17 个 .text 指针 u32 窗口，三槽目标非函数入口；C11 十二 id 逐项 H1 裁定（5 做过缺凭证、7 从未回跑）；门禁 rc=0，C16 736:1426/sha775fc4c6 一致。主会话复算 A 57/57、B 16/16 PASS；未改 EXE/FACT_INDEX/门禁表。
+
+- C16 重钉734/735/737 sha07be379e，门禁49a5f991f579af32 exit=0/unpinned=0。
+## R450（2026-12-06）三调用点第二实参 H2 异源与 C11 阻断假阳性纠偏
+- 任务2486（HY4-free 请80/实12轮）判 0x7CF7E8 三调用点第二实参 H2 异源：无共同构造函数（三处 lea ecx,[esp+X]=0），S1 push eax，S2/S3 push [ebp+0xc] 同槽写 @0x7D0F8E；同叶子 0x7CF7BD 返回仅为值等价。
+- 任务2487（HY4-free 请80/实31轮）判 0xB78B90/88 双槽 H2：29 条字面引用分属四区间，第三方区间无到 0x7CF7E8/0x7D02BE 的直接 E8 边；寄存器/间接引用不可判。
+- 任务2488（HY4-free 请80/实37轮只读）C16 现态 H1；其 C11 阻断 H2 经主会话复算为假阳性，四例 R065 窗口内自述行 verify_recheck_line=True。verify_final.py 28/28 PASS；看板归档 R396/R397 两段；五项 CR OK；未改 EXE/FACT_INDEX/门禁、未启动 gamemd.exe、无孤儿。
+
+- C16 补记：新增 2.738 触发 C16b，显式重钉 738:2073/整表 sha f4e7fe01ab8cef54/门禁 sha f4e7fe01ab8c，exit=0/FAIL=0/unpinned=0。
+
+
+## R451（2026-12-06）0xB78B90/88 同帧双槽写点 H1 与 C11 十二 id 补写路径复核
+- 任务2490（HY4-free 请80/实16轮3.9min）：0x7CFB03 a3908bb700 mov [0xB78B90],eax + 0x7CFB08 8935888bb700 mov [0xB78B88],esi 同基本块连续写入，判 H1；引用21/8、错锚0，0xB78BA4反控选点不当已记录。
+- 任务2491（HY4-free 请80/实18轮2.67min）：C11十二id verify_recheck_line 12/12 True、反控5/5 False；主会话复现12/12 True、反控3/3 False。C17a边界：id22/26/27/28路径R84/R81/R88>R065，落盘需>=路径min或重钉C17_PIN；本轮不改门禁。
+- 主会话复算 A 字节/写者/反控与 B verifier 全通过；看板先归档 R398/R399 两段；四件套 wx 备份+sha/CR 断言；未改EXE/FACT_INDEX/DISC_RECHECK、未启动gamemd、未整段detail、无孤儿。
+
+- C16 补记（R451）：新增 §2.739 后显式重钉 C16_FLOORS 739:889，整表 sha 78bb59ef0926b96a，门禁 check_disc.py sha 72950201f614233c，rc=0/FAIL=0/unpinned=0。
+## R452（2026-12-06）0x7CF7E8 写点派生源纠偏与 0xB78B94/98 写者撤回
+
+- 2493/2494 两 HY4-free 卡回收（请80/实4、7轮，无OVERTIME）：0xB78B88 写点 ESI 为 shr 派生值，R451 入参原值说法纠偏；0xB78B94/98 写者实证，R448 零写者 H2 撤回。主会话复算 20/22 PASS（两差异为统计口径）。
+- 四件套 wx 备份+sha/CR 断言；看板先归档最早两段；未改 EXE/FACT_INDEX/DISC_RECHECK、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## R453 (2026-12-06)
+
+- 任务：2496/2497 两张 HY4-free 80 轮卡，9/10 轮，无 OVERTIME。
+- 交付：0x7CF7FB 字节更正 2b710c；0xB78B98 两处 A3 写异源裁定 H2；0x7CF7FB 结构字段 H3 静态边界；主会话 14/14 复算 PASS。
+- 门禁：CR 1081/137/337/0/2952 OK，看板 256 行；未改 EXE/FACT_INDEX/DISC_RECHECK。
+## R454（2026-12-06）三调用点对象同源 H2 与 [ecx+0xC] 只读边界
+- 任务2499/2500/2501：三 HY4-free 卡请80/实8/11/15轮，无 OVERTIME；三处 E8 call 真、0x7CF7FB [ecx+0xC] 唯一对象读；审计订正 A2/A3 0x7D0F8E 支配写回同源 0x7CF7BD。
+- 主会话 _r454/verify_final.txt 13/13、verify_corrected.txt 7/7 PASS；看板归档 R402/R403 两段后追加本轮；四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX/DISC_RECHECK，未启动 gamemd.exe，无孤儿。
+## R455（2026-12-06）0x204/0x144 地址合成链 H1 与叶子非构造 H2
+- 2503/2504 HY4-free（请80/实8轮）+ 2505 deepseek 审计（请65/实8轮）全回收无 OVERTIME；H1 同链、H2 叶子非构造，主会话复算 26/28（口径修正后全 PASS）+ 审计 11/11 PASS。
+- 四件套 wx 备份+sha/CR 断言；C16 显式重钉 741/742/743，门禁 rc=0/unpinned=0；五项 CR OK(1081/137/337/0/2952)。未改 EXE/FACT_INDEX/DISC_RECHECK，未启动 gamemd.exe，无孤儿。
+## R456（2026-12-06）0x7CF821 二次索引同源闭合与链表语义 H3
+- 2507/2508 两 HY4-free 卡（请80/实12/17轮）无 OVERTIME：0x7CF97A/0x7CF986 基址来自 0x7CF821 合成地址，edi=clamp((ebx>>4)-1,0x3f)；目标链 +4/+8 写非严格交叉，H3 静态边界。2509 deepseek 审计请65轮 wait 超时未产出；按免费优先重试 2510（HY4-free 请65/实13轮）无 OVERTIME，判卡A H3 未被反证、卡B H1 主结论未被反证但 +4 双语义需风险注记。
+- 主会话规则D复算：EXE sha 73201cc0…；锚 894df0/8b4df0/8d0cf9/891a/ff08 在 VA 均对齐、错锚0；8d0cf9 .text=4，8b4df0=31，ff08=151，891a=35，反控0。四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX/DISC_RECHECK、未启动 gamemd.exe、未整段 detail、无孤儿。
+## R457（2026-12-06）0x7CF998 门控闭合与 C11 补写阻塞
+- 2512(Card A HY4-free 请80/实31轮无OVERTIME)：H3；0x7CF99B/0x7CF99E 相等门控 0x7CF9A0/0x7CF9AC 字节计数与四个 dword OR 位图写入，不等分支跳过；直接 E8 调用点 0x7C9406/0x7D0FD8/0x7D101C 三处，拒绝升格运行期链语义。
+- 2513(Card B HY4-free 请80/实32轮无OVERTIME)：H2；gap 12 与 frozen 交集空，12/12 最小自述行 tempfile 通过、36/36 反控拒绝；补写触发 C11b/C17/C18 钉漂移，22/26/27/28 因产物路径轮号超 R065 结构性无法避开 C17a。
+- 2514(Audit HY4-free 请65/实22轮无OVERTIME)：两卡未被反证；主会话复算 64/64 PASS，C17a SHA d89488c62756629e51a81290550044922f04ef885ecad23b43af4b470b3f6781；看板先归档 R404/R405 两段后追加；五项 CR OK(1081/137/337/0/2952)；未改 EXE/FACT_INDEX/门禁、未启动 gamemd.exe、未整段 detail、无孤儿。

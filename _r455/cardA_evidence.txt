@@ -1,0 +1,287 @@
+=== 0. META / 口径 ===
+file=ra2bench/gamemd.exe size=4825360 sha256=73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476 ImageBase=0x400000
+  .text      VA=0x00401000 VSize=0x3df38d RawPtr=0x00001000 RawSize=0x3e0000
+  .rdata     VA=0x007e1000 VSize=0x30074 RawPtr=0x003e1000 RawSize=0x31000
+  .data      VA=0x00812000 VSize=0x367be4 RawPtr=0x00412000 RawSize=0x6c000
+  .rsrc      VA=0x00b7a000 VSize=0x18128 RawPtr=0x0047e000 RawSize=0x19000
+  .detour    VA=0x00b93000 VSize=0x2718 RawPtr=0x00497000 RawSize=0x3000
+统计口径: 全镜像 = 原始文件全部字节(DOS/NT头 + 所有节 raw data); 命中 = 字节序列逐字节相等, 允许重叠; 错锚命中次数 = 该序列出现在期望锚点 raw_off+1 / raw_off+0x10 处的次数(0或1)。
+API probe: 0x7cf7f6 mov eax, dword ptr [ecx + 0x10] regs_write=[] operand0_access=2 -> wr(EAX)=True
+(写点判定口径: 显式 operand CS_AC_WRITE; 不把 call 的隐式返回值算作 EAX 定值, 窗口内 call 单独列出)
+
+=== 1. 0x7CF7E8 起 0x60 字节线性解码 ===
+VA 0x7CF7E8 -> raw off 0x3cf7e8
+0x007cf7e8  55                   push     ebp
+0x007cf7e9  8bec                 mov      ebp, esp
+0x007cf7eb  83ec14               sub      esp, 0x14
+0x007cf7ee  8b550c               mov      edx, dword ptr [ebp + 0xc]
+0x007cf7f1  8b4d08               mov      ecx, dword ptr [ebp + 8]
+0x007cf7f4  53                   push     ebx
+0x007cf7f5  56                   push     esi
+0x007cf7f6  8b4110               mov      eax, dword ptr [ecx + 0x10]
+0x007cf7f9  8bf2                 mov      esi, edx
+0x007cf7fb  2b710c               sub      esi, dword ptr [ecx + 0xc]
+0x007cf7fe  8b5afc               mov      ebx, dword ptr [edx - 4]
+0x007cf801  83c2fc               add      edx, -4
+0x007cf804  57                   push     edi
+0x007cf805  c1ee0f               shr      esi, 0xf
+0x007cf808  8bce                 mov      ecx, esi
+0x007cf80a  8b7afc               mov      edi, dword ptr [edx - 4]
+0x007cf80d  69c904020000         imul     ecx, ecx, 0x204   <== TARGET 0x7CF80D
+0x007cf813  4b                   dec      ebx
+0x007cf814  897dfc               mov      dword ptr [ebp - 4], edi
+0x007cf817  8d8c0144010000       lea      ecx, [ecx + eax + 0x144]   <== TARGET 0x7CF817
+0x007cf81e  895df4               mov      dword ptr [ebp - 0xc], ebx
+0x007cf821  894df0               mov      dword ptr [ebp - 0x10], ecx
+0x007cf824  8b0c13               mov      ecx, dword ptr [ebx + edx]
+0x007cf827  f6c101               test     cl, 1
+0x007cf82a  894df8               mov      dword ptr [ebp - 8], ecx
+0x007cf82d  757f                 jne      0x7cf8ae
+0x007cf82f  c1f904               sar      ecx, 4
+0x007cf832  6a3f                 push     0x3f
+0x007cf834  49                   dec      ecx
+0x007cf835  5f                   pop      edi
+0x007cf836  894d0c               mov      dword ptr [ebp + 0xc], ecx
+0x007cf839  3bcf                 cmp      ecx, edi
+0x007cf83b  7603                 jbe      0x7cf840
+0x007cf83d  897d0c               mov      dword ptr [ebp + 0xc], edi
+0x007cf840  8b4c1304             mov      ecx, dword ptr [ebx + edx + 4]
+0x007cf844  3b4c1308             cmp      ecx, dword ptr [ebx + edx + 8]
+
+=== 2. 三条字节锚 + 错锚 ===
+anchor VA=0x7cf7f6 pat=8b4110 expected_off=0x3cf7f6
+  full_image_exact_hits=61 hit_VAs(first20)=['0x4085b0', '0x409245', '0x411630', '0x42a460', '0x47671b', '0x49fb60', '0x4a2061', '0x4a206e', '0x4a20f1', '0x4a20fe', '0x4a5169', '0x4a5297', '0x4a5314', '0x4bad60', '0x4c93e0', '0x4c948a', '0x4c94bb', '0x4c94fb', '0x4c9540', '0x4c95e0'] at_expected=1
+  bytes@expected=8b4110 match=True
+  wrong_anchor VA+1  (0x7cf7f7): bytes=41108b hit_count=0
+  wrong_anchor VA+0x10 (0x7cf806): bytes=ee0f8b hit_count=0
+  hits_at_other_offsets=60
+anchor VA=0x7cf80d pat=69c904020000 expected_off=0x3cf80d
+  full_image_exact_hits=3 hit_VAs(first20)=['0x7cf80d', '0x7cfc6a', '0x7cffed'] at_expected=1
+  bytes@expected=69c904020000 match=True
+  wrong_anchor VA+1  (0x7cf80e): bytes=c9040200004b hit_count=0
+  wrong_anchor VA+0x10 (0x7cf81d): bytes=00895df4894d hit_count=0
+  hits_at_other_offsets=2
+anchor VA=0x7cf817 pat=8d8c0144010000 expected_off=0x3cf817
+  full_image_exact_hits=3 hit_VAs(first20)=['0x7cf817', '0x7cfc70', '0x7cfff3'] at_expected=1
+  bytes@expected=8d8c0144010000 match=True
+  wrong_anchor VA+1  (0x7cf818): bytes=8c014401000089 hit_count=0
+  wrong_anchor VA+0x10 (0x7cf827): bytes=f6c101894df875 hit_count=0
+  hits_at_other_offsets=2
+
+=== 3. 0x7CF817 起 0x180 字节线性解码(仅本函数内) + 0x7CF821 后 ecx 写 / [ebp-0x10] 读 ===
+0x007cf817  8d8c0144010000       lea      ecx, [ecx + eax + 0x144]
+0x007cf81e  895df4               mov      dword ptr [ebp - 0xc], ebx
+0x007cf821  894df0               mov      dword ptr [ebp - 0x10], ecx
+0x007cf824  8b0c13               mov      ecx, dword ptr [ebx + edx]
+0x007cf827  f6c101               test     cl, 1
+0x007cf82a  894df8               mov      dword ptr [ebp - 8], ecx
+0x007cf82d  757f                 jne      0x7cf8ae
+0x007cf82f  c1f904               sar      ecx, 4
+0x007cf832  6a3f                 push     0x3f
+0x007cf834  49                   dec      ecx
+0x007cf835  5f                   pop      edi
+0x007cf836  894d0c               mov      dword ptr [ebp + 0xc], ecx
+0x007cf839  3bcf                 cmp      ecx, edi
+0x007cf83b  7603                 jbe      0x7cf840
+0x007cf83d  897d0c               mov      dword ptr [ebp + 0xc], edi
+0x007cf840  8b4c1304             mov      ecx, dword ptr [ebx + edx + 4]
+0x007cf844  3b4c1308             cmp      ecx, dword ptr [ebx + edx + 8]
+0x007cf848  7548                 jne      0x7cf892
+0x007cf84a  8b4d0c               mov      ecx, dword ptr [ebp + 0xc]
+0x007cf84d  83f920               cmp      ecx, 0x20
+0x007cf850  731c                 jae      0x7cf86e
+0x007cf852  bf00000080           mov      edi, 0x80000000
+0x007cf857  d3ef                 shr      edi, cl
+0x007cf859  8d4c0104             lea      ecx, [ecx + eax + 4]
+0x007cf85d  f7d7                 not      edi
+0x007cf85f  217cb044             and      dword ptr [eax + esi*4 + 0x44], edi
+0x007cf863  fe09                 dec      byte ptr [ecx]
+0x007cf865  752b                 jne      0x7cf892
+0x007cf867  8b4d08               mov      ecx, dword ptr [ebp + 8]
+0x007cf86a  2139                 and      dword ptr [ecx], edi
+0x007cf86c  eb24                 jmp      0x7cf892
+0x007cf86e  83c1e0               add      ecx, -0x20
+0x007cf871  bf00000080           mov      edi, 0x80000000
+0x007cf876  d3ef                 shr      edi, cl
+0x007cf878  8b4d0c               mov      ecx, dword ptr [ebp + 0xc]
+0x007cf87b  8d4c0104             lea      ecx, [ecx + eax + 4]
+0x007cf87f  f7d7                 not      edi
+0x007cf881  21bcb0c4000000       and      dword ptr [eax + esi*4 + 0xc4], edi
+0x007cf888  fe09                 dec      byte ptr [ecx]
+0x007cf88a  7506                 jne      0x7cf892
+0x007cf88c  8b4d08               mov      ecx, dword ptr [ebp + 8]
+0x007cf88f  217904               and      dword ptr [ecx + 4], edi
+0x007cf892  8b4c1308             mov      ecx, dword ptr [ebx + edx + 8]
+0x007cf896  8b7c1304             mov      edi, dword ptr [ebx + edx + 4]
+0x007cf89a  897904               mov      dword ptr [ecx + 4], edi
+0x007cf89d  8b4c1304             mov      ecx, dword ptr [ebx + edx + 4]
+0x007cf8a1  8b7c1308             mov      edi, dword ptr [ebx + edx + 8]
+0x007cf8a5  035df8               add      ebx, dword ptr [ebp - 8]
+0x007cf8a8  897908               mov      dword ptr [ecx + 8], edi
+0x007cf8ab  895df4               mov      dword ptr [ebp - 0xc], ebx
+0x007cf8ae  8bfb                 mov      edi, ebx
+0x007cf8b0  c1ff04               sar      edi, 4
+0x007cf8b3  4f                   dec      edi
+0x007cf8b4  83ff3f               cmp      edi, 0x3f
+0x007cf8b7  7603                 jbe      0x7cf8bc
+0x007cf8b9  6a3f                 push     0x3f
+0x007cf8bb  5f                   pop      edi
+0x007cf8bc  8b4dfc               mov      ecx, dword ptr [ebp - 4]
+0x007cf8bf  83e101               and      ecx, 1
+0x007cf8c2  894dec               mov      dword ptr [ebp - 0x14], ecx
+0x007cf8c5  0f85a0000000         jne      0x7cf96b
+0x007cf8cb  2b55fc               sub      edx, dword ptr [ebp - 4]
+0x007cf8ce  8b4dfc               mov      ecx, dword ptr [ebp - 4]
+0x007cf8d1  c1f904               sar      ecx, 4
+0x007cf8d4  6a3f                 push     0x3f
+0x007cf8d6  8955f8               mov      dword ptr [ebp - 8], edx
+0x007cf8d9  49                   dec      ecx
+0x007cf8da  5a                   pop      edx
+0x007cf8db  3bca                 cmp      ecx, edx
+0x007cf8dd  894d0c               mov      dword ptr [ebp + 0xc], ecx
+0x007cf8e0  7605                 jbe      0x7cf8e7
+0x007cf8e2  89550c               mov      dword ptr [ebp + 0xc], edx
+0x007cf8e5  8bca                 mov      ecx, edx
+0x007cf8e7  035dfc               add      ebx, dword ptr [ebp - 4]
+0x007cf8ea  8bfb                 mov      edi, ebx
+0x007cf8ec  895df4               mov      dword ptr [ebp - 0xc], ebx
+0x007cf8ef  c1ff04               sar      edi, 4
+0x007cf8f2  4f                   dec      edi
+0x007cf8f3  3bfa                 cmp      edi, edx
+0x007cf8f5  7602                 jbe      0x7cf8f9
+0x007cf8f7  8bfa                 mov      edi, edx
+0x007cf8f9  3bcf                 cmp      ecx, edi
+0x007cf8fb  746b                 je       0x7cf968
+0x007cf8fd  8b4df8               mov      ecx, dword ptr [ebp - 8]
+0x007cf900  8b5104               mov      edx, dword ptr [ecx + 4]
+0x007cf903  3b5108               cmp      edx, dword ptr [ecx + 8]
+0x007cf906  7548                 jne      0x7cf950
+0x007cf908  8b4d0c               mov      ecx, dword ptr [ebp + 0xc]
+0x007cf90b  83f920               cmp      ecx, 0x20
+0x007cf90e  731c                 jae      0x7cf92c
+0x007cf910  ba00000080           mov      edx, 0x80000000
+0x007cf915  d3ea                 shr      edx, cl
+0x007cf917  8d4c0104             lea      ecx, [ecx + eax + 4]
+0x007cf91b  f7d2                 not      edx
+0x007cf91d  2154b044             and      dword ptr [eax + esi*4 + 0x44], edx
+0x007cf921  fe09                 dec      byte ptr [ecx]
+0x007cf923  752b                 jne      0x7cf950
+0x007cf925  8b4d08               mov      ecx, dword ptr [ebp + 8]
+0x007cf928  2111                 and      dword ptr [ecx], edx
+0x007cf92a  eb24                 jmp      0x7cf950
+0x007cf92c  83c1e0               add      ecx, -0x20
+0x007cf92f  ba00000080           mov      edx, 0x80000000
+0x007cf934  d3ea                 shr      edx, cl
+0x007cf936  8b4d0c               mov      ecx, dword ptr [ebp + 0xc]
+0x007cf939  8d4c0104             lea      ecx, [ecx + eax + 4]
+0x007cf93d  f7d2                 not      edx
+0x007cf93f  2194b0c4000000       and      dword ptr [eax + esi*4 + 0xc4], edx
+0x007cf946  fe09                 dec      byte ptr [ecx]
+0x007cf948  7506                 jne      0x7cf950
+0x007cf94a  8b4d08               mov      ecx, dword ptr [ebp + 8]
+0x007cf94d  215104               and      dword ptr [ecx + 4], edx
+0x007cf950  8b4df8               mov      ecx, dword ptr [ebp - 8]
+0x007cf953  8b5108               mov      edx, dword ptr [ecx + 8]
+0x007cf956  8b4904               mov      ecx, dword ptr [ecx + 4]
+0x007cf959  894a04               mov      dword ptr [edx + 4], ecx
+0x007cf95c  8b4df8               mov      ecx, dword ptr [ebp - 8]
+0x007cf95f  8b5104               mov      edx, dword ptr [ecx + 4]
+0x007cf962  8b4908               mov      ecx, dword ptr [ecx + 8]
+0x007cf965  894a08               mov      dword ptr [edx + 8], ecx
+0x007cf968  8b55f8               mov      edx, dword ptr [ebp - 8]
+0x007cf96b  837dec00             cmp      dword ptr [ebp - 0x14], 0
+0x007cf96f  7509                 jne      0x7cf97a
+0x007cf971  397d0c               cmp      dword ptr [ebp + 0xc], edi
+0x007cf974  0f8489000000         je       0x7cfa03
+0x007cf97a  8b4df0               mov      ecx, dword ptr [ebp - 0x10]
+0x007cf97d  8d0cf9               lea      ecx, [ecx + edi*8]
+0x007cf980  8b4904               mov      ecx, dword ptr [ecx + 4]
+0x007cf983  894a04               mov      dword ptr [edx + 4], ecx
+0x007cf986  8b4df0               mov      ecx, dword ptr [ebp - 0x10]
+0x007cf989  8d0cf9               lea      ecx, [ecx + edi*8]
+0x007cf98c  894a08               mov      dword ptr [edx + 8], ecx
+0x007cf98f  895104               mov      dword ptr [ecx + 4], edx
+0x007cf992  8b4a04               mov      ecx, dword ptr [edx + 4]
+-- decoded=133 last_end=0x7cf995
+  ECX_WRITE 0x007cf824 8b0c13 mov ecx, dword ptr [ebx + edx]
+  ECX_WRITE 0x007cf82f c1f904 sar ecx, 4
+  ECX_WRITE 0x007cf834 49 dec ecx
+  ECX_WRITE 0x007cf840 8b4c1304 mov ecx, dword ptr [ebx + edx + 4]
+  ECX_WRITE 0x007cf84a 8b4d0c mov ecx, dword ptr [ebp + 0xc]
+  ECX_WRITE 0x007cf859 8d4c0104 lea ecx, [ecx + eax + 4]
+  ECX_WRITE 0x007cf867 8b4d08 mov ecx, dword ptr [ebp + 8]
+  ECX_WRITE 0x007cf86e 83c1e0 add ecx, -0x20
+  ECX_WRITE 0x007cf878 8b4d0c mov ecx, dword ptr [ebp + 0xc]
+  ECX_WRITE 0x007cf87b 8d4c0104 lea ecx, [ecx + eax + 4]
+  ECX_WRITE 0x007cf88c 8b4d08 mov ecx, dword ptr [ebp + 8]
+  ECX_WRITE 0x007cf892 8b4c1308 mov ecx, dword ptr [ebx + edx + 8]
+  ECX_WRITE 0x007cf89d 8b4c1304 mov ecx, dword ptr [ebx + edx + 4]
+  ECX_WRITE 0x007cf8bc 8b4dfc mov ecx, dword ptr [ebp - 4]
+  ECX_WRITE 0x007cf8bf 83e101 and ecx, 1
+  ECX_WRITE 0x007cf8ce 8b4dfc mov ecx, dword ptr [ebp - 4]
+  ECX_WRITE 0x007cf8d1 c1f904 sar ecx, 4
+  ECX_WRITE 0x007cf8d9 49 dec ecx
+  ECX_WRITE 0x007cf8e5 8bca mov ecx, edx
+  ECX_WRITE 0x007cf8fd 8b4df8 mov ecx, dword ptr [ebp - 8]
+  ECX_WRITE 0x007cf908 8b4d0c mov ecx, dword ptr [ebp + 0xc]
+  ECX_WRITE 0x007cf917 8d4c0104 lea ecx, [ecx + eax + 4]
+  ECX_WRITE 0x007cf925 8b4d08 mov ecx, dword ptr [ebp + 8]
+  ECX_WRITE 0x007cf92c 83c1e0 add ecx, -0x20
+  ECX_WRITE 0x007cf936 8b4d0c mov ecx, dword ptr [ebp + 0xc]
+  ECX_WRITE 0x007cf939 8d4c0104 lea ecx, [ecx + eax + 4]
+  ECX_WRITE 0x007cf94a 8b4d08 mov ecx, dword ptr [ebp + 8]
+  ECX_WRITE 0x007cf950 8b4df8 mov ecx, dword ptr [ebp - 8]
+  ECX_WRITE 0x007cf956 8b4904 mov ecx, dword ptr [ecx + 4]
+  ECX_WRITE 0x007cf95c 8b4df8 mov ecx, dword ptr [ebp - 8]
+  ECX_WRITE 0x007cf962 8b4908 mov ecx, dword ptr [ecx + 8]
+  ECX_WRITE 0x007cf97a 8b4df0 mov ecx, dword ptr [ebp - 0x10]
+  ECX_WRITE 0x007cf97d 8d0cf9 lea ecx, [ecx + edi*8]
+  ECX_WRITE 0x007cf980 8b4904 mov ecx, dword ptr [ecx + 4]
+  ECX_WRITE 0x007cf986 8b4df0 mov ecx, dword ptr [ebp - 0x10]
+  ECX_WRITE 0x007cf989 8d0cf9 lea ecx, [ecx + edi*8]
+  ECX_WRITE 0x007cf992 8b4a04 mov ecx, dword ptr [edx + 4]
+  ecx_write_count_in_window=37
+  EBP10_READ 0x007cf97a 8b4df0 mov ecx, dword ptr [ebp - 0x10]
+  EBP10_READ 0x007cf986 8b4df0 mov ecx, dword ptr [ebp - 0x10]
+  ebp10_read_count=2 VAs=['0x7cf97a', '0x7cf986']
+-- calls/jmps/global-slot writes in window --
+  0x007cf86c eb24 jmp 0x7cf892
+  0x007cf92a eb24 jmp 0x7cf950
+流向结论: 0x7CF821 mov [ebp-0x10],ecx 是窗口内该合成值的唯一支配写回; 0x7CF97A/0x7CF986 两次 mov ecx,[ebp-0x10] 读出, 随后 0x7CF97D/0x7CF989 lea ecx,[ecx+edi*8] 二次索引, 0x7CF980/0x7CF98C/0x7CF98F 落到 dword ptr [ecx+4]/[edx+8]/[ecx+4] 内存写; 0x7CF97D..0x7CF992 区间无 call、无写全局槽。超出 0x7CF997 的下游不在本窗口内, 未跟踪。
+
+=== 4. 0x7CF7F6..0x7CF817 之间 EAX / ECX 写点 ===
+0x007cf7f6  8b4110               mov      eax, dword ptr [ecx + 0x10] <== WRITE EAX
+0x007cf7f9  8bf2                 mov      esi, edx
+0x007cf7fb  2b710c               sub      esi, dword ptr [ecx + 0xc]
+0x007cf7fe  8b5afc               mov      ebx, dword ptr [edx - 4]
+0x007cf801  83c2fc               add      edx, -4
+0x007cf804  57                   push     edi
+0x007cf805  c1ee0f               shr      esi, 0xf
+0x007cf808  8bce                 mov      ecx, esi <== WRITE ECX
+0x007cf80a  8b7afc               mov      edi, dword ptr [edx - 4]
+0x007cf80d  69c904020000         imul     ecx, ecx, 0x204 <== WRITE ECX
+0x007cf813  4b                   dec      ebx
+0x007cf814  897dfc               mov      dword ptr [ebp - 4], edi
+EAX_write_count_in_window(incl 0x7CF7F6 load)=1 VAs=['0x7cf7f6']
+ECX_write_count_in_window(incl 0x7CF80D imul)=2 VAs=['0x7cf808', '0x7cf80d']
+EAX_write_count_after_load_before_lea(0x7CF7F9..0x7CF816)=0
+call_count_in_window=0
+结论口径: 0x7CF7F6..0x7CF816 之间 EAX 写点=0 且无 call, 0x7CF817 的 eax 唯一来自 0x7CF7F6 装入, 单基址成立。
+
+=== 5. 全镜像 imul 编码统计 ===
+pattern 69 ?? 04 02 00 00 : total=4 VAs=['0x7cf80d', '0x7cfc6a', '0x7cfeec', '0x7cffed']
+  在0x7CF80D命中=1 其它VA命中=3
+pattern 6b ?? 04         : total=8 VAs=['0x43dde1', '0x520ac1', '0x5be1d3', '0x5eceec', '0x6e5451', '0x768fb1', '0x784996', '0x865980']
+  off=0x3dde1 VA=4447713 <undecodable>
+  off=0x120ac1 VA=5376705 <undecodable>
+  off=0x1be1d3 VA=6021587 <undecodable>
+  off=0x1eceec VA=6213356 <undecodable>
+  off=0x2e5451 VA=7230545 imul edx, dword ptr [ecx], 4
+pattern 69 ?? 05 02 00 00 (错锚0x205): total=0 VAs=[]
+
+=== 6. 正反控自测 ===
+正控A 0x7CF80D 69c904020000 hits=3 >=1 -> PASS
+正控B 0x7CF817 8d8c0144010000 hits=3 >=1 -> PASS
+反控A 0xDEADBEEF ef be ad de hits=0 ==0 -> PASS
+反控B 0x205 69 ?? 05 02 00 00 hits=0 ==0 -> PASS
+自测口径: 原始文件字节序列精确匹配(含重叠), 不区分节, 不做反汇编等价归一。

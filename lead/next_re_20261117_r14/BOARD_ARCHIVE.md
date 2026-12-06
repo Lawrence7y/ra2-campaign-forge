@@ -14248,3 +14248,47 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 
 - 静态主攻：0xb782c8 setter 写入 0x7d06d2 a3c882b700 实证；BSS 零填充；直接 thunk 调用者 skipdata 口径 3 处（0x7c9461/0x7d1063/0x7d33df）。任务 2301/2302/2303 分别 34/1/13 harness 轮，2302 标记 OVERTIME（14.95min vs 8min），主会话 25/25 + 6 项审计复核收口。CR OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
 
+## R396（2026-12-06）
+
+- 静态主攻：0x7d06e8 三处调用者参数实证（0x7c9461 push [esp+4]；0x7d1063/0x7d33df push esi）；setter 0x7d06c1/0x7d06d7 两调用夹住 a3 c8 82 b7 00 写入，IAT 0x7e11e8=Enter/0x7e11ec=Leave，helper 索引 0x87c2a8。任务 2305/2306/2307 分别 5/27/18 harness 轮，2306 OVERTIME（8.65min vs 8min），主会话 26/26+4/4+7/7+13/13 PASS 复算。看板归档最早 2 段后追加 252 行；CR OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R397（2026-12-06）
+
+- 静态主攻：三处 thunk 0x7d06e8 调用参数 H2 分歧源；0xb782c4 guard 与 0xb782c8 callback 相邻独立。任务 2309/2310/2311 分别 52/7/14 harness 轮，均无 OVERTIME；主会话独立复算 17/17 PASS。看板 252 行无需归档，追加后 254 行；CR OK(1081/137/337/0/2952)；未启动 gamemd.exe、未整段 detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+
+## R398（2026-12-06）
+
+- 静态主攻：0x7c9430 wrapper 栈深纠正，0x7c945d [esp+4] 为调用者入参非全局副本；0x7d1040/0x7d3391 共享 16 字节对齐 idiom。任务 2313/2314/2315 分别 4/6/未产出 harness 轮，主会话 A1-A7 复算全 PASS。看板 259 行，CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
+
+## R399（2026-12-06）
+
+- 静态主攻：0x7c9430 的 54 个调用者入参来源 H2（register 34 / immediate 18 / caller_stack_slot 1 / global_load 1）；0x7d1040/0x7d3391 对齐后 esi 为长度/计数消费 H1。任务 2317/2318 harness 12/16 轮无 OVERTIME，主会话 34/34 PASS。看板 262 行；CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
+## R400（2026-12-06）
+
+- 静态主攻：0x12 为 allocator wrapper 长度上界 18 字节（H3）；16 对齐值为 HeapAlloc/HeapReAlloc 的 dwBytes（H1）。任务 2320/2321 harness 21/8 轮，2321 OVERTIME；主会话 29/29 PASS。看板归档 R353/R354 后 260 行；CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
+
+## R401（2026-12-06）
+
+- 静态主攻：2323 判 0x12=WAVEFORMATEX 18 字节结构长度 H2（纠正 R400 H3），2324 判 0x12 经对齐为 HeapAlloc dwBytes 字节数 H1（OVERTIME 0.78min）。主会话 34/34 PASS；看板 260 行；CR OK(1081/137/337/0/2952)；未启动游戏、未整段 detail、无孤儿进程。
+
+## R402（2026-12-06）WAVEFORMATEX 返回指针落点与 HeapReAlloc dwBytes 双 H1
+- 2326(Card A HY4-free 33轮 OVERTIME 12.83min)：0x408610 约定 ecx=IStream*/edx=WAVE 头/栈 BYTE**；eax=0x7c9430 堆分配 WAVEFORMATEX*；0x407c63 存 [esi+0x9c]；H1。
+- 2327(Card B HY4-free 33轮)：HeapReAlloc 0x7e12a4 的 FF15 0x7cfe44/0x7d104d，dwBytes 经 lea+shl 或 16 对齐=字节数；H1。
+- 门禁现态 2 FAIL(C16/C16b)，R137 五 FAIL 过期；C11 十二 id 来历核清。主会话四份复核 53 项 PASS；看板先归档 2 段 263→252 行；五项 CR OK。未启动 gamemd、未整段 detail、未改门禁/FACT_INDEX、无孤儿。
+
+## R403（2026-12-06）0x407b61 IStream/vtable 实证与 0x7208dc 释放说纠偏
+- 2329(Card A HY4-free 27轮)：0x407c4c IStream*=[esi+0x7c]，0x407c6e call [eax+0x28] 虚调，0x407c63 返回指针存 [esi+0x9c]；H1。
+- 2330(Card B HY4-free 40轮)：0x7208dc call 0x7c9380 是 64 位除法辅助非 free；窗口内无 HeapFree、无 [esi+0x9c]；H3，纠正 R402。
+- 主会话独立复算 29/29 PASS；看板 256 行无需归档；五项 CR OK；未启动 gamemd、未整段 detail、无孤儿。
+## R404（2026-12-06）0x407b61 字段重写与 0x408560 尺寸链
+- 2332(Card A HY4-free 21轮/2.32min无OVERTIME)：H3，0x407b61在0x408610前两次分配重写[esi+0x7c](0x407bcd/0x407c0d)，0x407c6e call [eax+0x28]，0x407c63存[esi+0x9c]；143条4写/8读/2分配。
+- 2333(Card B HY4-free 63轮/13.52min，[OVERTIME 13.52min vs 8min])：H1，0x408560算edx*1000/[ecx+0x14]，0x7208ce→0x7208dc→fild→fstp [edx+0x284]闭合；主会话纠偏[ecx+0x14]=format+0x2c缓存dword，非WAVEFORMATEX核心字段。
+- 主会话复算48/48 PASS，E8扫描0x408560 1处/0x7c9380 6处；看板归档R357/R358两段261→249行；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R405（2026-12-06）双 vtable 身份与缓存槽写入来源
+
+- 2335(Card A HY4-free 17轮/4.2min无OVERTIME)：H1，0x7f0904=RawFileClass、0x7e16b0=CCFileClass，两表. rdata 内13/16槽不同、slot 0x28为0x65cf00/0x473ba0，符号表显式命中。
+- 2336(Card B HY4-free 47轮/3.75min无OVERTIME)：H2，[ecx+0x14]由0x408610内三处mov [ebx+0x14],eax写入，为WAVEFORMATEX派生整数非指针；fstp前edx由0x7208e1重载。
+- 主会话复算84/84 PASS，E8扫描0x408560 1处/0x7c9380 6处；看板253行无需归档；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
