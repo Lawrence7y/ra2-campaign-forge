@@ -14083,3 +14083,47 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - Lead: _r368/lead/lead_recompute.py 39/39 PASS, hashes pinned, raw E8 11 / lite 7 desync documented, card hash typo corrected.
 - Static only: no gamemd launch, no whole-text detail, no gate/FACT_INDEX edits, no orphan processes.
 - Next: gate C11/C7/C20 second priority; FACT_INDEX F23/F35 only when source TSVs exist.
+
+## R369 · 2026-12-06 · pushed VA 资源体定性
+
+- 问题：0x77b8c0/0x77c9c0/0x77ced0 是否为 0x7c978a helper 的回调 thunk 或 C++ 虚表。判词 H1：三者全部落在 .rsrc 资源体，0x77b8c0 是 UTF-16LE "ename"，不构成代码指针表，符号库近邻为空；同 ABI 不能升级为对象模型。
+- 更正口径：编码 push 点为 RVA 0x37b8a8/0x37c9a2/0x37ceb2，0x37b8ad 的 direct call 目标 RVA 0x3c978a；无整段 detail，仅按 32/40 字节窗口 capstone-lite 解码。证据 _r369/lead/lead_recompute_resources.txt，未动门禁和 FACT_INDEX，无启动/动态推断/孤儿进程。
+## R370 · 2026-12-06 · 资源叶归属与 E8 扫描器伪失步裁定
+
+- 任务号：2212（HY4-free 执行，申请 80 轮 / 实际 24 轮）交付资源叶与 helper ABI；2213（HY4-free 执行，申请 80 轮 / 实际 34 轮）交付 E8 站点逐字节分析；2214（deepseek 跨家族审计，8 轮）交付 5 项复核及扫描器伪失步修正。
+- 结论：三枚 push 值按 RVA 命中唯一 .rsrc 叶（type 16/3/14，lang 1033），helper 0x7c978a 按字符/字符串语义处理首个栈参数，不升级虚表或对象模型。raw E8 11 处调用 0x40afd0 均为真实调用；分块 disasm_lite 的 7 处是提前静默停止造成的漏计，非字节层失步。
+- 复算：主会话 _r370/lead/lead_recompute.txt 共 42 项，42/42 PASS；审计结论已按规则 D 由主会话独立复算确认。未启动 gamemd.exe，未用整段 detail，无动态推断，未改门禁/FACT_INDEX，无孤儿进程。
+## R371 · 2026-12-06 · 0x7c970c 整数登记与压入值 VA 裁定
+
+- 任务号：2216（HY4-free 执行，申请 80 轮 / 实际 48 轮）交付 0x7c970c 参数流；2217（HY4-free 80/14）交付资源字节窗口但前提错误；2218（deepseek 跨家族审计 65/12）按规则 D 复算 4/5 通过。
+- 结论：0x7c970c 仅 mov eax,[esp+8] 取整数、mov [ecx],eax 写数组、add [0xb78bbc],4 扩容并返回原值，零参数派生解引用；压入值按 VA 为 .text 代码地址（OleUninitialize IAT 跳转与两处全局数组循环），按 RVA 落 .rsrc 是巧合，不构成资源/虚表/对象模型证据。
+- 复算：主会话 _r371/lead/ 共 37 项 37/37 PASS；看板归档 R323AB/R323AC 两段（260→248 行）后追加本轮至 252 行。未启动 gamemd.exe、未用整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R372 · 2026-12-06 · dword 数组消费者与登记代码入口
+
+- 任务号：2220（HY4-free 执行，申请 80 轮 / 实际 34 轮，OVERTIME 13.7min）交付 H1 消费者；2221（HY4-free 80/21，OVERTIME 20.52min）交付 H1 登记入口。
+- 结论：数组内容作为可调用地址逐项间接调用；0x7cbe6d mov eax,[esi] → 0x7cbe73 call eax，0x7cbee4 为第二步代码。三个登记 VA 均为真实代码入口，非资源数据。
+- 复算：主会话 _r372/lead/FINAL_VERDICT.md 并 75/75 PASS；看板 253→258 行，四件套 CR 保持。未启动 gamemd.exe、未用整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R373 · 2026-12-06 · 注册表调用方与参数来源静态定界
+
+- 任务号：2223（HY4-free 申请 80 / 实际 36 轮，三项不变量 FAIL，结论未采信）、2224（HY4-free 申请 80 轮，最终 H2）；主会话独立复算 36/36 PASS。
+- 结论：8 处 E8 指向 0x7cbec1/0x7cbeca/0x7cbed3，消费体为多调用方共享体；337 次登记调用中 296 个绝对 VA 代码入口、4 个 0x7fff 寄存器值、37 个 unclassified，零数据全局或 API 结果来源。
+- 卫生：看板归档最早两段（258→217 行）后追加本轮至 221 行，四件套 CR 保持；未启动 gamemd.exe、未用整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R374 · 2026-12-06 · 注册表未分类站点与入口 VA 双重精化
+
+- 任务号：2226（HY4-free 申请 80 轮，产物齐全但 wait 输出为空、实际轮次未回收）、2227（HY4-free 申请 80 / 实际 11 轮）；主会话独立复算 39/39 PASS。
+- 结论：41 个站点为 39 push_imm / 1 global_load / 1 no_explicit_argument，4 个 0x7fff 寄存器值均来自 mov eax,0x7fff；0x7b009f 的参数由主会话重同步纠正为 0x7b0090 push 0x7b00b0。280 个唯一登记入口 VA 首指令 220 mov/52 ret/7 push/1 jmp，276/280 在指令起点，零 vtable/RTTI 结构，判为异构回调清单。
+- 卫生：看板 223 行无需归档，追加后 228 行；四件套 CR 保持 1081/337/137/0，归档 CR=2952；未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿取证进程。
+
+## R375 · 2026-12-06 · 0x7cbe1c 上游参数内联化与登记入口边界复核
+
+- 任务号：2229（HY4-free 申请80/回收33轮，H2，无 OVERTIME）、2230（HY4-free 申请80/回收26轮，H3，OVERTIME 8.57min vs 8min）；主会话独立复算 85/85 PASS。
+- 结论：四个 0x7cbe1c 上游调用无共享数据全局，arg3 内联 0/0/1/1 并在 callee 0x7cbe3e 测试、0x7cbe54 分支；52 个 ret-first 入口中 16 个具前后 ret ≤64 字节，R374 四个中途落点只有 0x648340 为真内部字节，0x6291d0/0x62d760 为精确指令起点。
+- 卫生：看板 228 行无需归档，追加后 231 行；四件套 CR 保持 1081/337/137/0，归档 CR=2952；未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿取证进程。
+
+## R376 · 2026-12-06 · 0x7cbe81/0x7cbe92 分支臂语义与中途落点 owner 复核
+
+- 任务号：2232（HY4-free 申请80/回收13轮，H2，无 OVERTIME）、2233（HY4-free 申请80/回收32轮，H3，OVERTIME 11.6min vs 8min）；主会话独立复算 44/44 PASS。
+- 结论：两臂压入 .data 区间边界并调用共享回调遍历器 0x7cbed3，判状态清理/callback-chain termination；E8 实际位置 0x7cbe8b/0x7cbe9c 修正卡面 +2。0x648340 内部字节、0x6291d0 与 0x62d760 精确起点三标签均可从原始字节复现，三处零直接 E8 xref、零符号命中。
+- 卫生：看板 235 行无需归档，追加后保持 <=300；四件套 CR 保持 1081/337/137/0，归档 CR=2952；未启动 gamemd.exe、无整段 detail、无动态推断、未改门禁/FACT_INDEX、无孤儿取证进程。
+
