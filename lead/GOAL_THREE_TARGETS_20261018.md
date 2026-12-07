@@ -53980,3 +53980,55 @@ R489 静态主攻：两张 HY4-free 执行卡 2611/2612 各申请 80 轮，实 1
 - 主会话独立复算 _r491/main_recompute.py 39/39 PASS：8 安装器 disp0/disp4 相邻写复算一致；卡片 8 构造函数体结论未确认，最近 ret 边界仅 4 个共享/未解入口区，5 处 ecx 来源、3 处未解，不作硬事实。
 - 0x8007d0 属 .rdata 不可执行段、raw 字节 00000000000000000000000098248200、为 slot25（非 slot29），非直接代码指针；0x887680/84/88 由 0x410110 xor eax,eax 块零写，0x4104c0 读后写对象 +0/+4/+8，与两表无静态汇聚。
 - 未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+
+## §1826 · R492 静态表对象链取证交接
+- 主攻问题：八安装器入口的调用图、0x887680/84/88 槽复制后消费、两表错位视图；观察为 ret/E8 入站、ret 前间接调用、逐槽 dword 与节属性。
+- 结论：安装器八入口仅 1/8 有直接 E8 caller，不能升格为八独立运行期构造；0x4104c0 leaf 复制三全局后 ret 4，清零/消费/安装器间无静态 E8 边；两表共享 25/并集 39，2 个 .rdata 非代码 slot，仅 6 目标直接 E8 入站。
+- 纪律：卡片 2620/2621/2622 与 _r492/main_recompute.py 30/30 PASS；未改 EXE、FACT_INDEX、check_disc.py 或判据；动态对象身份和间接调用落点留 win-main。
+
+## §1827 · R493 0x4d2db0 共享调用边取证
+- 任务 2624（HY4-free，请80/实19轮2.88分，无 OVERTIME）交付 _r493/cardA 的 forensic.py/evidence.json/summary.md，卡内自检 19/19。
+- 主会话 _r493/main_recompute.py 23/23 PASS：0x4d2db0 五个 E8 调用者在五个不同安装器区间，均非安装站点自身；3/8 区间无直接边。
+- 0x4d2db0 首 ret 0x4d2dfe，this 来自 ecx，写 vtable 0x7e8bc0，不写 0x7e8b38/0x7e8b1c；判共享 helper 构造 + H3 运行期身份残差，跨八站共享未证。
+- 未改 EXE/FACT_INDEX/check_disc.py/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+
+## §1828 · R494 第二 vtable 静态边与 0x6c5fcc 上层 ecx 链
+- 任务 2626（HY4-free，请80/实46轮8.05分，轻微 OVERTIME）交付 _r494/cardA 三件套，自检 18/18；任务 2627（请80/实32轮7.53分）交付 _r494/cardB 三件套，自检 18/18。
+- 主会话 _r494/main_recompute.py 40/40 PASS：区间 [6] 在 0x4d1855 写 0x7e8bc0；0x7e8bc0 E8 入站 0，与两表 39 目标并集交集仅 0x4d29b0，三表槽范围不重叠。
+- 0x4d08b0 唯一直接调用者 0x6c5fcc 且 E8 入站 0；0x6c5fcc 严格体 19 字节透传 ecx，上层 0x6c5f90 经 0x7c8e17 分配后 mov ecx,eax 传入，H2 部分支持、H3 优先。
+- 未改 EXE/FACT_INDEX/check_disc.py/判据，未启动 gamemd.exe，无整段 detail，无孤儿。
+
+## §1829 · R495 第二 vtable 七目标与两处间接边
+- 卡 2629（HY4-free 请80/实14轮2.07分）交付 _r495/cardA 三件套，卡内 22/22；卡 2630（请80/实32轮8.4分，轻微 OVERTIME）交付 _r495/cardB 四件套，卡内 18/18。
+- 主会话 _r495/main_recompute.py 50/50、ruleD_recompute.py 21/21 PASS：7 目标 ret 边界与 body_length 复算一致，E8 入站全 0；四处 0x7e8bc0 引用实为 imm32 中段，指令起点为 4 条 mov [reg+disp],0x7e8bc0。
+- 0x4d0956 call [eax+8] 来自 .data BSS 0x8b3d10；0x4d19bd jmp [ecx*4+0x4d2334] 索引 0..4、五目标 .text 局部且与 helper/第二 vtable 无交集；0x4d1c04 另一 FF /4 jmp [eax+disp32]。
+- 判定 A H2_HETEROGENEOUS_VTABLE_WITH_H3_RESIDUAL；B H3_MIXED。看板先归档 R439/R440 两段后追加至 260 行；未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无孤儿。
+
+## §1830 · R496 0x8b3d10 写入者与 0x4d1c04 ff a0 间接 jmp
+- 卡 2632（HY4-free 请80/实23轮3.2分）交付 _r496/cardA 四件套，卡内 23/23；卡 2633（请80/实36轮6.38分）交付 _r496/cardB 四件套，卡内 17/17。
+- 主会话 _r496/main_recompute.py 24/24、ruleD_recompute.py 23/23 PASS：0x8b3d10 两处直接写 0x4d076d/0x4d079e 写入 0x7e44f4/0x7e4514，写入函数 E8 入站 0，与 0x7e8bc0/0x4d2db0 无静态边；0x4d0949 mov eax,[0x8b3d10]→0x4d0956 call [eax+8]。
+- 0x4d1c04 jmp [eax+0x822cf1]，eax 最后来自 0x4d1c00 E8 call 0x4aed70；0x822cf1 为 .data 数据、32 dword 0/32 指 .text，判 H2 对象字段偏移；与 0x4d2334 五目标/0x7e8bc0 七目标/0x4d2db0 交集全空。
+- 主会话纠偏 B 卡 summary 字节笔误（01 01 00 a0 → 实测 01 01 00 0a）。看板先归档 R441/R442 后追加至 257 行；未改 EXE/FACT_INDEX/判据，未启动 gamemd.exe，无孤儿。
+
+
+## §1831 R17 第 497 轮（2026-12-07）
+- task 2635（HY4-free，请80/实8轮）交付 _r497/cardA/ 四件套；task 2636（HY4-free，请80/实27轮）交付 _r497/cardB/ 四件套。
+- 主会话独立复算 24/24 + 30/30 + 25/25 PASS；A 卡 H2 被纠偏为 H4 绝对标志字节读取，B 卡 H2 异族维持。
+- 静态数字：0x822cf1=0x01；E8→0x4aed70=166；jt5 体长 1751/1742/298/1726/33；vt7 体长 73/73/130/39/20/12/41；jt5∩vt7=空，12 目标 E8 入站=0。
+## §1832 R17 第 498 轮（2026-12-07）
+- task 2638（HY4-free，请80/实52轮13.43分 succeeded，OVERTIME）交付 _r498/cardA/ 四件套；task 2639（HY4-free，请80/实11轮2.53分 succeeded）交付 _r498/cardB/ 四件套。
+- 主会话独立复算：main_recompute_B 23/23 PASS、ruleD_recompute_A 31/32 PASS（唯一差异为错误 disp 0x822cf2 解码计数 36/37 的统计口径，核心结论一致）。
+- 静态数字：0x822cf1 字面 4 处全为 A0 绝对读取、写入 0；初值 0x01；E8→0x4aed70=166；三处 call 后 mov al/test al/je 分支；jt5 三长 case 块 E8 入站 0、尾块 13 条汇聚、0x4d2331 ret c3。
+## §1833 R17 第 499 轮（2026-12-07）
+- task 2641（HY4-free，请80/实15轮4.23分 succeeded）交付 _r499/cardA/ 四件套；task 2642（HY4-free，请80/实18轮2.33分 succeeded）交付 _r499/cardB/ 四件套。
+- 主会话独立复算：main_recompute 51/51 PASS；ruleD_recompute 50/50（边界口径与伪重叠差异已注明，核心结论一致）。
+- 静态数字：0x822cf1 原始字节 0x01、四处 A0 读、写 0；0x822cf2 字面 41 且 41 处真实独立引用；0x4aed70 共 166 个 E8 入站、函数体 368 条到 ret 0x4af292；0x4d18ed 至 0x4d2331 连续 760 条、唯一 ret、jt5 五目标全在区间内；0x4d255c 与宿主直接边 0。
+## §1834 R17 第 500 轮（2026-12-07）
+- task 2644（HY4-free，请80/实38轮7.72分 succeeded）交付 _r500/cardA/ 四件套；task 2645（HY4-free，请80/实18轮3.48分 succeeded）交付 _r500/cardB/ 四件套。
+- 主会话独立复算：main_recompute 119/119 PASS；ruleD_recompute 14/14 PASS（多项统计口径差异已注明，核心 H1/H2 结论一致）。
+- 静态数字：0x822cf2 字面 41/41 正确边界、8 读 33 写、写常量 0/1、T1 与 T2 宿主直接 E8/Jcc 边 0；0x4af27b ff 10 call [eax]、0x4af277 8b 01 mov eax,[ecx]、0x4af292 c2 38 00 ret imm16、0x43ae50 后续 14 条 eax 读 5 处含 push eax 与 call 0x7c8b3d；0x4aed70 E8 原始入站 166、lite 交集 104、联合读站点 143。
+
+## §1835 R17 第 501 轮（2026-12-07）
+- task 2647（HY4-free，请80/实28轮5.07分 succeeded）交付 _r501/cardA/ 四件套；task 2648（HY4-free，请80/实41轮17.58分 succeeded，OVERTIME）交付 _r501/cardB/ 四件套。
+- 主会话独立复算：main_recompute_A PASS；recheck_e8_A 定案全段 lite 104（A 卡 9 为截断伪影）；recheck_ecx_A 定案 9 站点中 6 处 ecx 来自全局槽 0x887314；main_recompute_B_final 纯字节 8 读 33 写/41 复现 R500、核心结论稳定。
+- 静态数字：0x4af26e mov ecx,[esp+0.14] → 0x4af277 mov eax,[ecx] → 0x4af27b ff 10 call [eax]；0x4af292 ret imm16 0x38；E8→0x4aed70 全段 lite 104/纯字节 166；0x887314 全段 disp32 引用 273；0x822cf2 字节模式 41、写宿主 12、读-改-写 6、与 0x822cf1 直接边 0、写立即数仅 0/1。

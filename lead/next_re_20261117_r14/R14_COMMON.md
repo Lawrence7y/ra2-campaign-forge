@@ -22343,3 +22343,67 @@ R489 measured gamemd.exe static evidence: both table constants 0x7e8b38 and 0x7e
 实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；8 个安装器写 esi/edi 基址 disp0=0x7e8b38、disp4=0x7e8b1c 复算一致。最近 ret 边界得共享/未解入口区 0x4d0820/0x4d0980/0x4d24a0 与 2 处未解，仅 5/8 基址来自 ecx；卡片 A 的 8 构造函数体结论未被主会话独立确认，不作硬事实。
 0x8007d0 映射 .rdata（VA 0x7e1000..0x811074，characteristics 0x40000040，无 MEM_EXECUTE），raw 0x4007d0 字节 00000000000000000000000098248200，非函数 prologue；该目标位于 0x7e8b38 表 slot25，slot29 实测 0x4d2930（R490 摘要的 slot29 说法纠正为 slot25）。32 槽中唯一 .text 外目标即 0x8007d0。
 全局 0x887680/0x887684/0x887688 各 2 处 raw 引用：0x410110 起单 xor eax,eax 块写 0x410112/117/11c，0x4104c4/ce/d7 读后写本对象 +0/+4/+8；0x4104c0/4f0/540 窗口无两表常量立即数，无静态汇聚。反控 shift+1/shift+2/deadbeef 均 0；主会话规则 D 复算 39/39 PASS。运行时对象同一性仍留 win-main。
+
+## 2.780 · R492 安装器调用图残差、0x4104c0 槽消费边界与两表错位视图（2026-12-07）
+游戏代码问题：八个表安装器是否确为八个可直接调用构造函数，全局 0x887680/84/88 的槽复制是否静态闭合到虚调用，0x7e8b1c/0x7e8b38 是否同一数组。区分观察：ret 边界与 E8 入站、0x4104c0 ret 前有无间接调用与共享调用者、两表 dword 逐槽对齐与执行属性。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；八个安装器 0x4d088d/0x4d0909/0x4d0a06/0x4d0cb2/0x4d0fa5/0x4d140e/0x4d1663/0x4d255c 均写 0x7e8b38/0x7e8b1c 到同基址 disp0/disp4；八个 R491 候选入口直接 E8 入站仅 0x4d08b0=1（caller 0x6c5fcc），其余 0，判 H3 调用图残差，运行期构造身份未证。
+0x4104c0 从 [esp+4] 取目标对象，逐条把 0x887680/84/88 复制到 +0/+4/+8 后 ret 4；全局引用全 .text 仅 6 处；0x410110 清零块与 0x4104c0 直接 E8 入站均 0，两处 call [eax+0x48] 位于 ret 后的独立相邻函数，清零与安装器无静态边，判 H2 部分闭合 + H3 运行期身份缺证。
+0x7e8b1c[7..31] 与 0x7e8b38[0..24] 25 个 dword 完全一致，并集 39 目标：37 在可执行 .text、2 在非执行 .rdata（0x8007d0 为表 A slot25，0x800768 为表 B slot6）；0x4d2930 为表 A slot29。六目标 0x410220/0x410230/0x410260/0x410300/0x410310/0x4103e0 有直接 E8 入站，其余 33 目标 E8 入站 0；严格字节 prologue 被已知入口 0x4d0860/0x4d0950 证伪为必要判据，不作硬事实。
+
+## 2.781 · R493 0x4d2db0 共享调用边和安装器入口归属（2026-12-07）
+游戏代码问题：八个表安装器内部反复调用的 0x4d2db0 是跨站点共享初始化，还是各安装器函数的局部工具。区分观察：全 .text 直接 E8 调用者数与区间分布、0x4d2db0 函数体是否写两表常量、调用者是否为安装站点自身。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476，8/8 安装器 disp0=0x7e8b38、disp4=0x7e8b1c 锚点一致；skipdata 全覆盖 .text lite 扫描 1,394,329 地址、68,247 直接 call，0x4d2db0 精确 E8 入站 5：0x4d09e7/0x4d0c92/0x4d0f81/0x4d13f1/0x4d2547，E8 字节核验 5/5，均非安装站点。
+五调用者落在安装器区间 [2,3,4,5,7]，距最近站点 31/32/36/29/21 字节；区间 [0,1,6] 无直接边。0x4d2db0 首个 ret 在 0x4d2dfe（体 79 字节），mov esi,ecx 取 this，栈参 [esp+0x10]/[esp+0x14]，写 vtable 0x7e8bc0 与 disp4/8/0c/0d；函数体不含 0x7e8b38/0x7e8b1c，也无 call。
+结论：0x4d2db0 是多个安装器函数共享的 helper 对象构造体，不是写两表常量的安装器本体；按卡判据 H1 支持（>=3 调用者、>=3 区间、非站点自身），但仅 5/8 区间有直接边，跨八站共享未证，运行期对象同一性留 win-main。反控错锚+1/+2/last01/deadbeef 全 0，主会话规则 D 复算 23/23 PASS。
+
+## 2.782 · R494 无直接边安装器段与 vtable/ecx 链取证（2026-12-07）
+游戏代码问题：R493 证 0x4d2db0 五个 E8 调用者分布安装器区间 [2,3,4,5,7]，区间 [0,1,6] 无直接边且函数写 0x7e8bc0；这些无直接边段是否经静态间接边接入第二 vtable，0x4d08b0 唯一直接调用者 0x6c5fcc 的上层 ecx 对象从何而来。区分观察：三区间 FF /2 /4 与写表常量、0x4d2db0 字面引用；0x7e8bc0 槽 E8 入站与两表并集交集；0x6c5fcc 严格体 ecx 写与上层分配链。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476；三区间解码 22/65/1164 条，E8→0x4d2db0 全 0，字面引用全 0；仅 [6] 在 0x4d1855 有 c7 47 5c c0 8b 7e 00 写 [edi+0x5c]=0x7e8bc0，[1] 有 1 个 FF /2、[6] 有 10 个 FF /2 与 1 个 FF /4 跳转表，目标均为寄存器/内存不能静态解析。
+0x7e8bc0 E8 入站 0、绝对 dword 引用 4（0x4d1858/0x4d2d18/0x4d2d68/0x4d2dcc）；16 槽前 7 个 .text 地址、后 9 个零/数据，与两表 39 目标并集交集仅 0x4d29b0，槽范围晚于两表末槽 34/41 dword，非平移视图。
+0x4d08b0 唯一 E8 调用者 0x6c5fcc，0x6c5fcc E8 入站 0；严格体 19 字节、首 ret 0x6c5fde、call 前无 ecx 写，透传入参 ecx；上层 0x6c5f90 在 call 前 14 字节 push 0x78/call 0x7c8e17/mov ecx,eax，构成一个分配实例证据。0x4d08b0 体中 mov [esi]=0x7e8b38 @0x4d0909、mov [esi+4]=0x7e8b1c @0x4d090f，无 0x7e8bc0。
+判定：A H1_STATIC_REACHABLE 仅由 [6] 支撑、跨八站共享不成立、H3 残差；B H1 未证、H2 部分支持、H3 优先。正反控与错锚全过，主会话复算 40/40 PASS；运行期对象身份与间接边留 win-main。
+
+## 2.783 · R495 第二 vtable 七目标函数族与间接边静态取证（2026-12-07）
+游戏代码问题：R494 证 0x7e8bc0 前 7 槽为 .text 目标、E8 入站 0、与两表并集仅交 0x4d29b0；这 7 目标是否同族于 helper 0x4d2db0，无直接边区间的 FF /2 与 FF /4 是否指向 helper 或第二 vtable。区分观察：逐函数 ret 边界与 prologue、E8 两套口径入站、间接指令 ModRM 与跳转表静态目标。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476。7 目标 0x4d2d10/0x4d29b0/0x4d2a10/0x4d2b20/0x4d2b50/0x4d2ba0/0x4d2980 均有首 ret，body_length [73,73,130,39,20,12,41]，4 字节 prologue 七种各异且无 0x4d2db0 的 53 56 57 8b，E8 入站全 0（raw 与 lite 两套一致）。
+四处 0x7e8bc0 绝对 dword 命中地址 0x4d1858/0x4d2d18/0x4d2d68/0x4d2dcc 均为 imm32 中段而非指令起点，对齐后写指令为 0x4d1855 mov [edi+0x5c],0x7e8bc0 与 0x4d2d16/0x4d2d66/0x4d2dca mov [esi],0x7e8bc0。
+0x4d0956 为 ff 50 08 call [eax+8]，eax 来自 .data BSS 全局槽 0x8b3d10（文件无初值），运行期虚方法槽；0x4d2334 是跳转表基址而非指令，真正 FF /4 jmp 在 0x4d19bd（ff 24 8d 34 23 4d 00），索引来自 byte [0x4d2348+eax]、eax 限 0..30、表内仅值 0..4，五个静态目标 0x4d1c4a/0x4d19c4/0x4d2208/0x4d1ad9/0x4d2311 均 .text 且与 helper/第二 vtable 无交集；另 0x4d1c04 为 ff a0 jmp [eax+0x822cf1]。
+判定 A H2_HETEROGENEOUS_VTABLE_WITH_H3_RESIDUAL；B H3_MIXED：跳转表 H1 局部可枚举，间接 call H2 运行期填充，两类边均不指向 0x4d2db0 或 0x7e8bc0 表内函数。主会话复算 50/50 + 21/21 PASS；运行期对象身份与间接边留 win-main。
+
+## 2.784 · R496 全局槽 0x8b3d10 写入者与 ff a0 间接 jmp 静态取证（2026-12-07）
+游戏代码问题：R495 证 0x4d0956 为 call [eax+8]、eax 来自 .data BSS 0x8b3d10；谁写该槽、是否属 0x7e8bc0 第二 vtable 族？0x4d1c04 ff a0 jmp [eax+0x822cf1] 的 eax 来源与 0x822cf1 是否数据指针表？区分观察：全 .text 精确字节模式扫描写入指令、写入值与 vtable 关系、写入函数 E8 入站；jmp 前 eax 写入序列、0x822cf1 节归属与后续 dword 指向。
+实测：EXE sha256 73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476。0x8b3d10 落 .data BSS（无文件初值），全 .text 仅两处直接写：0x4d076d c705103d8b00f4447e00 mov [0x8b3d10],0x7e44f4 与 0x4d079e c705103d8b0014457e00 mov [0x8b3d10],0x7e4514；两个立即数均 .rdata 数据，非 0x7e8bc0 表地址。写入函数启发式入口 0x4d0761/0x4d078d，body 44/91B，首 ret 0x4d078c/0x4d07e7，E8 入站均 0，不调用 0x4d2db0、不引用 0x7e8b38/0x7e8b1c/0x7e8bc0。读点 0x4d0949 a1103d8b00 mov eax,[0x8b3d10] 直接供 0x4d0956 ff5008 call [eax+8]。判 H2_DISTINCT_FAMILY_WITH_H3_RESIDUAL。
+0x4d1c04 ffa0f12c8200 解码 jmp [eax+0x822cf1]，jmp 前最后 eax 写入为 0x4d1c00 E8 call 0x4aed70 返回值（另有 0x4d1b9f→0x6d20e0、0x4d1bc9→0x483e30 两次 E8 写 eax）；0x822cf1 落 .data（raw 0x422cf1，dword0=0x0a000101，原始字节 01 01 00 0a 00 00 00 ff），32 dword 0/32 指 .text 且中段为 ASCII，非函数指针表。与 0x4d2334 五目标（索引表 0x4d2348 值 [0,4,4,4,4]，目标 0x4d1c4a/0x4d2311×4）、0x7e8bc0 七目标、0x4d2db0 交集全空。判 H2 对象字段偏移、目标运行期填充不可静态枚举。
+主会话复算 24/24 + 23/23 PASS；纠偏 B 卡 summary 中 01 01 00 a0 为笔误，evidence 0xa000101 与原始字节一致。运行期对象身份与 0x4aed70 返回语义留 win-main。
+
+
+## 2.785 R17 第 497 轮静态主攻（2026-12-07）
+- 两张 HY4-free 执行卡：2635（请80/实8轮3.1分 succeeded）A、2636（请80/实27轮5.15分 succeeded）B。
+- 主会话复算：main_recompute 24/24、ruleD_recompute 30/30、correction_recompute 25/25 PASS。
+- A 卡 H2 结论被主会话纠偏：0x4d1c04/0x705e14/0x71c308/0x71c47b 的 ff a0 / 00 a0 为 E8/Jcc rel32 尾字节与 A0 moffs 重叠伪指令；真实指令为 0x4d1c05/0x705e15/0x71c309/0x71c47c mov al,[0x822cf1]（H4_ABSOLUTE_FLAG_BYTE_READ）。E8→0x4aed70 精确 166 站；0x822cf1 字节=0x01，64 dword 0 个 .text 指针。R496 同类 jmp 判据须复核。
+- B 卡 H2 异族成立：跳转表五目标体长 1751/1742/298/1726/33，七目标 73/73/130/39/20/12/41，目标集/E8 出边/入站/prologue 交集全空，12 目标 E8 入站全 0，helper 0x4d2db0 入站 5。
+## 2.786 R17 第 498 轮静态主攻（2026-12-07）
+- 两张 HY4-free 执行卡：2638（请80/实52轮13.43分 succeeded，OVERTIME）A、2639（请80/实11轮2.53分 succeeded）B，产物分别在 _r498/cardA/ 与 _r498/cardB/ 四件套。
+- A 卡：全 .text 字面 0x822cf1 共 4 处，按正确指令边界均为 a0 f1 2c 82 00 即 mov al,[0x822cf1]，写入 0、寄存器别名 0；.data 装入初值 0x01，64 dword 0 个 .text 指针，判 H2 装入即有的全局标志，静态无法指认运行期写入者。
+- 三处 call 0x4aed70 后接 mov al,[0x822cf1]、test al,al、je（0x4d1c00→0x4d2311、0x71c304→0x71c353、0x71c477→0x71c4c3），JE 由全局标志决定，不是 0x4aed70 返回值；E8→0x4aed70 精确 166 站，0x4aed70 体长 368 条、尾部 ret 0x38。
+- B 卡：jt5 三个长 case 块 0x4d1c4a/0x4d19c4/0x4d1ad9 前方 64 字节 jcc/jmp 落点 0，全段 E8 直接入站 0；0x4d1c4a 首次 ret 0x4d2331（第 519 条、偏移 1767），另两个 2048 字节窗口内未遇 ret；0x4d2300 至 0x4d2331 共 13 条直接分支汇聚，判共享尾块但宿主函数边界静态不足。
+- 主会话独立复算：_r498/main_recompute_B.py 23/23 PASS；_r498/ruleD_recompute_A.py 31/32 PASS（唯一差异为错误地址 0x822cf2 的二次解码计数 36 对 37，不影响 A 卡结论）。
+## 2.787 R17 第 499 轮静态主攻（2026-12-07）
+- 两张 HY4-free 执行卡：2641（请80/实15轮4.23分 succeeded，无 OVERTIME）A、2642（请80/实18轮2.33分 succeeded，无 OVERTIME）B；产物在 _r499/cardA/ 与 _r499/cardB/ 四件套。
+- A 卡：0x822cf1 文件偏移 0x422cf1、.data 原始字节 0x01；四处分界正确指令均为 a0 f1 2c 82 00 即 mov al,[0x822cf1]，直接写 0；相邻 0x822cf2 为独立字节标志，字面 41 处且 41/41 为正确边界引用，不与 0x822cf1 混淆。判 H1 装入初值成立、H3 运行期外部覆写不能排除。
+- 0x4aed70 入口至首 ret 0x4af292 共 368 条，xor eax,eax 0、mov eax,imm 0、mov eax,mem 29、lea eax 4，尾部 call [eax]；判 H_POINTER 倾向，但 166 个 E8 站点中 6 条内读 eax/al 76、未读直通 44、未读遇 ret/jmp 46，返回值消费混合，不能简化成单一状态码。
+- B 卡：0x4d18ed 至 0x4d2331 共 2629 字节线性 detail 连续 760 条，唯一 ret 在 0x4d2331；jt5 五目标全在区间内，索引 0004040404，0x4d2332 为 8bff 填充、0x4d2334 起为表数据。三个长 case 块判同属宿主函数，入口仅称 0x4d18ed 附近，真实栈帧仍缺动态/Ghidra 确认。
+- 0x4d255c 四连写 [edi+0/+4/+8/+c] 常量 0x7e8b38/0x7e8b1c/0x7e8b14/0x7e8b0c；全段 E8 与 jcc/jmp 扫描直接入站 0，宿主区间 29 个 E8 目标无该地址，判与 jt5 宿主无静态直接控制流边。
+- 主会话复算：_r499/main_recompute.json 51/51 PASS；_r499/ruleD_recompute.json 50/50（全局 lite 线性 104 与局部边界 166 口径差异、0x705e14 伪重叠已注明，不影响结论）。
+## 2.788 R17 第 500 轮静态主攻（2026-12-07）
+- 两张 HY4-free 执行卡：2644（请80/实38轮7.72分 succeeded，无 OVERTIME）A、2645（请80/实18轮3.48分 succeeded，无 OVERTIME）B；产物在 _r500/cardA/ 与 _r500/cardB/ 四件套。
+- A 卡：0x822cf2 相邻标志字节 .data 初值 0x01，41 处字面全部正确边界引用；读写分类 8 读 33 写，写常量仅 0/1（C605 立即写 26、A2 写 al 2、bl 写 5、其他读）。调度卡给出的 0x4ae854/0x4ae861 是伪边界，真实是 0x4ae852 的 88 1d f2 2c 82 00 与 0x4ae85f 的 c6 05 f2 2c 82 00 01；宿主入口 0x4ae750、尾 0x4ae86a、97 条、E8 直接入站 1 处（0x4abfa9）。0x822cf1 四处 A0 宿主入口 0x4d1b76/0x705e0c/0x71c1da/0x71c454，与 T2 写宿主无直接 E8/Jcc/Jmp 边，判 H2 独立标志而非同族状态机。
+- B 卡：0x4af27b 字节 ff 10 即 call dword ptr [eax]；前 30 条最后 eax 写入者是 0x4af277 的 8b 01 mov eax,[ecx]，距调用仅 1 条，构成经典虚调用模式；0x4af292 实为 c2 38 00（ret imm16 0x38）非 c3，已纠偏。0x43ae50 后续 14 条到 ret，eax 读 5 处含 push eax 与 call 0x7c8b3d 指针传播，判 H1 堆对象指针获本机静态支持。166 E8 站点中读 eax/al 143 处（联合口径），指针型 0、标量型 10、其他 133，抽样占比不支持类型结论；[eax] 是否真虚表仍需 win-main 动态确认。
+- 主会话复算：_r500/main_recompute.json 119/119 PASS；_r500/ruleD_recompute.json 14/14 PASS。口径差异已注明：73 重叠分块 vs 62 固定分块、T2 写常量文本 0/1、403 含 ret 后 nop vs 368 止于 ret、读站点窄法 49 vs 联合法 143，均不影响 H1/H2 判定。
+
+## 2.789 R17 第 501 轮静态主攻（2026-12-07）
+- 两张 HY4-free 执行卡：2647（请80/实28轮5.07分 succeeded）A、2648（请80/实41轮17.58分 succeeded，OVERTIME）B；产物在 _r501/cardA/ 与 _r501/cardB/ 四件套。
+- A 卡：0x4af277 前末次写 ecx 是 0x4af26e 8b4c2414 mov ecx,[esp+0.14]，链条长 1，属调用者提供的对象指针栈槽；0x4af27b ff 10 call [eax] 为经典虚调用；0x4af292 c2 38 00 ret imm16。判 H3 参数透传为主，H1 栈对象/H2 当前函数内堆分配均未支持，H4 运行期 this 类型留 win-main。
+- 主会话纠偏 A 卡两处统计口径：E8→0x4aed70 入站 A 卡报 9（前 7 个 64KB chunk 截断），全段 lite 真值 104、纯字节上界 166；调用者 ecx 从全局槽 0x887314（8b 0d 14 73 88 00）加载的站点 A 卡报 3 处，主会话独立复算为 9 站点中 6 处，全段该槽引用 273 次，判为 this 指针高频来源。
+- B 卡：0x822cf2 字面 41 处，正确边界分类 8 读 33 写（r500_recompute 三项全 True）；写立即数仅 0/1（imm:0=10、imm:1=16）、寄存器写 al/bl，布尔标志语义；写宿主 12 个、读-改-写配对 6 组；与 0x822cf1 四处 A0 宿主函数集合间 E8/Jcc 直接边 0，判 H2 独立标志，H1 单状态机不成立（写宿主 12 个分散）。
+- 主会话独立复算：纯字节模式 8 读 33 写合计 41 精确复现 R500；_r501/main_recompute_A.json、recheck_e8_A.json、recheck_ecx_A.json、main_recompute_B_final.json 核心结论 PASS；口径差异（lite 边界/字节模式、chunk 截断）已注明，不影响 H1/H2/H3 判定。

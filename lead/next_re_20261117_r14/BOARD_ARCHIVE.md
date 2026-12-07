@@ -14440,3 +14440,76 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 任务2437(HY4-free 请80/实际7轮2.22min无OVERTIME)：同构收窄为主干同构，A 尾 jmp+nop、B 尾 mov[head],edi+ret，归一后 18 差异。
 - 任务2438(HY4-free 请80/实际21轮5.47min无OVERTIME)：C11 十二 id 12/12 可修缺行，R137 5 FAIL 过期。
 - 主会话 _r434/verify_cards.py 20/20 PASS；C16 重钉；看板归档两节至 259 行；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R435（2026-12-06）清表调用方参数来源 H2 与 FACT_INDEX V658 只读治理
+- 任务2440(HY4-free 请80/实际14轮2.37min无OVERTIME)：0x4A837F 入口在回看窗外，this 来自全局/数组写栈槽 [esp+0x10]，无 0x431b80 构造族，call 后不读同槽；H2 主 + H3 入口与 0x47ADA0 限定。
+- 任务2441(HY4-free 请80/实际5轮3.3min无OVERTIME)：0x6BEA61 无 0x431b80/栈槽写，ecx 末写 0x87F7E8，调用方对八全局逐个清零；H2 异族复用 + 入口 H3 限制。
+- 任务2442(治理 请80/实际18轮2.52min无OVERTIME)：V657 sha54ba09d8/571709B/75 物理行，13 行不齐 59–71 须人工裁定 0 机械补齐；V658 候选仅 F01 内容追加、非格式治理；不升版、不补底数。
+- 主会话复算 34/34 PASS；C16 重钉；看板先归档 R384/R385 两段；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R436 · 2026-12-06 · 0x47ADA0 零 ecx 写 H1 与 0x43AE50/0x6D0270 释放解耦 H2；复算 39/39 PASS
+- 2444 Card A（HY4-free 请80/实4轮2.55min）：0x47ADA0 17B 叶子，入口→ret 0x47ADB0 零 ecx 写/push/pop，ecx 保持；写全局 0x89e414/0x89e418；0x4A837F this 跨调用链成立 H1，因果方向静态不可判。
+- 2445 Card B（HY4-free 请80/实5轮1.73min）：0x43AE50→0x7C8B3D、0x6D0270→0x6A5BF0 两释放调用方无 0x431b80 构造族、无 eax 栈槽传播、无同对象重读，判 H2 解耦。
+- 主会话规则 D 复算 _r436/verify_cards.py 39/39 PASS；四件套写入 wx 备份+sha/CR 断言；C16 floor724 重钉；门禁 exit=0；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R435（2026-12-06）清表调用方参数来源 H2 与 FACT_INDEX V658 只读治理
+- 任务2440(HY4-free 请80/实际14轮2.37min无OVERTIME)：0x4A837F 入口在回看窗外，this 来自全局/数组写栈槽 [esp+0x10]，无 0x431b80 构造族，call 后不读同槽；H2 主 + H3 入口与 0x47ADA0 限定。
+- 任务2441(HY4-free 请80/实际5轮3.3min无OVERTIME)：0x6BEA61 无 0x431b80/栈槽写，ecx 末写 0x87F7E8，调用方对八全局逐个清零；H2 异族复用 + 入口 H3 限制。
+- 任务2442(治理 请80/实际18轮2.52min无OVERTIME)：V657 sha54ba09d8/571709B/75 物理行，13 行不齐 59–71 须人工裁定 0 机械补齐；V658 候选仅 F01 内容追加、非格式治理；不升版、不补底数。
+- 主会话复算 34/34 PASS；C16 重钉；看板先归档 R384/R385 两段；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R436 · 2026-12-06 · 0x47ADA0 零 ecx 写 H1 与 0x43AE50/0x6D0270 释放解耦 H2；复算 39/39 PASS
+- 2444 Card A（HY4-free 请80/实4轮2.55min）：0x47ADA0 17B 叶子，入口→ret 0x47ADB0 零 ecx 写/push/pop，ecx 保持；写全局 0x89e414/0x89e418；0x4A837F this 跨调用链成立 H1，因果方向静态不可判。
+- 2445 Card B（HY4-free 请80/实5轮1.73min）：0x43AE50→0x7C8B3D、0x6D0270→0x6A5BF0 两释放调用方无 0x431b80 构造族、无 eax 栈槽传播、无同对象重读，判 H2 解耦。
+- 主会话规则 D 复算 _r436/verify_cards.py 39/39 PASS；四件套写入 wx 备份+sha/CR 断言；C16 floor724 重钉；门禁 exit=0；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R437 · 2026-12-06 · 0x7C8B3D cdecl 调用约定 H1 与 0x7C93E8 单参数释放体 H1
+- 2447 Card A（HY4-free 请80/实7轮2.18min）：4499 个 E8 命中点；10 样本 push 紧邻 9/10、栈恢复 10/10、不确定 0/10，判 H1，非全量证明。
+- 2448 Card B（HY4-free 请80/实8轮2.48min；卡内自报5轮）：0x7C93E8 47 字节、[esp+8] 单参数、4 个 E8、ret C3，判 H1 单参数 cdecl 释放体。
+- 主会话复算 17/17 PASS；四件套 wx 备份+sha/CR 断言写入；C16 floor725 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R438 · 2026-12-06 · 0x7C93E8 下游四释放子调用 H2 与 0x7E127C 只读指针槽 H1
+- 2450 Card A（HY4-free 请80/实13轮3.33min）：4 下游 E8 目标 0x7CD9F5/0x7CF7BD/0x7CF7E8/0x7CDA56，紧邻实参 push 9、push esi、push esi+eax、push 9；esi 无中间改写；3/4 非 esi 派生判 H2；E8 命中 55/3/3/71=132。
+- 2451 Card B（HY4-free 请80/实5轮1.9min；卡内自报3轮）：0x7E127C 实落 .rdata 只读，静态 dword=0x00410C64 指向 .text，相邻 17 dword 常量表；6 条 xref（读1/call4/jmp1，写0），偏 H1，H3 未排除。
+- 主会话复算 31/31 PASS；四件套 wx 备份+sha/CR 断言写入；C16 floor726=2580 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R439 · 2026-12-06 · 0x7CD9F5 cdecl H1 与 0x7E127C 读取槽 ebp 双调用 H1
+- 2453 Card A（HY4-free 请80/实12轮2.93min）：0x7CD9F5 97B/37 指令，首 ret 0x7CDA55 C3，入口 [ebp+8] 单参；H2 三判据排除；E8 指向该函数 55 处。
+- 2454 Card B（HY4-free 请80/实4轮2.45min）：0x7CF6F7 实测 8B 2D（纠 A1 卡面偏差）；边界内 ebp 两处 FF D5 call（0x7CF733/0x7CF751），0x7CF75F pop ebp、首 ret 0x7CF761；FF D5=616/FF E5=16。
+- 主会话 _r439/verify_cards.py 25/25 PASS；四件套 wx 备份+sha/CR 断言；C16 floor727 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R440 · 2026-12-06 · 0x7C9430 cdecl H1 与 0x7CF7E8 下游字段 RMW H2
+- 2456 Card A（HY4-free 请80/实23轮3.88min）：0x7CDA0E push 0x18→0x7C9430，入口 ff35c482b700ff742408e80300000059、唯一栈参 [esp+4]、首 ret 0x7C9441 c3、体 0x12B/6 指令、无 ecx this；H1；E8 54、伪目标 0。
+- 2457 Card B（HY4-free 请80/实25轮3.03min）：0x7CF7BD 纯叶子 H1（43B/14 指令、内存写 0）；0x7CF7E8 扩展首 ret 0x7CFB12、0x180 窗口内 RMW 94 候选（0x7CF85F/0x7CF863/0x7CF881/0x7CF94D 字节实测），H2；调用方 0x7C93F9/0x7C9406。
+- 主会话 _r440/verify_cards.py 41/41 PASS；四件套 wx 备份+sha/CR 断言；C16 floor728 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R441 · 2026-12-06 · 0x7CF7E8 调用方双参装配尾部写回 H1 与 0x7C9442 多参 cdecl H2
+- 2459 Card A（HY4-free 请80/实15轮2.22min）：0x7C93E9 mov esi,[esp+8]、0x7C93F9 call 0x7CF7BD→eax；0x7C9404 push esi、0x7C9405 push eax、0x7C9406 e8dd630000→0x7CF7E8；[ebp+8] 九处重读、0x7CFB03 a3908bb700 与 0x7CFB08 8935888bb700 写全局，首 ret 0x7CFB12 c3，判持久对象写回 H1；E8 命中 3、伪目标 0。卡面 0x7CB12 未映射、尾窗起点非边界误解码经主会话纠正。
+- 2460 Card B（HY4-free 请80/实17轮1.72min）：0x7C9442 体 44B/16 指令，读 [esp+4]/[esp+8]、pop ecx 清栈、首 ret 0x7C946D c3、ret 前无内存写，判多参 cdecl H2 非 thiscall；E8 命中 2；0xB782C4 字面 3 处全读。
+- 主会话 _r441/verify_cards.py 50/50 PASS；看板开工归档 R388/R389 两段至 252 行再追加；四件套 wx 备份+sha/CR 断言；C16 floor729 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R442 · 2026-12-06 · 0xB78B90/0xB78B88 成对状态槽读取侧 H1 与 0xB782C4 标量槽 H2
+- 2462 Card A（HY4-free 请80/实17轮2.90min）：函数 0x7D02B0..ret 0x7D038E 同时读 0x7D02BE a1908bb700 与 0x7D02CB 8b0d888bb700，在 0x7D02D9 03480c/0x7D02FA 095008/0x7D030B 83a488c400000000 汇入同一算术链，判成对状态镜像 H1；字面 90=21/88=8，主会话重算桶 20/1/7/1/0，纠正卡面 0xB78B8C 虚构前提与 0x7CFE00 OTHER→READ88。
+- 2463 Card B（HY4-free 请80/实11轮2.27min）：0xB782C4 字面 3 处，0x7C9442 体 [esp+4] 仅 cmp -0x20 哨兵与 cdecl 重推、无 LEA/解引用，两 cmp 窗口最近 ret 前无解引用，0x7D342A [eax+0xc] 在 ret 0x7D33FC 之后排除，判标量槽 H2。
+- 主会话 _r442/verify_cards.py 49/49 PASS；看板追加后达 260 行触发归档线，先归档 R390/R391 两段至 249 行；四件套 wx 备份+sha/CR 断言；C16 floor730 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+
+## R443 · 2026-12-06 · 0xB78B90/88 读取函数上游对象来源 H1 与 0xB782C4 下游语义 H3
+- 2465 Card A（HY4-free 请80/实14轮2.05min）：修正边界 0x7D02B0 为上一函数尾、真入口 0x7D02BE；EAX=[0xB78B90]、ECX=[0xB78B88] shl 0xf，0x7D0308 二级解引用 + 0x7D030B 83a488c400000000，无栈参/ecx-this，判全局槽派生基址 H1；0xB78B8C 字面 4 处独立 H2，反控 0xB78B8E 零命中。
+- 2466 Card B（HY4-free 请80/实16轮2.35min）：0x7C9442 体 16 指令首 ret 0x7C946D，cmp [esp+4],-0x20 后 JA 无符号短路，两直接调用点 0x7C8E1D/0x7C943A；0x7C946E 16B 对齐结构、0x7D06E8 经 [0xb782c8] 间接回调，主会话纠正 JA 语义后判 H3 混合不升格。
+- 主会话 _r443/verify_cards.py 70/70 PASS；看板 249 行未达归档线；四件套 wx 备份+sha/CR 断言；C16 floor731 重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+
+## R444 · 2026-12-06 · 0x7CF7E8 写回值 H1 与 0x7D0308 二级解引用纠偏 H3
+- 2468 Card A（HY4-free 请80/实25轮4.68min）：0x7CFB03 a3908bb700 写 [0xB78B90],eax、0x7CFB08 8935888bb700 写 [0xB78B88],esi；0x7CFB00 mov eax,[ebp+8] 重载，esi=shr0xf 索引；写回值与调用方 0x7C93F9 call 0x7CF7BD 返回值非同一值，判基址+索引 H1，运行期身份 H3。
+- 2469 Card B（HY4-free 请80/实16轮3.88min）：0x7D0308 8b4010 = [[0xB78B90]+0x10] 非 eax+0xc；0x7D0302 8b0d888bb700 覆写 0x7D02D9 add ecx 结果，纠正 R443 同一 ecx 链；二级解引用不逃逸但索引受控未闭合判 H3；0xB78B8C 字面 4 处独立槽，反控 0xB78B8E 零命中。
+- 主会话 _r444/verify_cards.py 16/16 PASS；看板 254 行未达归档线；四件套 wx 备份+sha/CR 断言；C16 floor 待重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+
+## R445 · 2026-12-06 · 0x7CF7E8 上游赋值 H2 与状态槽写入完备性 H1
+- 2471 Card A（HY4-free 请80/实17轮3.55min）：0x7C93E0 xref=0、0x7C93E8 xref=172；esi 来自 0x7C93E9 mov esi,[esp+8]，eax 来自 0x7C93F9 call 0x7CF7BD 但写回前 0x7CFB00 重载 [ebp+8]；无唯一对象构造链，判 H2 异源/布局等价，H3 身份不升格。
+- 2472 Card B（HY4-free 请80/实39轮3.67min）：字面 90=21/88=8/8C=4/虚构8E=0；0xB78B90 四处写者含 0x7CF79C/0x7CFE08/0x7D0387 三处 and 清零，0xB78B88 唯一写 0x7CFB08；FF15/FF25/LEA_ABS 零命中，判状态槽 H1 补强。
+- 主会话 _r445/verify_final.txt 30/30 PASS；看板 247 行未达归档线；四件套 wx 备份+sha/CR 断言；C16 floor733 待重钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+## R446 · 2026-12-06 · 0x7CF7E8 三调用点同源叶子返回与 C11 现态复核
+- 2474 Card A（HY4-free 请80/实31轮2.53min）：0x7CF7E8 直接调用 0x7C9406/0x7D0FD8/0x7D101C；三处 ebp8 实参同源于 0x7CF7BD E8 返回值，0x7CF7F1/0x7CF7F6/0x7CF7FB 字段读取佐证；H1 静态来源同一，运行期身份留 win-main。
+- 2475 Card B（HY4-free 请80，wait 报 1 轮/12.22min 带 [OVERTIME] 后台探索超时）：R434 C11 十二 id 仍 12/12 可修缺行，三表 sha 前16一致；C9 描述过期而判据更强，C11b gap=12、9999 反控通过。
+- 主会话 _r446/verify_final.txt 61/61 PASS；看板本轮 256 行<=300 未达归档线；四件套 wx 备份+sha/CR 断言；C16 floor733=1360 sha41b8d1e2 已钉；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+- C16 补记：§2.733 C16 口径 1359/1360 B，本轮补 1 B 恢复；未改门禁常量，最终 check_disc.py exit=0。
+## R447 · 2026-12-06 · 0x7CF7BD 叶子多源 H2 与 0x7CD9F5/0x7CDA56 独立关系 H2
+- 2477 Card A（HY4-free 请80/实49轮3.95min）：0x7CF7BD 叶子 43B/14 指令，两全局装载合成复合边界表达式；三处 0x7CF7E8 调用第二实参载体 esi/ebx 不同源，判 H2，运行期身份不升格。
+- 2478 Card B（HY4-free 请80/实18轮2.05min）：0x7CD9F5 97B 分配器返回只写数组项，0x7CDA56 21B 无 E8/无全局读写，xref 55/71，判 H2 独立函数，非分配释放对。
+- 主会话 _r447/verify_final.txt 69/69 PASS；四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+- 看板收口：本轮追加后 261 行，按 >=260 规则归档最早 R394/R395 两段至 BOARD_ARCHIVE.md，现 251 行，BOARD_ARCHIVE CR=2952。
+
+## R448 · 2026-12-06 · .rdata 间接槽 H1 与 C11/C16 现态 H1
+- 2480 Card A（HY4-free 请80/实3轮）：三个 .rdata 槽值落 .text，全量 72 引用/61 FF15 间接调用（主会话复算纠偏列举上限），判 H1；B78B 两槽零写者判 H2。
+- 2481 Card B（HY4-free 请80/实12轮）：门禁 R166 FAIL=0，C11 十二 id gap=12、9999 反控通过，R137 五 FAIL 过期，C16_FLOORS 因新增 2.736 显式重钉 736:1426/sha775fc4c6，门禁 exit=0 且 unpinned=2。
+- 主会话 _r448/verify_final.txt 复算 53/53 PASS；四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
+
