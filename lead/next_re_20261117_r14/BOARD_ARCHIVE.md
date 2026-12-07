@@ -14513,3 +14513,48 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 2481 Card B（HY4-free 请80/实12轮）：门禁 R166 FAIL=0，C11 十二 id gap=12、9999 反控通过，R137 五 FAIL 过期，C16_FLOORS 因新增 2.736 显式重钉 736:1426/sha775fc4c6，门禁 exit=0 且 unpinned=2。
 - 主会话 _r448/verify_final.txt 复算 53/53 PASS；四件套 wx 备份+sha/CR 断言；未改 EXE/FACT_INDEX、未启动 gamemd.exe、无孤儿。
 
+
+## R449 第 449 轮（2026-12-06）
+- 静态主攻 H2：0x7E11D0..0x7E1210 连续 17 个 .text 指针 u32 窗口，三槽目标非函数入口；C11 十二 id 逐项 H1 裁定（5 做过缺凭证、7 从未回跑）；门禁 rc=0，C16 736:1426/sha775fc4c6 一致。主会话复算 A 57/57、B 16/16 PASS；未改 EXE/FACT_INDEX/门禁表。
+
+- C16 重钉734/735/737 sha07be379e，门禁49a5f991f579af32 exit=0/unpinned=0。
+## R450（2026-12-06）三调用点第二实参 H2 异源与 C11 阻断假阳性纠偏
+- 任务2486（HY4-free 请80/实12轮）判 0x7CF7E8 三调用点第二实参 H2 异源：无共同构造函数（三处 lea ecx,[esp+X]=0），S1 push eax，S2/S3 push [ebp+0xc] 同槽写 @0x7D0F8E；同叶子 0x7CF7BD 返回仅为值等价。
+- 任务2487（HY4-free 请80/实31轮）判 0xB78B90/88 双槽 H2：29 条字面引用分属四区间，第三方区间无到 0x7CF7E8/0x7D02BE 的直接 E8 边；寄存器/间接引用不可判。
+- 任务2488（HY4-free 请80/实37轮只读）C16 现态 H1；其 C11 阻断 H2 经主会话复算为假阳性，四例 R065 窗口内自述行 verify_recheck_line=True。verify_final.py 28/28 PASS；看板归档 R396/R397 两段；五项 CR OK；未改 EXE/FACT_INDEX/门禁、未启动 gamemd.exe、无孤儿。
+
+- C16 补记：新增 2.738 触发 C16b，显式重钉 738:2073/整表 sha f4e7fe01ab8cef54/门禁 sha f4e7fe01ab8c，exit=0/FAIL=0/unpinned=0。
+
+
+## R404（2026-12-06）0x407b61 字段重写与 0x408560 尺寸链
+- 2332(Card A HY4-free 21轮/2.32min无OVERTIME)：H3，0x407b61在0x408610前两次分配重写[esi+0x7c](0x407bcd/0x407c0d)，0x407c6e call [eax+0x28]，0x407c63存[esi+0x9c]；143条4写/8读/2分配。
+- 2333(Card B HY4-free 63轮/13.52min，[OVERTIME 13.52min vs 8min])：H1，0x408560算edx*1000/[ecx+0x14]，0x7208ce→0x7208dc→fild→fstp [edx+0x284]闭合；主会话纠偏[ecx+0x14]=format+0x2c缓存dword，非WAVEFORMATEX核心字段。
+- 主会话复算48/48 PASS，E8扫描0x408560 1处/0x7c9380 6处；看板归档R357/R358两段261→249行；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R405（2026-12-06）双 vtable 身份与缓存槽写入来源
+
+- 2335(Card A HY4-free 17轮/4.2min无OVERTIME)：H1，0x7f0904=RawFileClass、0x7e16b0=CCFileClass，两表. rdata 内13/16槽不同、slot 0x28为0x65cf00/0x473ba0，符号表显式命中。
+- 2336(Card B HY4-free 47轮/3.75min无OVERTIME)：H2，[ecx+0x14]由0x408610内三处mov [ebx+0x14],eax写入，为WAVEFORMATEX派生整数非指针；fstp前edx由0x7208e1重载。
+- 主会话复算84/84 PASS，E8扫描0x408560 1处/0x7c9380 6处；看板253行无需归档；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R406（2026-12-06）WAVEFORMATEX 字段写入链与二级指针容器缩放索引
+
+- 2338(Card A HY4-free 31轮/5.13min无OVERTIME)：H1，0x408610 fmt分支esi为18字节WAVEFORMATEX缓冲，[esi+8]落nAvgBytesPerSec偏移槽；0x408795/0x408798/0x4087b6/0x4087c3缓存槽写入与两次覆写链。
+- 2339(Card B HY4-free 30轮/3.32min无OVERTIME)：H2+H3，0x7208e1 [ebp]为二级指针容器非vtable对象；esi由0x720833 lea esi,[ebx*4]缩放，0x7208cc add ebp,esi，0x7208ec fstp [edx+0x284]；8b5500全段710处。
+- 主会话复算82/82 PASS；看板259行无需归档；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R407（2026-12-06）数组下标循环与 sar 条件改写
+
+- 2341(Card A HY4-free 49轮/5.48min无OVERTIME)：H1+H4，0x7207f0内edi=ecx对象自有数组、0x720833 lea esi,[ebx*4]、0x720925/0x720926/0x720928构成下标循环；0x7208c1/0x7208cc/0x7208e1/0x7208ec写链不变。
+- 2342(Card B HY4-free 29轮/4.05min无OVERTIME)：H1+H5，0x40876a/0x408789写[ebx+0x10]，0x4087b0 mov ecx,[ebx+4]改写sar条件；894310窗口0/全段18，894314窗口3/全段35。
+- 2343(Audit HY4-free 15轮/3.23min无OVERTIME)：现态2 FAIL复测；截断说被主会话否证，自然收缩需显式重钉；本轮不改门禁。主会话复算69/69 PASS；看板归档最早2段后追加260行；四件套CR OK；未启动gamemd、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。
+## R408（2026-12-06）0x7207f0 ecx 全局来源与 0x408610 fmt 分支互斥双实证
+- 任务2345(Card B，HY4-free 请求80/实际14轮，无OVERTIME)：0x408610 [ebx+0x10] 两写互斥（0x40876a tag=0x11 写2 / 0x408789 tag=1 写 wBits>>3），[ebx+4] 标记常量1/0，cmp ecx,2 恒跳；窗口448B sha 401df222…67db。
+- 任务2346(Card A，HY4-free 请求80/实际29轮，无OVERTIME)：0x7207f0 恰3处直接call(0x4795cd/0x52c934/0x530d00)，ecx 来自全局0xa83d10(引用114)，数据引用0/vfunc0；反控0x7207f1命中0。
+- 主会话 _r408/lead/lead_recompute.json 关键数字全通过；纠正894314边界32→35、分支点0x408751→0x408758；看板归档R361/R362后追加R408；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未改门禁/FACT_INDEX、无孤儿进程。
+
+## R409（2026-12-06）0xa83d10 BSS 对象本体与 fmt 分支 imul 链双实证
+
+- 任务2348(Card A HY4-free请80/实际44轮，无OVERTIME)：H1，0xa83d10 落 .data BSS（delta 0x271d10 > raw 0x6c000）初值零；b9 10 3d a8 00 字节签名 114/反控 0；三处 0x7207f0 call 的 ecx 均来自该全局。
+- 任务2349(Card B HY4-free请80/实际20轮，无OVERTIME)：H2（更正），窗口 0x408610..0x4087df sha 320c5f19...a8577；imul 在 0x40879e/0x4087aa，0x4087b6 为 mov，[ebx+4]=1 触发 sar、=0 不触发，[ebx+0x14] 写 3 处（0x408798/0x4087b6/0x4087c3）。
+- 主会话独立复算通过，纠正 disasm_lite 漏报 114→1 与 imul 位置；看板 252 行无需归档；五项CR OK(1081/137/337/0/2952)。未启动gamemd.exe、未整段detail、未运行期推断、未改门禁/FACT_INDEX、无孤儿进程。

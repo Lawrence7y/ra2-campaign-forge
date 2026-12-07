@@ -54032,3 +54032,48 @@ R489 静态主攻：两张 HY4-free 执行卡 2611/2612 各申请 80 轮，实 1
 - task 2647（HY4-free，请80/实28轮5.07分 succeeded）交付 _r501/cardA/ 四件套；task 2648（HY4-free，请80/实41轮17.58分 succeeded，OVERTIME）交付 _r501/cardB/ 四件套。
 - 主会话独立复算：main_recompute_A PASS；recheck_e8_A 定案全段 lite 104（A 卡 9 为截断伪影）；recheck_ecx_A 定案 9 站点中 6 处 ecx 来自全局槽 0x887314；main_recompute_B_final 纯字节 8 读 33 写/41 复现 R500、核心结论稳定。
 - 静态数字：0x4af26e mov ecx,[esp+0.14] → 0x4af277 mov eax,[ecx] → 0x4af27b ff 10 call [eax]；0x4af292 ret imm16 0x38；E8→0x4aed70 全段 lite 104/纯字节 166；0x887314 全段 disp32 引用 273；0x822cf2 字节模式 41、写宿主 12、读-改-写 6、与 0x822cf1 直接边 0、写立即数仅 0/1。
+## §1836 R17 第 502 轮（2026-12-07）
+- task 2650（HY4-free，请80/实18轮2.77分 succeeded）交付 _r502/cardA/ 四件套；task 2651（HY4-free，请80/实1轮12.78分 succeeded，OVERTIME）交付 _r502/cardB/ 四件套。
+- 静态数字：0x887314 文件偏移 0x487314 原始字节 8c000e00，全段 300 引用（读 276 写 24）、写宿主 13、写站点 24、imm32 写 0；0x822cf2 偏移 0x422cf2 字节 01，字面 41（8 读 33 写）、写宿主 12、E8 直接边 0、独立簇 12、RMW 6（同宿主 3）、跨簇共享被调用者 22 对。
+- 主会话独立复算：main_recompute.json 核心数字全 PASS，指令总数 1392706 与两卡一致；H2 判定（0x887314 多实例共享最新指针 / 0x822cf2 多独立状态机）经字节模式与 lite 双口径确认。
+
+## §1837（R503 · 2026-12-07 · 上游槽快照与虚表候选）
+- task 2653（HY4-free，请80/实41轮8.12分 succeeded，OVERTIME）交付 _r503/cardA/ 四件套；task 2654（HY4-free，请80/实20轮4.35分 succeeded）交付 _r503/cardB/ 四件套。
+- A 卡静态数字：六槽字面引用合计 1043，写站点 53，同时写多槽函数 4，最大两两宿主交集 4；0x8872fc 正确模式 fc728800=31（调度卡给的 2c738800 实为 0x88732c 的 16 次，卡面已自纠）；0x887314 300 引用（24 写/276 读）与 R502 一致。
+- B 卡静态数字：5 个虚表首槽 0x4115a0/0x411650/0x4af720/0x4b4d90/0x4b4dc0，13 处写入站点，E8 入站 104，eax 读取 72/104，三处字节锚点 8b01/ff10/c23800 全匹配。
+- 主会话复算：main_verify_cards.json 八项检查 ALL_PASS（字节模式、成组站点、虚表首槽、写站点解码、E8、锚点、负控）；main_recompute.json 正控 4 项非零、deadbeef 0。看板 258 行 <260 未归档，四件套 CR 1081/337/137/0/2952 不变。
+
+## §1838（R504 · 2026-12-07 · this 栈槽写者与 104 调用点栈平衡）
+- task 2656（HY4-free，请80/实31轮6.10分 succeeded）交付 _r504/cardA/ 四件套；task 2657（HY4-free，请80/实50轮19.13分 succeeded，OVERTIME）交付 _r504/cardB/ 四件套。
+- A 卡：8 个 [esp+0x14] 写入点，区间内 4 可达、4 在 ret 后不可达；单一支配写者不存在。13 处虚表写入 5 首槽 0x4115a0/0x411650/0x4af720/0x4b4d90/0x4b4dc0，严格区间内仅 0x7e2104/0x7e2070 可达 ecx。
+- B 卡：E8→0x4aed70 104，栈净变化 0x38=60、小于=42、大于=2，调用后 esp 调整 26（add24/sub3/mov1），prologue 平移 160 后 [esp+0x14] 非普通调用者参数槽，判 H2。
+- 主会话复算：main_recompute.json ALL_PASS、main_verify_cards.json 25/25 PASS；字节模式 fc728800=31/14738800=300，lite 104、纯字节 166 为口径差；四件套 wx 备份+sha/CR 断言，CR 1081/337/137/0/2952 不变。
+## §1839（R505 · 2026-12-07 · 非零 this 对象双链与 ret 后函数边界）
+- task 2659（HY4-free，请80/实39轮5.65分 succeeded）交付 _r505/cardA/ 四件套；task 2660（HY4-free，请80/实19轮4.78分 succeeded）交付 _r505/cardB/ 四件套；两卡均无 OVERTIME。
+- A 卡数字：0x4aedb3 8b03、0x4aef52 8b400c、0x4aef59 e8b99e3100、0x4aef5e 8bf0、0x4aef7c 89442414、0x4aefbc 89742414、0x4aefca/0x4aefee c744241400000000 等 11 处锚点命中；0x4aef7c 源 eax 最近定义 0x4aef71 call 0x69e740，0x4aefbc 源 esi 最近定义 0x4aef5e mov esi,eax，非同源。
+- B 卡数字：0x4af292 c23800；四写点分属 0x4af2a0、0x4af800 两函数；9 虚表写分属 0x4af540、0x4af5e0、0x4af780 三函数且完整三件套；0x4af2a0 E8 入站 13；无回 0x4aed70..0x4af292 的直接边。
+- 主会话复算：main_recompute.json 90/90 PASS，错锚与 deadbeef 负控 0；区间 379 指令、30 ret、9 虚表站点、E8 104 与 13 复现。看板先归档最早两段后追加 R505；四件套 wx 备份+sha/CR 断言，CR 1081/337/137/0/2952 不变。
+
+## §1840（R506 · 2026-12-07 · 被调用者分配链与 13 入站调用者参数）
+- task 2662（HY4-free，请80/实33轮6.97分 succeeded）交付 _r506/cardA/ 四件套；task 2663（HY4-free，请80/实12轮3.83分 succeeded）交付 _r506/cardB/ 四件套；两卡均无 OVERTIME。
+- A 卡：0x69e740 142 字节字段初始化器无首槽虚表写、eax 最后定义 0x69e7c8 add eax,ecx；0x7c8e17 14 字节工厂分发器唯一调用 0x7c9442，下游分配样式链 0x7c946e→0x7cd9f5/0x7cfb13/0x7cda56；0x4aef71 ecx=ebx 与 0x4aef59 栈参不同源；调用方 0x4aef92/0x4aefb6 写 0x7e2104/0x7e2070 到 esi；只有 0x4aefbc 分支可静态连到 0x4af277 虚调用。判 H2+H3。
+- B 卡：0x4af2a0 E8 入站 13/9 函数，0x4aed70 E8 入站 104/59 函数，函数重叠 0x4b6c30 一个；13 站点 stack_param 8/ebx_copy 5；0x4af2eb edx 从 [ecx+0xc] 读，0x4af889 ebx 从 [esp+0x10] 读；判 H4，运行期别名与间接落点留 win-main。
+- 主会话复算：main_recompute.json 78/78 PASS，10 锚点、错锚/deadbeef 负控、1150311 条 lite 指令、E8 13/104/13 全通过；看板先归档 R406/R407 后追加 R506：四件套 wx 备份+sha/CR 断言，CR 1081/337/137/0/2952 不变。
+
+## §1841（R507 · 2026-12-07 · 工厂分发器三调用与单对象族否定）
+- task 2665（HY4-free，请80/实39轮5.87分 succeeded）交付 _r507/cardA/ 四件套；task 2666（HY4-free，请80/实26轮6.18分 succeeded）交付 _r507/cardB/ 四件套；两卡均无 OVERTIME。
+- A 卡：0x7c8e17 14 字节分发器唯一调用 0x7c9442，0x7c944d 调 0x7c946e，三个关注目标 0x7cd9f5/0x7cfb13/0x7cda56 分类为堆分配加缓存/全局指针混合/间接透传，判 H4 混合并排除纯 H2；raw E8 入站 55/71/3/2832，lite 21/32/1/2334；0x69e7c8 ecx=[ecx+0x14] 上游收敛 0x69e580，0x69e740 返回对象首槽虚表静态未证。
+- B 卡：四 ecx 站点同源 mov ecx,[0x88730c]，五 ebx 站点不同源，判 H2 多对象族；0x7e2104/0x7e2070 各 5 次成对写 esi+0，宽口径 73/严格配对 10；0x8872fc=fc728800 全文件 31、0x88732c=2c738800 全文件 16，0x6d3d10 内引用 7/0；0x6d3d10 三 E8 入站全部来自 0x004f4480。
+- 主会话复算：main_recompute.json 54/54 PASS，10 锚点、错锚/deadbeef 负控、raw E8 55/71/3/2832、模式 31/16 全通过；四件套 wx 备份+sha/CR/LF 断言，CR 1081/337/137/0/2952 不变，看板 258 行未达归档阈值故本轮不归档。
+
+## §1842（R508 · 2026-12-07 · 临界区数组 IAT 实证与 eax 断链）
+- task 2668（HY4-free，请 80/实 40轮6.52分，_r508/cardA/ 四件套）与 task 2669（HY4-free，请 80/实 17轮3.40分，_r508/cardB/ 四件套）交付；两卡均无 OVERTIME。
+- A 卡：0x7c8e17/0x7c9430 为 6 指令薄 thunk 转 0x7c9442；0x7cda56 的 0x7e11ec 经 pefile 解析为 KERNEL32!LeaveCriticalSection，卡内首版 raw E8 0/0 为缺陷，末版修正为 54/55，与主会话一致。
+- 主会话订正：0x7cd9f5 是临界区数组懒初始化加 Enter（表基 0x87c2a8、4 字节步进、0x18 字节 CS、0x7cda38 mov [esi],edi 写表项、IAT InitializeCriticalSection/EnterCriticalSection）；A 卡 global_write_sites=0 为假阴性。R507“堆分配加缓存”订正为 Win32 临界区语义。
+- B 卡：0x4aef71 调 0x69e740 而非 0x69e580，eax 首槽写=0，H1 拒绝 H2 断链确认；0x69e7e0 为 16 位字段表到 32 位输出结构的 24 字节步进拷贝；全 .text 成对写 41/40/40 组订正 R507 单段口径；0x004f4480 三站点 push 0/1/2 用全局 0x88731c/0x887324，模式槽 0x8872fc/0x88732c 函数内引用=0，H4 静态不可判，H3 三族分离成立。
+- 主会话复算 main_recompute.json 6/6、main_disasm_check.json 8/8 PASS；看板归档 R408/R409 两段后追加 R508；四件套 wx 备份加 sha/CR/LF 断言，CR 1081/337/137/0/2952 不变。
+## §1843（R509 · 2026-12-07 · 分配池 H2 分池与 0x69e580/740 同族裁定）
+- task 2671（HY4-free，请 80/实 41轮5.08分，_r509/cardA/ 四件套）与 task 2672（HY4-free，请 80/实 38轮6.83分，_r509/cardB/ 四件套）交付，均无 OVERTIME。
+- A 卡：0x7c94b3 的 HeapAlloc dwBytes=align16(max(n,1))，n 来自 0x7c946e 入参；0x87c584=.data u32 0x3f8=1016，5 处引用/1 写站点 0x7cf778，与 0x87c2a8 函数集无交集。H2 分池：固定 0x18 临界区路径写回 0x87c2a8，动态 size 路径直接返回 eax 无全局写回。
+- B 卡：0x69e580 返回 24 字节步长表基非虚表对象；0x69e7a0 this 转发证明 0x69e740 与 0x69e580 同族，580/740 分离假设被拒；0x69e7e0 源表=表基+8+24*index。0x4aef5e esi 来自 0x4aef59 call 0x7c8e17（push 0x20），0x4aef92/0x4aefb6 写第三族虚表 0x7e2104/0x7e2070。
+- 主会话 _r509/main_recompute.json 24/24 PASS（独立字节锚点、E8 重叠节映射、定点 detail、IAT 解析、正反控）；_r509/MAIN_FINDINGS.md 记录判定与留 win-main 动态项。未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无孤儿。

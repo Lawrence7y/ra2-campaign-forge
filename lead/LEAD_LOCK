@@ -13944,3 +13944,50 @@ R466：任务 2541 HY4-free 请80，交付 A 卡；任务 2542 未落盘，主�
 - A 卡：0x4af27b call [eax] 的 ecx 末次定义为 0x4af26e mov ecx,[esp+0.14]（调用者栈槽），判 H3 参数透传；9 个 E8 入站中 3 处 ecx 装载全局槽 0x887314。主会话复算纠偏：E8 全段 lite 真值 104（A 卡 9 为前 7 chunk 截断），0x887314 加载站点实为 6 处、全段引用 273 次，为 this 指针高频来源。
 - B 卡：0x822cf2 字面 41 处、正确边界 8 读 33 写，写立即数仅 0/1，写宿主 12、RMW 6 组；与 0x822cf1 宿主直接边 0，判 H2 独立标志。主会话纯字节法 8 读 33 写/41 复现 R500。
 - 主会话复算：main_recompute_A、recheck_e8_A、recheck_ecx_A、main_recompute_B_final 核心结论 PASS，统计口径差异已注明。未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail，无孤儿。
+## AEM · R17 第 502 轮（2026-12-07）· 0x887314 全局槽多实例共享与 0x822cf2 写宿主调用链聚类
+- 基准：R14 §2.789 / 台账 §1835 / AEL 轮号基准 / 看板归档后 253 行；CR 1081/337/137/0/2952。
+- 交付：HY4-free 2650 A（请80/实18轮2.77分 succeeded）与 2651 B（请80/实1轮12.78分 succeeded，OVERTIME），产物 _r502/cardA/、_r502/cardB/ 四件套。
+- A 卡：0x887314 是最新对象指针共享槽，24 写站点分布在 13 个宿主函数，写入来源为 eax_from_memory 或 reg_other，无 imm32 固定初始化，否定单一全局单例；判定 H2 多实例共享最新指针。
+- B 卡：0x822cf2 12 个写宿主形成 12 个 E8 独立簇，直接边 0；6 组 RMW 中同宿主 3、跨宿主或未定 3；跨簇 22 对公共被调用者多为通用工具，判 H2 限定版多独立状态机。
+- 主会话复算：_r502/main_recompute.py/json 双口径 PASS，字节模式 300/41 与 lite 300/41 一致，锚点与负控全通过。未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail，无孤儿。
+
+## AEN · R17 第 503 轮（2026-12-07）· 上游槽成组写入与 0x4af277 虚表候选
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2653（请80/实41轮8.12分 succeeded，OVERTIME，_r503/cardA/）与 2654（请80/实20轮4.35分 succeeded，_r503/cardB/）完成独立取证。
+- A 卡结论：五上游槽与 0x887314 无 imm32 固定初始化，三个函数各把同一寄存器连续写全五槽，判 H2 成组状态快照部分成立；0x887314 是交换中介与最新指针槽，非连续对象池成员；H1/H3 否定，运行期对象同一性与帧节奏留 win-main。
+- B 卡结论：0x4af277 的 ecx 来自栈槽 [esp+0x14] 有 8 种写入路径；区间内 13 处 .rdata 虚表写入去重 5 个虚表首槽，判 H1 拒绝、H2 静态支持；E8 入站 104，ret imm16 0x38 合理，返回值走 eax（72/104 读取），虚表真值留 win-main。
+- 主会话复算：_r503/main_recompute.py/json 与 main_verify_cards.py/json ALL_PASS；字节模式与 lite 双口径、23 成组站点字节锚点、5 虚表首槽、13 写站点、E8 104、三处锚点、错锚/deadbeef 负控全部通过；未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail，无孤儿。
+
+## AEO · R17 第 504 轮（2026-12-07）· this 栈槽写者与调用点栈平衡
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2656（请80/实31轮6.10分 succeeded，_r504/cardA/）与 2657（请80/实50轮19.13分 succeeded，OVERTIME，_r504/cardB/）完成独立取证。
+- A 卡结论：0x4af26e 的 [esp+0x14] 8 写者中仅 4 个在区间内可达，无单一支配写者，H2 多路对象选择支持；严格区间内仅 0x7e2104/0x7e2070 可沿静态边到 ecx，另三虚表的 9 处站点在区间外不可判定。
+- B 卡结论：E8→0x4aed70 为 104，栈净变化 0x38=60/小于=42/大于=2，26 处调用后 esp 调整，prologue 平移 160 后 [esp+0x14] 非普通调用者参数槽，判 H2 非稳定 0x38 ABI。
+- 主会话复算：_r504/main_recompute.json ALL_PASS、main_verify_cards.json 25/25 PASS；字节锚点、正控、错锚/deadbeef 负控全通过；未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail，无孤儿。
+## AEP · R17 第 505 轮（2026-12-07）· 非零 this 对象双链与 ret 后函数边界
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2659（请80/实39轮5.65分 succeeded，_r505/cardA/ 四件套）与 2660（请80/实19轮4.78分 succeeded，_r505/cardB/ 四件套）完成独立取证，均无 OVERTIME。
+- A 卡结论：0x4aef7c 的 eax 来自 0x4aef71 call 0x69e740 新对象，0x4aefbc 的 esi 来自 0x4aef59 call 0x7c8e17 返回值；两非零写者不同源。esi 对象在本函数内写固定虚表 0x7e2104/0x7e2070，eax 对象不写这些虚表；两个零写者受判空分支控制，写 0 后跳过虚调用。判 H2 不同对象。
+- B 卡结论：0x4af292 是真实 ret 0x38，ret 后四写点分属 0x4af2a0 与 0x4af800 两函数；9 处三虚表写分属 0x4af540/0x4af5e0/0x4af780 三函数且各自完整三件套。四函数直接回 0x4aed70..0x4af292 边为 0，判 H2 独立后续函数，H3 仅形态符合。
+- 主会话复算：_r505/main_recompute.json 90/90 PASS；18 锚点、错锚/deadbeef 负控、379 指令、30 ret、9 虚表站点、E8 104/13 全通过。未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail；无孤儿。
+
+## AEQ · R17 第 506 轮（2026-12-07）· 被调用者分配链与 13 入站调用者参数
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2662（请80/实33轮6.97分 succeeded，_r506/cardA/ 四件套）与 2663（请80/实12轮3.83分 succeeded，_r506/cardB/ 四件套）完成独立取证，均无 OVERTIME。
+- A 卡结论：0x69e740 为已有对象的字段初始化器（无首槽虚表写，eax=add eax,ecx），0x7c8e17 为工厂分发器（0x7c9442→0x7c946e 分配样式链）；两个写 [esp+0x14] 的非零对象不同源。调用方才把 0x7e2104/0x7e2070 写到 0x7c8e17 返回的 esi 对象；0x4aefbc 分支可静态连到 0x4af277，0x4aef7c 分支首槽无静态写入。判 H2+H3。
+- B 卡结论：0x4af2a0 13 入站/9 函数，0x4aed70 104 入站/59 函数，函数重叠仅 0x4b6c30；参数来源 stack_param 8/ebx_copy 5；edx 从 [ecx+0xc] 读、ebx 从 [esp+0x10] 读，判 H4，运行期别名与间接落点留 win-main。
+- 主会话复算：_r506/main_recompute.json 78/78 PASS；10 锚点、错锚/deadbeef 负控、1150311 条 lite 指令、E8 13/104/13 全通过。未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail；无孤儿。
+
+## AER · R17 第 507 轮（2026-12-07）· 工厂分发器三调用分类与对象族同源判定
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2665（请80/实39轮5.87分 succeeded，_r507/cardA/ 四件套）与 2666（请80/实26轮6.18分 succeeded，_r507/cardB/ 四件套）完成独立取证，均无 OVERTIME。
+- A 卡结论：0x7c8e17 经 0x7c9442→0x7c946e 的三个调用 0x7cd9f5/0x7cfb13/0x7cda56 分属堆分配加缓存、全局指针混合、间接透传，判 H4 混合并排除纯查表单例；raw E8 入站 55/71/3/2832；0x69e740 返回对象首槽虚表静态未证，留待上游追。
+- B 卡结论：four ecx 站点同源全局槽 0x88730c，five ebx 站点不同源，判 H2 多对象族 H3 模式槽辅助；0x7e2104/0x7e2070 各 5 次成对写 esi+0 且 esi 另源；0x8872fc 模式 31 次与 0x88732c 模式 16 次分开建账；0x6d3d10 三 E8 入站全部来自 0x004f4480。
+- 主会话复算：_r507/main_recompute.json 54/54 PASS；10 锚点、错锚/deadbeef 负控、raw E8 55/71/3/2832、模式 31/16 全通过。未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail；无孤儿。
+
+## AES · R17 第 508 轮（2026-12-07）· 临界区数组 IAT 实证与 0x69e580 断链
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2668（请 80/实 40轮6.52分，_r508/cardA/）与 2669（请 80/实 17轮3.40分，_r508/cardB/）完成独立取证，均无 OVERTIME。
+- A 卡结论：0x7c8e17/0x7c9430 为 6 指令薄 thunk 转 0x7c9442；0x7cda56 内 0x7e11ec 为 KERNEL32!LeaveCriticalSection；0x7cfb13 两全局读 0xb78b94/0xb78b8c。卡内首版 raw E8 0/0 为缺陷，末版修正为 54/55，与主会话一致。
+- 主会话订正 A 卡假阴性并给出重大语义订正：0x7cd9f5 是临界区数组懒初始化加 Enter（全局表基 0x87c2a8、4 字节步进、0x18 字节 CRITICAL_SECTION 经 0x7c9430 分配、0x7cda38 写表项、IAT InitializeCriticalSection/EnterCriticalSection）；R507 的游戏对象堆分配定性订正为 Win32 临界区。
+- B 卡结论：0x4aef71 调 0x69e740 非 0x69e580，0x4aef7c..0x4af277 eax 首槽写=0，H1 拒绝 H2 断链确认；三族分离 H3 成立；全 .text 成对写 41/40/40 组订正 R507 单段口径；0x004f4480 三站点 push 0/1/2 用 0x88731c/0x887324，模式槽函数内引用=0，H4 静态不可判。
+- 主会话复算 main_recompute.json 6/6 与 main_disasm_check.json 8/8 PASS；未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail；无孤儿。
+## AET · R17 第 509 轮（2026-12-07）· 分配池分合判定与 0x69e580 对象族收敛
+- 本轮主攻 gamemd.exe 静态：两张 HY4-free 执行卡 2671（请 80/实 41轮5.08分，_r509/cardA/）与 2672（请 80/实 38轮6.83分，_r509/cardB/）完成独立取证，均无 OVERTIME。
+- A 卡结论：0x7c94b3 传 HeapAlloc dwBytes=align16(max(n,1))，hHeap=[0xb78b9c]；0x87c584=.data u32 0x3f8=1016、5 处引用/唯一写站点 0x7cf778，与 0x87c2a8 函数集合交集为空。同池判 H2 分池：固定 0x18 临界区路径写回 0x87c2a8 表，动态 size 路径直接返回 eax 无写回。
+- B 卡结论：0x69e580 返回 24 字节步长表基（缓存 0xb077b4/8、键 0xb077bc），0x69e7a0 this 转发使 0x69e740 与 0x69e580 同族，H1 虚表判据不适用；0x69e7e0 源表=表基+8+24*index；0x4aef5e esi 来自 0x4aef59 call 0x7c8e17（push 0x20），0x4aef92/0x4aefb6 写第三族虚表 0x7e2104/0x7e2070。E8 入站 5/13/54。
+- 主会话复算 _r509/main_recompute.json 24/24 PASS；未改 EXE/FACT_INDEX/check_disc.py/判据；未启动 gamemd.exe；无整段 detail；无孤儿。

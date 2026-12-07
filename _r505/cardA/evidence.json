@@ -1,0 +1,214 @@
+{
+  "card": "S505-R505-A",
+  "role": "executor",
+  "family": "hy4",
+  "scope": "t628 local static forensic only; no gamemd.exe launch; no dynamic injection",
+  "exe": "ra2bench/gamemd.exe",
+  "file_size": 4825360,
+  "sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+  "image_base": "0x400000",
+  "sections": [
+    {"name": ".text", "virtual_address": "0x1000", "virtual_size": "0x3df38d", "raw_offset": "0x1000", "raw_size": "0x3e0000", "characteristics": "0x60000020"},
+    {"name": ".rdata", "virtual_address": "0x3e1000", "virtual_size": "0x30074", "raw_offset": "0x3e1000", "raw_size": "0x31000", "characteristics": "0x40000040"},
+    {"name": ".data", "virtual_address": "0x412000", "virtual_size": "0x367be4", "raw_offset": "0x412000", "raw_size": "0x6c000", "characteristics": "0xc0000040"},
+    {"name": ".rsrc", "virtual_address": "0x77a000", "virtual_size": "0x18128", "raw_offset": "0x47e000", "raw_size": "0x19000", "characteristics": "0x40000040"},
+    {"name": ".detour", "virtual_address": "0x793000", "virtual_size": "0x2718", "raw_offset": "0x497000", "raw_size": "0x3000", "characteristics": "0xc0000040"}
+  ],
+  "anchor_verification": {
+    "ok_count": 11,
+    "total_count": 11,
+    "all_match": true,
+    "sites": [
+      {"va": "0x4aedb3", "expected": "8b03", "actual": "8b03", "match": true, "meaning": "mov eax,[ebx]"},
+      {"va": "0x4aef52", "expected": "8b400c", "actual": "8b400c", "match": true, "meaning": "mov eax,[eax+0xc]"},
+      {"va": "0x4aef59", "expected": "e8b99e3100", "actual": "e8b99e3100", "match": true, "meaning": "call 0x7c8e17"},
+      {"va": "0x4aef5e", "expected": "8bf0", "actual": "8bf0", "match": true, "meaning": "mov esi,eax"},
+      {"va": "0x4aef7c", "expected": "89442414", "actual": "89442414", "match": true, "meaning": "mov [esp+0x14],eax"},
+      {"va": "0x4aefbc", "expected": "89742414", "actual": "89742414", "match": true, "meaning": "mov [esp+0x14],esi"},
+      {"va": "0x4aefca", "expected": "c744241400000000", "actual": "c744241400000000", "match": true, "meaning": "mov dword [esp+0x14],0"},
+      {"va": "0x4aefee", "expected": "c744241400000000", "actual": "c744241400000000", "match": true, "meaning": "mov dword [esp+0x14],0 second"},
+      {"va": "0x4af26e", "expected": "8b4c2414", "actual": "8b4c2414", "match": true, "meaning": "mov ecx,[esp+0x14]"},
+      {"va": "0x4af277", "expected": "8b01", "actual": "8b01", "match": true, "meaning": "mov eax,[ecx]"},
+      {"va": "0x4af27b", "expected": "ff10", "actual": "ff10", "match": true, "meaning": "call [eax]"}
+    ]
+  },
+  "negative_controls": {
+    "wrong_anchor_plus1_matches": 0,
+    "wrong_anchor_plus2_matches": 0,
+    "deadbeef_in_region": 0,
+    "deadbeef_in_whole_file": 0,
+    "deadbeef_in_anchor_windows": 0,
+    "all_zero": true
+  },
+  "disassembly": {
+    "region": "0x4aed70..0x4af2a0",
+    "alignment_back_bytes": 0,
+    "anchor_boundaries_hit": 14,
+    "anchor_boundaries_total": 14,
+    "instruction_count": 379,
+    "basic_blocks": 42,
+    "direct_branches": 21,
+    "indirect_calls_in_region": 2,
+    "indirect_call_sites": ["0x4aedbc call [eax+0x78]", "0x4af27b call [eax]"],
+    "dominator_iterations": 2,
+    "xrefs_to_0x7c8e17_in_text": 2532
+  },
+  "four_writer_source_table": [
+    {
+      "writer": "0x4aef7c",
+      "instruction": "mov dword ptr [esp+0x14], eax",
+      "bytes": "89442414",
+      "block_id": 14,
+      "reaches_0x4af26e": true,
+      "source_register": "eax",
+      "nearest_definition": "call 0x69e740 at 0x4aef71 (fresh object, different from 0x7c8e17 return)",
+      "upstream_chain": "0x4aedb3 mov eax,[ebx] -> ... -> 0x4aef28 mov eax,[esp+0xd4] -> 0x4aef37 call 0x69e7e0 -> 0x4aef52 mov eax,[eax+0xc] -> 0x4aef55 save [esp+0x3c] -> 0x4aef59 call 0x7c8e17 -> 0x4aef71 call 0x69e740 -> W",
+      "vtable_store_in_block": 2,
+      "vtable_store_targets_esi": true,
+      "guarded_by_conditional": false
+    },
+    {
+      "writer": "0x4aefbc",
+      "instruction": "mov dword ptr [esp+0x14], esi",
+      "bytes": "89742414",
+      "block_id": 15,
+      "reaches_0x4af26e": true,
+      "source_register": "esi",
+      "nearest_definition": "mov esi,eax at 0x4aef5e (eax = 0x7c8e17 return)",
+      "upstream_chain": "0x4aed80 mov esi,edx -> ... -> 0x4aef5e mov esi,eax (call 0x7c8e17) -> 0x4aef63 test esi,esi -> 0x4aef65 je 0x4aefc6 -> 0x4aef8b mov [esi+0xc],0 -> 0x4aef92 mov [esi],0x7e2104 -> 0x4aefb6 mov [esi],0x7e2070 -> W",
+      "vtable_store_in_block": 0,
+      "vtable_stores_in_predecessor_block_14": [
+        {"va": "0x4aef92", "value": "0x7e2104"},
+        {"va": "0x4aefb6", "value": "0x7e2070"}
+      ],
+      "esi_not_rewritten_after_call": true,
+      "call_0x4aef59_dominates_writer": true,
+      "guarded_by_conditional": false
+    },
+    {
+      "writer": "0x4aefca",
+      "instruction": "mov dword ptr [esp+0x14], 0",
+      "bytes": "c744241400000000",
+      "block_id": 18,
+      "reaches_0x4af26e": true,
+      "source": "immediate zero",
+      "control": "0x4aef65 je 0x4aefc6 taken when test esi,esi at 0x4aef63 is zero; block 17 -> block 18",
+      "guarded_by_conditional": true,
+      "dominator_conditional_jump_count": 7
+    },
+    {
+      "writer": "0x4aefee",
+      "instruction": "mov dword ptr [esp+0x14], 0",
+      "bytes": "c744241400000000",
+      "block_id": 20,
+      "reaches_0x4af26e": true,
+      "source": "immediate zero",
+      "control": "0x4aef22 je 0x4aefd4 path; block 19 -> block 20; call 0x4aef59 does NOT dominate this site",
+      "guarded_by_conditional": true,
+      "dominator_conditional_jump_count": 6
+    }
+  ],
+  "dominance_checks": {
+    "call_0x4aef59_dominates_0x4aef5e": true,
+    "call_0x4aef59_dominates_0x4aef7c": true,
+    "call_0x4aef59_dominates_0x4aefbc": true,
+    "call_0x4aef59_dominates_0x4aefca": true,
+    "call_0x4aef59_dominates_0x4aefee": false
+  },
+  "writer_to_0x4af26e_reachability": {
+    "0x4aef7c": {"reaches": true, "block_id": 14},
+    "0x4aefc0": {"reaches": true, "block_id": 16},
+    "0x4aefbc": {"reaches": true, "block_id": 15},
+    "0x4aefca": {"reaches": true, "block_id": 18},
+    "0x4aefee": {"reaches": true, "block_id": 20}
+  },
+  "source_register_nearest_definitions": {
+    "0x4aef7c": {
+      "source_register": "eax",
+      "nearest_definition": "call 0x69e740 at 0x4aef71",
+      "class": "call_return_eax",
+      "instruction_distance": 2,
+      "byte_distance": 6,
+      "same_as_esi_source_call": false
+    },
+    "0x4aefbc": {
+      "source_register": "esi",
+      "nearest_definition": "mov esi,eax at 0x4aef5e",
+      "class": "register_move_from_call_return",
+      "instruction_distance": 25,
+      "byte_distance": 92,
+      "source_call": "0x4aef59 call 0x7c8e17"
+    }
+  },
+  "vtable_evidence": {
+    "vtable_slot_write_count": 2,
+    "writes": [
+      {"va": "0x4aef92", "instruction": "mov dword ptr [esi], 0x7e2104", "bytes": "c70604217e00", "block_id": 14},
+      {"va": "0x4aefb6", "instruction": "mov dword ptr [esi], 0x7e2070", "bytes": "c70670207e00", "block_id": 14}
+    ],
+    "targets_esi_object": true,
+    "targets_eax_object_from_0x4aef7c": false,
+    "class_can_be_named_for_esi": "vtable constants 0x7e2104 and 0x7e2070 are written to [esi]; symbolic class names require win-main",
+    "class_can_be_named_for_eax": false
+  },
+  "zero_write_branch_analysis": {
+    "0x4aefca": {
+      "guarded_by_null_check": true,
+      "nearest_prior_test": "test esi,esi at 0x4aef63",
+      "key_conditional_jump": "je 0x4aefc6 at 0x4aef65",
+      "dominator_conditional_jump_count": 7
+    },
+    "0x4aefee": {
+      "guarded_by_null_check": true,
+      "nearest_prior_test": "test esi,esi at 0x4aef63",
+      "key_conditional_jump": "je 0x4aefd4 at 0x4aef22",
+      "dominator_conditional_jump_count": 6,
+      "call_0x4aef59_not_dominating": true
+    }
+  },
+  "virtual_call_skip_chain": {
+    "0x4af26e": "mov ecx,[esp+0x14]",
+    "0x4af273": "test ecx,ecx",
+    "0x4af275": "je 0x4af27d (skips virtual call when ecx is null)",
+    "0x4af277": "mov eax,[ecx]",
+    "0x4af27b": "call [eax]"
+  },
+  "hypotheses": {
+    "H1_same_single_object": {
+      "supported": false,
+      "reason": "eax writer source is call 0x69e740 at 0x4aef71, not the 0x7c8e17 return; different objects"
+    },
+    "H2_different_objects": {
+      "supported": true,
+      "reason": "eax chain from ebx then 0x69e740 call returns a fresh object; esi chain from 0x7c8e17 returns a different object with vtable stores 0x7e2104/0x7e2070; zero writes are alternate guarded paths"
+    },
+    "H3_parameter_passthrough": {
+      "supported": false,
+      "reason": "esi is constructed by a call return inside the function, not passed through"
+    },
+    "H4_static_undecidable": {
+      "supported": false,
+      "reason": "esi object has a statically visible vtable store; the two writers are distinguishable as different source calls"
+    }
+  },
+  "supported_hypotheses": ["H2_different_objects"],
+  "positive_controls": {
+    "writer_reach_count": 5,
+    "nonzero_def_chain_len": 30,
+    "conditional_branch_count": 18,
+    "all_nonzero": true
+  },
+  "missing_evidence_for_win_main": [
+    "0x7c8e17 internal allocation and object construction require dynamic tracing",
+    "runtime object aliasing between the ebx-derived eax chain and the 0x7c8e17-return esi cannot be closed statically",
+    "virtual call landing at 0x4af27b depends on the runtime vtable slot of the object at [esp+0x14]",
+    "symbolic class names for vtable constants 0x7e2104 and 0x7e2070 require runtime type evidence"
+  ],
+  "artifacts": [
+    "forensic.py",
+    "evidence.json",
+    "summary.md",
+    "raw_results.json",
+    "run_stdout.txt"
+  ]
+}
