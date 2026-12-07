@@ -14281,3 +14281,13 @@ R338 · 2026-12-05 · 生产端字段与增减调用者
 - 2329(Card A HY4-free 27轮)：0x407c4c IStream*=[esi+0x7c]，0x407c6e call [eax+0x28] 虚调，0x407c63 返回指针存 [esi+0x9c]；H1。
 - 2330(Card B HY4-free 40轮)：0x7208dc call 0x7c9380 是 64 位除法辅助非 free；窗口内无 HeapFree、无 [esi+0x9c]；H3，纠正 R402。
 - 主会话独立复算 29/29 PASS；看板 256 行无需归档；五项 CR OK；未启动 gamemd、未整段 detail、无孤儿。
+## R418（2026-12-06）C11 现态裁定与两虚表语义分离边界
+- 任务2376(Card A HY4-free 请80/实际16轮，4.33min 无OVERTIME)：12 个 landable id 全为 claims-none/unverifiable，C11/C17/C18 结构性 0；R137「5 FAIL」过期，gate 现态 2 FAIL 仅 C16/C16b。
+- 任务2377(Card B HY4-free 请80/实际5轮，5.50min 无OVERTIME)：0x7e16b0/0x7e1668 各 17 槽、共享 3 槽，写回 6/7 处地址无交集；H2 否证、H1 未证，落 H3。
+- 主会话 _r418/lead/recompute.py 34/34 PASS；看板先归档最早 R369/R370 两段再追加本轮；五项 CR OK(1081/137/337/0/2952)；未改门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+
+## R419（2026-12-06）两虚表写回模板上层链收窄与 V658 回退复核
+- 任务2379(Card A HY4-free 请80/实际27轮，7.23min 无OVERTIME)：十处 c706 写回点 esi<-ecx；三个 A 组入口首条 call 转入 0x47aa30；0x535a70/0x759510 同一 [esi] 先 0x7e16b0 后 0x7e1668；H1 削弱，H2 获支持但生命周期未闭合。
+- 任务2380(Card B HY4-free 请80/实际1轮，15.12min 有OVERTIME)：V658 仅 F01 R294 追加，D7/逐 fid/底数 0 命中；指针仍 V657，gate C19/C20 ok，2 FAIL 仅 C16/C16b；维持 V657 禁止凭目录存在升版。
+- 主会话 _r419/lead/recompute.py 98/98 PASS；看板先归档最早 R371/R372 两段再追加本轮；五项 CR OK(1081/137/337/0/2952)；未改门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
+

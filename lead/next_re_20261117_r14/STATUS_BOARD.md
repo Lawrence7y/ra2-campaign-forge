@@ -1,13 +1,3 @@
-## R418（2026-12-06）C11 现态裁定与两虚表语义分离边界
-- 任务2376(Card A HY4-free 请80/实际16轮，4.33min 无OVERTIME)：12 个 landable id 全为 claims-none/unverifiable，C11/C17/C18 结构性 0；R137「5 FAIL」过期，gate 现态 2 FAIL 仅 C16/C16b。
-- 任务2377(Card B HY4-free 请80/实际5轮，5.50min 无OVERTIME)：0x7e16b0/0x7e1668 各 17 槽、共享 3 槽，写回 6/7 处地址无交集；H2 否证、H1 未证，落 H3。
-- 主会话 _r418/lead/recompute.py 34/34 PASS；看板先归档最早 R369/R370 两段再追加本轮；五项 CR OK(1081/137/337/0/2952)；未改门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
-
-## R419（2026-12-06）两虚表写回模板上层链收窄与 V658 回退复核
-- 任务2379(Card A HY4-free 请80/实际27轮，7.23min 无OVERTIME)：十处 c706 写回点 esi<-ecx；三个 A 组入口首条 call 转入 0x47aa30；0x535a70/0x759510 同一 [esi] 先 0x7e16b0 后 0x7e1668；H1 削弱，H2 获支持但生命周期未闭合。
-- 任务2380(Card B HY4-free 请80/实际1轮，15.12min 有OVERTIME)：V658 仅 F01 R294 追加，D7/逐 fid/底数 0 命中；指针仍 V657，gate C19/C20 ok，2 FAIL 仅 C16/C16b；维持 V657 禁止凭目录存在升版。
-- 主会话 _r419/lead/recompute.py 98/98 PASS；看板先归档最早 R371/R372 两段再追加本轮；五项 CR OK(1081/137/337/0/2952)；未改门禁/FACT_INDEX、未启动 gamemd.exe、未整段 detail、无孤儿进程。
-
 ## R420（2026-12-06）0x47aa30 对象传播与 C16_FLOORS 全量重钉
 - 任务2382(Card A HY4-free 请80/实际9轮，1.35min 无OVERTIME)：0x47aa30 写新表后 eax=esi 返回同一 this；13 个调用者无同一函数内先写旧表；三条 +0x14 旧→新覆盖链；H1 无支持、H2 未闭合、H3 保留。
 - 任务2383(Card B HY4-free 请80/实际19轮，3.97min 无OVERTIME)：C16_FLOORS 重钉 693 项，348=13706/350=12664/474=1301，sha bfac7c28..17b97cd；模拟门禁 0 FAIL，C19/C20 ok。
@@ -260,3 +250,8 @@
 - 0xb077b0 三处残留写源：1 栈恢复 + 2 未还原；0xb077bc 成功/失败路径静态分离。
 - 订正 0x887314：操作数级 24 处写跨 12 函数，vtable 静态候选 0；211 处 call [reg+0x60] 中 6 处共享。
 - 未改 EXE/FACT_INDEX/门禁，未启动 gamemd.exe，无孤儿进程。
+## R517（2026-12-07）0x887314 写源订正与 0xb077b0 调用链分离
+- 任务2756(A HY4-free 请80/实12轮159秒无OVERTIME)：0x887314 8 处写源 5 间接虚调用、2 叶子 0x4068e0、1 全局写回 0x6a70e0；严格构造证据 0，H1 否证，H2+H4 混合。
+- 任务2757(B HY4-free 请80/实30轮442秒无OVERTIME)：0x69e180/0x69e430 唯一直接调用 0x6be285/0x5b421f，二级调用者交集 0；0xb077b0 异源角色 H2。
+- 主会话 46/46 和 R516 前置 23/23 PASS；四件套 wx 备份+sha/CR/LF 断言；看板先归档 R418/R419 两段；门禁写入前 C16 既存 1 FAIL；未改 EXE/FACT_INDEX/check_disc.py/判据，未启动 gamemd.exe，无整段 detail OOM，无孤儿。
+- C16 补记：新增 2.804 后显式重钉 802:749/803:882/804:1291 sha cf0dc59e；门禁 exit=1 仅余写入前既存 C16 missing 25 节 1 FAIL，无新增 FAIL。
