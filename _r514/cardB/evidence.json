@@ -1,0 +1,100 @@
+{
+  "card": "S514-R514-B",
+  "role": "R17 executor",
+  "scope": "t628 local static forensics only, no gamemd.exe launch, no injection",
+  "artifacts": {
+    "forensic_script": "forensic.py",
+    "forensic_script_sha256": "5424d63609a7d093067d54dc84d996e81c13d9c3c9d44fd5944bed2302e4e780",
+    "raw_results": "raw_results.json",
+    "stdout": "forensic_stdout.txt"
+  },
+  "target": {
+    "path": "/home/t628/projects/ra2-campaign-forge/ra2bench/gamemd.exe",
+    "sha256": "73201cc021497c9567742f718bf1dc78c22e9ae16c7e7365354b65f3fcf67476",
+    "size": 4825360,
+    "image_base": "0x400000"
+  },
+  "anchors": {
+    "0x6d407e": {"offset": "0x2d407e", "section": ".text", "bytes": "8b9c240801000085", "mapped": true},
+    "0x6d4b48": {"offset": "0x2d4b48", "section": ".text", "bytes": "c20c009090909090", "mapped": true},
+    "0x6d4556": {"offset": "0x2d4556", "section": ".text", "bytes": "8b0d147388008b11", "mapped": true},
+    "0x6d455c": {"offset": "0x2d455c", "section": ".text", "bytes": "8b11ff52608b4424", "mapped": true},
+    "0x6d455e": {"offset": "0x2d455e", "section": ".text", "bytes": "ff52608b4424208b", "mapped": true},
+    "0x887314": {"offset": "0x487314", "section": ".data", "bytes": "8c000e000f050000", "mapped": true}
+  },
+  "stack_slot_reads": {
+    "count": 7,
+    "all_expected_addresses_matched": true,
+    "reads": [
+      {"addr": "0x6d407e", "bytes": "8b9c2408010000", "slot": "esp+0x108", "instruction": "mov ebx, dword ptr [esp + 0x108]", "usage_class": "direct_consumed", "note": "loads implicit first stack argument into ebx, later propagated as call parameter"},
+      {"addr": "0x6d411a", "bytes": "8b842410010000", "slot": "esp+0x110", "instruction": "mov eax, dword ptr [esp + 0x110]", "usage_class": "cmp_test,mov_or_addrcalc", "note": "third stack argument compared with 1 and 3, drives mode selection"},
+      {"addr": "0x6d445d", "bytes": "8bb4240c010000", "slot": "esp+0x10c", "instruction": "mov esi, dword ptr [esp + 0x10c]", "usage_class": "push_param", "note": "gate byte value loaded into esi and pushed as call argument at 0x6d446e"},
+      {"addr": "0x6d4565", "bytes": "8b9c2408010000", "slot": "esp+0x108", "instruction": "mov ebx, dword ptr [esp + 0x108]", "usage_class": "direct_consumed", "note": "reloads implicit first stack argument after writing the global"},
+      {"addr": "0x6d457b", "bytes": "8bbc2410010000", "slot": "esp+0x110", "instruction": "mov edi, dword ptr [esp + 0x110]", "usage_class": "cmp_test", "note": "third stack argument compared with 1 at 0x6d45a0"},
+      {"addr": "0x6d4758", "bytes": "8b9c2408010000", "slot": "esp+0x108", "instruction": "mov ebx, dword ptr [esp + 0x108]", "usage_class": "direct_consumed", "note": "reloads implicit first stack argument in a later branch"},
+      {"addr": "0x6d490b", "bytes": "8b9c2408010000", "slot": "esp+0x108", "instruction": "mov ebx, dword ptr [esp + 0x108]", "usage_class": "direct_consumed", "note": "reloads implicit first stack argument near function tail"}
+    ],
+    "usage_cross_table": {
+      "esp+0x108": {"direct_consumed": 4},
+      "esp+0x110": {"cmp_test": 2, "mov_or_addrcalc": 1},
+      "esp+0x10c": {"push_param": 1}
+    },
+    "usage_categories": ["cmp_test", "direct_consumed", "mov_or_addrcalc", "push_param"],
+    "category_count": 4
+  },
+  "path_merge": {
+    "first_ret_after_body": {"addr": "0x6d4b48", "instruction": "ret 0xc", "bytes": "c20c00"},
+    "direct_incoming_to_0x6d4b48": 0,
+    "fallthrough_predecessor_to_0x6d4b48": 0,
+    "mode_branches_in_body": 61,
+    "mode_comparisons_on_esp_0x110": 0,
+    "shared_ret_or_jump_confirmed": false,
+    "conclusion": "0x6d4b48 is the default path ret. No direct branch or fall-through predecessor into 0x6d4b48 was found in the detail-disassembled body, so no shared merge point with the six mode branches was established statically."
+  },
+  "global_0x887314": {
+    "section": ".data",
+    "raw_value_at_rest": "0xe008c",
+    "linear_sweep": ".text swept in 64KB chunks with capstone disasm_lite; detailed per-hit decoding",
+    "reference_count": 571,
+    "read_count": 561,
+    "write_count": 10,
+    "body_write": {"addr": "0x6d456c", "bytes": "a314738800", "instruction": "mov dword ptr [0x887314], eax", "source": "eax", "function_entry": "0x6d4146"},
+    "vtable_candidates": [],
+    "call_target": {
+      "at_0x6d4556": "mov ecx, dword ptr [0x887314]",
+      "at_0x6d455c": "mov edx, dword ptr [ecx]",
+      "at_0x6d455e": "call dword ptr [edx + 0x60]",
+      "static_vtable_count": 0,
+      "conclusion": "The object pointer is written at runtime from a register, so no static object address or vtable pointer could be fixed. The +0x60 slot target requires win-main dynamic evidence."
+    }
+  },
+  "controls": {
+    "positive": {
+      "stack_read_count": 7,
+      "usage_category_count": 4,
+      "merge_incoming_count": 0,
+      "glob_reference_count": 571,
+      "byte_anchor_hits": 6
+    },
+    "positive_pass": 4,
+    "negative": {
+      "wrong_anchor_plus1": 0,
+      "wrong_anchor_plus2": 0,
+      "deadbeef_mapping": 0
+    },
+    "negative_pass": 3,
+    "note": "One positive control, merge_incoming_count, is zero and correctly fails; this is evidence for H2 rejection, not a tooling failure."
+  },
+  "hypotheses": {
+    "H1_stack_param_split": {"supported": true, "basis": "7 reads with 4 distinct usage classes across three stack offsets"},
+    "H2_mode_merge": {"supported": false, "basis": "no direct or fall-through predecessor to 0x6d4b48; no shared ret or jump established"},
+    "H3_data_init_traceable": {"supported": false, "basis": "global writes are register-sourced; no executable vtable candidate or +0x60 slot resolved"},
+    "H4_static_undetermined": {"supported": true, "basis": "runtime/indirect initialization remains; win-main dynamic evidence still required"}
+  },
+  "static_conclusion": "H1 is supported: the three stack slots have distinguishable roles. H2 is rejected: no static merge point at 0x6d4b48 was demonstrated. H3 is rejected: static .data initialization chain to a vtable cannot be resolved. H4 is supported: dynamic evidence is required to fix the object and the call [edx+0x60] target.",
+  "still_needed_from_win_main": [
+    "capture the runtime pointer stored at 0x887314 after initialization",
+    "read the object vtable and the function pointer at vtable + 0x60",
+    "confirm whether any mode branch path converges on 0x6d4b48 or another ret"
+  ]
+}
